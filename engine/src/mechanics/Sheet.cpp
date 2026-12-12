@@ -528,6 +528,15 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
         const std::string delay = std::format("{:g} s", Defences::kBaseChargeInterval);
         w.add(group, "Base Energy Shield Charge Interval", delay).sources.push_back({"Time without taking damage", delay});
     }
+    auto regainInterval = [&](const char* label, const char* stat, double interval) {
+        SheetStat& row = w.add(group, label, std::format("{:g} s", interval));
+        row.sources.push_back({"Base interval", std::format("{:g} s", Defences::kBaseRegainInterval)});
+        w.sources(row, db, ModType::Additional, {"RegainInterval", stat}, dc, true);
+    };
+    if (d.lifeRegain > 0.0 || d.lifeRegainAsRestoration > 0.0)
+        regainInterval("Life Regain Interval", "LifeRegainInterval", d.lifeRegainInterval);
+    if (d.shieldRegain > 0.0 || d.shieldRegainAsRestoration > 0.0)
+        regainInterval("Shield Regain Interval", "ShieldRegainInterval", d.shieldRegainInterval);
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }

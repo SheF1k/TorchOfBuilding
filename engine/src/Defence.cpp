@@ -24,7 +24,7 @@ constexpr double kSpellEvasionShare = 0.6;   // owner: spells reduce your Evasio
 constexpr double kAvoidCap = 0.6;            // tlidb Chance to Avoid Damage
 constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
 constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioCap = 80.0, kBlockChanceCap = 100.0;
-constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
+constexpr double kRegainCap = 30.0;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
@@ -101,6 +101,16 @@ double Defences::baseEnergyShieldCharged(double shieldAfterDamage, double second
     const double maxShield = std::max(0.0, maxEnergyShield);
     const double missing = maxShield - std::clamp(shieldAfterDamage, 0.0, maxShield);
     return std::min(missing, active * (maxShield * kBaseChargePercentPerSecond / 100.0));
+}
+
+double Defences::lifeRegainOnHit(double missingLife, double lifeHeadroom, double secondsSinceLifeRegain) const {
+    if (secondsSinceLifeRegain < lifeRegainInterval) return 0.0;
+    return std::clamp(missingLife * lifeRegain / 100.0, 0.0, std::max(0.0, lifeHeadroom));
+}
+
+double Defences::shieldRegainOnHit(double missingShield, double secondsSinceShieldRegain) const {
+    if (secondsSinceShieldRegain < shieldRegainInterval) return 0.0;
+    return std::clamp(missingShield, 0.0, std::max(0.0, maxEnergyShield)) * shieldRegain / 100.0;
 }
 
 std::string resistanceText(const Defences::Resistance& res) {
@@ -226,8 +236,8 @@ Defences calculateDefences(const BuildState& build) {
     d.shieldRegain = shieldRegain * (1.0 - toRestoration);
     d.lifeRegainAsRestoration = lifeRegain * toRestoration;
     d.shieldRegainAsRestoration = shieldRegain * toRestoration;
-    d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
-    d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
+    d.lifeRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
+    d.shieldRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     // "100% of Attack Block Chance bonuses also applies to Spell Block Chance" (The Brave, Prophecy of Revelation): the

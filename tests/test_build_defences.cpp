@@ -586,3 +586,31 @@ TEST_CASE("Defences: charge exercises its proved rule") {
     CHECK(d.baseEnergyShieldCharged(1000.0, 5.0) == 0.0);
     CHECK(Defences{}.baseEnergyShieldCharged(0.0, 5.0) == 0.0);
 }
+
+TEST_CASE("Defense sheet: Life and Energy Shield Regain have separate intervals") {
+    const SkillDpsResult plain = skillWith("Test Spark", {});
+    CHECK_FALSE(sheetRow(plain, "Life Regain Interval"));
+    CHECK_FALSE(sheetRow(plain, "Shield Regain Interval"));
+    const SkillDpsResult r = skillWith("Test Spark", {"+45% Life Regain", "+10% Energy Shield Regain", "+100% additional Life Regain Interval"});
+    CHECK(r.defences.lifeRegain == Approx(30.0));
+    CHECK(r.defences.shieldRegain == Approx(10.0));
+    const SheetStat* life = sheetRow(r, "Life Regain Interval");
+    REQUIRE(life);
+    CHECK(life->value == "1 s");
+    const SheetStat* shield = sheetRow(r, "Shield Regain Interval");
+    REQUIRE(shield);
+    CHECK(shield->value == "0.5 s");
+}
+
+TEST_CASE("Defences: regain exercises its proved rule") {
+    const Defences d = skillWith("Test Spark", {"+45% Life Regain", "+10% Energy Shield Regain",
+                                                "+3000 Max Energy Shield", "+100% additional Life Regain Interval"}).defences;
+    CHECK(d.lifeRegainOnHit(1000.0, 900.0, 1.0) == Approx(300.0));
+    CHECK(d.shieldRegainOnHit(3000.0, 0.5) == Approx(300.0));
+    CHECK(d.shieldRegainOnHit(2700.0, 0.25) == 0.0);
+    CHECK(d.shieldRegainOnHit(2700.0, 0.5) == Approx(270.0));
+    CHECK(d.lifeRegainOnHit(1000.0, 900.0, 0.5) == 0.0);
+    CHECK(d.lifeRegainOnHit(1000.0, 20.0, 1.0) == Approx(20.0));
+    CHECK(d.lifeRegainOnHit(1000.0, 0.0, 1.0) == 0.0);
+    CHECK(d.shieldRegainOnHit(0.0, 0.5) == 0.0);
+}
