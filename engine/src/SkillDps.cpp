@@ -191,6 +191,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     tides();   // Tides.cpp
     holyDomain();   // HolyDomain.cpp
     blur();   // Buffs.cpp
+    stackBuffs();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -214,7 +215,6 @@ SkillDpsResult calc::CalcContext::runSteps() {
     infiltrationTypes();   // EnemyDebuffs.cpp
     sagesInsight();   // Legendaries.cpp
     infiltrationEffects();   // EnemyDebuffs.cpp
-    stackBuffs();   // Buffs.cpp
     auraBuffStacks();   // Buffs.cpp
     if (flagSet("MysticMercurySource")) mysticMercury();   // Rosa.cpp
     lowestAttributeDirge();   // Dirges.cpp

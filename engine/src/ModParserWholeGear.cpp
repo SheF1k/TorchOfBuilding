@@ -306,6 +306,13 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
                                             std::stod(m[1].str())));
                          return true;
                      }});
+    r.push_back(Rule{re(R"(^has attack aggression when reaching max feline stimulant stacks$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("GainAttackAggression", ModType::Flag, 1.0);
+                         mod.conditions.push_back({"feline stimulant at max"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^grants 1 stack of mystic spread to allies when casting this skill(?:\..*)?$)"),
                      [](const std::smatch&, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("MysticSpread", ModType::Flag, 1.0));

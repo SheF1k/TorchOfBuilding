@@ -3117,7 +3117,7 @@
 {"in":"Has 150 point(s) of fixed Blur Rating","mods":[{"stat":"FixedBlurRating","type":"Base","value":150.0}],"ok":true}
 {"in":"Has 65 point(s) of fixed Fervor Rating","mods":[{"stat":"FixedFervorRating","type":"Base","value":65.0}],"ok":true}
 {"in":"Has 80 point(s) of fixed Fervor Rating","mods":[{"stat":"FixedFervorRating","type":"Base","value":80.0}],"ok":true}
-{"in":"Has Attack Aggression when reaching Max Feline Stimulant stacks","mods":[{"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
+{"in":"Has Attack Aggression when reaching Max Feline Stimulant stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"feline stimulant at max","negate":false,"var":""}],"stat":"GainAttackAggression","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Blur","mods":[{"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Dormant Entanglement","mods":[{"stat":"DormantEntanglement","type":"Flag","value":1.0}],"ok":true}
 {"in":"Has Extremity when Evasion is no less than 100000","mods":[{"conditions":[{"atLeast":100000.0,"flag":"","negate":false,"var":"evasion"}],"stat":"Extremity","type":"Flag","value":1.0}],"ok":true}

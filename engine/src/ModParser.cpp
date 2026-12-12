@@ -303,8 +303,6 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         // Coverage pass, 2026-11-03: the same Aggression worded otherwise (the dummy is hit).
         {"has spell aggression", "GainSpellAggression"},
         {"gains attack aggression on hit", "GainAttackAggression"},
-        // Kitty Express: its Feline Stimulant is at max on the dummy (owner, 2026-10-31).
-        {"has attack aggression when reaching max feline stimulant stacks", "GainAttackAggression"},
         {"has hasten", "Hasten"},
         // Ishtar's Chant of Conquest (follower): Spell Aggression for you too.
         {"the follower and allies have spell aggression", "GainSpellAggression"},

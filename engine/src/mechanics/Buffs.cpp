@@ -389,7 +389,10 @@ void CalcContext::stackBuffs() {
         const double stacks = *buff.configVar ? std::clamp(cfg.varOr(buff.configVar, max), 0.0, max) : max;
         if (stacks <= 0.0) continue;
         const std::string name = buff.name;
-        if (name == "Feline Stimulant") cfg.flags["feline stimulant"] = true;
+        if (name == "Feline Stimulant") {
+            cfg.flags["feline stimulant"] = true;
+            cfg.flags["feline stimulant at max"] = stacks >= max;
+        }
         // Azure Gunslinger's "-8% additional damage taken when Pure Heart is active" (tester's report, 2026-12-07).
         if (name == "Pure Heart") {
             cfg.flags.try_emplace("pure heart is active", true);
