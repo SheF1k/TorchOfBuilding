@@ -8,6 +8,7 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <regex>
 #include <set>
@@ -218,6 +219,16 @@ void addDefenceRules(std::vector<Rule>& r) {
                              out.push_back(make("BlockRatio", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(m[2].matched ? "MaxBlockRatio" : "BlockRatio", ModType::Base,
                                             std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Last Stand's shield bonus is strict: at exactly the given Life percentage it is still off.
+    r.push_back(Rule{re(std::string("^") + kNum + "% block ratio when life is lower than " + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlockRatio", ModType::Base, std::stod(m[1].str()));
+                         const double lost = 100.0 - std::stod(m[2].str());
+                         mod.conditions.push_back({.var = "life lost",
+                                                   .atLeast = std::nextafter(lost, std::numeric_limits<double>::infinity())});
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // Last Stand: "Block Ratio is set to 0%" replaces the ratio whatever adds to it.

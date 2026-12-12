@@ -559,3 +559,21 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+TEST_CASE("Block Ratio from gear applies below the stated Life threshold") {
+    auto with = [](std::initializer_list<const char*> lines, nlohmann::json vars) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", lines}});
+        build["config"]["vars"] = std::move(vars);
+        return calculateDefences(loadBuild(attackData(), build)).blockRatio;
+    };
+    const char* line = "+10% Block Ratio when Life is lower than 75%";
+    CHECK(with({line}, {}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 24.99}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.0}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.01}}) == Approx(40.0));
+    CHECK(with({"+15% Block Ratio when Life is lower than 75%"}, {{"life lost", 26.0}}) == Approx(45.0));
+    CHECK(with({line, "+25% Block Ratio"}, {{"life lost", 26.0}}) == Approx(60.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {}) == Approx(40.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {{"life lost", 25.0}}) == Approx(30.0));
+}
