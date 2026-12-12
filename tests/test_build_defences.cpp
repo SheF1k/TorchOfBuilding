@@ -606,3 +606,25 @@ TEST_CASE("Regain and its interval respect the one-ring condition") {
     CHECK(corroded.lifeRegainInterval == Approx(0.35));
     CHECK(corroded.shieldRegainInterval == Approx(0.35));
 }
+
+TEST_CASE("Conditional resistances use the stated minimum Armor") {
+    auto with = [](const char* armor, const char* resistance) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {armor}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+10% Fire Resistance", resistance}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* line = "+15% Elemental and Erosion Resistance when Armor is no lower than 100000";
+    const Defences below = with("+99999 Gear Armor", line);
+    CHECK(below.fire.total == Approx(10.0));
+    CHECK(below.erosion.total == 0.0);
+    const Defences exact = with("+100000 Gear Armor", line);
+    CHECK(exact.fire.total == Approx(25.0));
+    CHECK(exact.cold.total == Approx(15.0));
+    CHECK(exact.lightning.total == Approx(15.0));
+    CHECK(exact.erosion.total == Approx(15.0));
+
+    const char* corroded = "+20% Elemental and Erosion Resistance when Armor is no lower than 80000";
+    CHECK(with("+79999 Gear Armor", corroded).erosion.total == 0.0);
+    CHECK(with("+80000 Gear Armor", corroded).erosion.total == Approx(20.0));
+}
