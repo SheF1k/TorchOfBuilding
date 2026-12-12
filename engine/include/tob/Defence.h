@@ -34,6 +34,10 @@ struct Defences {
     double maxLife = 0.0;
     double maxMana = 0.0;
     double maxEnergyShield = 0.0;
+    static constexpr double kBaseChargePercentPerSecond = 20.0;
+    static constexpr double kBaseChargeInterval = 2.0;
+    // Base charge since the last damaging event, using the ES left by that event and no other recovery.
+    double baseEnergyShieldCharged(double shieldAfterDamage, double secondsSinceDamage) const;
     struct Seal {
         std::string skill;
         double percent = 0.0;   // of Max Mana, or of Max Life when it seals Life

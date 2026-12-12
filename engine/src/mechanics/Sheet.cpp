@@ -523,6 +523,11 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
                 row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
         configured(row, "max energy shield", d.maxEnergyShield);
     }
+    if (d.maxEnergyShield > 0.0) {
+        w.add(group, "Base Energy Shield Charge per second", SheetRows::pct(Defences::kBaseChargePercentPerSecond));
+        const std::string delay = std::format("{:g} s", Defences::kBaseChargeInterval);
+        w.add(group, "Base Energy Shield Charge Interval", delay).sources.push_back({"Time without taking damage", delay});
+    }
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }

@@ -96,6 +96,13 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
     return std::max(0.0, (pct / 100.0 * maxLife + flat) * (1.0 + inc / 100.0) * more);
 }
 
+double Defences::baseEnergyShieldCharged(double shieldAfterDamage, double secondsSinceDamage) const {
+    const double active = std::max(0.0, secondsSinceDamage - kBaseChargeInterval);
+    const double maxShield = std::max(0.0, maxEnergyShield);
+    const double missing = maxShield - std::clamp(shieldAfterDamage, 0.0, maxShield);
+    return std::min(missing, active * (maxShield * kBaseChargePercentPerSecond / 100.0));
+}
+
 std::string resistanceText(const Defences::Resistance& res) {
     std::string text = std::format("{:.0f}%", res.effective);
     if (res.total > res.effective) text += std::format(" ({:.0f}%)", res.total);

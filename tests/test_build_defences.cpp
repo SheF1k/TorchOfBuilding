@@ -559,3 +559,30 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
 }
+
+TEST_CASE("Defense sheet: base Energy Shield charge requires Energy Shield") {
+    const SkillDpsResult plain = skillWith("Test Spark", {});
+    CHECK_FALSE(sheetRow(plain, "Base Energy Shield Charge per second"));
+    const SkillDpsResult shield = skillWith("Test Spark", {"+1000 Max Energy Shield"});
+    REQUIRE(shield.defences.maxEnergyShield == Approx(1000.0));
+    const SheetStat* speed = sheetRow(shield, "Base Energy Shield Charge per second");
+    REQUIRE(speed);
+    CHECK(speed->value == "20%");
+    const SheetStat* delay = sheetRow(shield, "Base Energy Shield Charge Interval");
+    REQUIRE(delay);
+    CHECK(delay->value == "2 s");
+}
+
+TEST_CASE("Defences: charge exercises its proved rule") {
+    const Defences d = skillWith("Test Spark", {"+1000 Max Energy Shield"}).defences;
+    CHECK(d.baseEnergyShieldCharged(400.0, 1.9) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(400.0, 2.0) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(400.0, 3.0) == Approx(200.0));
+    CHECK(d.baseEnergyShieldCharged(400.0, 5.0) == Approx(600.0));
+    CHECK(d.baseEnergyShieldCharged(400.0, 30.0) == Approx(600.0));
+    // Damage during charge starts a fresh interval with the new post-hit shield.
+    CHECK(d.baseEnergyShieldCharged(500.0, 0.0) == 0.0);
+    CHECK(d.baseEnergyShieldCharged(500.0, 3.0) == Approx(200.0));
+    CHECK(d.baseEnergyShieldCharged(1000.0, 5.0) == 0.0);
+    CHECK(Defences{}.baseEnergyShieldCharged(0.0, 5.0) == 0.0);
+}
