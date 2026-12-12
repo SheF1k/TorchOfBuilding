@@ -68,11 +68,18 @@ TOB_NOINLINE void addLegendaryAndFollowerRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Alloy Covenant: always at Max Bond stacks (owner, 2026-11-05).
+    // Bond has a base cap of three; gear and talents can raise it.
+    r.push_back(Rule{re(R"(^\+?(\d+) (?:to )?max bond stacks$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxBondStacks", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Alloy Covenant and Burning Aggression use the build's Bond cap.
     r.push_back(Rule{re(R"(^\+?([\d.]+)% additional minion damage at max bond stacks$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
                          mod.requiredTags = bit(SkillTag::Minion);
+                         mod.conditions.push_back({"bond at max"});
                          out.push_back(std::move(mod));
                          return true;
                      }});
