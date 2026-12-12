@@ -541,6 +541,10 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
         SheetStat& row = w.add(group, "Injury Buffer", SheetRows::pct(d.injuryBuffer));
         w.sources(row, db, ModType::Base, {"InjuryBuffer"}, dc, true);
     }
+    if (d.barrier.remaining > 0.0) {
+        SheetStat& row = w.add(group, "Base Barrier Shield", num(d.barrier.remaining));
+        row.sources.push_back({"Max Life and Max Energy Shield", SheetRows::pct(Defences::Barrier::kBaseCapacityPercent)});
+    }
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }

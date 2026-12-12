@@ -652,3 +652,47 @@ TEST_CASE("Defences: buffer exercises its proved rule") {
     conditional.config.flags["triggered life regain in the last 8s"] = true;
     CHECK(calculateDefences(conditional).injuryBuffer == Approx(8.0));
 }
+
+TEST_CASE("Defense sheet: a granted Barrier uses Max Life and Max Energy Shield") {
+    nlohmann::json build = attackBuild(false, false);
+    build["config"]["vars"]["character level"] = 1;
+    build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"},
+                              {"lines", {"+3950 Max Life", "+2000 Max Energy Shield", "Seals 10% Max Life"}}});
+    const SkillDpsResult plain = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK_FALSE(sheetRow(plain, "Base Barrier Shield"));
+    build["config"]["flags"] = {"has barrier"};
+    const SkillDpsResult active = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK(active.defences.maxLife == Approx(4000.0));
+    CHECK(active.defences.maxEnergyShield == Approx(2000.0));
+    CHECK(active.defences.unsealedLife == Approx(3600.0));
+    const SheetStat* capacity = sheetRow(active, "Base Barrier Shield");
+    REQUIRE(capacity);
+    CHECK(capacity->value == "1200");
+    CHECK(active.defences.physicalEhp.maxHit == Approx(plain.defences.physicalEhp.maxHit));
+}
+
+TEST_CASE("Defences: barrier exercises its proved rule") {
+    using Form = Defences::Barrier::DamageForm;
+    BuildState build = loadBuild(attackData(), attackBuild(false, false));
+    build.mods.add(parseModLine("+2000 Max Energy Shield").mods);
+    REQUIRE(calculateDefences(build).barrier.remaining == 0.0);
+    build.config.flags["has barrier"] = true;
+    const Defences d = calculateDefences(build);
+    const double capacity = 0.20 * (d.maxLife + d.maxEnergyShield);
+    REQUIRE(d.barrier.remaining == Approx(capacity));
+    auto barrier = d.barrier;
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 0.0) == Approx(500.0));
+    CHECK(barrier.remaining == Approx(capacity - 500.0));
+    CHECK(barrier.takeDamage(2000.0, Form::Hit, 1.0) == Approx(2500.0 - capacity));
+    CHECK(barrier.remaining == 0.0);
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 2.0) == Approx(1000.0));
+    barrier = d.barrier;
+    CHECK(barrier.takeDamage(800.0, Form::DamageOverTime, 9.0) == Approx(800.0));
+    CHECK(barrier.remaining == Approx(capacity));
+    CHECK(barrier.takeDamage(400.0, Form::Secondary, 9.0) == Approx(200.0));
+    CHECK(barrier.takeDamage(600.0, Form::Reflected, 9.9) == Approx(300.0));
+    CHECK(barrier.capacityAt(9.9) == Approx(capacity - 500.0));
+    CHECK(barrier.capacityAt(10.0) == 0.0);
+    CHECK(barrier.takeDamage(600.0, Form::Hit, 10.0) == Approx(600.0));
+    CHECK(barrier.remaining == 0.0);
+}

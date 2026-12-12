@@ -119,6 +119,18 @@ Defences::InjuryBufferSplit Defences::splitInjuryBuffer(double eligibleHit) cons
     return {hit - deferred, deferred};
 }
 
+double Defences::Barrier::capacityAt(double secondsSinceGrant) const {
+    return secondsSinceGrant >= kBaseLifetime ? 0.0 : remaining;
+}
+
+double Defences::Barrier::takeDamage(double damage, DamageForm form, double secondsSinceGrant) {
+    remaining = capacityAt(secondsSinceGrant);
+    if (form == DamageForm::DamageOverTime || damage <= 0.0) return damage;
+    const double absorbed = std::min(remaining, 0.5 * damage);
+    remaining -= absorbed;
+    return damage - absorbed;
+}
+
 std::string resistanceText(const Defences::Resistance& res) {
     std::string text = std::format("{:.0f}%", res.effective);
     if (res.total > res.effective) text += std::format(" ({:.0f}%)", res.total);
@@ -192,6 +204,8 @@ Defences calculateDefences(const BuildState& build) {
                         d.sealedLife * db.sum(ModType::Base, {"SealedLifeToEnergyShield"}, ctx) / 100.0;
     // No Loose Ends: "Your Max Energy Shield is fixed at 0" (GRosa2_Mana, 2026-12-05).
     if (db.flag("EnergyShieldFixedZero", ctx)) d.maxEnergyShield = 0.0;
+    if (config.flag("has barrier"))
+        d.barrier.remaining = std::max(0.0, d.maxLife + d.maxEnergyShield) * Defences::Barrier::kBaseCapacityPercent / 100.0;
 
     // Armor and Evasion against the attacker in Config.
     const double enemyLevel = build.config.varOr("enemy level", kDefaultEnemyLevel);

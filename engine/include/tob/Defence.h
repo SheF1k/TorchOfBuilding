@@ -99,6 +99,17 @@ struct Defences {
     // Split an already eligible Life or Energy Shield deduction at impact.
     InjuryBufferSplit splitInjuryBuffer(double eligibleHit) const;
 
+    struct Barrier {
+        enum class DamageForm { Hit, Secondary, Reflected, DamageOverTime };
+        static constexpr double kBaseLifetime = 10.0;
+        static constexpr double kBaseCapacityPercent = 20.0;
+        double remaining = 0.0;
+        double capacityAt(double secondsSinceGrant) const;
+        // Damage at the Barrier stage. Return what passes through, using seconds since the Barrier was granted.
+        double takeDamage(double damage, DamageForm form, double secondsSinceGrant);
+    };
+    Barrier barrier;
+
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {
