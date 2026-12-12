@@ -577,3 +577,32 @@ TEST_CASE("Block Ratio from gear applies below the stated Life threshold") {
     CHECK(with({line, "Seals 26% Max Life"}, {}) == Approx(40.0));
     CHECK(with({line, "Seals 26% Max Life"}, {{"life lost", 25.0}}) == Approx(30.0));
 }
+
+TEST_CASE("Regain and its interval respect the one-ring condition") {
+    auto with = [](const char* slot, bool second, const char* regain, const char* interval) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", slot}, {"name", "Test Item"}, {"lines", {regain, interval}}});
+        if (second)
+            build["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* regain = "If only 1 Ring is equipped, +16% Life Regain";
+    const char* interval = "If only 1 Ring is equipped, -20% additional Regain Interval";
+    for (const char* slot : {"Ring 1", "Ring 2"}) {
+        const Defences one = with(slot, false, regain, interval);
+        CHECK(one.lifeRegain == Approx(16.0));
+        CHECK(one.shieldRegain == 0.0);
+        CHECK(one.lifeRegainInterval == Approx(0.4));
+        CHECK(one.shieldRegainInterval == Approx(0.4));
+    }
+    for (const Defences& other : {with("Ring 1", true, regain, interval), with("Gloves", false, regain, interval)}) {
+        CHECK(other.lifeRegain == 0.0);
+        CHECK(other.lifeRegainInterval == Approx(0.5));
+        CHECK(other.shieldRegainInterval == Approx(0.5));
+    }
+    const Defences corroded = with("Ring 1", false, "If only 1 Ring is equipped, +20% Life Regain",
+                                   "If only 1 Ring is equipped, -30% additional Regain Interval");
+    CHECK(corroded.lifeRegain == Approx(20.0));
+    CHECK(corroded.lifeRegainInterval == Approx(0.35));
+    CHECK(corroded.shieldRegainInterval == Approx(0.35));
+}
