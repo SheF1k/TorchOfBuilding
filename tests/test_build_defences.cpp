@@ -628,3 +628,24 @@ TEST_CASE("Conditional resistances use the stated minimum Armor") {
     CHECK(with("+79999 Gear Armor", corroded).erosion.total == 0.0);
     CHECK(with("+80000 Gear Armor", corroded).erosion.total == Approx(20.0));
 }
+
+TEST_CASE("Defense from all Armor scales the four armor pieces") {
+    auto with = [](const char* bonus) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Helmet"}, {"name", "Test Helmet"}, {"lines", {"+100 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {"+300 gear Armor"}}});
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", {"+100 gear Armor"}}});
+        build["items"].push_back({{"slot", "Boots"}, {"name", "Test Boots"}, {"lines", {"+200 gear Evasion"}}});
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+50 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+500 Armor", "+100 Max Energy Shield", bonus}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences plain = with("+0% Defense from all Armor");
+    REQUIRE(plain.armor == Approx(900.0));
+    REQUIRE(plain.maxEnergyShield == Approx(250.0));
+    const Defences boosted = with("+25% Defense from all Armor");
+    CHECK(boosted.armor == Approx(1000.0));
+    CHECK(boosted.evasion == Approx(plain.evasion + 50.0));
+    CHECK(boosted.maxEnergyShield == Approx(275.0));
+    CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0));
+}

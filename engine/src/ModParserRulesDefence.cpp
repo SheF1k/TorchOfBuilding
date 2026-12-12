@@ -36,6 +36,14 @@ void addDefenceRules(std::vector<Rule>& r) {
                          }
                          return true;
                      }});
+    // Master Defender Pendant: armor pieces, each using the existing gear-slot Defense.
+    r.push_back(Rule{re(std::string("^") + kNum + "% defense from all armor$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double value = std::stod(m[1].str());
+                         for (const char* slot : {"Helmet", "Chest", "Gloves", "Boots"})
+                             out.push_back(make(std::string("GearDefenseFor:") + slot, ModType::Increased, value));
+                         return true;
+                     }});
     // "+5% Max Life and Max Energy Shield", "+3% Max Life, Max Mana, and Max Energy Shield".
     r.push_back(Rule{re(std::string("^") + kNum + R"(% max life,? (?:max mana,? )?and max energy shield$|^)" + kNum +
                         R"(% max life, max mana,? and max energy shield$)"),
