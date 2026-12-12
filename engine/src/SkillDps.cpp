@@ -181,6 +181,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     weaponSituation();   // Context.cpp
     splitCount();   // Projectiles.cpp
     tangleCount();   // Tangles.cpp
+    nightFeather();   // Buffs.cpp
     blessingSources();   // Blessings.cpp
     characterTiming();   // Context.cpp
     blessingCounts();   // Blessings.cpp

@@ -2987,7 +2987,7 @@
 {"error":"no matching pattern for 'gains 1 stack of euphoria'","in":"Gains 1 stack of Euphoria for each enemy hit by a Remnant explosion.","ok":false}
 {"in":"Gains 1 stack of Feline Stimulant when triggering a Main Skill","mods":[{"stat":"FelineStimulantSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing every 0.5 s. Loses Focus Blessing instead if you have not dealt any Critical Strikes recently","mods":[{"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks","mods":[{"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
+{"in":"Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"night feather at max","negate":false,"var":""}],"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing upon inflicting damage. Interval: 1 s","interval":1.0,"mods":[{"group":"hit|1|1","stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Hercules for each Corrosion affix on equipped Legendary Gear. Gains Hercules Flash when having at least 8 stack(s) of Hercules","mods":[{"group":"hercules","stat":"Constellation","type":"Base","value":8.0}],"ok":true}
 {"in":"Gains 1 stack of Laceration when inflicting Trauma","mods":[{"stat":"LacerationSource","type":"Flag","value":1.0}],"ok":true}

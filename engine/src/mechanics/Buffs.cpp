@@ -246,11 +246,13 @@ void CalcContext::blurDefences() {
     if (cfg.flag("blur")) defenceFlag("blur");   // Context.cpp
 }
 
-void CalcContext::playerBuffs() {
-    if (flagSet("NightFeatherSource")) {
-        const double stacks = std::min(2.0, r.tangles);
+void CalcContext::nightFeather() {
+    if (tangled && flagSet("NightFeatherSource")) {
+        constexpr double max = 2.0;
+        const double stacks = std::min(max, r.tangles);
         cfg.vars["night feather"] = stacks;
         cfg.flags["night feather"] = stacks > 0;
+        cfg.flags["night feather at max"] = stacks >= max;
         Mod dmg = builtin("Damage", ModType::Additional, 7.0, "Night Feather Entanglement");
         dmg.requiredTags = bit(SkillTag::Tangle);
         dmg.per = perVar("night feather");
@@ -261,7 +263,9 @@ void CalcContext::playerBuffs() {
         cdr.effectStat = "NightFeatherEffect";
         db.add(cdr);
     }
+}
 
+void CalcContext::playerBuffs() {
     // Spell Aggression: additionally +7% cast speed and spell damage, scaled by its effect.
     if (flagSet("GainSpellAggression") || cfg.flag("spell aggression")) {
         cfg.flags["spell aggression"] = true;

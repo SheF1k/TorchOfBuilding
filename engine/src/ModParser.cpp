@@ -309,8 +309,6 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         // Nether King's Divinity (Killer_Sage_forking, 2026-11-11: it was read as inert).
         {"you and your minions have spell aggression", "GainSpellAggression"},
         {"gains 1 stack of night feather entanglement for every 1 active tangle", "NightFeatherSource"},
-        {"gains 1 stack of focus blessing every 1 s when night feather entanglement reaches max stacks",
-         "FocusBlessingSource"},
         {"lucky critical strike", "LuckyCrit"},
         {"unlucky critical strike", "UnluckyCrit"},
         {"this skill is guaranteed to land critical strikes", "GuaranteedCrit"},
