@@ -537,6 +537,10 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
         regainInterval("Life Regain Interval", "LifeRegainInterval", d.lifeRegainInterval);
     if (d.shieldRegain > 0.0 || d.shieldRegainAsRestoration > 0.0)
         regainInterval("Shield Regain Interval", "ShieldRegainInterval", d.shieldRegainInterval);
+    if (d.injuryBuffer > 0.0) {
+        SheetStat& row = w.add(group, "Injury Buffer", SheetRows::pct(d.injuryBuffer));
+        w.sources(row, db, ModType::Base, {"InjuryBuffer"}, dc, true);
+    }
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }

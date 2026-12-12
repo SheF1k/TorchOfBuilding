@@ -89,6 +89,16 @@ struct Defences {
     // Life Regeneration a second (Life points): % of Max Life and flat, times Life Regeneration Speed (Defence.cpp).
     double lifeRegenPerSecond = 0.0;
 
+    double injuryBuffer = 0.0;   // %, at most 80
+    static constexpr double kInjuryBufferDuration = 4.0;
+    static constexpr double kInjuryBufferInterval = 0.5;
+    struct InjuryBufferSplit {
+        double immediate;
+        double deferred;
+    };
+    // Split an already eligible Life or Energy Shield deduction at impact.
+    InjuryBufferSplit splitInjuryBuffer(double eligibleHit) const;
+
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {

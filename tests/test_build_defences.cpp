@@ -614,3 +614,41 @@ TEST_CASE("Defences: regain exercises its proved rule") {
     CHECK(d.lifeRegainOnHit(1000.0, 0.0, 1.0) == 0.0);
     CHECK(d.shieldRegainOnHit(0.0, 0.5) == 0.0);
 }
+
+TEST_CASE("Defense sheet: ordinary Injury Buffer sources add up to 80 percent") {
+    const SkillDpsResult enemy = skillWith("Test Spark", {"Enemies +20% Injury Buffer"});
+    CHECK_FALSE(sheetRow(enemy, "Injury Buffer"));
+    const SkillDpsResult one = skillWith("Test Spark", {"+30% Injury Buffer"});
+    const SheetStat* single = sheetRow(one, "Injury Buffer");
+    REQUIRE(single);
+    CHECK(single->value == "30%");
+    const SkillDpsResult stacked = skillWith("Test Spark", {"+45% Injury Buffer", "+40% Injury Buffer"});
+    const SheetStat* capped = sheetRow(stacked, "Injury Buffer");
+    REQUIRE(capped);
+    CHECK(capped->value == "80%");
+    CHECK(capped->sources.size() == 2);
+    CHECK(stacked.defences.physicalEhp.maxHit == Approx(enemy.defences.physicalEhp.maxHit));
+}
+
+TEST_CASE("Defences: buffer exercises its proved rule") {
+    const Defences plain = skillWith("Test Spark", {}).defences;
+    const Defences single = skillWith("Test Spark", {"+30% Injury Buffer"}).defences;
+    const Defences capped = skillWith("Test Spark", {"+45% Injury Buffer", "+40% Injury Buffer"}).defences;
+    const auto noBuffer = plain.splitInjuryBuffer(1000.0);
+    CHECK(noBuffer.immediate == Approx(1000.0));
+    CHECK(noBuffer.deferred == 0.0);
+    const auto some = single.splitInjuryBuffer(1000.0);
+    CHECK(some.immediate == Approx(700.0));
+    CHECK(some.deferred == Approx(300.0));
+    const auto max = capped.splitInjuryBuffer(1000.0);
+    CHECK(max.immediate == Approx(200.0));
+    CHECK(max.deferred == Approx(800.0));
+    CHECK(Defences::kInjuryBufferDuration == Approx(4.0));
+    CHECK(Defences::kInjuryBufferInterval == Approx(0.5));
+
+    BuildState conditional = loadBuild(attackData(), attackBuild(false, false));
+    conditional.mods.add(parseModLine("+8% Injury Buffer if you have triggered Life Regain in the last 8s").mods);
+    CHECK(calculateDefences(conditional).injuryBuffer == 0.0);
+    conditional.config.flags["triggered life regain in the last 8s"] = true;
+    CHECK(calculateDefences(conditional).injuryBuffer == Approx(8.0));
+}

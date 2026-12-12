@@ -113,6 +113,12 @@ double Defences::shieldRegainOnHit(double missingShield, double secondsSinceShie
     return std::clamp(missingShield, 0.0, std::max(0.0, maxEnergyShield)) * shieldRegain / 100.0;
 }
 
+Defences::InjuryBufferSplit Defences::splitInjuryBuffer(double eligibleHit) const {
+    const double hit = std::max(0.0, eligibleHit);
+    const double deferred = hit * injuryBuffer / 100.0;
+    return {hit - deferred, deferred};
+}
+
 std::string resistanceText(const Defences::Resistance& res) {
     std::string text = std::format("{:.0f}%", res.effective);
     if (res.total > res.effective) text += std::format(" ({:.0f}%)", res.total);
@@ -239,6 +245,7 @@ Defences calculateDefences(const BuildState& build) {
     d.lifeRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
     d.shieldRegainInterval = Defences::kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
+    d.injuryBuffer = std::clamp(db.sum(ModType::Base, {"InjuryBuffer"}, ctx), 0.0, 80.0);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     // "100% of Attack Block Chance bonuses also applies to Spell Block Chance" (The Brave, Prophecy of Revelation): the
     // Attack Block lines, not dual wielding's.
