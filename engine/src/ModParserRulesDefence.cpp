@@ -89,6 +89,12 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make(life ? "MaxEnergyShield" : "Evasion", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Devouring Tide sets the character's Fire Resistance rather than adding to it.
+    r.push_back(Rule{re(std::string("^fire resistance is fixed at ") + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FireResistance", ModType::Override, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Resistances (tlidb Resistance): "+12% Fire Resistance", "+8% Elemental and Erosion Resistance", "+5% Fire and
     // Cold Resistance", "+3% Max Elemental Resistance". Elemental is Fire, Cold and Lightning.
     r.push_back(Rule{re(std::string("^") + kNum +

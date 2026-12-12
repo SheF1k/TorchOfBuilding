@@ -197,7 +197,9 @@ Defences calculateDefences(const BuildState& build) {
     const EvalContext resistCtx{0, 0, &withDefences, "", nullptr};
     auto resistance = [&](const char* kind) {
         Defences::Resistance r;
-        r.total = db.sum(ModType::Base, {std::string(kind) + "Resistance"}, resistCtx);
+        const std::string stat = std::string(kind) + "Resistance";
+        const Mod* fixed = db.findOverride(stat, resistCtx);
+        r.total = fixed ? fixed->value : db.sum(ModType::Base, {stat}, resistCtx);
         r.max = std::min(kMaxResistanceCap, kBaseMaxResistance + db.sum(ModType::Base, {"Max" + std::string(kind) + "Resistance"}, ctx));
         r.effective = std::min(r.total, r.max);
         return r;

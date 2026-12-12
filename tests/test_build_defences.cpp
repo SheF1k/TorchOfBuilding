@@ -649,3 +649,24 @@ TEST_CASE("Defense from all Armor scales the four armor pieces") {
     CHECK(boosted.maxEnergyShield == Approx(275.0));
     CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0));
 }
+
+TEST_CASE("Fixed Fire Resistance replaces the summed resistance") {
+    auto with = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences off = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance"});
+    REQUIRE(off.fire.total == Approx(80.0));
+    const Defences normal = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance",
+                                  "Fire Resistance is fixed at 20%"});
+    CHECK(normal.fire.total == Approx(20.0));
+    CHECK(normal.fire.effective == Approx(20.0));
+    CHECK(normal.fire.max == Approx(off.fire.max));
+    CHECK(normal.cold.total == Approx(off.cold.total));
+    CHECK(normal.fireEhp.maxHit == Approx(with({"+20% Fire Resistance"}).fireEhp.maxHit));
+
+    const Defences corroded = with({"-10% Fire Resistance", "Fire Resistance is fixed at 30%"});
+    CHECK(corroded.fire.total == Approx(30.0));
+    CHECK(corroded.fire.effective == Approx(30.0));
+}
