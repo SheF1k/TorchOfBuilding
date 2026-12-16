@@ -698,3 +698,19 @@ TEST_CASE("Erosion Magus Origin reduces damage over time and scales up to 50 per
     CHECK(run({"+1000% Aura Effect"}).dotEhp == Approx(200 / (1 - 0.0915)));
     CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(200));
 }
+
+namespace {
+double manaRow(const SkillDpsResult& r, const char* name) {
+    const SheetStat* row = sheetRow(r, name);
+    return row ? std::stod(row->value) : 0.0;
+}
+} // namespace
+
+TEST_CASE("Mana regen adds flat shield and belt sources") {
+    const auto plain = withLines({});
+    const auto geared = withLines({"Regenerates 205 Mana per second", "Regenerates 6 Mana per second"});
+    REQUIRE(geared.dps > 0.0);
+    CHECK(geared.dps == Approx(plain.dps));
+    CHECK(manaRow(plain, "Flat Mana Regeneration per Second") == Approx(7.0));
+    CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
+}
