@@ -263,6 +263,8 @@ Defences calculateDefences(const BuildState& build) {
     d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
     d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
 
+    d.currentPoolsLossOnCast = std::clamp(db.sum(ModType::Base, {"CurrentPoolsLossOnCast"}, ectx), 0.0, 100.0);
+
     enum Type { Physical, Fire, Cold, Lightning, Erosion, kTypes };
     static constexpr const char* kNames[kTypes] = {"physical", "fire", "cold", "lightning", "erosion"};
     static constexpr DamageType kDamage[kTypes] = {DamageType::Physical, DamageType::Fire, DamageType::Cold,
@@ -338,6 +340,12 @@ std::pair<double, double> Defences::restorationOnBlock(double lifeHeadroom, doub
     const double share = missingPoolsRestoreOnBlock / 100.0;
     return {std::clamp(lifeHeadroom, 0.0, std::max(0.0, unsealedLife)) * share,
             std::clamp(shieldHeadroom, 0.0, std::max(0.0, maxEnergyShield)) * share};
+}
+
+std::pair<double, double> Defences::poolLossOnCast(double currentLife, double currentShield) const {
+    const double share = currentPoolsLossOnCast / 100.0;
+    return {std::clamp(currentLife, 0.0, std::max(0.0, unsealedLife)) * share,
+            std::clamp(currentShield, 0.0, std::max(0.0, maxEnergyShield)) * share};
 }
 
 } // namespace tob
