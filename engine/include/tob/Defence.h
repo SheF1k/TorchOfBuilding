@@ -54,6 +54,10 @@ struct Defences {
     // Life and Energy Shield restored, given the deficits at a resolved Block event.
     std::pair<double, double> restorationOnBlock(double lifeHeadroom, double shieldHeadroom) const;
 
+    // Scale the charge rate and the delay independently at the configured shield snapshot.
+    double energyShieldChargeSpeedMultiplier = 1.0;
+    double energyShieldChargeIntervalMultiplier = 1.0;
+
     double armor = 0.0;
     double armorReduction = 0.0;              // against Physical hits, 0-0.8
     double armorReductionNonPhysical = 0.0;

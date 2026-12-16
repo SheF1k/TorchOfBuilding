@@ -260,6 +260,9 @@ Defences calculateDefences(const BuildState& build) {
 
     d.missingPoolsRestoreOnBlock = std::clamp(db.sum(ModType::Base, {"MissingPoolsRestoreOnBlock"}, ectx), 0.0, 100.0);
 
+    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
+    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+
     enum Type { Physical, Fire, Cold, Lightning, Erosion, kTypes };
     static constexpr const char* kNames[kTypes] = {"physical", "fire", "cold", "lightning", "erosion"};
     static constexpr DamageType kDamage[kTypes] = {DamageType::Physical, DamageType::Fire, DamageType::Cold,
