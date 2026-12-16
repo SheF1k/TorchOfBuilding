@@ -96,7 +96,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         }
         const double scale = (1.0 + increased / 100.0) * more;
         if (tonics && e.lifeRestoration > 0.0 && casts[i] > 0.0 && duration > 0.0 && scale > 0.0)
-            tonics->push_back({1.0 / casts[i], duration, e.lifeRestoration * scale});
+            tonics->push_back({1.0 / casts[i], duration, e.lifeRestoration * scale, db.flag("ElixirRestorationPersists", ectx)});
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
