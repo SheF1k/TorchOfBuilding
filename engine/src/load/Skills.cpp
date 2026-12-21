@@ -541,7 +541,9 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false));
         // Manifold Entanglement: "Creates Tangles equal to Max Tangle Quantity when you use the supported skill", as Spell
         // Tangle does (owner, 2026-12-06).
-        if ((name == "Spell Tangle" || name == "Manifold Entanglement") && skill == b.main.name && canTangle) {
+        // Activation Medium: Tangle also casts the supported skill as a Spell Tangle. Its tier lines omit that effect.
+        if ((name == "Spell Tangle" || name == "Manifold Entanglement" || name == "Activation Medium: Tangle") &&
+            skill == b.main.name && canTangle) {
             b.main.spellTangle = true;
             b.main.tags |= bit(SkillTag::Tangle);
         }
