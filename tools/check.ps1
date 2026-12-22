@@ -1,10 +1,12 @@
 # Checks, in Release (10-16x faster than Debug: the Crafter self-check 8 s instead of 126 s).
 #   tools\check.ps1                 quick: function sizes, engine + tests (pinned build DPS included);
-#                                   -Tests "<regex>" runs only those
+#                                   -Tests "<regex>" runs only those (each test in its own process, by name)
 #                                   (Release in build\msvc, the app's tree; Debug in build\engine, with Qt off)
 #   tools\check.ps1 -Full           before a commit: also the Debug test suite, the app (Release) and the Crafter
 #                                   self-check, and lowers tools\function_budget.txt where a listed function shrank
-# Run from anywhere; it sets up the MSVC environment itself (once, cached in build\vcvars-env.json).
+# Run from anywhere; it sets up the MSVC environment itself (once, cached in build\vcvars-env.json) and configures the
+# build folders of a new worktree. Steps that do not wait for each other run at the same time (Together), all of it
+# below normal priority, so the machine stays usable meanwhile.
 param([switch]$Full, [string]$Tests = "")
 
 $ErrorActionPreference = "Stop"
@@ -14,6 +16,7 @@ $vcvars = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Aux
 $slowCompileSecs = 30
 $started = Get-Date
 $failed = @()
+[Diagnostics.Process]::GetCurrentProcess().PriorityClass = "BelowNormal"   # everything started from here takes it too
 
 # The MSVC environment, set in this process once instead of running vcvars64.bat (~1.1 s) in every step. What vcvars
 # changes is kept in build\vcvars-env.json (PATH as the part it puts in front) and read again while its cl.exe exists;
@@ -54,22 +57,66 @@ function Import-VcvarsEnv {
 }
 Import-VcvarsEnv
 
-function Step([string]$name, [string]$command, [string]$needs = "", [switch]$ShowOutput) {
-    # A step whose build failed would check the old program: skip it.
-    if ($needs -and $script:failed -contains $needs) { Write-Host ("skip  {0} ({1} failed)" -f $name, $needs); $script:failed += $name; return }
-    $t = Get-Date
-    $out = cmd /c "cd /d `"$root`" && $command 2>&1"
-    $ok = $LASTEXITCODE -eq 0
-    $secs = [int]((Get-Date) - $t).TotalSeconds
-    if ($ok) {
-        Write-Host ("ok    {0} ({1} s)" -f $name, $secs)
-        if ($ShowOutput) { $out | ForEach-Object { Write-Host "      $_" } }
+# A failed step's lines that say what went wrong; for a failed test, its name and what it expected (Catch2 prints the
+# name between two rules and the values after "FAILED:").
+function FailureLines([string[]]$out) {
+    $rule = '^-{60,}\s*$'
+    $show = New-Object Collections.Generic.List[string]
+    $name = ""; $after = 0
+    for ($i = 0; $i -lt $out.Count; $i++) {
+        $line = $out[$i]
+        if ($line -match $rule) {
+            if ($i + 1 -lt $out.Count -and $out[$i + 1] -match '\S' -and $out[$i + 1] -notmatch '^\S:?[^ ]*\(\d+\)$') { $name = $out[$i + 1] }
+            $after = 0
+        }
+        elseif ($line -cmatch 'FAILED:\s*$') { if ($name) { $show.Add("test: $name"); $name = "" }; $show.Add($line); $after = 6 }
+        elseif ($after -gt 0) { if ($line -match '\S') { $show.Add($line) }; $after-- }
+        elseif ($line -match 'error|FAILED|Failed|CHANGED|FAIL ') { $show.Add($line) }
     }
-    else {
-        Write-Host ("FAIL  {0} ({1} s)" -f $name, $secs)
-        $out | Select-String -Pattern "error|FAILED|Failed|CHANGED|FAIL " | Select-Object -First 30 | ForEach-Object { Write-Host "      $_" }
-        $script:failed += $name
+    $show | Select-Object -First 40
+}
+
+# Runs steps at the same time and reports each as it ends. A step: @{ name; command; needs (a step before that must have
+# passed); show (print its output); env (variables for it alone) }.
+function Together([hashtable[]]$steps) {
+    $running = @()
+    foreach ($s in $steps) {
+        # A step whose build failed would check the old program: skip it.
+        if ($s.needs -and $script:failed -contains $s.needs) {
+            Write-Host ("skip  {0} ({1} failed)" -f $s.name, $s.needs); $script:failed += $s.name; continue
+        }
+        $info = New-Object Diagnostics.ProcessStartInfo "cmd.exe", "/d /s /c `"$($s.command) 2>&1`""
+        $info.WorkingDirectory = $root
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        if ($s.env) { foreach ($k in $s.env.Keys) { $info.EnvironmentVariables[$k] = $s.env[$k] } }
+        $p = [Diagnostics.Process]::Start($info)
+        $running += [pscustomobject]@{ step = $s; process = $p; text = $p.StandardOutput.ReadToEndAsync(); since = Get-Date }
     }
+    while ($running) {
+        foreach ($r in @($running | Where-Object { $_.process.HasExited })) {
+            $secs = [int]((Get-Date) - $r.since).TotalSeconds
+            $out = @($r.text.Result -split "\r?\n" | Where-Object { $_ -ne "" })
+            if ($r.process.ExitCode -eq 0) {
+                Write-Host ("ok    {0} ({1} s)" -f $r.step.name, $secs)
+                if ($r.step.show) { $out | ForEach-Object { Write-Host "      $_" } }
+            }
+            else {
+                Write-Host ("FAIL  {0} ({1} s)" -f $r.step.name, $secs)
+                FailureLines $out | ForEach-Object { Write-Host "      $_" }
+                $script:failed += $r.step.name
+            }
+            $running = @($running | Where-Object { $_ -ne $r })
+        }
+        if ($running) { Start-Sleep -Milliseconds 50 }
+    }
+}
+
+# A build folder that was never configured (a new worktree) is configured first.
+function Configure([string[]]$presets) {
+    $new = @($presets | Where-Object { -not (Test-Path (Join-Path $root $(if ($_ -eq "msvc") { "build\msvc\CMakeCache.txt" } else { "build\engine\CMakeCache.txt" }))) })
+    if ($new) { Together @($new | ForEach-Object { @{ name = "configure $_"; command = "cmake --preset $_" } }) }
 }
 
 # Objects that took over $slowCompileSecs to compile, from a build tree's Ninja log (the latest entry per object). MSVC's
@@ -94,38 +141,41 @@ function SlowObjects([string]$tree) {
     }
 }
 
+# Release builds in the app's tree (build\msvc; for the quick check only the engine, tests and tob_coverage), so an
+# engine change is compiled once for the checks and the app alike (2026-12-07: the engine-only tree compiled it a second
+# time). -Full builds the whole app once: tob_app_linkcheck links TorchOfBuilding.exe's objects to another file, so the
+# exe itself is left alone (the owner may have it open; its link would fail) and rebuilding it afterwards is a link.
+if ($Full) { Configure "msvc", "engine-only" } else { Configure "msvc" }
+$build = if ($Full) { "Release build (engine, tests, app, Crafter)" } else { "engine build (Release)" }
+$preset = if ($Full) { "check-full" } else { "check-release" }
 # Functions over 400 lines may not grow, and no other may cross 400 (tools\function_budget.txt).
 $budget = if ($Full) { " --tighten" } else { "" }
-Step "function sizes" "python tools\function_sizes.py$budget" -ShowOutput
-
-# Release builds in the app's tree (build\msvc; only the engine, tests and tob_coverage here), so an engine change is
-# compiled once for the checks and the app alike (2026-12-07: the engine-only tree compiled it a second time).
-$filter = if ($Tests) { " -R `"$Tests`"" } else { "" }
-Step "engine build (Release)" "cmake --build --preset check-release"
-if (-not $Full) { SlowObjects "build\msvc" }   # -Full reads the same log after its app build
-Step "tests (Release)$filter" "ctest --preset msvc-release$filter" "engine build (Release)"
+Together @{ name = "function sizes"; command = "python tools\function_sizes.py$budget"; show = $true },
+         @{ name = $build; command = "cmake --build --preset $preset" }
+SlowObjects "build\msvc"
+# All tests in a few processes, or the ones named, each in its own (tests/CMakeLists.txt, TOB_TEST_SHARDS).
+$ctest = if ($Tests) { "ctest --preset msvc-release-single --no-tests=error -R `"$Tests`"" } else { "ctest --preset msvc-release" }
+Together @{ name = "tests (Release) $Tests".Trim(); command = $ctest; needs = $build }
 
 if ($Full) {
-    # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.
-    Step "engine build (Debug, no Qt)" "cmake --build --preset engine-debug"
-    Step "tests (Debug)" "ctest --preset engine-debug" "engine build (Debug, no Qt)"
-    # The whole app once, in Release: tob_app_linkcheck links TorchOfBuilding.exe's objects to another file, so the exe
-    # itself is left alone (the owner may have it open; its link would fail) and rebuilding it afterwards is a link.
-    Step "app and Crafter build (Release)" "cmake --build --preset msvc-release --target tob_craft_selftest tob_app_linkcheck"
-    SlowObjects "build\msvc"
-    $env:QT_QPA_PLATFORM = "offscreen"
     # The game pictures (data\icons) are kept out of git, so a git worktree has none: the self-check then reads the main
     # checkout's (TOB_ICON_DIR; owner, 2026-11-09), nothing copied or linked, and still checks this tree's JSON and builds.
-    $env:TOB_ICON_DIR = $null
+    $icons = ""
     if (-not (Test-Path (Join-Path $root "data\icons\talents"))) {
         try { $common = git -C $root rev-parse --path-format=absolute --git-common-dir 2>$null } catch { $common = $null }
         $icons = if ($common) { Join-Path (Split-Path -Parent $common) "data\icons" } else { "" }
-        if ($icons -and (Test-Path (Join-Path $icons "talents"))) { $env:TOB_ICON_DIR = $icons }
-        else { Write-Host "note  no game pictures (data\icons): the Crafter self-check skips its picture checks" }
+        if (-not $icons -or -not (Test-Path (Join-Path $icons "talents"))) {
+            $icons = ""
+            Write-Host "note  no game pictures (data\icons): the Crafter self-check skips its picture checks"
+        }
     }
-    $env:QT_PLUGIN_PATH = "C:\Qt\6.8.0\msvc2022_64\plugins"
-    $env:PATH = "C:\Qt\6.8.0\msvc2022_64\bin;$env:PATH"
-    Step "Crafter self-check (Release)" "build\msvc\app\Release\tob_craft_selftest.exe data" "app and Crafter build (Release)"
+    $qt = @{ QT_QPA_PLATFORM = "offscreen"; QT_PLUGIN_PATH = "C:\Qt\6.8.0\msvc2022_64\plugins"; TOB_ICON_DIR = $icons
+             PATH = "C:\Qt\6.8.0\msvc2022_64\bin;$env:PATH" }
+    $selftest = "build\msvc\app\Release\tob_craft_selftest.exe data"
+    # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.
+    Together @{ name = "Debug build (no Qt) and tests"; command = "cmake --build --preset engine-debug && ctest --preset engine-debug" },
+             @{ name = "Crafter self-check, each mod's DPS"; command = $selftest; needs = $build; env = $qt + @{ TOB_SELFTEST_PART = "mods" } },
+             @{ name = "Crafter self-check, the rest"; command = $selftest; needs = $build; env = $qt + @{ TOB_SELFTEST_PART = "rest" } }
 }
 
 $total = [int]((Get-Date) - $started).TotalSeconds

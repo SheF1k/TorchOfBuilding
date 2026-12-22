@@ -2,13 +2,25 @@ include(FetchContent)
 
 FetchContent_Declare(Catch2
     URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.5.4.tar.gz
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR none)   # only its sources: built below, not by its own CMakeLists
 FetchContent_MakeAvailable(Catch2)
+# Catch2 as the one file it ships for this (extras/catch_amalgamated.cpp, the same version, main() included) instead of
+# its 109 (2026-12-22): those were 40% of a new worktree's Debug build. The tests keep including <catch2/...>, whose
+# settings file Catch2's own CMake would have made with these two defaults.
+set(CATCH_CONFIG_DEFAULT_REPORTER console)
+set(CATCH_CONFIG_CONSOLE_WIDTH 80)
+configure_file(${catch2_SOURCE_DIR}/src/catch2/catch_user_config.hpp.in
+               ${CMAKE_CURRENT_BINARY_DIR}/catch2-config/catch2/catch_user_config.hpp)
+add_library(tob_catch2 STATIC ${catch2_SOURCE_DIR}/extras/catch_amalgamated.cpp)
+target_include_directories(tob_catch2 SYSTEM PUBLIC ${catch2_SOURCE_DIR}/src ${CMAKE_CURRENT_BINARY_DIR}/catch2-config)
+if(MSVC)
+    target_compile_options(tob_catch2 PRIVATE /W0)
+endif()
 
 # The tests' own code is built without inlining in Release (/Ob0): the build tests, then one file, compiled in 12 s
 # instead of 23 s, and the test run takes about 1.3 s longer (6.7 s against 5.4 s; /Od compiles in 10 s but runs 8 s).
-# The engine they call keeps /Ob2 (it is built in engine/; Catch2 above keeps its flags too). Directory-scoped, so only
-# the targets below take it.
+# The engine they call keeps /Ob2 (it is built in engine/). Directory-scoped, so only the targets here take it.
 if(MSVC)
     string(REPLACE "/Ob2" "/Ob0" CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
 endif()
@@ -39,7 +51,7 @@ add_executable(tob_tests
     test_loadouts.cpp
     no_dialogs.cpp
 )
-target_link_libraries(tob_tests PRIVATE tob_engine Catch2::Catch2WithMain)
+target_link_libraries(tob_tests PRIVATE tob_engine tob_catch2)
 target_compile_definitions(tob_tests PRIVATE TOB_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 # The test files all include the same big headers: those are compiled once, into a precompiled header, instead of in
 # every file (a test file then compiles in ~2 s instead of ~4.5 s). Not the engine's own headers: they change often,
@@ -54,11 +66,24 @@ if(MSVC)
     target_compile_options(tob_tests PRIVATE /bigobj)
 endif()
 
+# The whole suite as TOB_TEST_SHARDS processes, each running its share of the tests (2026-12-22). One process per test
+# spent 90% of the run starting up and loading the game data (261 s of processes for 30 s of tests). Shuffled with a
+# fixed seed, so the slow tests, neighbours in their files, are spread over the shards and every run is the same.
+# Label "shard"; the test presets run these. The tests one by one (label "single") are for picking some by name:
+# tools\check.ps1 -Tests "<regex>", or the presets ending in -single.
+set(TOB_TEST_SHARDS 48)
+math(EXPR last_shard "${TOB_TEST_SHARDS} - 1")
+foreach(shard RANGE ${last_shard})
+    add_test(NAME "Engine tests ${shard}"
+             COMMAND tob_tests --order rand --rng-seed 1 --shard-count ${TOB_TEST_SHARDS} --shard-index ${shard})
+    set_tests_properties("Engine tests ${shard}" PROPERTIES LABELS shard)
+endforeach()
+
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 # PRE_TEST: the test list is read at ctest time, one per configuration. The default (POST_BUILD) keeps one list for
 # Debug and Release alike, so `ctest -C Debug` ran the Release tob_tests.exe whenever Release was linked last
 # (found 2026-12-07), and the other way round.
-catch_discover_tests(tob_tests DISCOVERY_MODE PRE_TEST)
+catch_discover_tests(tob_tests DISCOVERY_MODE PRE_TEST PROPERTIES LABELS single)
 
 # Every build's main skill DPS against its pinned value (tests/dps_baselines.json), one test per build so they run in
 # parallel; each also checks buildDps (the hover's DPS, no sheet) against the full calculation. A build with no pinned

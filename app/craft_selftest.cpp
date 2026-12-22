@@ -2629,6 +2629,22 @@ void checkCraftUndo(const tob::GameData& game, const CraftData& data, const nloh
 }
 
 // The editors' checks on Mia_Sage_2: the DPS strips and batch delete.
+// TOB_SELFTEST_PART (2026-12-22): "mods" runs only checkModDps (each mod's DPS, over half the self-check's time), "rest"
+// everything else, so tools\check.ps1 -Full runs the two side by side. Not set: all of it.
+bool selftestPart(const char* part) {
+    return qgetenv("TOB_SELFTEST_PART") == part;
+}
+
+void checkMods(const tob::GameData& game, const CraftData& data, const std::filesystem::path& builds) {
+    checkModDps(game, data, readJson(builds / "Mia_Sage_2.json"), readJson(builds / "Corrosive Throw Grosa2 No Supports.json"), check);
+}
+
+int modsPart(const CraftData& data, const std::filesystem::path& dataDir) {
+    checkMods(tob::GameData::load(dataDir.string()), data, dataDir / "builds");
+    std::cout << (failures ? "FAILED" : "all passed") << " (each mod's DPS only)\n";
+    return failures ? 1 : 0;
+}
+
 void checkMiaEditors(const tob::GameData& game, const CraftData& data, const nlohmann::json& mia) {
     checkDpsStrips(game, data, mia);
     checkCraftUndo(game, data, mia);
@@ -2640,7 +2656,7 @@ void checkMiaEditors(const tob::GameData& game, const CraftData& data, const nlo
     checkSlateInventoryDps(game, data, mia);
     checkLoadoutBar(game, data, mia);
     const std::filesystem::path builds = priceCheckLog.parent_path().parent_path().parent_path() / "data" / "builds";
-    checkModDps(game, data, mia, readJson(builds / "Corrosive Throw Grosa2 No Supports.json"), check);
+    if (!selftestPart("rest")) checkMods(game, data, builds);
 }
 
 // The text of the trait card on screen, once its DPS has been worked out (or after 10 s without it).
@@ -2845,15 +2861,19 @@ static void checkPickerLevel(SkillsEditor& cards, nlohmann::json& build, const S
     check(!support.isEmpty() && !std::isnan(at1) && at1 < before, "the support picker's DPS changes follow its gem level");
 }
 
-int main(int argc, char* argv[]) {
+// Headless runs: debug asserts and abort() report on stderr instead of opening a dialog that never closes.
+static void reportToStderr() {
 #ifdef _WIN32
-    // Headless runs: debug asserts and abort() report on stderr instead of opening a dialog that never closes.
     for (int type : {_CRT_WARN, _CRT_ERROR, _CRT_ASSERT}) {
         _CrtSetReportMode(type, _CRTDBG_MODE_FILE);
         _CrtSetReportFile(type, _CRTDBG_FILE_STDERR);
     }
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 #endif
+}
+
+int main(int argc, char* argv[]) {
+    reportToStderr();
     QApplication app(argc, argv);
     const std::filesystem::path json = std::filesystem::path(argc > 1 ? argv[1] : "data") / "json";
     CraftData data{readJson(json / "gear_types.json"), readJson(json / "vorax.json"), readJson(json / "crafting.json"),
@@ -2889,6 +2909,8 @@ int main(int argc, char* argv[]) {
         std::printf("resolved %s\n", argv[3]);
         return 0;
     }
+
+    if (selftestPart("mods")) return modsPart(data, json.parent_path());
 
     // The Youga reference build's editor-made parts (crafted items, Pactspirits with Fates) are exactly what the
     // editors make of their saved choices.

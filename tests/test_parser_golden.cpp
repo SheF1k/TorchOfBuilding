@@ -130,7 +130,7 @@ std::vector<nlohmann::json> readGolden() {
     return records;
 }
 
-// Shard `shard` of `shards` (ctest runs each TEST_CASE in its own process, so the shards run side by side).
+// Shard `shard` of `shards` (ctest spreads the TEST_CASEs over its processes, so the shards run side by side).
 void checkGolden(std::size_t shard, std::size_t shards) {
     const std::vector<nlohmann::json> golden = readGolden();
     REQUIRE(golden.size() > 1000);
