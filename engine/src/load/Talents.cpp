@@ -19,6 +19,39 @@ bool prophecyOfRevelation(const nlohmann::json& build) {
     return false;
 }
 
+// A core talent mutation's text: "-5% Elemental Resistance | Mutated Core Talents no longer replace the original talent,
+// but add the following to the Core Talent in the current Talent Panel: [Spell Ripple] <effect> | <effect>".
+struct Mutation {
+    std::vector<std::string> penalty;   // the lines before the label
+    std::vector<std::string> effect;    // what the core talent gains
+    bool bareId = false;                // tlidb's id in the effect's place
+};
+
+// Its parts, split at " | " or at "; ", as the Prism window's list shows it and a player types it into "Other affixes"
+// (issue #27; no mutation's own text holds a ";"). Prisms saved before 0.12.11 can hold Effortless Command's as the bare
+// id tlidb prints for it. nullopt for any other text.
+std::optional<Mutation> mutationOf(const std::string& text) {
+    static const std::regex kSplit(R"(\s*(?:\||;)\s+)");
+    static const std::regex kLabel(R"(^Mutated Core Talents no longer replace.*?: ?(?:\[[^\]]+\] ?)?(.*)$)");
+    if (text.find("Mutated Core Talents no longer replace") == std::string::npos) return std::nullopt;
+    Mutation out;
+    bool labelled = false;
+    for (std::sregex_token_iterator it(text.begin(), text.end(), kSplit, -1), end; it != end; ++it) {
+        const std::string part = it->str();
+        std::smatch m;
+        if (labelled) {
+            out.effect.push_back(part);
+        } else if (std::regex_match(part, m, kLabel)) {
+            labelled = true;
+            out.bareId = m[1].str() == "1204411023";
+            out.effect.push_back(out.bareId ? "+1000 Max Energy" : m[1].str());
+        } else {
+            out.penalty.push_back(part);
+        }
+    }
+    return labelled ? std::optional(out) : std::nullopt;
+}
+
 void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& talents, bool revelation) {
     static const std::regex kWithinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
     static const std::regex kActivating(R"(^When activating (\d+) Legendary Medium Talent within the area, (.*)$)");
@@ -79,8 +112,18 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
         }
         if (panel.contains("prism")) {
             const std::string prismSource = "Prism: " + p.value("name", "");
-            addLines(b, p.value("lines", nlohmann::json::array()), prismSource);
-            if (!panel.value("core", nlohmann::json::array()).empty()) {   // the core talent needs its points too
+            const bool coreChosen = !panel.value("core", nlohmann::json::array()).empty();   // the core talent needs its points too
+            for (const auto& line : p.value("lines", nlohmann::json::array())) {
+                const std::optional<Mutation> typed = mutationOf(line.is_string() ? line.get<std::string>() : std::string());
+                if (!typed) {
+                    addLines(b, nlohmann::json::array({line}), prismSource);
+                    continue;
+                }
+                for (const std::string& l : typed->penalty) addLine(b, l, prismSource);
+                if (coreChosen)
+                    for (const std::string& l : typed->effect) addLine(b, l, prismSource);
+            }
+            if (coreChosen) {
                 addLines(b, p.value("core_add", nlohmann::json::array()), prismSource);
                 addLines(b, p.value("core_replace", nlohmann::json::array()), prismSource);
             }
@@ -108,8 +151,11 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
                         addLine(b, rest.substr(0, bar), prismSource);
                     addLine(b, rest, prismSource);
                 }
-            } else if (slot3.find("Mutated Core Talents") != std::string::npos) {
-                addLine(b, slot3.substr(0, slot3.find(" | ")), prismSource);   // the mutation's penalty
+            } else if (const std::optional<Mutation> mutation = mutationOf(slot3)) {
+                for (const std::string& l : mutation->penalty) addLine(b, l, prismSource);
+                // Its effect is in "core_add", except one saved while tlidb's text was a bare id.
+                if (mutation->bareId && coreChosen && !p.contains("core_add"))
+                    for (const std::string& l : mutation->effect) addLine(b, l, prismSource);
             }
         }
     }

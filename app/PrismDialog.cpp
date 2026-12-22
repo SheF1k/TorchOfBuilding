@@ -38,6 +38,11 @@ QString shortLabel(const QString& text) {
     return t.size() > 140 ? t.left(139) + "…" : t;
 }
 
+// A saved slot 3 text as prisms.json has it now: Effortless Command's mutation was tlidb's bare id before 0.12.11.
+QString savedSlot3(const nlohmann::json& prism, const char* key) {
+    return qs(prism.value(key, "")).replace(QRegularExpression(": 1204411023$"), ": [Effortless Command] +1000 Max Energy");
+}
+
 QStringList splitLines(const QString& resolved) {
     QStringList out;
     for (const QString& l : resolved.split(" | "))
@@ -114,7 +119,7 @@ PrismDialog::PrismDialog(const nlohmann::json& prisms, const nlohmann::json& pri
     area_->setCurrentIndex(std::max(0, area_->findData(qs(old_.value("area", "")))));
     slot2_->setCurrentIndex(std::max(0, slot2_->findData(qs(old_.value("slot2_text", "")))));
     fillSlot3();
-    slot3_->setCurrentIndex(std::max(0, slot3_->findData(qs(old_.value("slot3_text", "")))));
+    slot3_->setCurrentIndex(std::max(0, slot3_->findData(savedSlot3(old_, "slot3_text"))));
     QStringList extra;
     for (const auto& l : old_.value("lines", nlohmann::json::array())) extra << qs(l.get<std::string>());
     extra_->setPlainText(extra.join('\n'));
@@ -386,8 +391,8 @@ QStringList prismSummary(const nlohmann::json& prism) {
     if (prism.value("amplify", false)) out << "Base: " + qs(prism.value("base_text", ""));
     for (const auto& l : prism.value("core_replace", nlohmann::json::array())) out << "Replaces the core talent: " + qs(l.get<std::string>());
     for (const auto& l : prism.value("core_add", nlohmann::json::array())) out << "Core talent gains: " + qs(l.get<std::string>());
-    for (const char* key : {"slot2", "slot3"})
-        if (prism.contains(key)) out << qs(prism.value(key, ""));
+    if (prism.contains("slot2")) out << qs(prism.value("slot2", ""));
+    if (prism.contains("slot3")) out << savedSlot3(prism, "slot3");
     for (const auto& l : prism.value("lines", nlohmann::json::array())) out << qs(l.get<std::string>());
     return out;
 }

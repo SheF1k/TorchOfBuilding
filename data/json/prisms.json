@@ -403,7 +403,7 @@
    "kind": "mutation"
   },
   {
-   "text": "-5% Elemental Resistance | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: 1204411023",
+   "text": "-5% Elemental Resistance | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: [Effortless Command] +1000 Max Energy",
    "kind": "mutation"
   },
   {
@@ -491,7 +491,7 @@
    "kind": "mutation"
   },
   {
-   "text": "-30 to All Stats | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: 1204411023",
+   "text": "-30 to All Stats | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: [Effortless Command] +1000 Max Energy",
    "kind": "mutation"
   },
   {
@@ -579,7 +579,7 @@
    "kind": "mutation"
   },
   {
-   "text": "-8% Defense | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: 1204411023",
+   "text": "-8% Defense | Mutated Core Talents no longer replace the original talent, but add the following to the Core Talent in the current Talent Panel: [Effortless Command] +1000 Max Energy",
    "kind": "mutation"
   },
   {
@@ -839,6 +839,9 @@
    "+50% additional Cooldown Recovery Speed to Dark Gate",
    "+30% additional Minion Damage if a Dark Gate has been cast recently"
   ],
+  "Effortless Command": [
+   "+1000 Max Energy"
+  ],
   "Crushing Blast": [
    "Enemies have a 25% chance to explode when defeated by an Attack or Spell, dealing True Damage equal to 250% of their Max Life to enemies within a 6 m radius",
    "+30% additional damage to Elites"
@@ -855,9 +858,6 @@
    "+3% additional Ignite Damage, up to +150% , for every +1% Ignite Chance above 100%",
    "+3% additional Wilt Damage, up to +150% , for every +1% Wilt Chance above 100%",
    "+3% additional Trauma Damage, up to +150% , for every +1% Trauma Chance above 100%"
-  ],
-  "Effortless Command": [
-   "+1000 Max Energy"
   ]
  }
 }

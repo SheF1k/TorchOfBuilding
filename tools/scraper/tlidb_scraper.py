@@ -861,6 +861,37 @@ def cmd_slates(f: Fetcher) -> None:
     write_json("slates.json", data)
 
 
+def _core_effect(f: Fetcher, name: str) -> list[str]:
+    """A replacement core talent's lines from its own page: they stand between its name and the
+    "Ethereal Prism: <name>" item title. Empty (with a warning) when the page has none."""
+    page = BeautifulSoup(f.get(name.replace(" ", "_").replace("'", "")), "html.parser")
+    lines = [ln for ln in text_lines(page.find(class_="page-content") or page) if ln]
+    try:
+        start = lines.index(name) + 1
+        end = next(i for i in range(start, len(lines)) if lines[i].startswith("Ethereal Prism"))
+        return [ln for ln in lines[start:end] if ln != name]
+    except (ValueError, StopIteration):
+        print(f"  no effect text found for replacement core {name}", file=sys.stderr)
+        return []
+
+
+def _named_mutation(f: Fetcher, text: str, ids: dict[str, str], sep: str) -> str:
+    """tlidb prints a bare id where a core talent mutation's effect belongs when the effect has no text of its own
+    (Effortless Command: "...current Talent Panel: 1204411023"). The id's last two digits are the core talent's
+    number, as in the base affix that brings it (12044110<nn> and 1204210<nn>1; so for all 22 core talents), and the
+    effect is on that talent's page: "[Effortless Command] +1000 Max Energy". Any other text comes back as it is."""
+    m = re.search(r"Mutated Core Talents.*: (12044110(\d\d))$", text)
+    if not m:
+        return text
+    base = ids.get(f"1204210{m.group(2)}1", "")
+    name = base.rsplit(" with ", 1)[-1].strip() if " with " in base else ""
+    lines = _core_effect(f, name) if name else []
+    if not lines:
+        print(f"  no core talent found for the mutation effect {m.group(1)}", file=sys.stderr)
+        return text
+    return text[:m.start(1)] + f"[{name}] " + sep.join(lines)
+
+
 def cmd_prisms(f: Fetcher) -> None:
     """Ethereal Prism pools from tlidb's Craft page (owner's slot rules):
     base affixes (an addition to the page's core talent, a replacement core talent, or the +75% random
@@ -868,7 +899,9 @@ def cmd_prisms(f: Fetcher) -> None:
     (Legendary gauges and core talent mutations). Replacement core talents' effects come from the
     "[Name] ..." text of the mutation rows."""
     rows = []
-    for table in parse_tables(f.get("Craft")):
+    craft = f.get("Craft")
+    ids = _modifier_texts(craft)
+    for table in parse_tables(craft):
         if table["rows"] and _cell(table["rows"][0], "Source") == "Ethereal Prism":
             rows = [{"text": _cell(r, "Affix Effect"), "type": _cell(r, "Type")} for r in table["rows"]]
     seen = set()
@@ -892,6 +925,7 @@ def cmd_prisms(f: Fetcher) -> None:
             if area:
                 data["area"].append(f"{area.group(1)}x{area.group(2)}")
             elif "Mutated Core Talents" in text:
+                text = _named_mutation(f, text, ids, " | ")
                 data["slot3"].append({"text": text, "kind": "mutation"})
                 m = re.search(r"\[([^\]]+)\]\s*(.*)$", text)
                 if m:
@@ -901,20 +935,11 @@ def cmd_prisms(f: Fetcher) -> None:
             data["slot2"].append(text)
         elif kind == "Prism Gauge - Legendary":
             data["slot3"].append({"text": text, "kind": "legendary"})
-    # Replacement cores with no mutation row: their own page lists the effect between the name and
-    # the "Ethereal Prism: <name>" item title.
-    for base in data["base"]:
+    for base in data["base"]:   # replacement cores with no mutation row
         name = base.get("core")
-        if base["kind"] != "replacement" or name in data["replacements"]:
-            continue
-        page = BeautifulSoup(f.get(name.replace(" ", "_").replace("'", "")), "html.parser")
-        lines = [ln for ln in text_lines(page.find(class_="page-content") or page) if ln]
-        try:
-            start = lines.index(name) + 1
-            end = next(i for i in range(start, len(lines)) if lines[i].startswith("Ethereal Prism"))
-            data["replacements"][name] = [ln for ln in lines[start:end] if ln != name]
-        except (ValueError, StopIteration):
-            print(f"  no effect text found for replacement core {name}", file=sys.stderr)
+        if base["kind"] == "replacement" and name not in data["replacements"]:
+            if lines := _core_effect(f, name):
+                data["replacements"][name] = lines
     data["area"] = sorted(set(data["area"]), key=lambda a: [int(x) for x in a.split("x")])
     print(f"  {len(data['base'])} base, {len(data['area'])} areas, {len(data['slot2'])} slot 2, "
           f"{len(data['slot3'])} slot 3, {len(data['replacements'])} replacement cores")
@@ -1072,6 +1097,8 @@ def cmd_ids(f: Fetcher) -> None:
     for key, slug in (("memories", "Hero_Memories"), ("prisms", "Ethereal_Prism"), ("fates", "Destiny"),
                       ("divinity", "Divinity_Slate")):
         out[key] = _modifier_texts(f.get(slug))
+    for key in ("affixes", "prisms"):
+        out[key] = {i: _named_mutation(f, text, out["prisms"], " ") for i, text in out[key].items()}
     # Nether King slate talents: talent cards ("data-talent-id") rather than modifier ids; a card's lines joined " | ".
     out["slate_talents"] = {}
     for slug in ("Nether_Kings_Divinity",):

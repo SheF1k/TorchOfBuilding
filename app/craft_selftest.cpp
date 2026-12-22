@@ -1140,6 +1140,36 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
     check(attackSpeed, "Charging Warcry's Attack Speed stays timed, 3 s of every 4 s");
 }
 
+// Core talent mutations: a replacement prism replaces the core talent; with its mutation in slot 3 it adds on, once
+// (owner). Effortless Command's three are listed by tlidb with a bare id for their effect (issue #27).
+void checkCoreMutations(const nlohmann::json& prisms) {
+    const std::string ripple = "Replaces the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/"
+                               "Goddess of Deception/God of Machines Advanced Talent Panel with Spell Ripple";
+    std::string mutation;
+    for (const auto& s : prisms["slot3"])
+        if (s.value("text", "").find("[Spell Ripple]") != std::string::npos) mutation = s.value("text", "");
+    const nlohmann::json plain = PrismDialog(prisms, {{"rarity", "legendary"}, {"base_text", ripple}}).prism();
+    const nlohmann::json mutated =
+        PrismDialog(prisms, {{"rarity", "legendary"}, {"base_text", ripple}, {"slot3_text", mutation}}).prism();
+    check(plain.contains("core_replace") && !plain.contains("core_add") && !mutated.contains("core_replace") &&
+              mutated.value("core_add", nlohmann::json::array()).size() == 1,
+          "Spell Ripple replaces the core talent, and with its mutation adds to it once");
+    const std::string effortless = ripple.substr(0, ripple.rfind("Spell Ripple")) + "Effortless Command";
+    const std::string gains = " | Mutated Core Talents no longer replace the original talent, but add the following to the "
+                              "Core Talent in the current Talent Panel: ";
+    int added = 0, restored = 0;
+    for (const char* penalty : {"-5% Elemental Resistance", "-30 to All Stats", "-8% Defense"})
+        for (const char* effect : {"[Effortless Command] +1000 Max Energy", "1204411023"}) {
+            const nlohmann::json p = PrismDialog(prisms, {{"rarity", "legendary"}, {"base_text", effortless},
+                                                          {"slot3_text", penalty + gains + effect}}).prism();
+            const bool good = !p.contains("core_replace") && p.value("core_add", nlohmann::json()) == nlohmann::json{"+1000 Max Energy"} &&
+                              p.value("slot3", "") == penalty + gains + "[Effortless Command] +1000 Max Energy";
+            (effect[0] == '[' ? added : restored) += good;
+        }
+    check(added == 3, "each Effortless Command mutation adds 1000 Max Energy to the page's core talent");
+    check(restored == 3, "a prism saved with the mutation's bare id opens as Effortless Command's");
+}
+
 // A game-log page with a replacement core prism and no core id the board knows (owner, 2026-12-05, issue #11): the
 // replacement is selected once the page has a core talent's points (24), and left for the player to pick below that.
 void checkReplacementCoreImport(std::string log, const std::function<gamelog::Character(const std::string&)>& import) {
@@ -7521,20 +7551,7 @@ int main(int argc, char* argv[]) {
             check(mirrored.size() == 1 && covers(mirrored[0]) == Cells{{3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}, {3, 3}, {4, 3}, {2, 4}},
                   "a game-log Residence of Stars with shape 2100 is the mirror image");
         }
-        {
-            // A replacement prism replaces the core talent; with its mutation in slot 3 it adds on, once (owner).
-            const std::string ripple = "Replaces the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/"
-                                       "Goddess of Deception/God of Machines Advanced Talent Panel with Spell Ripple";
-            std::string mutation;
-            for (const auto& s : data.prisms["slot3"])
-                if (s.value("text", "").find("[Spell Ripple]") != std::string::npos) mutation = s.value("text", "");
-            const nlohmann::json plain = PrismDialog(data.prisms, {{"rarity", "legendary"}, {"base_text", ripple}}).prism();
-            const nlohmann::json mutated =
-                PrismDialog(data.prisms, {{"rarity", "legendary"}, {"base_text", ripple}, {"slot3_text", mutation}}).prism();
-            check(plain.contains("core_replace") && !plain.contains("core_add") && !mutated.contains("core_replace") &&
-                      mutated.value("core_add", nlohmann::json::array()).size() == 1,
-                  "Spell Ripple replaces the core talent, and with its mutation adds to it once");
-        }
+        checkCoreMutations(data.prisms);
         check(charBuild["talents"].size() == 1 && charBuild["talents"][0]["board"] == "Goddess_of_Knowledge" &&
                   charBuild["talents"][0]["nodes"] == nlohmann::json::array({nlohmann::json::array({0, 2, 3})}) &&
                   charBuild["talents"][0]["core"] == nlohmann::json::array({"Insight"}),

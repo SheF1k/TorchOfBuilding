@@ -35,7 +35,7 @@ shape. The inventory is shared by all loadouts; a placed prism belongs to its lo
 | `slot3` | yes | The second random effect (legendary prisms only), as final text. |
 | `core_add` | yes | Lines added to the page's core talent. |
 | `core_replace` | yes | Lines that replace the page's core talent. |
-| `lines` | yes | Extra flat lines, added as they are (older files, uncrafted prisms). |
+| `lines` | yes | Extra flat lines, added as they are (older files, uncrafted prisms); a core mutation is split into its parts. |
 | `name` | yes, as a label | `"Ethereal Prism"`, or `"Ethereal Prism: <core>"` for a replacement prism. Shown as the lines' source ("Prism: <name>"). |
 | `rarity` | no | `"rare"` or `"legendary"`. |
 | `base_text`, `base_values` | no | The prism's base effect as tlidb words it, and its rolled numbers. |
@@ -71,6 +71,8 @@ For a prism at `[5, 1]` with area `3x4`, the area is columns 4-6 and rows 0-3.
     following to the Core Talent in the current Talent Panel: [<core>] <effect>`): the penalty, the part before
     ` | `, is added as a line. The named core talent's effect goes into `core_add` (not `core_replace`), so it adds
     to the page's core talent instead of replacing it.
+    The same text is also read from `lines`, with its parts split at ` | ` or `; `: the penalty always counts, the
+    effect while the page has a core talent selected.
   - Other slot 3 rolls (allocation rules) only matter while editing and add nothing.
 
 ## Examples

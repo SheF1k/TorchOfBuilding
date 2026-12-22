@@ -102,6 +102,69 @@ TEST_CASE("Crafted prisms: per-point area effects, amplify, core replacement; In
     CHECK(talentLines(loadBuild(data, mirrored)) < before);
 }
 
+TEST_CASE("Core talent mutations: Effortless Command keeps the page's core talent and adds 1000 Max Energy") {
+    const GameData& data = gameData();
+    const std::string label = "Mutated Core Talents no longer replace the original talent, but add the following to the Core "
+                              "Talent in the current Talent Panel: ";
+    // tlidb prints a bare id for this one's effect (issue #27); the scraper names it from the core talent's own page.
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/json/prisms.json");
+    const nlohmann::json prisms = nlohmann::json::parse(file);
+    std::map<std::string, int> named;
+    for (const auto& s : prisms["slot3"]) {
+        if (s["kind"] != "mutation") continue;
+        const std::string text = s["text"];
+        const auto open = text.find('['), close = text.find(']');
+        INFO(text);
+        REQUIRE(open != std::string::npos);
+        ++named[text.substr(open + 1, close - open - 1)];
+    }
+    CHECK(named.size() == 22);
+    CHECK(std::ranges::all_of(named, [](const auto& n) { return n.second == 3; }));   // one per penalty
+    CHECK(named["Effortless Command"] == 3);
+
+    struct Read {
+        double energy = 0, resistance = 0;
+        int unread = 0, core = 0;
+    };
+    auto read = [&](const nlohmann::json& prism, bool coreChosen = true) {
+        nlohmann::json build = youga();
+        for (auto& p : build["talents"])
+            if (p["board"] == "Lich") {
+                p["prism"] = prism;
+                p["prism"]["name"] = "Test";
+                p["prism"]["slot"] = {5, 2};
+                if (!coreChosen) p["core"] = nlohmann::json::array();
+            }
+        const BuildState b = loadBuild(data, build);
+        Read r;
+        for (const Mod& m : b.mods.mods()) {
+            if (m.source != "Prism: Test") continue;
+            if (m.stat == "MaxEnergy") r.energy += m.value;
+            if (m.stat.find("Resistance") != std::string::npos) r.resistance = m.value;
+        }
+        for (const LineReport& l : b.lines) {
+            r.unread += l.source == "Prism: Test" && !l.ok;
+            r.core += l.source == "Core talent: Off The Beaten Track";
+        }
+        return r;
+    };
+    const std::string effect = "[Effortless Command] +1000 Max Energy";
+    const nlohmann::json crafted = {{"slot3", "-5% Elemental Resistance | " + label + effect}, {"core_add", {"+1000 Max Energy"}}};
+    const nlohmann::json typed = {{"lines", {"-5% Elemental Resistance; " + label + effect}}};   // as the reporter typed it
+    const nlohmann::json bareId = {{"slot3", "-5% Elemental Resistance | " + label + "1204411023"}};
+    for (const nlohmann::json& prism : {crafted, typed, bareId}) {
+        INFO(prism.dump());
+        const Read r = read(prism);
+        CHECK(r.energy == Approx(1000.0));
+        CHECK(r.resistance == Approx(-5.0));
+        CHECK(r.unread == 0);
+        CHECK(r.core > 0);
+        const Read none = read(prism, false);   // no core talent chosen: only the penalty
+        CHECK(none.energy == Approx(0.0));
+        CHECK(none.resistance == Approx(-5.0));
+    }
+}
+
 TEST_CASE("A Max Active Divinity 1 slate talent counts once across the board") {
     nlohmann::json build = youga();
     build["slates"] = nlohmann::json::array();
