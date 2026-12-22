@@ -226,6 +226,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentTypeCounts();   // Ailments.cpp
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
+    weaponBaseDamage();   // Attacks.cpp
     if ((s.tags & (bit(SkillTag::SyntheticTroop) | bit(SkillTag::SpiritMagus))) && !s.minions.skills.empty()) return troopsAndMagi();   // Troops.cpp
     castRate();   // Speed.cpp
     fixedCooldownCasts();   // Speed.cpp

@@ -425,18 +425,25 @@ TEST_CASE("Owner's rulings of 2026-11-03: fixed values, restrictions, returning 
             CHECK(fixed.weapons[0].critRating == Approx(600));
             CHECK(calculateMainSkillDps(fixed).critChance == Approx(0.06));
         }
-    // Honed Edge (issue #41): the weapon's damage with its own gear lines, 240 = 5 times 45, and +90% at most. One-handed: none.
-    for (const auto& [type, damage, inc] : {std::tuple{"Two-Handed Hammer", "100 - 100 Physical Damage", 45.0},
-                                            {"Two-Handed Hammer", "400 - 400 Physical Damage", 90.0},
-                                            {"One-Handed Hammer", "100 - 100 Physical Damage", 0.0}}) {
-        CAPTURE(type, damage);
+    // Honed Edge (issue #41): the weapon's base damage, 240 = 5 times 45, and +90% at most. One-handed: none.
+    // Other items' lines that change it count (owner, 2026-12-22): 240 x 1.2 = 288 = 6 times, (100 + 20 + 50) x 2 = 340 = 7 times.
+    for (const auto& [type, damage, other, inc] :
+         {std::tuple{"Two-Handed Hammer", "100 - 100 Physical Damage", "+1 Strength", 45.0},
+          {"Two-Handed Hammer", "400 - 400 Physical Damage", "+1 Strength", 90.0},
+          {"Two-Handed Hammer", "100 - 100 Physical Damage", "+20% additional Base Damage for Two-Handed Weapons", 54.0},
+          {"Two-Handed Hammer", "100 - 100 Physical Damage", "Adds 50 - 50 Physical Damage to the Main-Hand Weapon", 63.0},
+          {"One-Handed Hammer", "100 - 100 Physical Damage", "+1 Strength", 0.0}}) {
+        CAPTURE(type, damage, other);
         nlohmann::json b = attackBuild(false, false);
         b["items"][0]["type"] = type;
         b["items"][0]["lines"][0] = damage;
         b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
                               {"lines", {"While wielding a Two-Handed Weapon, +9% Critical Strike Rating for every 45 Base "
-                                         "Damage on the weapon, up to +90%"}}});
+                                         "Damage on the weapon, up to +90%", other}}});
         CHECK(calculateMainSkillDps(loadBuild(attackData(), b)).critChance == Approx(0.075 * (1.0 + inc / 100.0)));
+        b["skills"]["main"] = "Test Bolt";   // Spells too, on their own 5%
+        b["skills"]["active"] = nlohmann::json::array({{{"name", "Test Bolt"}}});
+        CHECK(calculateMainSkillDps(loadBuild(attackData(), b)).critChance == Approx(0.05 * (1.0 + inc / 100.0)));
     }
     // "Critical Strikes cannot deal additional damage": a crit hits for x1.
     CHECK(calculateMainSkillDps(run("Test Strike", {"Critical Strikes cannot deal additional damage"})).averageHit == Approx(240));

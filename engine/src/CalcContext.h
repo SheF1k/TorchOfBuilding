@@ -691,6 +691,7 @@ struct CalcContext {
     double includedHits = 0.0;
     SkillDpsResult attackDps();
     void weaponHands();
+    void weaponBaseDamage();
     double offHandMerge();   // the off-hand's share joined to the main hand, 0 when both hands attack
     void attackStrike();
     void multistrike();

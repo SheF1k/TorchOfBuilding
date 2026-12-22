@@ -341,13 +341,6 @@ void LoadContext::fixedWeaponStats() {
                 w.gearAttackSpeedInc = 0.0;
             }
         }
-    // Honed Edge: "+9% Critical Strike Rating ... for every 45 Base Damage on the weapon". ASSUMED: the middle of the main
-    // hand's damage with its own gear lines, every type added up, without other items' "additional Base Damage" (issue #41's
-    // in-game 70% crit fits the +90% cap its 641 reaches, not the +36% of the 220 on its base).
-    if (b.weapons.empty()) return;
-    double damage = 0.0;
-    for (const DamageRange& d : b.weapons.front().damage) damage += (d.min + d.max) / 2.0;
-    b.config.vars.try_emplace("base damage on the weapon", damage);
 }
 
 // "+30% additional Helmet, Glove, and Boot Defense", "-50% Helmet Defense" (Dual Kismet: Heartless, Headless): the Energy
