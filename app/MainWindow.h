@@ -113,9 +113,10 @@ private:
     // A build into the editors. A new document (open, new, reload) starts a fresh undo history and is clean; with
     // keepHistory (a game-log import) the build it replaces is one undo step.
     void setBuild(nlohmann::json build, bool keepHistory = false);
-    // Loads a build into the editors and recalculates; committed_ becomes it. Leaves the undo history alone. keepView
-    // (Undo/Redo): each tab keeps what is selected in it.
-    void applyBuild(nlohmann::json build, bool keepView = false);
+    // Loads a build into the editors and recalculates; committed_ becomes it. Leaves the undo history alone. `step`: an Undo
+    // or Redo step, which reloads only the tabs that show a changed part, each keeping what is selected in it.
+    void applyBuild(nlohmann::json build, bool step = false);
+    friend void checkStepReloads(MainWindow& w, int half, const std::function<void(bool, const QString&)>& check, QStringList& lines);
     // Undo / Redo: whole-build snapshots. A click is a step; typing up to its pause (300 ms) is one.
     void commitEdit();
     void undoRedo(bool redo);
@@ -126,7 +127,7 @@ private:
     void writeAutosave();
     void removeAutosave();
     void offerRecovery(const nlohmann::json& autosave);
-    void buildEdited(bool linesChanged);
+    void buildEdited();
     void heroChanged();   // the Hero tab changed the traits
     void setDirty(bool dirty);
     void rebuildConfigPanel();
@@ -184,7 +185,6 @@ private:
     bool loaded_ = false;
     bool dirty_ = false;
     bool updating_ = false;
-    bool rebuildPending_ = false;
     // The Config names the last recalculation read, and what it read each as (a value set or its own default; a
     // switch 1 when on): the Config tab shows only what the calculation reads, with the values it used.
     std::set<std::string> configReads_;

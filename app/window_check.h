@@ -44,6 +44,8 @@ QLineEdit* searchBox(const MainWindow& w, const QString& hintStart);
 
 // The areas.
 void undo(Run& run);
+void reload(Run& run);
+void reload2(Run& run);
 void summary(Run& run);
 void dummy(Run& run);
 void loadouts(Run& run);

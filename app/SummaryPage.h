@@ -10,6 +10,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 class DpsAsker;
@@ -37,7 +38,8 @@ class TalentEditor;
 // core talents, Slates and Pactspirits with their Fates on the right. Nothing on it edits the build: its pictures
 // only show the source tabs' own hover cards (the same card code, asked of each editor), with the DPS lines where
 // those tabs show them (worked out off the window's thread). A section's title is a link to its tab.
-// It is drawn from the build and the editors after each recalculation, while it is shown (else when it is next shown).
+// It is drawn from the build and the editors after a recalculation that changed what it shows, while it is shown (else when
+// it is next shown).
 class SummaryPage : public QWidget {
     Q_OBJECT
 
@@ -56,7 +58,7 @@ public:
     explicit SummaryPage(const Sources& sources, QWidget* parent = nullptr);
     ~SummaryPage() override;
 
-    // The build shown; drawn again now when the page is shown, else when it is next shown.
+    // The build shown; when a part the page shows changed, drawn again now if the page is shown, else when it is next shown.
     void setBuild(const nlohmann::json* build);
     void setDpsFunction(std::function<double(const nlohmann::json&)> dps);
     void waitForDps();   // for a hover's DPS job, if one runs (the window calls it on closing)
@@ -80,6 +82,7 @@ protected:
 
 private:
     void rebuild();
+    nlohmann::json partsShown() const;   // the build without the parts no section shows
     void saveLayout();
     QWidget* buildBar();   // the row of section boxes above the page   // keeps collapsed_ and hidden_ and draws the page again
     QWidget* buildContent();   // the sections at scale_, in columns_ columns
@@ -109,6 +112,7 @@ private:
     Sources src_;
     const nlohmann::json* build_ = nullptr;
     bool stale_ = true;
+    std::unique_ptr<nlohmann::json> drawnFrom_;   // partsShown() when last drawn
     QScrollArea* scroll_ = nullptr;
     double scale_ = 1.0;   // the page's pictures and text, scaled up to fill a big window
     QTimer* resizeTimer_ = nullptr;

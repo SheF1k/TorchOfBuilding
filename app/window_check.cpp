@@ -46,6 +46,8 @@ struct Area {
 // Run in this order. The stand-in servers of "feedback" are asked for by its environment variables (FeedbackCheck.cpp).
 constexpr Area kAreas[] = {
     {"undo", undo},
+    {"reload", reload},
+    {"reload2", reload2},
     {"summary", summary},
     {"dummy", dummy},
     {"loadouts", loadouts},

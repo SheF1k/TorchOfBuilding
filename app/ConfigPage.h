@@ -99,7 +99,7 @@ public:
     bool parsedLinesBusy() const { return linesBusy_; }
 
 signals:
-    void changed(bool linesChanged);
+    void changed();
     void relevanceSettled();   // a pass was applied: the rows that change nothing are hidden
 
 protected:

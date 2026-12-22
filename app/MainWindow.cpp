@@ -106,6 +106,7 @@
 #include <filesystem>
 #include <functional>
 #include <fstream>
+#include <future>
 #include <map>
 #include <set>
 
@@ -157,9 +158,10 @@ QString autosavePath() {
 }
 
 nlohmann::json readJsonFile(const QString& path) {
-    std::ifstream in(std::filesystem::path(path.toStdWString()));
-    if (!in) throw std::runtime_error("cannot open " + path.toStdString());
-    return nlohmann::json::parse(in);
+    QFile in(path);
+    if (!in.open(QIODevice::ReadOnly)) throw std::runtime_error("cannot open " + path.toStdString());
+    const QByteArray text = in.readAll();   // whole: parsed from a stream it goes character by character
+    return nlohmann::json::parse(text.cbegin(), text.cend());
 }
 
 // The build as Copy share code and Share as link send it: with the app's DPS and the game's ids for each loadout
@@ -629,6 +631,56 @@ static void addOwnerTables(nlohmann::json& crafting, const QDir& json) {
         if (const QString file = json.filePath(QString(name) + ".json"); QFile::exists(file)) crafting[name] = readJsonFile(file);
 }
 
+// The data files, read while the window sets itself up (2026-12-22: one after the other they were a fifth of the start). An
+// error in one comes out of its get().
+struct DataFiles {
+    std::future<GameData> engine;
+    std::future<CraftData> editors;
+};
+
+static CraftData readCraftData(const QDir& json) {
+    CraftData d;
+    const auto optional = [&json](const char* name) {
+        const QString file = json.filePath(name);
+        return QFile::exists(file) ? readJsonFile(file) : nlohmann::json();
+    };
+    // The two biggest files, each beside the rest.
+    auto gearTypes = std::async(std::launch::async, [&json, &optional] {
+        nlohmann::json types = readJsonFile(json.filePath("gear_types.json"));
+        // The game's affix tiers tlidb leaves out (tools/scraper/affix_tiers.py).
+        if (const nlohmann::json tiers = optional("affix_tiers.json"); !tiers.is_null()) addAffixTiers(types, tiers);
+        return types;
+    });
+    auto itemIds = std::async(std::launch::async, [&optional] {
+        nlohmann::json ids = optional("item_ids.json");
+        // The game's hero ids (hand-kept), read with the item ids.
+        if (const nlohmann::json heroes = optional("hero_ids_owner.json"); !heroes.is_null() && ids.is_object())
+            ids["heroes"] = heroes.value("heroes", nlohmann::json::object());
+        return ids;
+    });
+    d.legendaries = readJsonFile(json.filePath("legendaries.json"));
+    // The lower tiers tlidb leaves out (tools/scraper/legendary_tiers.py).
+    if (const nlohmann::json tiers = optional("legendary_tiers.json"); !tiers.is_null()) addLegendaryTiers(d.legendaries, tiers);
+    d.vorax = readJsonFile(json.filePath("vorax.json"));
+    d.crafting = readJsonFile(json.filePath("crafting.json"));
+    addOwnerTables(d.crafting, json);
+    d.prisms = readJsonFile(json.filePath("prisms.json"));
+    d.slates = readJsonFile(json.filePath("slates.json"));
+    d.pactspirits = readJsonFile(json.filePath("pactspirits.json"));
+    d.fates = readJsonFile(json.filePath("fates.json"));
+    d.followers = {{"letters", readJsonFile(json.filePath("followers.json"))}, {"mods", readJsonFile(json.filePath("follower_mods.json"))}};
+    d.affixStats = optional("affix_stats.json");
+    d.gearTypes = gearTypes.get();
+    d.itemIds = itemIds.get();
+    return d;
+}
+
+static DataFiles startReading(const QString& dataDir) {
+    if (dataDir.isEmpty()) return {};
+    return {std::async(std::launch::async, [dir = QDir::toNativeSeparators(dataDir).toStdString()] { return GameData::load(dir); }),
+            std::async(std::launch::async, [dir = QDir(QDir(dataDir).filePath("json"))] { return readCraftData(dir); })};
+}
+
 // The pages first, while the game data and the build are still here (issue #3, 2026-12-03): their background jobs (the
 // Config tab's passes, the editors' ranked lists) run buildDps on data_, and each page's destructor waits for its jobs.
 // Left to QObject, they were deleted after data_, and a job still running read freed memory.
@@ -640,6 +692,8 @@ MainWindow::~MainWindow() {
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+    dataDir_ = findDataDir();
+    DataFiles files = startReading(dataDir_);
     // The toolbar: File, Undo and Redo, then Import / Share, View and Help as drop-downs (the build's name is in the
     // window title).
     auto* toolbar = addToolBar("Build");
@@ -785,7 +839,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // Config tab: the build's switches and values, laid out as Path of Building's (ConfigPage.h).
     configPage_ = new ConfigPage;
     configPage_->setBuild(&build_);
-    connect(configPage_, &ConfigPage::changed, this, [this](bool linesChanged) { buildEdited(linesChanged); });
+    connect(configPage_, &ConfigPage::changed, this, &MainWindow::buildEdited);
 
     auto* editTabs = new QTabWidget;
     editTabs->setObjectName("editTabs");   // an update reopens on the same tabs (MainWindowUpdate.cpp)
@@ -901,39 +955,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(splitter, &QSplitter::splitterMoved, this, [splitter] { QSettings().setValue("splitter", splitter->saveState()); });
     setCentralWidget(splitter);
 
-    dataDir_ = findDataDir();
     if (dataDir_.isEmpty()) {
         output_->setHtml("<h2>Game data not found</h2><p>Could not find <code>data/json</code> next to the program "
                          "or above the working directory.</p>");
         return;
     }
     try {
-        data_ = GameData::load(QDir::toNativeSeparators(dataDir_).toStdString());
+        data_ = files.engine.get();
+        craftData_ = files.editors.get();
         setSkillIconDir(QDir(dataDir_).filePath("icons"));
         loadGameImages(dataDir_);
-        const QDir json(QDir(dataDir_).filePath("json"));
-        craftData_.legendaries = readJsonFile(json.filePath("legendaries.json"));
-        // The lower tiers tlidb leaves out (tools/scraper/legendary_tiers.py).
-        if (QFile::exists(json.filePath("legendary_tiers.json")))
-            addLegendaryTiers(craftData_.legendaries, readJsonFile(json.filePath("legendary_tiers.json")));
-        craftData_.gearTypes = readJsonFile(json.filePath("gear_types.json"));
-        // The game's affix tiers tlidb leaves out (tools/scraper/affix_tiers.py).
-        if (QFile::exists(json.filePath("affix_tiers.json")))
-            addAffixTiers(craftData_.gearTypes, readJsonFile(json.filePath("affix_tiers.json")));
-        craftData_.vorax = readJsonFile(json.filePath("vorax.json"));
-        craftData_.crafting = readJsonFile(json.filePath("crafting.json"));
-        addOwnerTables(craftData_.crafting, json);
-        craftData_.prisms = readJsonFile(json.filePath("prisms.json"));
-        craftData_.slates = readJsonFile(json.filePath("slates.json"));
-        craftData_.pactspirits = readJsonFile(json.filePath("pactspirits.json"));
-        craftData_.fates = readJsonFile(json.filePath("fates.json"));
-        craftData_.followers = {{"letters", readJsonFile(json.filePath("followers.json"))},
-                                {"mods", readJsonFile(json.filePath("follower_mods.json"))}};
-        if (QFile::exists(json.filePath("item_ids.json"))) craftData_.itemIds = readJsonFile(json.filePath("item_ids.json"));
-        if (QFile::exists(json.filePath("affix_stats.json"))) craftData_.affixStats = readJsonFile(json.filePath("affix_stats.json"));
-        // The game's hero ids (hand-kept), read with the item ids.
-        if (QFile::exists(json.filePath("hero_ids_owner.json")) && craftData_.itemIds.is_object())
-            craftData_.itemIds["heroes"] = readJsonFile(json.filePath("hero_ids_owner.json")).value("heroes", nlohmann::json::object());
     } catch (const std::exception& e) {
         output_->setHtml("<h2>Could not load game data</h2><p>" + html(e.what()) + "</p>");
         return;
@@ -976,17 +1007,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     editTabs->addTab(configPage_, "Config");
     addSummaryTab(editTabs, dpsOf);
     addNotesTab(resultTabs, editTabs);
-    connect(skillsEditor_, &SkillsEditor::changed, this, [this] { buildEdited(true); });
+    connect(skillsEditor_, &SkillsEditor::changed, this, [this] { buildEdited(); });
     // An item that replaces the main skill (Immolating World) changes slot 1.
     connect(gearEditor_, &GearEditor::changed, this, [this] {
         if (SkillsEditor::applyGrantedMain(build_, data_.skills)) skillsEditor_->setBuild(&build_);
-        buildEdited(true);
+        buildEdited();
     });
     setUpGameItems();
-    connect(talentEditor_, &TalentEditor::changed, this, [this] { buildEdited(true); });
-    connect(slateEditor_, &SlateEditor::changed, this, [this] { buildEdited(true); });
-    connect(pactEditor_, &PactEditor::changed, this, [this] { buildEdited(true); });
-    connect(followerEditor_, &FollowerEditor::changed, this, [this] { buildEdited(true); });
+    connect(talentEditor_, &TalentEditor::changed, this, [this] { buildEdited(); });
+    connect(slateEditor_, &SlateEditor::changed, this, [this] { buildEdited(); });
+    connect(pactEditor_, &PactEditor::changed, this, [this] { buildEdited(); });
+    connect(followerEditor_, &FollowerEditor::changed, this, [this] { buildEdited(); });
     connect(heroEditor_, &HeroEditor::changed, this, &MainWindow::heroChanged);
 
     // An autosave left by a run that ended with unsaved changes; read before the example build (loading it, a clean
@@ -1607,28 +1638,88 @@ void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
     updateHistoryActions();
 }
 
-void MainWindow::applyBuild(nlohmann::json build, bool keepView) {
+namespace {
+
+// The parts of a build (its top-level keys) a change of which leaves an editing tab as it is, so Undo and Redo need not
+// reload it (2026-12-22: every tab reloaded on each step, 0.14-0.34 s with the window frozen). Written as what a tab does
+// not show: a part on no list reloads every tab. The window check's "reload" area compares each tab with a full reload.
+using Parts = std::set<std::string>;
+Parts join(std::initializer_list<Parts> lists) {
+    Parts all;
+    for (const Parts& l : lists) all.insert(l.begin(), l.end());
+    return all;
+}
+const Parts kNoTab = {"config", "notes", "dummy_tests", "loadouts", "_comment", "reported"};
+const Parts kCustomLines = {"extra_lines"};
+const Parts kGearParts = {"items", "equipped", "inventory"};
+const Parts kMemoryParts = {"hero_memories", "memory_equipped", "memory_inventory"};
+const Parts kHeroParts = {"hero", "traits"};
+const Parts kTalentParts = {"talents", "prism_inventory", "inverse_inventory", "character_level"};
+const Parts kOthers = {"slates", "pactspirits", "follower"};
+
+const Parts kHeroIgnores = join({kNoTab, kCustomLines, kGearParts, kTalentParts, kOthers});   // shows the Elixirs in "skills"
+const Parts kTalentsIgnore = join({kNoTab, kCustomLines, kGearParts, kMemoryParts, kOthers, {"skills"}});   // reads the traits
+const Parts kSkillsIgnore = join({kNoTab, kCustomLines, kMemoryParts, kTalentParts, kOthers});   // reads the traits and the worn items
+const Parts kGearIgnores = join({kNoTab, kMemoryParts, kHeroParts, kTalentParts, kOthers, {"skills"}});
+// The Slates, Pactspirits and Follower tabs show their own part alone.
+Parts allBut(const char* own) {
+    Parts all = join({kNoTab, kCustomLines, kGearParts, kMemoryParts, kHeroParts, kTalentParts, kOthers, {"skills"}});
+    all.erase(own);
+    return all;
+}
+const Parts kSlatesIgnore = allBut("slates"), kPactsIgnore = allBut("pactspirits"), kFollowerIgnores = allBut("follower");
+
+// Makes `build` the same as `target` by writing only the parts that differ, and names them; the others stay where they are.
+Parts writeDifferences(nlohmann::json& build, nlohmann::json target) {
+    Parts changed;
+    if (!build.is_object() || !target.is_object()) {
+        build = std::move(target);
+        return {"(the whole build)"};   // on no list
+    }
+    for (auto it = build.begin(); it != build.end();)
+        if (target.contains(it.key())) ++it;
+        else {
+            changed.insert(it.key());
+            it = build.erase(it);
+        }
+    for (auto it = target.begin(); it != target.end(); ++it) {
+        const auto mine = build.find(it.key());
+        if (mine != build.end() && *mine == it.value()) continue;
+        changed.insert(it.key());
+        build[it.key()] = std::move(it.value());
+    }
+    return changed;
+}
+
+} // namespace
+
+// The build shown, in every tab. `step`: an Undo or Redo of the build open now, which reloads only the tabs that show
+// something it changed, and each tab keeps what is selected in it.
+void MainWindow::applyBuild(nlohmann::json build, bool step) {
     recalcTimer_->stop();
-    rebuildPending_ = false;
-    build_ = std::move(build);
+    Parts changed;
+    if (step) changed = writeDifferences(build_, std::move(build));
+    else build_ = std::move(build);
+    auto reloads = [&](const Parts& ignores) {
+        return !step || !std::ranges::all_of(changed, [&](const std::string& part) { return ignores.contains(part); });
+    };
     loaded_ = true;
     // What the tabs write while loading (trait nodes, memory lines) is part of the build, not an edit.
     const bool wasUpdating = updating_;
     updating_ = true;
-    if (heroEditor_) heroEditor_->setBuild(&build_);
-    if (talentEditor_) talentEditor_->setBuild(&build_);
-    if (slateEditor_) slateEditor_->setBuild(&build_, keepView);
-    if (pactEditor_) pactEditor_->setBuild(&build_);
-    if (followerEditor_) followerEditor_->setBuild(&build_, keepView);
-    if (skillsEditor_) skillsEditor_->setBuild(&build_, keepView);
-    if (gearEditor_) gearEditor_->setBuild(&build_, keepView);
+    if (heroEditor_ && reloads(kHeroIgnores)) heroEditor_->setBuild(&build_);
+    if (talentEditor_ && reloads(kTalentsIgnore)) talentEditor_->setBuild(&build_);
+    if (slateEditor_ && reloads(kSlatesIgnore)) slateEditor_->setBuild(&build_, step);
+    if (pactEditor_ && reloads(kPactsIgnore)) pactEditor_->setBuild(&build_);
+    if (followerEditor_ && reloads(kFollowerIgnores)) followerEditor_->setBuild(&build_, step);
+    if (skillsEditor_ && reloads(kSkillsIgnore)) skillsEditor_->setBuild(&build_, step);
+    if (gearEditor_ && reloads(kGearIgnores)) gearEditor_->setBuild(&build_, step);
     // The Gear tab mirrors the worn items to "items" on loading; an item that replaces the main skill then fills slot 1.
-    if (skillsEditor_ && SkillsEditor::applyGrantedMain(build_, data_.skills)) skillsEditor_->setBuild(&build_, keepView);
+    if (skillsEditor_ && SkillsEditor::applyGrantedMain(build_, data_.skills)) skillsEditor_->setBuild(&build_, step);
     if (upgrades_) upgrades_->setBuild(&build_);
-    if (notes_) notes_->setBuild(&build_, keepView);
+    if (notes_) notes_->setBuild(&build_, step);
     updating_ = wasUpdating;
     recalculate();
-    rebuildConfigPanel();
     committed_ = build_;
 }
 
@@ -1651,7 +1742,7 @@ void MainWindow::undoRedo(bool redo) {
     to.push_back(committed_);
     nlohmann::json target = std::move(from.back());
     from.pop_back();
-    applyBuild(std::move(target), true);   // each tab keeps what is selected in it
+    applyBuild(std::move(target), true);
     if (upgrades_) upgrades_->buildChanged();
     setDirty(build_ != saved_);
     updateHistoryActions();
@@ -1739,14 +1830,13 @@ void MainWindow::setDirty(bool dirty) {
 void MainWindow::heroChanged() {
     if (SkillsEditor::applyTraitSupports(build_, data_.skills, data_.traits)) skillsEditor_->setBuild(&build_);
     talentEditor_->traitsChanged();
-    buildEdited(true);
+    buildEdited();
 }
 
-void MainWindow::buildEdited(bool linesChanged) {
+void MainWindow::buildEdited() {
     if (updating_) return;
     setDirty(true);
     if (upgrades_) upgrades_->buildChanged();
-    rebuildPending_ = rebuildPending_ || linesChanged;
     startRecalcTimer(lastInputClicked_ && lastInputClicked_());
     if (undoAction_) undoAction_->setEnabled(true);
 }
@@ -1777,8 +1867,6 @@ void MainWindow::recalculatePending() {
     recalculate();
     recalcMs_ = clock.elapsed();
     sinceRecalc_.start();
-    if (rebuildPending_) rebuildConfigPanel();
-    rebuildPending_ = false;
 }
 
 void MainWindow::recalculate() {

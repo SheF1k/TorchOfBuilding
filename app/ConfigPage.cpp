@@ -474,7 +474,7 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
             if (cfg.contains("vars")) cfg["vars"].erase(kPositionVar);
             cfg.erase("position_angle");
         }
-        emit changed(false);
+        emit changed();
     });
     auto* band = new QHBoxLayout;
     band->setContentsMargins(12, 0, 12, 12);
@@ -546,7 +546,7 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
         if (lines.empty()) build_->erase("extra_lines");
         else (*build_)["extra_lines"] = lines;
         showParsedLines();   // the rows follow the box's lines at once; their % once worked out
-        emit changed(true);
+        emit changed();
     });
 
     connect(search_, &QLineEdit::textChanged, this, &ConfigPage::applyFilter);
@@ -784,7 +784,7 @@ nlohmann::json ConfigPage::withOption(const std::string& name, const ConfigEntry
 void ConfigPage::setOption(const std::string& name, const ConfigEntry& entry, std::optional<double> value) {
     if (!build_) return;
     *build_ = withOption(name, entry, value);
-    emit changed(false);
+    emit changed();
 }
 
 void ConfigPage::rowHovered(ConfigRow* row, bool in) {

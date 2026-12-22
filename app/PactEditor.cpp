@@ -699,6 +699,17 @@ private:
     QListView* view_;
 };
 
+// A tile of the lists below, whose picture is read when it is first drawn: read with the tile, the 114 Pactspirits'
+// were a quarter of the app's start (2026-12-22).
+class PictureTile : public QListWidgetItem {
+public:
+    PictureTile(std::function<QPixmap()> picture, const QString& name, QListWidget* list) : QListWidgetItem(name, list), picture_(std::move(picture)) {}
+    QVariant data(int role) const override { return role == Qt::DecorationRole ? QVariant(QIcon(picture_())) : QListWidgetItem::data(role); }
+
+private:
+    std::function<QPixmap()> picture_;   // kept by GameImages once read
+};
+
 // The inventory's list: as many tiles to a row as fit at their narrowest, then each widened to share the row. The
 // scroll bar stays, so the width does not change as it comes and goes, and a few pixels are left spare: a row that
 // exactly fills the width wraps its last tile, which left a gap down the right side.
@@ -1314,7 +1325,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     });
     for (const auto& [name, pact] : battle) {
         const std::string rarity = pact->value("rarity", ""), type = pact->value("type", "");
-        auto* item = new QListWidgetItem(QIcon(pactspiritImage(name)), qs(name), pactList_);
+        auto* item = new PictureTile([name] { return pactspiritImage(name); }, qs(name), pactList_);
         QStringList text{qs(name)};
         for (const char* lv : {"6", "1"}) text << jsonLines((*pact)["levels"].value(lv, nlohmann::json::array()));
         for (const auto& n : (*pact)["nodes"]) text << jsonLines(n.value("lines", nlohmann::json::array()));
@@ -1689,7 +1700,7 @@ void PactEditor::showInventory(const std::string& slot, const QString& current) 
             // The tile shows the name without its kind ("Micro Fate: "); the kind is its colour.
             QString shown = qs(name);
             if (const qsizetype colon = shown.indexOf(": "); colon >= 0) shown = shown.mid(colon + 2);
-            auto* item = new QListWidgetItem(QIcon(fateImage(name)), shown, fateList_);
+            auto* item = new PictureTile([name] { return fateImage(name); }, shown, fateList_);
             const QStringList lines = jsonLines(f["lines"]);
             item->setData(Qt::UserRole, qs(name));
             item->setData(Qt::UserRole + 1, qs(kind));

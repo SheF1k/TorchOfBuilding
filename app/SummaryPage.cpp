@@ -410,10 +410,22 @@ SummaryPage::SummaryPage(const Sources& sources, QWidget* parent) : QWidget(pare
 
 SummaryPage::~SummaryPage() { waitForDps(); }
 
+// The parts of a build no section shows: a Custom modifier typed or a Config setting changed beside the Summary left it as it
+// was, yet it was drawn again each time (35-80 ms, 2026-12-22). A part not named here draws it again.
+nlohmann::json SummaryPage::partsShown() const {
+    nlohmann::json parts = *build_;
+    if (!parts.is_object()) return parts;
+    for (const char* unseen : {"extra_lines", "notes", "dummy_tests", "loadouts", "_comment", "reported"}) parts.erase(unseen);
+    if (sectionHidden("Config")) parts.erase("config");
+    return parts;
+}
+
 void SummaryPage::setBuild(const nlohmann::json* build) {
     build_ = build;
-    stale_ = true;
-    if (isVisible()) rebuild();
+    stale_ = stale_ || !build_ || !drawnFrom_ || *drawnFrom_ != partsShown();
+    if (!isVisible()) return;
+    if (stale_) rebuild();
+    else hideCards();   // an open card's DPS lines are the build's before
 }
 
 void SummaryPage::setDpsFunction(std::function<double(const nlohmann::json&)> dps) { dpsAsker_->setDps(std::move(dps)); }
@@ -526,6 +538,7 @@ void SummaryPage::evenTalents(QHBoxLayout* columns, const std::vector<QVBoxLayou
 // 2026-12-06: a 4K screen left most of it empty), at most twice the size.
 void SummaryPage::rebuild() {
     stale_ = false;
+    drawnFrom_ = build_ ? std::make_unique<nlohmann::json>(partsShown()) : nullptr;
     hideCards();
     const int at = scroll_->verticalScrollBar()->value();
     columns_ = columnsFor(width());

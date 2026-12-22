@@ -3,6 +3,7 @@
 
 #include <cctype>
 #include <fstream>
+#include <future>
 #include <stdexcept>
 
 namespace tob {
@@ -10,12 +11,19 @@ namespace tob {
 namespace {
 
 nlohmann::json readJson(const std::string& path, bool required) {
-    std::ifstream in(path);
+    std::ifstream in(path, std::ios::binary);
     if (!in) {
         if (required) throw std::runtime_error("cannot open " + path);
         return nlohmann::json::object();
     }
-    return nlohmann::json::parse(in);
+    // Read whole first: parsed from the stream it goes character by character through it.
+    std::string text;
+    in.seekg(0, std::ios::end);
+    text.resize(static_cast<std::size_t>(std::max<std::streamoff>(0, in.tellg())));
+    in.seekg(0);
+    in.read(text.data(), static_cast<std::streamsize>(text.size()));
+    text.resize(static_cast<std::size_t>(in.gcount()));
+    return nlohmann::json::parse(text);
 }
 
 // The game's support rules (support_rules.json, tools/scraper/support_rules.py): each skill's tags as "game_tags" and
@@ -88,8 +96,16 @@ void GameData::indexSkills() {
 GameData GameData::load(const std::string& dataDir) {
     GameData d;
     const std::string dir = dataDir + "/json/";
+    // skills.json is as big as the rest together, so it is read beside it.
+    auto skills = std::async(std::launch::async, [&dir] { return readJson(dir + "skills.json", true); });
     d.boards = readJson(dir + "talent_boards.json", true);
-    d.skills = readJson(dir + "skills.json", true);
+    d.traits = readJson(dir + "hero_traits.json", true);
+    d.alternateYouga = readJson(dir + "alternate_spacetime_youga.json", false);
+    d.keystones = readJson(dir + "keystones.json", false);
+    d.moduleAffixes = readJson(dir + "module_affixes.json", false);
+    d.minions = readJson(dir + "minions.json", false);
+    const nlohmann::json supportRules = readJson(dir + "support_rules.json", false);
+    d.skills = skills.get();
     // Hand-kept cards for skills tlidb has no card for (True Flame Immolation); scraped cards win.
     const nlohmann::json owner = readJson(dir + "skills_owner.json", false);
     if (owner.is_object() && d.skills.is_object())
@@ -120,12 +136,7 @@ GameData GameData::load(const std::string& dataDir) {
                 }
             }
         }
-    addSupportRules(d.skills, readJson(dir + "support_rules.json", false));
-    d.traits = readJson(dir + "hero_traits.json", true);
-    d.alternateYouga = readJson(dir + "alternate_spacetime_youga.json", false);
-    d.keystones = readJson(dir + "keystones.json", false);
-    d.moduleAffixes = readJson(dir + "module_affixes.json", false);
-    d.minions = readJson(dir + "minions.json", false);
+    addSupportRules(d.skills, supportRules);
     markMinionSkills(d.skills, d.minions);
     d.indexSkills();
     return d;

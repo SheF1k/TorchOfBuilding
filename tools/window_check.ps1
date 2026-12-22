@@ -43,7 +43,7 @@ if (-not $NoBuild) {
 $runs = @()
 if ($Names) { foreach ($n in ($Names | Where-Object { $areas -contains $_ } | Select-Object -Unique)) { $runs += @{ name = $n; env = @{ TOB_UITEST_AREAS = $n } } } }
 else {
-    $groups = @("undo"), @("notes"), @("import", "dummy", "summary")
+    $groups = @("undo"), @("notes"), @("reload"), @("reload2"), @("import", "dummy", "summary")
     foreach ($g in $groups) { $runs += @{ name = $g -join ", "; env = @{ TOB_UITEST_AREAS = $g -join "," } } }
     $named = @($groups | ForEach-Object { $_ })
     $runs += @{ name = "the other areas"; env = @{ TOB_UITEST_AREAS = ($named | ForEach-Object { "-$_" }) -join "," } }
