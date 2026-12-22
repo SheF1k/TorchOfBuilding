@@ -532,6 +532,7 @@ struct CalcContext {
     void blur();
     void blurDefences();
     void followerReaps(double dotDps);
+    void nightFeather();
     void playerBuffs();
     void hasten();
     void ferocity();
