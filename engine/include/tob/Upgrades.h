@@ -32,6 +32,9 @@ struct Contribution {
 
 // Full DPS of a build file: the main skill and the skills marked "full_dps" (0 when it has no main skill).
 double buildDps(const GameData& data, const nlohmann::json& build);
+// From now on this thread works builds out on its own: Full DPS starts no helper threads for it. For the workers of a pass
+// that already runs a build on every core.
+void useOneThread();
 
 // A set of common modifier lines to compare (flat damage, additional damage, speed, crit, levels, ...).
 std::vector<std::string> defaultUpgradeLines();

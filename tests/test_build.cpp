@@ -229,6 +229,52 @@ TEST_CASE("Extra modifier lines count like any other source") {
     CHECK(std::any_of(b.lines.begin(), b.lines.end(), [](const LineReport& l) { return l.source == "Extra modifiers" && l.ok; }));
 }
 
+// Full DPS works its skills out side by side (FullDps.cpp): the Config tab must still see what each of them read, and as
+// what, as if they had been worked out one after another; the numbers are the ones each skill has alone.
+TEST_CASE("Full DPS skills worked out side by side read and give the same as one by one") {
+    int several = 0;
+    for (const char* name : {"Girth_Rosa", "Funkie_HammerOfAsh", "Legolas_V2", "Killer_Sage_forking", "youga_ultimate_one"}) {
+        std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/" + name + ".json");
+        if (!in) continue;   // a build kept out of git
+        CAPTURE(name);
+        const nlohmann::json build = nlohmann::json::parse(in);
+        std::set<std::string> read, readAlone;
+        std::map<std::string, double> values, valuesAlone;
+        FullDpsResult full;
+        {
+            const ConfigReadLog log(read, &values);
+            full = calculateFullDps(gameData(), build);
+        }
+        CHECK(buildDps(gameData(), build) == full.dps);
+        bool again = false;   // a part worked out again with what the others give (pooledMediumEvents) is not the skill's own
+        {
+            const ConfigReadLog log(readAlone, &valuesAlone);
+            for (const FullDpsPart& p : full.parts) {
+                nlohmann::json one = build;
+                one["skills"]["main"] = p.skill;
+                if (!p.main) one["skills"]["real_main"] = build["skills"]["main"];
+                const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), one));
+                again = again || (full.parts.size() > 1 && (r.mediumEventsShort || r.realmByTrigger));
+                if (!r.mediumEventsShort && !r.realmByTrigger) CHECK(r.dps == p.result.dps);
+            }
+        }
+        if (again) continue;
+        several += full.parts.size() > 1;
+        CHECK(read == readAlone);
+        CHECK(values == valuesAlone);
+    }
+    CHECK(several >= 1);
+}
+
+// A build that cannot be loaded fails the whole as before: the errors of the skills on other threads come back here.
+TEST_CASE("A Full DPS skill's error reaches the caller") {
+    nlohmann::json b = youga();
+    b["skills"]["active"][2] = {{"name", "Ice Lances"}, {"level", "not a number"}, {"full_dps", true}};
+    REQUIRE_THROWS(loadBuild(gameData(), b));
+    CHECK_THROWS(calculateFullDps(gameData(), b));
+    CHECK_THROWS(buildDps(gameData(), b));
+}
+
 TEST_CASE("Full DPS: the main skill plus the active skills marked to be included") {
     nlohmann::json b = youga();
     const double main = calculateMainSkillDps(loadBuild(gameData(), b)).dps;

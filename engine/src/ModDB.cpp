@@ -26,6 +26,14 @@ ConfigReadLog::ConfigReadLog(std::set<std::string>& names, std::map<std::string,
     : names_(names), values_(values), previous_(openLog) {
     openLog = this;
 }
+ConfigReadLog::ConfigReadLog(Reads& reads) : ConfigReadLog(reads.names, &reads.values) { flags_ = &reads.flags; }
+bool ConfigReadLog::isOpen() { return openLog != nullptr; }
+void ConfigReadLog::add(const Reads& reads) {
+    for (const std::string& name : reads.names) note(name);
+    for (const auto& [name, value] : reads.values)
+        if (reads.flags.contains(name)) noteFlag(name, value > 0.0);
+        else noteValue(name, value);
+}
 ConfigReadLog::~ConfigReadLog() { openLog = previous_; }
 void ConfigReadLog::note(const std::string& name) {
     if (openLog) openLog->names_.insert(name);
@@ -47,6 +55,7 @@ void ConfigReadLog::noteFlag(const std::string& name, bool on) {
     if (openLog && openLog->values_) {
         double& seen = (*openLog->values_)[name];
         seen = std::max(seen, on ? 1.0 : 0.0);
+        if (openLog->flags_) openLog->flags_->insert(name);
     }
 }
 

@@ -4,7 +4,6 @@
 #include "tob/Build.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
-#include "DpsOnly.h"
 
 #include <algorithm>
 #include <cctype>
@@ -286,14 +285,6 @@ std::string skillFamily(const nlohmann::json& skillData, const std::string& name
         if (skillData.is_object() && skillData.contains(rest)) return looseKey(rest);
     }
     return looseKey(name);
-}
-
-double buildDps(const GameData& data, const nlohmann::json& build) {
-    const DpsOnly dpsOnly;   // a number only: no sheet (DpsOnly.h)
-    const BuildState state = loadBuild(data, build);
-    if (state.main.name.empty()) return 0.0;
-    const SkillDpsResult main = calculateMainSkillDps(state);
-    return calculateFullDps(data, build, &main).dps;
 }
 
 std::vector<std::string> defaultUpgradeLines() {

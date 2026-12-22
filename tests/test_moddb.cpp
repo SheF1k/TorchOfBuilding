@@ -163,3 +163,34 @@ TEST_CASE("A ConfigReadLog notes only the conditions that are checked") {
     cfg.flag("closed");
     CHECK(read == std::set<std::string>{"frozen", "rage", "after nesting"});
 }
+
+// What a calculation read on another thread, added to the caller's log: a value keeps the first read, a flag is on when any
+// read found it on.
+TEST_CASE("ConfigReadLog adds another thread's reads as if read here") {
+    Config cfg;
+    cfg.vars["rage"] = 30;
+    cfg.flags["frozen"] = true;
+    ConfigReadLog::Reads other;
+    {
+        const ConfigReadLog log(other);
+        CHECK(ConfigReadLog::isOpen());
+        cfg.var("rage");
+        cfg.flag("frozen");
+        cfg.flag("low life");
+        cfg.varOr("stacks", 5);
+    }
+    CHECK_FALSE(ConfigReadLog::isOpen());
+    ConfigReadLog::add(other);   // none open: nothing to add to
+    std::set<std::string> read;
+    std::map<std::string, double> values;
+    {
+        const ConfigReadLog log(read, &values);
+        cfg.vars["rage"] = 10;
+        cfg.flags["frozen"] = false;
+        cfg.var("rage");
+        cfg.flag("frozen");
+        ConfigReadLog::add(other);
+    }
+    CHECK(read == std::set<std::string>{"frozen", "low life", "rage", "stacks"});
+    CHECK(values == std::map<std::string, double>{{"frozen", 1.0}, {"low life", 0.0}, {"rage", 10.0}, {"stacks", 5.0}});
+}

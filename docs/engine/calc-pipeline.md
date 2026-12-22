@@ -11,8 +11,10 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   files share (`skillLevelDamage`, `trinityHit`, `nourishedShare`, `demolisherShare`, `elixirEffects`) and the passes
   over the whole calculation that a step runs again (`calculateFiring`, `calculateMainOnly`, `mixResults`, ...).
 - `SkillDps.cpp`: `CalcContext::run` (the order: one line per step, with its file), and the passes over the whole
-  calculation: Full DPS, cast shares (Storm, Obliterate, Ash, Momentum), curses, the damage cap, Rage and Anger, Focus
-  strikes, and the public entry points.
+  calculation: cast shares (Storm, Obliterate, Ash, Momentum), curses, the damage cap, Rage and Anger, Focus strikes,
+  and the public entry points.
+- `FullDps.cpp`: Full DPS (the main skill and the ticked ones, each loaded once and worked out side by side, then what
+  they share: pooled Medium events, Realm of Mercury, rotation shares) and `buildDps`.
 - `mechanics/*.cpp`, one mechanic family each: Ailments (and Deterioration), Anger (Rehan's Burst), Attacks, Blessings,
   BonusShares, Buffs (Warcry, Fervor, Blur, Aggression, Hasten, Ferocity, ...), Channelling, Context (the resolver and
   the queries every step uses, situation defaults), Dirges, Elixirs, EnemyDebuffs (Infiltrations, Marks, Frail, ...),

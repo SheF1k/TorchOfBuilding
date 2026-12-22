@@ -40,17 +40,27 @@ inline std::optional<double> critRolls(const Config& cfg) {
 // a flag 1 when any read found it on (the engine switches some on during the calculation): the Config tab shows them.
 class ConfigReadLog {
 public:
+    // What a calculation on another thread read (FullDps.cpp): kept apart there, then added to the caller's log.
+    struct Reads {
+        std::set<std::string> names;
+        std::map<std::string, double> values;
+        std::set<std::string> flags;   // the values that are flags'
+    };
     explicit ConfigReadLog(std::set<std::string>& names, std::map<std::string, double>* values = nullptr);
+    explicit ConfigReadLog(Reads& reads);
     ~ConfigReadLog();
     ConfigReadLog(const ConfigReadLog&) = delete;
     ConfigReadLog& operator=(const ConfigReadLog&) = delete;
     static void note(const std::string& name);
     static void noteValue(const std::string& name, double value);
     static void noteFlag(const std::string& name, bool on);
+    static bool isOpen();
+    static void add(const Reads& reads);   // as if read on this thread now
 
 private:
     std::set<std::string>& names_;
     std::map<std::string, double>* values_;
+    std::set<std::string>* flags_ = nullptr;
     ConfigReadLog* previous_;
 };
 

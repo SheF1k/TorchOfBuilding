@@ -2,6 +2,7 @@
 #include "tob/GameData.h"
 #include "CalcContext.h"
 #include "CommandTimeline.h"
+#include "FullDps.h"
 #include "NoInline.h"
 
 #include <algorithm>
@@ -640,8 +641,6 @@ TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& buil
     }
     return r;
 }
-
-constexpr const char* kMediumEventsVar = "medium events per second: ";
 
 // Event Activation Media (owner, 2026-11-22): what they cast is renewed every max(the time between their events, its
 // cooldown); with no events it is never cast. With Full DPS every part's events count. Multistrike fires on each attack chain that reaches its max Multistrike
@@ -2157,169 +2156,6 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
                                            f.name, ptsPerSecond, shown, strike.averageHit, dps));
     }
     return r;
-}
-
-// Event Activation Media with Full DPS (owner, 2026-11-22): the buffs and curses they cast are shared, so every part's
-// events count. A part whose own events left one short is worked out again with the pooled rate (Config
-// "medium events per second: <Medium>"). A part only a trigger casts is worked out again with Realm of Mercury's
-// uptime from the others (sharedRealm).
-// A part's build worked out again: the skill in the main skill's place, with Config vars added.
-static SkillDpsResult partAgain(const GameData& data, const nlohmann::json& build, const std::string& skill,
-                                const std::map<std::string, double>& vars) {
-    const std::string main = build.value("skills", nlohmann::json::object()).value("main", "");
-    nlohmann::json again = build;
-    again["skills"]["main"] = skill;
-    if (skill != main) again["skills"]["real_main"] = main;
-    for (const auto& [name, value] : vars) again["config"]["vars"][name] = value;
-    for (nlohmann::json s : build.value("skills", nlohmann::json::object()).value("passive", nlohmann::json::array()))   // a Spirit Magus part
-        if (s.is_object() && s.value("name", "") == skill && skill != main) {
-            s["passive"] = true;
-            again["skills"]["active"].push_back(std::move(s));
-        }
-    return calculateMainSkillDps(loadBuild(data, again));
-}
-
-// Realm of Mercury with Full DPS (owner, 2026-11-26): a skill only a trigger casts (Thunder Spike on Activation Medium:
-// Rhythm) fills no Mercury Pts but is affected by Realm, so it takes the uptime and Pts the skills you use keep up.
-// ASSUMED: of several such skills, the one that keeps Realm up longest (each is worked out as if used alone). The Config's
-// own "realm of mercury uptime" / "mercury pts" still win.
-static std::map<std::string, double> sharedRealm(const nlohmann::json& build, const FullDpsResult& out) {
-    std::map<std::string, double> vars;
-    const FullDpsPart* best = nullptr;
-    for (const auto& p : out.parts)
-        if (p.result.mercuryPtsMax > 0.0 && !p.result.realmByTrigger && (!best || p.result.realmUptime > best->result.realmUptime))
-            best = &p;
-    if (!best) return vars;
-    const nlohmann::json cfgVars = build.value("config", nlohmann::json::object()).value("vars", nlohmann::json::object());
-    if (!cfgVars.contains("realm of mercury uptime")) vars["realm of mercury uptime"] = best->result.realmUptime * 100.0;
-    if (!cfgVars.contains("mercury pts")) vars["mercury pts"] = best->result.mercuryPtsHeld;
-    return vars;
-}
-
-static void pooledMediumEvents(const GameData& data, const nlohmann::json& build, FullDpsResult& out) {
-    const std::map<std::string, double> realm = out.parts.size() < 2 ? std::map<std::string, double>{} : sharedRealm(build, out);
-    auto takesRealm = [&](const FullDpsPart& p) { return !realm.empty() && p.result.realmByTrigger && p.result.mercuryPtsMax > 0.0; };
-    const bool short_ = std::ranges::any_of(out.parts, [](const auto& p) { return p.result.mediumEventsShort; });
-    if (out.parts.size() < 2 || (!short_ && std::ranges::none_of(out.parts, takesRealm))) return;
-    std::map<std::string, double> pooled;
-    if (short_)
-        for (const auto& p : out.parts)
-            for (const auto& [medium, rate] : p.result.mediumEventRates) pooled[kMediumEventsVar + medium] += rate;
-    out.dps = 0.0;
-    for (auto& p : out.parts) {
-        if (p.result.mediumEventsShort || takesRealm(p)) {
-            std::map<std::string, double> vars = p.result.mediumEventsShort ? pooled : std::map<std::string, double>{};
-            if (takesRealm(p)) vars.insert(realm.begin(), realm.end());
-            p.result = partAgain(data, build, p.skill, vars);
-            p.dps = p.result.dps;
-        }
-        out.dps += p.dps;
-    }
-}
-
-// Skills you cast by hand in a rotation share your time (owner, 2026-12-04): the Full DPS parts whose slot sets
-// "rotation_casts" (the Skills tab's "Casts per rotation"), cast by hand (Hand Cast box on, not on an Activation Medium
-// or a trigger), two or more of them. A part's share of the time is its casts x its seconds per cast (1 / its casts a
-// second) over the round's; its DPS is scaled by it. Other parts stay at their full rate, as before, except a hand-cast
-// Mobility skill (below). ASSUMED: a cast takes 1 / casts a second (triggered extra casts shorten it); one skill's debuffs
-// on the dummy are not scaled by the other's share.
-static void rotationShares(const GameData& data, const nlohmann::json& build, FullDpsResult& out) {
-    if (out.parts.size() < 2) return;
-    const nlohmann::json skills = build.value("skills", nlohmann::json::object());
-    auto slotOf = [&](const std::string& name) -> nlohmann::json {
-        for (const auto& slot : skills.value("active", nlohmann::json::array()))
-            if (slot.is_object() && slot.value("name", "") == name) return slot;
-        return nlohmann::json::object();
-    };
-    std::vector<std::size_t> byHand;
-    for (std::size_t i = 0; i < out.parts.size(); ++i) {
-        const FullDpsPart& p = out.parts[i];
-        const nlohmann::json slot = slotOf(p.skill);
-        if (!slot.value("hand_cast", true) || slot.value("rotation_casts", 0.0) <= 0.0 || p.result.castsPerSecond <= 0.0) continue;
-        nlohmann::json one = build;
-        one["skills"]["main"] = p.skill;
-        if (!p.main) one["skills"]["real_main"] = skills.value("main", "");
-        const BuildState state = loadBuild(data, one);
-        if (state.main.autoCast || state.config.var("triggered casts per second")) continue;
-        byHand.push_back(i);
-    }
-    // A Mobility skill you cast by hand beside the main skill, in no rotation (owner, 2026-12-04: Girth's Thunder Spike
-    // with Rumbling Thunder): used as Mobility skills are, once every 4 s ("recently"), not all the time. ASSUMED: its
-    // DPS is its full-rate DPS x (1 cast every 4 s / its casts a second); the main skill keeps its time.
-    for (FullDpsPart& p : out.parts) {
-        if (p.main || p.result.castsPerSecond <= 0.0) continue;
-        const nlohmann::json slot = slotOf(p.skill);
-        if (!slot.value("hand_cast", true) || slot.value("rotation_casts", 0.0) > 0.0) continue;
-        nlohmann::json one = build;
-        one["skills"]["main"] = p.skill;
-        one["skills"]["real_main"] = skills.value("main", "");
-        const BuildState state = loadBuild(data, one);
-        if (!(state.main.tags & bit(SkillTag::Mobility)) || state.main.autoCast || state.config.var("triggered casts per second"))
-            continue;
-        // The main skill not cast by hand (the Wrathful Vault build): you cast this one all the time, and the main skill's
-        // result already holds its DPS (handMobilityDps), so it adds nothing here.
-        const FullDpsPart& mainPart = out.parts.front();
-        if (mainPart.main && mainPart.result.handMobilityDps > 0.0) {
-            p.rotationShare = 0.0;
-            p.dps = 0.0;
-            continue;
-        }
-        p.rotationShare = std::min(1.0, 1.0 / (constants::kRecentlySeconds * p.result.castsPerSecond));
-        p.dps = p.result.dps * p.rotationShare;
-    }
-    out.dps = 0.0;
-    for (const FullDpsPart& p : out.parts) out.dps += p.dps;
-    if (byHand.size() < 2) return;
-    double round = 0.0;
-    for (std::size_t i : byHand) {
-        FullDpsPart& p = out.parts[i];
-        p.rotationCasts = slotOf(p.skill).value("rotation_casts", 0.0);
-        round += p.rotationCasts / p.result.castsPerSecond;
-    }
-    if (round <= 0.0) return;
-    out.dps = 0.0;
-    for (std::size_t i : byHand) {
-        FullDpsPart& p = out.parts[i];
-        p.rotationShare = p.rotationCasts / p.result.castsPerSecond / round;
-        p.dps = p.result.dps * p.rotationShare;
-    }
-    for (const FullDpsPart& p : out.parts) out.dps += p.dps;
-}
-
-FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& file, const SkillDpsResult* mainResult) {
-    FullDpsResult out;
-    nlohmann::json copiesNamed;   // two copies of a skill are two parts, each with its own supports
-    const nlohmann::json& build = *withCopiesNamed(data, file, copiesNamed);
-    const nlohmann::json skills = build.value("skills", nlohmann::json::object());
-    const std::string main = skills.value("main", "");
-    if (!main.empty()) {
-        SkillDpsResult result = mainResult ? *mainResult : calculateMainSkillDps(loadBuild(data, build));
-        out.dps += result.dps;
-        out.parts.push_back({main, result.dps, true, std::move(result)});
-    }
-    // A Spirit Magus sits in a Passive slot and is ticked there (owner, 2026-11-04).
-    nlohmann::json ticked = skills.value("active", nlohmann::json::array());
-    for (nlohmann::json skill : skills.value("passive", nlohmann::json::array()))
-        if (skill.is_object()) {
-            skill["passive"] = true;
-            ticked.push_back(std::move(skill));
-        }
-    for (const auto& skill : ticked) {
-        if (!skill.is_object() || !skill.value("full_dps", false)) continue;
-        const std::string name = skill.value("name", "");
-        if (name.empty() || name == main) continue;
-        nlohmann::json other = build;
-        other["skills"]["main"] = name;
-        if (skill.value("passive", false)) other["skills"]["active"].push_back(skill);   // it stays a Passive skill
-        // The build's main skill stays the main skill: "Main Skill" lines are not this skill's (owner, 2026-11-01).
-        other["skills"]["real_main"] = main;
-        SkillDpsResult result = calculateMainSkillDps(loadBuild(data, other));
-        out.dps += result.dps;
-        out.parts.push_back({name, result.dps, false, std::move(result)});
-    }
-    pooledMediumEvents(data, build, out);
-    rotationShares(data, build, out);
-    return out;
 }
 
 } // namespace tob

@@ -26,6 +26,7 @@ add_library(tob_engine_objects OBJECT
     src/Build.cpp
     src/Talents.cpp
     src/SkillDps.cpp
+    src/FullDps.cpp
     src/Defence.cpp
     src/HitSurvival.cpp
     src/Dummy.cpp
