@@ -5,6 +5,7 @@
 #include "tob/GameData.h"
 #include "tob/SkillDps.h"
 
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <QString>
 #include <QStringList>
@@ -62,6 +63,8 @@ public:
     ~MainWindow() override;
     // The window check: an import's checks on the tab named (Gear, Hero, ...), as the game import shows them.
     void showImportChecks(const QString& tab, const QStringList& checks);
+    // The window check: an edit is waiting for the pause before its recalculation.
+    bool recalculationWaits() const;
     // Price checks read from the game's log while the app is open (MainWindowGameItems.cpp): the window check's hooks.
     GameLogWatcher* gameLogWatcher() const { return gameLog_; }
     const std::vector<PriceCheckedItem>& gameItems() const;
@@ -113,7 +116,7 @@ private:
     // Loads a build into the editors and recalculates; committed_ becomes it. Leaves the undo history alone. keepView
     // (Undo/Redo): each tab keeps what is selected in it.
     void applyBuild(nlohmann::json build, bool keepView = false);
-    // Undo / Redo: whole-build snapshots. Edits made before the recalculation pause (300 ms) are one step.
+    // Undo / Redo: whole-build snapshots. A click is a step; typing up to its pause (300 ms) is one.
     void commitEdit();
     void undoRedo(bool redo);
     void updateHistoryActions();
@@ -132,6 +135,7 @@ private:
     // The Summary tab (SummaryPage.h): the first editing tab, the one a build opens on; its titles open their tabs.
     void addSummaryTab(QTabWidget* edits, const std::function<double(const nlohmann::json&)>& dps);
     void recalculate();
+    void startRecalcTimer(bool clicked);
     void recalculatePending();   // what recalcTimer_ does when it fires, at once
     // Build Loadouts (LoadoutBar.h): the bar above the results panel, its shortcuts, and a switch or an edit of the
     // loadouts applied as one Undo step.
@@ -227,5 +231,8 @@ private:
     QComboBox* lineFilter_;
     QLineEdit* lineSearch_;
     QTimer* recalcTimer_;
+    std::function<bool()> lastInputClicked_;   // the last input was a finished click or drop (ClickWatch)
+    qint64 recalcMs_ = 0;                      // how long the last edit's recalculation took, and when it ended
+    QElapsedTimer sinceRecalc_;
     tob::BuildState state_;
 };

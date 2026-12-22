@@ -1300,7 +1300,18 @@ void SkillsEditor::setEnergy(double total, double spent) {
     energyTotal_ = total;
     energySpent_ = spent;
     board_->setEnergy(total, spent);
-    showSupports();
+    if (supportsShown_ != supportsKey()) showSupports();
+}
+
+// What the support slots show: the skills (the selected one with its slots), the traits (which place some supports) and
+// the Energy. Every recalculation sets the Energy, and filling the five drop-downs again took more time than the
+// calculation of a common build (15 of 29 ms, 2026-12-22).
+std::string SkillsEditor::supportsKey() const {
+    if (!build_) return {};
+    std::string key = std::to_string(energyTotal_) + "|" + std::to_string(energySpent_) + "|" + selKind_ + "|" + std::to_string(selIndex_);
+    for (const char* part : {"skills", "traits"})
+        if (const auto it = build_->find(part); it != build_->end()) key += "|" + it->dump();
+    return key;
 }
 
 namespace {
@@ -1562,6 +1573,7 @@ QStringList SkillsEditor::supportsForSlot(int k, const QString& skill, const std
 }
 
 void SkillsEditor::showSupports() {
+    supportsShown_ = supportsKey();
     const bool wasUpdating = updating_;
     updating_ = true;
     nlohmann::json* skill = selectedSkill();

@@ -132,6 +132,7 @@ private:
     void startHoverJob();
     void showHover();
     void stopJobs(bool waitAll = false);
+    void retire(std::thread& job, const std::shared_ptr<std::atomic<bool>>& cancel, const std::shared_ptr<std::atomic<bool>>& done);
 
     std::function<double(const nlohmann::json&)> dpsOf_;
     nlohmann::json* build_ = nullptr;
@@ -160,7 +161,7 @@ private:
     std::size_t buildKey_ = 0;
     std::thread job_;
     std::shared_ptr<std::atomic<bool>> jobCancel_, jobDone_;
-    std::vector<std::pair<std::thread, std::shared_ptr<std::atomic<bool>>>> oldJobs_;
+    std::vector<std::pair<std::thread, std::shared_ptr<std::atomic<bool>>>> oldJobs_;   // told to stop, with their done flags
 
     // Which rows change the DPS (tested in the background after each edit; untested rows show).
     std::map<std::string, bool> matters_, pendingMatters_;
@@ -168,7 +169,7 @@ private:
     bool relevancePending_ = false;   // pendingMatters_ holds a finished pass not applied yet
     QTimer* relevanceTimer_ = nullptr;
     std::thread relevanceJob_;
-    std::shared_ptr<std::atomic<bool>> relevanceCancel_;
+    std::shared_ptr<std::atomic<bool>> relevanceCancel_, relevanceDone_;
 
     // The DPS each Custom modifier line gives (the build with and without it), by the line's place; NaN while being
     // worked out or for a line that is not used.
@@ -177,5 +178,5 @@ private:
     std::set<std::string> calculatedLines_;   // the Extra modifiers lines of the last refresh's state
     bool named(const std::string& line) const;   // a named effect the engine read through its lines
     std::thread linesJob_;
-    std::shared_ptr<std::atomic<bool>> linesCancel_;
+    std::shared_ptr<std::atomic<bool>> linesCancel_, linesDone_;
 };

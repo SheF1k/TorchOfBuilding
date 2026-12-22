@@ -530,6 +530,35 @@ public:
     }
 };
 
+// Whether the edit being made comes from a finished click or drop, and not from typing, the wheel or a button still held (a
+// slider, a spin box's arrow): the window recalculates at once after a click and waits for a pause in the rest (owner,
+// 2026-12-22). `released` runs as a click ends, for an edit made while the button was down.
+class ClickWatch : public QObject {
+public:
+    ClickWatch(QObject* parent, std::function<void()> released) : QObject(parent), released_(std::move(released)) {}
+    bool clicked() const { return clicked_; }
+    bool eventFilter(QObject*, QEvent* event) override {
+        switch (event->type()) {
+        case QEvent::MouseButtonRelease:
+        case QEvent::Drop:
+            clicked_ = true;
+            released_();
+            break;
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::Wheel:
+        case QEvent::KeyPress:
+        case QEvent::InputMethod: clicked_ = false; break;
+        default: break;
+        }
+        return false;
+    }
+
+private:
+    std::function<void()> released_;
+    bool clicked_ = false;
+};
+
 // The chosen theme and App style (Theme.h): the palette and style sheet, and the title bars (dark themes dark).
 void applyTheme(const QString& id, theme::Shape shape) {
     static TitleBarFilter* filter = [] {
@@ -739,8 +768,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     recalcTimer_ = new QTimer(this);
     recalcTimer_->setSingleShot(true);
-    recalcTimer_->setInterval(300);   // typing in a line editor recalculates once it pauses
     connect(recalcTimer_, &QTimer::timeout, this, &MainWindow::recalculatePending);
+    // Typing recalculates once it pauses, a click right away (startRecalcTimer).
+    auto* clicks = new ClickWatch(this, [this] {
+        if (recalcTimer_->isActive()) startRecalcTimer(true);
+    });
+    qApp->installEventFilter(clicks);
+    lastInputClicked_ = [clicks] { return clicks->clicked(); };
     // Unsaved changes are written aside every minute, and offered back after a crash.
     autosaveTimer_ = new QTimer(this);
     const int autosaveMs = qEnvironmentVariableIntValue("TOB_AUTOSAVE_MS");   // dev: a shorter interval for the UI test
@@ -1713,8 +1747,17 @@ void MainWindow::buildEdited(bool linesChanged) {
     setDirty(true);
     if (upgrades_) upgrades_->buildChanged();
     rebuildPending_ = rebuildPending_ || linesChanged;
-    recalcTimer_->start();
+    startRecalcTimer(lastInputClicked_ && lastInputClicked_());
     if (undoAction_) undoAction_->setEnabled(true);
+}
+
+// The recalculation of the edit just made: at once after a click (the edit is then done), 300 ms after the last one while
+// typing or dragging a slider. On a build slow to work out, clicks made right after one another wait too, so they are
+// worked out once and not queued behind each other.
+void MainWindow::startRecalcTimer(bool clicked) {
+    constexpr int kPauseMs = 300, kSlowMs = 150;
+    const bool busy = recalcMs_ > kSlowMs && sinceRecalc_.isValid() && sinceRecalc_.elapsed() < kPauseMs;
+    recalcTimer_->start(clicked && !busy ? 0 : kPauseMs);
 }
 
 // The Config tab after a recalculation: what it read, and what it read each as. Keeps the rows when the same ones show,
@@ -1723,11 +1766,17 @@ void MainWindow::rebuildConfigPanel() {
     if (configPage_) configPage_->refresh(state_, configReads_, configValues_);
 }
 
+bool MainWindow::recalculationWaits() const { return recalcTimer_->isActive(); }
+
 // The edit waiting for the pause, recalculated now (the timer's work).
 void MainWindow::recalculatePending() {
     recalcTimer_->stop();
     commitEdit();
+    QElapsedTimer clock;
+    clock.start();
     recalculate();
+    recalcMs_ = clock.elapsed();
+    sinceRecalc_.start();
     if (rebuildPending_) rebuildConfigPanel();
     rebuildPending_ = false;
 }

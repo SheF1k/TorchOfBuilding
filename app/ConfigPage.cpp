@@ -1,5 +1,6 @@
 #include "ConfigPage.h"
 
+#include "PassThread.h"
 #include "PositionBox.h"
 #include "Theme.h"
 
@@ -844,6 +845,12 @@ std::vector<Variant> variantsOf(const ConfigRow& row) {
     return variantsFor(row.name(), row.entry(), row.value(), row.overridden());
 }
 
+// Set as a job's thread ends, however it ends: stopJobs can then join it without waiting.
+struct Done {
+    std::atomic<bool>& flag;
+    ~Done() { flag = true; }
+};
+
 } // namespace
 
 void ConfigPage::startHoverJob() {
@@ -865,10 +872,7 @@ void ConfigPage::startHoverJob() {
     jobCancel_ = cancel;
     jobDone_ = done;
     job_ = std::thread([this, dps = dpsOf_, todo = std::move(todo), keys = std::move(keys), cancel, done] {
-        struct Done {
-            std::atomic<bool>& flag;
-            ~Done() { flag = true; }
-        } finished{*done};
+        const Done finished{*done};
         std::vector<std::future<double>> runs;
         for (const nlohmann::json& b : todo) runs.push_back(std::async(std::launch::async, [&dps, &b] { return dps(b); }));
         std::vector<double> results;
@@ -889,8 +893,7 @@ void ConfigPage::startHoverJob() {
 }
 
 void ConfigPage::stopJobs(bool waitAll) {
-    if (jobCancel_) *jobCancel_ = true;
-    if (job_.joinable()) oldJobs_.emplace_back(std::move(job_), jobDone_);
+    retire(job_, jobCancel_, jobDone_);
     std::erase_if(oldJobs_, [waitAll](auto& job) {
         if (!waitAll && !*job.second) return false;
         job.first.join();
@@ -941,6 +944,18 @@ std::vector<std::string> ConfigPage::shownNames() const {
     return out;
 }
 
+// Tells a job to stop and leaves it to end by itself: waiting for it held the window up by a whole calculation on every
+// core (0.5 s an edit on a big build, 2026-12-22). What it still sends back is for an older build and is dropped.
+void ConfigPage::retire(std::thread& job, const std::shared_ptr<std::atomic<bool>>& cancel, const std::shared_ptr<std::atomic<bool>>& done) {
+    if (cancel) *cancel = true;
+    std::erase_if(oldJobs_, [](auto& old) {
+        if (!*old.second) return false;
+        old.first.join();
+        return true;
+    });
+    if (job.joinable()) oldJobs_.emplace_back(std::move(job), done);
+}
+
 // The pass that finds which rows matter: every row the calculation reads (but the worked-out stats, the enemy's
 // settings and what the build sets itself) tried with its what-ifs on worker threads. Its DPS figures fill the hover
 // cache too. A new build cancels a pass still running.
@@ -966,8 +981,12 @@ void ConfigPage::startRelevancePass(const std::vector<Option>& all) {
     relevanceBusy_ = true;
     const std::size_t key = buildKey_;
     auto cancel = std::make_shared<std::atomic<bool>>(false);
+    auto done = std::make_shared<std::atomic<bool>>(false);
     relevanceCancel_ = cancel;
-    relevanceJob_ = std::thread([this, dps = dpsOf_, build = *build_, tests = std::move(tests), cancel, key] {
+    relevanceDone_ = done;
+    relevanceJob_ = std::thread([this, dps = dpsOf_, build = *build_, tests = std::move(tests), cancel, done, key] {
+        const Done finished{*done};
+        beginPassThread();
         std::vector<nlohmann::json> builds{build};
         std::vector<std::size_t> owner{0};   // the test each build belongs to (+1; 0 is the build as it is)
         for (std::size_t t = 0; t < tests.size(); ++t)
@@ -987,7 +1006,10 @@ void ConfigPage::startRelevancePass(const std::vector<Option>& all) {
         };
         const unsigned workers = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), 16u));
         std::vector<std::thread> pool;
-        for (unsigned w = 1; w < workers; ++w) pool.emplace_back(work);
+        for (unsigned w = 1; w < workers; ++w) pool.emplace_back([&work] {
+            beginPassThread();
+            work();
+        });
         work();
         for (std::thread& t : pool) t.join();
         if (*cancel) return;
@@ -1012,8 +1034,7 @@ void ConfigPage::startRelevancePass(const std::vector<Option>& all) {
 }
 
 void ConfigPage::stopRelevancePass() {
-    if (relevanceCancel_) *relevanceCancel_ = true;
-    if (relevanceJob_.joinable()) relevanceJob_.join();
+    retire(relevanceJob_, relevanceCancel_, relevanceDone_);
 }
 
 // A finished pass hides and shows rows only while the page is not in use (the pointer over it, or a value being
@@ -1072,8 +1093,12 @@ void ConfigPage::startLinesJob() {
     if (used.empty()) return;
     const std::size_t key = buildKey_;
     auto cancel = std::make_shared<std::atomic<bool>>(false);
+    auto done = std::make_shared<std::atomic<bool>>(false);
     linesCancel_ = cancel;
-    linesJob_ = std::thread([this, dps = dpsOf_, build = *build_, used, cancel, key] {
+    linesDone_ = done;
+    linesJob_ = std::thread([this, dps = dpsOf_, build = *build_, used, cancel, done, key] {
+        const Done finished{*done};
+        beginPassThread();
         std::vector<nlohmann::json> builds{build};
         for (std::size_t i : used) {
             nlohmann::json without = build;
@@ -1094,7 +1119,10 @@ void ConfigPage::startLinesJob() {
         };
         const unsigned workers = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), 16u));
         std::vector<std::thread> pool;
-        for (unsigned w = 1; w < std::min<unsigned>(workers, static_cast<unsigned>(builds.size())); ++w) pool.emplace_back(work);
+        for (unsigned w = 1; w < std::min<unsigned>(workers, static_cast<unsigned>(builds.size())); ++w) pool.emplace_back([&work] {
+            beginPassThread();
+            work();
+        });
         work();
         for (std::thread& t : pool) t.join();
         if (*cancel) return;
@@ -1120,8 +1148,7 @@ void ConfigPage::startLinesJob() {
 }
 
 void ConfigPage::stopLinesJob() {
-    if (linesCancel_) *linesCancel_ = true;
-    if (linesJob_.joinable()) linesJob_.join();
+    retire(linesJob_, linesCancel_, linesDone_);
 }
 
 // A line the engine read though no rule reads it alone: a named effect it stood in for (no "Extra modifiers" report of

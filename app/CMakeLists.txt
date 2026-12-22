@@ -113,6 +113,8 @@ add_library(tob_app_main OBJECT
     ConfigCatalog.cpp
     ConfigPage.h
     ConfigPage.cpp
+    PassThread.h
+    PassThread.cpp
     PositionBox.h
     PositionBox.cpp
     DefenceGlance.h

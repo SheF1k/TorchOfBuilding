@@ -245,6 +245,8 @@ private:
     QWidget* supportCell_[5];
     HexButton* supportHex_[5];
     double energyTotal_ = -1, energySpent_ = 0;
+    std::string supportsKey() const;
+    std::string supportsShown_;   // supportsKey() when showSupports last ran
     QButtonGroup* supportGroup_;
     QComboBox* supportSlots_[5];
     QGroupBox* mediumBox_;
