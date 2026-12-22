@@ -832,7 +832,7 @@ TOB_NOINLINE void addMagusAndFocusRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // "Fixed at" sets the base value; bonuses still scale it (owner, 2026-11-03: Demons' Touch, Death's Touch).
+    // Death's Touch, Demons' Touch: the weapon's own lines do not scale it (LoadContext::fixedWeaponStats).
     r.push_back(Rule{re(R"(^the critical strike rating is fixed at (\d+) for the weapon$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("WeaponFixedCritRating", ModType::Base, std::stod(m[1].str())));

@@ -128,6 +128,7 @@ struct LoadContext {
     void weaponConditions();
     void wornGear();
     void gearSlotDefence();
+    void fixedWeaponStats();
     void realmBeyondReach();
 
     // --- Skills.cpp -----------------------------------------------------------------------------------------
