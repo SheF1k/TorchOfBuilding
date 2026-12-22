@@ -10,6 +10,43 @@ using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
 
+namespace {
+// A figure of the hero trait's own (SkillDpsResult::traitStats), "" when it is not listed.
+std::string traitValue(const SkillDpsResult& r, const std::string& name) {
+    const auto it = std::ranges::find(r.traitStats, name, &SheetStat::name);
+    return it == r.traitStats.end() ? std::string() : it->value;
+}
+} // namespace
+
+// A tester's request, 2026-12-23: the figures a hero trait works by, on the results panel and in the Sheet.
+TEST_CASE("Hero Trait Effects: the trait's figures end the Sheet, once each") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Test Arrows";
+    build["skills"]["active"][0]["name"] = "Test Arrows";
+    const SkillDpsResult plain = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK(plain.traitStats.empty());
+    CHECK(std::ranges::none_of(plain.sheet, [](const SheetStat& s) { return s.group == kHeroTraitGroup; }));
+    // Ranger of Glory: 6 ammo, 0.6 s over 1 + 1.5 x 50%.
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                              {"lines", {"Projectile Skills consume ammo", "+6 initial magazine capacity", "+50% Attack Speed",
+                                         "Click the Trait Skill to reload the magazine. Base reloading time is 0.6 s",
+                                         "150% of the max bonus to Attack Speed or Cast Speed is also applied to Reload Speed"}}});
+    const BuildState state = loadBuild(attackData(), build);
+    const SkillDpsResult r = calculateMainSkillDps(state);
+    CHECK(traitValue(r, "Magazine size") == "6 ammo");
+    CHECK(traitValue(r, "Reload time") == "0.34 s");
+    CHECK(traitValue(r, "Special Ammo chance").empty());
+    REQUIRE(r.sheet.size() > r.traitStats.size());
+    for (std::size_t i = 0; i < r.traitStats.size(); ++i) {
+        const SheetStat& row = r.sheet[r.sheet.size() - r.traitStats.size() + i];
+        CHECK(row.group == kHeroTraitGroup);
+        CHECK(row.name == r.traitStats[i].name);
+        CHECK(row.value == r.traitStats[i].value);
+        CHECK(std::ranges::count(r.traitStats, row.name, &SheetStat::name) == 1);
+    }
+    CHECK(static_cast<std::size_t>(std::ranges::count(r.sheet, std::string(kHeroTraitGroup), &SheetStat::group)) == r.traitStats.size());
+}
+
 TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2026-11-07)") {
     auto bing = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object()) {
         nlohmann::json build = attackBuild(false, false);
@@ -2230,6 +2267,8 @@ TEST_CASE("Frostfire Rampage: its uptime, Restless Ice-Fire, Ice-Fire Radiance's
     REQUIRE(rampage != alone.chanceStates.end());
     const double cycle = 1.0 / rampage->eventsPerSecond;
     CHECK(cycle == Approx(rampage->seconds + 5.5 / alone.castsPerSecond));
+    CHECK(traitValue(alone, "Frostfire Rampage uptime") == std::format("{:.3g}%", rampage->held * 100.0));
+    CHECK(traitValue(alone, "Frostfire Rampage duration") == std::format("{:.2f} s", rampage->seconds));
     CHECK(rampage->held == Approx(rampage->seconds / cycle));
     CHECK(alone.hitDps == Approx(out + (in - out) * rampage->held));
     // Restless Ice-Fire: +24% Elemental Penetration during it.

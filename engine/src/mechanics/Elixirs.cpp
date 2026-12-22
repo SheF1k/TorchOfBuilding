@@ -15,7 +15,7 @@ namespace tob::calc {
 // interval; "the bonus applied to Max Life or Max Mana" is the larger of their Increased bonuses; the "Skill Effect Bonus
 // applied to Elixir Skills" shared with the prepared Curse is the Scent Bottle Elixir's whole multiplier above 1, as
 // Increased Curse Effect, while that Elixir is up.
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown) {
+std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown, SkillDpsResult* shown) {
     std::vector<Mod> out;
     if (build.elixirs.empty()) return out;
     const ModDB& db = build.mods;
@@ -94,6 +94,10 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
+        if (shown && (e.scentBottle || e.specialBottle))   // Sage's own: any hero can cast a Tonic
+            traitStat(*shown, e.name + " uptime", traitPercent(uptime),
+                      {{"Casts a second", std::format("{:.3g}", casts[i])}, {"Lasts", traitSeconds(duration)},
+                       {"Elixir Skill Effect", std::format("x{:.3f}", scale)}});
         for (Mod m : e.effects) {
             // Razor Leaf's copy for your minions: given to them, your own copy is theirs already.
             if (m.stat == "CritHitDamage" && (m.requiredTags & bit(SkillTag::Minion)) && db.flag("ElixirsToMinions", character)) continue;
@@ -161,7 +165,7 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
 }
 
 void CalcContext::applyElixirs() {
-    elixirs = elixirEffects(build, cfg, r.breakdown);
+    elixirs = elixirEffects(build, cfg, r.breakdown, &r);
     for (const Mod& m : elixirs) db.add(m);
 }
 

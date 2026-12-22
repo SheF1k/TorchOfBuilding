@@ -2313,7 +2313,6 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     if (shown.reapingDps > 0) row("Reaping DPS", shortNumber(shown.reapingDps));
     if (shown.explosionDps > 0) row("Explosion DPS", shortNumber(shown.explosionDps));
     if (shown.rippleDps > 0) row("Spell Ripple DPS", shortNumber(shown.rippleDps));
-    if (shown.realmUptime > 0) row("Realm of Mercury uptime", QString::number(shown.realmUptime * 100.0, 'f', 0) + " %");
     if (shown.baptismDps > 0) row("Mercury Baptism DPS", shortNumber(shown.baptismDps));
     if (shown.markTriggerDps > 0) row("Hyper Blast DPS", shortNumber(shown.markTriggerDps));
     if (shown.deteriorationDps > 0) row("Deterioration DPS", shortNumber(shown.deteriorationDps));
@@ -2348,6 +2347,11 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
         dpsRows_->addNote(QString("<span style='color:%1'>The support skill slots in use need more Energy than the character has. "
                                   "Set the character level (Talents tab) and each item's Energy (Gear tab).</span>").arg(checkcolour::name()));
 
+    // The hero trait's own figures (a tester's request; owner, 2026-12-23), as the Sheet's Hero Trait Effects lists them.
+    if (!shown.traitStats.empty()) {
+        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, kHeroTraitGroup));
+        for (const SheetStat& s : shown.traitStats) row(html(s.name), html(s.value));
+    }
     if (shown.components.size() > 1) {
         dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));
         for (const ComponentDps& c : shown.components)

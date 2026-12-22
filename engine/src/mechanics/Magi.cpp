@@ -131,6 +131,8 @@ void CalcContext::magusNourishment() {
             m.requiredTags = troopTags;
             troopDb.add(std::move(m));
         }
+        traitStat(r, "Nourished uses", traitPercent(share),
+                  {{"Stacks gained", std::format("{:g} every {:.3g} s", magusStat("NourishmentGain"), interval)}, {"Additional damage on average", std::format("{:+.1f}%", bonus)}});
         r.breakdown.add("Troops", std::format("Nourishment: {:g} stacks every {:.3g} s, on {:.0f}% of uses: +{:.1f}% additional damage on average",
                                               magusStat("NourishmentGain"), interval, share * 100.0, bonus));
     }

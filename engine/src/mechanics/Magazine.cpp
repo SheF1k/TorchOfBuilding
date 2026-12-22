@@ -71,6 +71,12 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
             if (m.stat == "ReloadQuantityPerProjectileSpeed" && db.applies(m, ctx) && !m.group.empty())
                 quantity += db.effectiveValue(m, ctx) * std::floor(std::max(0.0, projectileSpeed) / std::stod(m.group));
     const double reload = quantity > 0.0 ? std::ceil(capacity / quantity) * stepTime : stepTime;
+    auto magazineStats = [&](SkillDpsResult& out) {
+        traitStat(out, "Magazine size", std::format("{:g} ammo", capacity));
+        std::vector<SheetSource> from{{"Base", traitSeconds(baseTime)}, {"Reload Speed", std::format("{:+.1f}%", reloadSpeed)}};
+        if (quantity > 0.0) from.push_back({"Ammo a step", std::format("{:g}", quantity)});
+        traitStat(out, "Reload time", traitSeconds(reload), std::move(from));
+    };
     auto usesOf = [](const SkillDpsResult& x) { return x.actionsPerSecond > 0.0 ? x.actionsPerSecond : x.castsPerSecond; };
     if (db.flag("HeatUpGain", ctx)) {
         constexpr double kBurningRedSeconds = 10.0;
@@ -88,6 +94,9 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
         const bool blank = db.flag("BlankFiring", ctx);
         if (blank && (db.flag("HeatUpStartsMax", ctx) || db.flag("OverheatedNoReload", ctx))) {
             SkillDpsResult out = pass(most, true, false);
+            traitStat(out, "Magazine size", std::format("{:g} ammo", capacity));
+            traitStat(out, "Heat Up stacks", std::format("{:g}", most));
+            traitStat(out, "Blank Firing uptime", "100%");
             out.breakdown.add("Speed", std::format("Heat Up (Ceasefire): {:g} stacks, Blank Firing all the time (no ammo bonuses)", most));
             return out;
         }
@@ -101,6 +110,9 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
         const SkillDpsResult hotPass = hot > 0.0 ? pass(most, true, red) : full;
         const double cycle = at0 + atC + hot + reload;
         SkillDpsResult out = mixResults({{at0 / cycle, 1.0, &zero}, {atC / cycle, 1.0, &full}, {hot / cycle, 1.0, &hotPass}});
+        magazineStats(out);
+        traitStat(out, "Max Heat Up stacks", std::format("{:g}", most), {{"Built up in", traitSeconds(at0 + atC)}});
+        if (hot > 0.0) traitStat(out, red ? "Burning Red uptime" : "Blank Firing uptime", traitPercent(hot / cycle), {{"Lasts", traitSeconds(hot)}});
         out.breakdown.add("Speed", std::format("Heat Up: {:g} shots build {:g} stacks in {:.2f} s, then {}{:.2f} s reload "
                                                "(drops the stacks); {}",
                                                most, most, at0 + atC,
@@ -183,6 +195,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
     scaleDps(normal, share);
     SkillDpsResult out = normal;
     // Magic Shot.
+    double magicUp = 0.0, magicSeconds = 0.0;
     double gainChance = 0.0, duration = 0.0, interval = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "MagicShotChance" && db.applies(m, ctx) && m.group.find('|') != std::string::npos) {
@@ -219,12 +232,21 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
             uptime = specialsOutside > 0.0 ? std::min(1.0, lasts / (std::max(lasts, interval) + wait)) : 0.0;
         }
         out = mixResults({{1.0 - uptime, 1.0, &normal}, {uptime, 1.0, &magic}});
+        magicUp = uptime;
+        magicSeconds = lasts;
         out.breakdown.add("Speed", std::format("Magic Shot: {} ammo a shot, reloading instantly; lasts {}, up {:.1f}% of the time "
                                                "({:.0f}% chance on special ammo, {:g} s interval)",
                                                perShot, uptime >= 1.0 && lasts == 0.0 ? std::string("for ever (Never Stopping)") : std::format("{:.2f} s", lasts),
                                                uptime * 100.0, gainChance * 100.0, interval));
     }
     out.breakdown.add("Speed", magazine);
+    magazineStats(out);
+    traitStat(out, "Firing (not reloading)", traitPercent(share), {{"Share of the time, outside Magic Shot", ""}});
+    if (chance > 0.0) traitStat(out, "Special Ammo chance", traitPercent(chance), {{"Special Ammo slots", std::format("{}", slots)}});
+    if (magicUp > 0.0)
+        traitStat(out, "Magic Shot uptime", traitPercent(magicUp),
+                  {{"Lasts", magicUp >= 1.0 && magicSeconds == 0.0 ? std::string("for ever (Never Stopping)") : traitSeconds(magicSeconds)},
+                   {"Chance on Special Ammo", traitPercent(gainChance)}, {"Interval", traitSeconds(interval)}});
     if (chance > 0.0)
         out.breakdown.add("Speed", std::format("Special Ammo: {:.1f}% of ammo, from {} slot(s){}", chance * 100.0, slots,
                                                inOrder ? ", in order" : ", at equal chance"));

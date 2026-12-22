@@ -328,6 +328,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         }
         db.add(buffs);
         if (!configured) regular *= 1.0 - refill / (2.0 * period);
+        traitStat(r, "God's Boon cast every", traitSeconds(period), {{"Cooldown", traitSeconds(cooldown)}, {"Focus Blessing refills in", traitSeconds(refill)}});
+        traitStat(r, "God's Boon buffs uptime", traitPercent(std::min(1.0, characterDuration(10.0) / period)), {{"Focus Blessing consumed", std::format("{:g}", consumed)}});
         r.breakdown.add("Buffs", std::format("God's Boon: every {:.2f} s (cooldown {:.2f} s, Focus refills in {:.2f} s), "
                                              "{:g} stacks consumed, buffs up {:.0f}% of the time{}", period, cooldown, refill,
                                              consumed, std::min(1.0, characterDuration(10.0) / period) * 100.0,
@@ -428,6 +430,7 @@ void CalcContext::multistrikeMaxSpeed() {
 void CalcContext::desecration() {
     const double stacks = std::clamp(cfg.varOr("desecration stacks", desecrationMax), 0.0, desecrationMax);
     cfg.flags.try_emplace("desecrated", stacks > 0.0);
+    traitStat(r, "Desecration stacks", std::format("{:g} of {:g}", stacks, desecrationMax));
     Mod m = builtin("DamageTaken", ModType::Additional, (std::pow(1.15, stacks) - 1.0) * 100.0, std::format("Desecration ({:g} stacks)", stacks));
     m.damageTypes = bit(DamageType::Erosion);
     db.add(m);

@@ -155,6 +155,7 @@ double skillLevelDamageMultiplier(int level) {
 SkillDpsResult calc::CalcContext::run() {
     SkillDpsResult out = runSteps();
     recentRamps(out);   // Context.cpp
+    heldTraitStats(out);   // HeroTraits.cpp
     return out;
 }
 
@@ -520,6 +521,9 @@ TOB_NOINLINE std::optional<SkillDpsResult> purgatoryBlend(const BuildState& buil
         if (out.curses.empty()) out.config.flags["cursed"] = false;
         blendResults(r, calculateMainOnly(out), 1.0 - uptime);
     }
+    calc::traitStat(r, "Purgatory uptime", calc::traitPercent(uptime));
+    calc::traitStat(r, "Purgatory duration", calc::traitSeconds(duration));
+    calc::traitStat(r, "Purgatory cooldown", calc::traitSeconds(cooldown), {{"Charges", std::format("{:g}", charges)}});
     r.breakdown.add("Buffs", std::format("Purgatory: lasts {:.2f} s, {:g} charge(s) of {:.2f} s cooldown, up {:.0f}% of the time; "
                                          "{:.2f} whole seconds on average inside it",
                                          duration, charges, cooldown, uptime * 100.0, seconds));
@@ -571,6 +575,8 @@ TOB_NOINLINE std::optional<SkillDpsResult> incarnationBlend(const BuildState& bu
         out.config.flags["enemy at low life or full life"] = out.config.flag("enemy at full life");
         blendResults(r, calculateMainOnly(out), 1.0 - uptime);
     }
+    calc::traitStat(r, "Incarnation uptime", calc::traitPercent(uptime),
+                    {{"The enemy deemed at Low Life for", calc::traitSeconds(duration)}, {"Cooldown", calc::traitSeconds(cooldown)}});
     r.breakdown.add("Buffs", std::format("Incarnation: the enemy at Low Life {:.2f} s of every {:.2f} s, {:.0f}% of the time",
                                          duration, cooldown, uptime * 100.0));
     return r;
@@ -621,6 +627,9 @@ TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& buil
         if (!setRadiance) out.config.vars["frostfire radiance"] = radianceOut * 100.0;
         blendResults(r, calculateMainOnly(out), 1.0 - uptime);
     }
+    calc::traitStat(r, "Frostfire Rampage uptime", calc::traitPercent(uptime), {{"One every", calc::traitSeconds(cycle)}});
+    calc::traitStat(r, "Frostfire Rampage duration", calc::traitSeconds(duration));
+    calc::traitStat(r, "Frostfire Rampage cooldown", calc::traitSeconds(cooldown));
     r.breakdown.add("Buffs", std::format("Frostfire Rampage: lasts {:.2f} s, cooldown {:.2f} s, {:g} casts to build up, a cycle of {:.2f} s, "
                                          "up {:.0f}% of the time", duration, cooldown, casts, cycle, uptime * 100.0));
     if (falloff > 0.0)
@@ -827,6 +836,7 @@ TOB_NOINLINE std::optional<SkillDpsResult> huntingInstinct(const BuildState& bui
     const double gain = gap + (kStacks - 1.0) * std::max(kInterval, gap);
     const double uptime = set ? std::clamp(*set, 0.0, 1.0) : kSeconds / (kSeconds + gain);
     if (uptime < 1.0) blendResults(r, calculateMainOnly(off), 1.0 - uptime);
+    calc::traitStat(r, "Hunting Instinct uptime", calc::traitPercent(uptime));
     r.breakdown.add("Buffs", std::format("Hunting Instinct: {:g} s, gained in {:.1f} s: up {:.0f}% of the time", kSeconds, gain, uptime * 100.0));
     if (!set)
         r.chanceStates.push_back({kUp, "Hunting Instinct", "Buffs", "", uptime, 0.0, 1.0 / (kSeconds + gain), 1.0, 1.0, kSeconds, 0.0, true, ""});
@@ -1478,8 +1488,9 @@ static SkillDpsResult handMobilityDps(const BuildState& build) {
 }
 
 SkillDpsResult calculateMainSkillDps(const BuildState& build) {
-    if (build.handMobility) return handMobilityDps(build);
-    return mainSkillDpsCycled(build);
+    SkillDpsResult r = build.handMobility ? handMobilityDps(build) : mainSkillDpsCycled(build);
+    calc::finishTraitStats(r);
+    return r;
 }
 
 static SkillDpsResult mainSkillDpsCycled(const BuildState& build) {
@@ -1824,6 +1835,14 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     else
         r.breakdown.add("DPS", std::format("Berserk: up {:.1f}% of the time ({}; build-up {:.2f} s at {:.3g} Rage a second)", uptime * 100.0,
                                            lasts, buildUp, gained));
+    calc::traitStat(r, "Berserk uptime", calc::traitPercent(uptime));
+    calc::traitStat(r, "Berserk duration", always || duration <= 0.0 ? std::string("Always Up") : calc::traitSeconds(duration));
+    calc::traitStat(r, "Max Rage", std::format("{:g}", maxRage), {{"Built up in", gained > 0.0 ? calc::traitSeconds(buildUp) : std::string("never")}});
+    if (burst) {
+        calc::traitStat(r, "Bursts a second while Berserk", std::format("{:.3g}", bursts));
+        calc::traitStat(r, "Burst cooldown", std::format("{:.3f} s", r.burstCooldown));
+    }
+    if (spirit) calc::traitStat(r, "Seething Spirit casts a second", std::format("{:.3g}", spirit->castsPerSecond), {{"While Berserk", ""}});
     // The Sheet's Berserk group (owner, Anger ruling 13).
     auto row = [&](const std::string& name, const std::string& value, std::vector<SheetSource> sources = {}) {
         r.sheet.push_back({"Berserk", name, value, std::move(sources)});
@@ -2054,6 +2073,7 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
         r.coldPulseDps = pulse.dps;
         r.dps += pulse.dps;
         r.uncappedDps += pulse.dps;
+        calc::traitStat(r, "Cold Pulses a second", std::format("{:.3g}", pulse.castsPerSecond));
         r.breakdown.add("DPS", std::format("Cold Pulse: {:.3g} a second, {:.4g} per hit ({:.1f}% crit), {:.4g} DPS",
                                            pulse.castsPerSecond, pulse.averageHit, pulse.critChance * 100.0, pulse.dps));
     }

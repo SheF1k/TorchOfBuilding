@@ -48,6 +48,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Elixirs.cpp
     src/mechanics/EnemyDebuffs.cpp
     src/mechanics/Escapist.cpp
+    src/mechanics/HeroTraits.cpp
     src/mechanics/Hit.cpp
     src/mechanics/Tides.cpp
     src/mechanics/HolyDomain.cpp

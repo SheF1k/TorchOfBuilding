@@ -812,6 +812,7 @@ void CalcContext::attackRate() {
         // A throw is one use of the Main Skill for what enhances the next one (Obliterate) and for Demolisher Charge:
         // every bomb of the throw takes it (owner, 2026-12-05).
         if (throws > 0.0) r.usesPerThrow = usesPerThrow = attacksPerSecond / throws;
+        traitStat(r, "Bombs a second", std::format("{:.3g}", throws * perThrow), {{"Throws a second", std::format("{:.3g}", throws)}, {"Bombs a throw", std::format("{:.3g}", perThrow)}});
         r.breakdown.add("Speed", std::format("Bombs: {:.3f} throws a second x {:.2f} bombs = {:.3f} bombs a second, each a use of the skill",
                                              throws, perThrow, throws * perThrow));
         if (spare > 0.0)

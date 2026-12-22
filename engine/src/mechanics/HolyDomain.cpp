@@ -45,6 +45,8 @@ void CalcContext::holyDomain() {
     const double c = (db.sum(ModType::Increased, {"MurderousIntentRestoration"}, ctx) - a) / kMaxMurderousIntent;
     const double held = std::clamp(set.value_or(kMaxMurderousIntent), 0.0, kMaxMurderousIntent);
     cfg.vars["murderous intent"] = held;
+    traitStat(r, "Holy Domain", cfg.flag("inside the holy domain") ? "Up" : "Off");
+    traitStat(r, "Murderous Intent", std::format("{:g}", held));
     r.breakdown.add("Buffs", std::format("Holy Domain {}; Murderous Intent {:g}", cfg.flag("inside the holy domain") ? "up" : "off", held));
     if (flagSet("NoGuardSource") && cfg.flag("inside the holy domain")) {
         const double lost = cfg.varOr("no guard stacks lost", 0.0);

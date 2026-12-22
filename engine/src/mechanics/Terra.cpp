@@ -241,6 +241,7 @@ void CalcContext::terra() {
         const double each = 1.0 + (less ? less->value : 0.0) / 100.0;
         if (shades > 0.0) {
             db.add(builtin("Damage", ModType::Additional, shades * each * 100.0, "Crimson Shades"));
+            traitStat(r, "Crimson Shades", std::format("{:g}", shades), {{"Each one's damage", std::format("x{:.2f}", each)}});
             r.breakdown.add("Terra", std::format("{:g} Crimson Shades, each a copy of the Terra at x{:.2f}", shades, each));
         }
     }

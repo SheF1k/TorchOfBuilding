@@ -45,6 +45,9 @@ struct SheetStat {
     std::vector<SheetSource> sources;
 };
 
+// The Sheet section of the hero trait's own figures (Special Ammo chance, Rampage uptime, ...).
+inline constexpr const char* kHeroTraitGroup = "Hero Trait Effects";
+
 struct BerserkParts;
 
 // A combat state that builds up from a cold start (the Dummy tab's Cold Start, owner 2026-11-09,
@@ -130,6 +133,7 @@ struct LifeLoad;
 struct SkillDpsResult {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
+    std::vector<SheetStat> traitStats;   // the hero trait's own figures, for the results panel; the sheet ends with them too
     DamageByType sheetRanges{};     // attacks: the main hand's hit per type at 100% weapon damage, before crit and the enemy
     std::vector<AilmentDps> ailments;
     // Vendetta's Sting: the gap between Vendetta casts and the time one takes (s), 0 without it.

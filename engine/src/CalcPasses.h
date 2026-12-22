@@ -97,7 +97,13 @@ std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<d
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
 double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
 double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown);   // Elixirs.cpp
+// `shown`: takes the figures of the Scent Bottles' Elixirs (traitStat).
+std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown, SkillDpsResult* shown = nullptr);   // Elixirs.cpp
+// A figure of the hero trait's own, for the results panel and the Sheet; one of the same name is replaced. HeroTraits.cpp.
+void traitStat(SkillDpsResult& r, const std::string& name, const std::string& value, std::vector<SheetSource> sources = {});
+std::string traitPercent(double share);     // 0.273 -> "27.3%"
+std::string traitSeconds(double seconds);   // "4.00 s"
+void finishTraitStats(SkillDpsResult& r);   // into the Sheet, when the calculation is done
 // A Curse's duration and cooldown with their bonuses, and Preparation's and its Activation Medium's "every N s" (0: none).
 struct CurseTimes {
     double lasts = 0.0, cooldown = 0.0, prepare = 0.0, every = 0.0;

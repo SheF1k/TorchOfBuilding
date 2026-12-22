@@ -15,6 +15,7 @@
 #include <QTableWidget>
 #include <QTreeWidget>
 
+#include <algorithm>
 #include <functional>
 #include <utility>
 
@@ -156,7 +157,31 @@ static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, cons
     check(grid() == normal, "and back to normal hits");
 }
 
+// The hero trait's figures: the same rows on Main and in the Sheet (the check's build is a Sage: her Elixirs' uptimes).
+static void checkTraitStats(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Sheet");
+    QLineEdit* search = windowcheck::searchBox(w, "Search stats");
+    QTreeWidget* sheet = search ? search->parentWidget()->findChild<QTreeWidget*>() : nullptr;
+    QStringList sheetRows;
+    if (sheet)
+        for (int g = 0; g < sheet->topLevelItemCount(); ++g)
+            if (QTreeWidgetItem* group = sheet->topLevelItem(g); group->text(0).startsWith("Hero Trait Effects"))
+                for (int i = 0; i < group->childCount(); ++i) sheetRows << group->child(i)->text(0);
+    openResults(w, "Main");
+    QStringList names;
+    bool heading = false;
+    for (const QLabel* l : w.findChildren<QLabel*>()) heading = heading || (l->isVisibleTo(&w) && l->text().contains("Hero Trait Effects"));
+    for (const QFrame* row : w.findChildren<QFrame*>("statRow"))
+        if (row->isVisibleTo(&w))
+            for (const QLabel* l : row->findChildren<QLabel*>()) names << QString(l->text()).remove(QRegularExpression("<[^>]*>"));
+    bool all = !sheetRows.isEmpty();
+    for (const QString& r : sheetRows)
+        all = all && std::any_of(names.begin(), names.end(), [&](const QString& n) { return !n.isEmpty() && r.startsWith(n); });
+    check(heading && all, QString("the hero trait's %1 figures are on Main and in the Sheet").arg(sheetRows.size()));
+}
+
 void windowcheck::results(Run& run) {
+    checkTraitStats(run.w, run.check);
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);

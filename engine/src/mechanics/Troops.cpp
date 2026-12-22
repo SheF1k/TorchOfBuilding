@@ -283,6 +283,8 @@ void CalcContext::troopOverload() {
         if (r.overload) r.overload->firstDiffers = std::abs(firstEffect - effect) > 1e-9;
         const double withOverload = db.more({"OverloadDamage"}, ctx);
         const double average = 1.0 - first - later + (first * (1.0 + firstEffect / 100.0) + later * (1.0 + effect / 100.0)) * withOverload;
+        traitStat(r, "Overload uptime", traitPercent(first + later), {{"A troop's first Overload", traitPercent(first)}});
+        traitStat(r, "Overload's additional damage", std::format("{:+.4g}%", effect));
         r.breakdown.add("Troops", std::format("Overload up {:.0f}% of the time ({:.0f}% the first), +{:.4g}% additional damage "
                                               "(+{:.4g}% the first) x{:.3f} with it: x{:.4f} on average",
                                               (first + later) * 100.0, first * 100.0, effect, firstEffect, withOverload, average));
@@ -326,6 +328,9 @@ double CalcContext::selfDestructRate(bool report) {
     if (report && chance > 0.0)
         r.breakdown.add("Troops", std::format("Mechanical Parts picked up in the last 4 s: {:.3g} (one up {:.0f}% of the time)",
                                               *cfg.var("mechanical parts picked up recently"), *cfg.var("mechanical part recently uptime") * 100.0));
+    if (report) traitStat(r, "Self-Destructs a second", std::format("{:.3g}", troops * rate), {{"Each troop", std::format("{:.3g}", rate)}});
+    if (report && chance > 0.0)
+        traitStat(r, "Mechanical Parts picked up recently", std::format("{:.3g}", *cfg.var("mechanical parts picked up recently")));
     if (report)
         r.breakdown.add("Troops", std::format("Self-Destruct: each troop explodes {:.3g} times a second ({:g} s to explode, {} cast {:.3g} "
                                               "times a second, {:g} at a time)", rate, seconds, s.name, recasts, atATime));

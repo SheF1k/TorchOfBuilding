@@ -31,6 +31,7 @@ struct CalcContext {
     explicit CalcContext(const BuildState& b) : build(b) {}
     SkillDpsResult run();   // SkillDps.cpp: the steps, then what the Dummy reads of them (recentRamps)
     SkillDpsResult runSteps();
+    void heldTraitStats(SkillDpsResult& out);   // HeroTraits.cpp
     // --- Context.cpp: for the Dummy -------------------------------------------------------------------------------------
     void recentRamps(SkillDpsResult& out);
     bool readsVar(std::string_view var);

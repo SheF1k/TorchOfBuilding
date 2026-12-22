@@ -162,6 +162,11 @@ void CalcContext::spellBurstTiming() {
             uptime = std::min(1.0, hyperSeconds * e.overloads);
         }
         overloadsPerSecond = e.overloads;
+        if (e.explosions > 0.0)
+            traitStat(r, "Whimsy Explosion every", traitSeconds(1.0 / e.explosions), {{"Whimsy Essence a second", std::format("{:.1f}", e.whimsyEssence)}});
+        if (e.overloads > 0.0)
+            traitStat(r, "Ingenuity Overload every", traitSeconds(1.0 / e.overloads), {{"Ingenuity Essence a second", std::format("{:.1f}", e.ingenuity)}});
+        if (hyper > 0.0 && uptime > 0.0) traitStat(r, "Hyper-Resonance uptime", traitPercent(uptime));
         r.breakdown.add("Escapist", std::format("Whimsy Essence {:.1f} a second, Whimsy Explosions {:.3f} a second ({:.3f} from Flash "
                                                 "of Brilliance), Ingenuity Essence {:.1f} a second: an Ingenuity Overload every {:.2f} s",
                                                 e.whimsyEssence, e.explosions, e.flash, e.ingenuity,

@@ -25,6 +25,7 @@ void CalcContext::chainsOfEnslavement() {
     const double bonus = std::min(base("ChainsTransferBonusCap"), (maxLinks - linked) * kBonusPerLinkPct);
     const double extra = ratio * (1.0 + bonus / 100.0);
     db.add(builtin("Damage", ModType::Additional, extra, "Chains of Enslavement"));
+    traitStat(r, "Chains of Enslavement damage", std::format("{:+.4g}%", extra), {{"Links", std::format("{:g} of {:g}", linked, maxLinks)}});
     r.breakdown.add("Buffs", std::format("Chains of Enslavement: {:g}% of the damage transferred to the dummy again, +{:g}% "
                                          "transferred damage ({:g} of {:g} links): +{:.0f}% additional damage",
                                          ratio, bonus, linked, maxLinks, extra));

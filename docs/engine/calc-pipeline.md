@@ -37,6 +37,9 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
 - No function over about 400 lines: MSVC's Release optimizer is superlinear in a function's size (CLAUDE.md, "Compile
   time"). A step that grows past that splits into steps or helpers.
 
+- A hero trait's own figure (an uptime, a rate, stacks held) is shown with `traitStat` (HeroTraits.cpp) where it is worked
+  out: the results panel and the Sheet's Hero Trait Effects both list `SkillDpsResult::traitStats`.
+
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query
    (`base`, `flagSet`, `db.sum`, ...) uses.

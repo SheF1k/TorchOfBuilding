@@ -346,6 +346,10 @@ void CalcContext::mysticMercury() {
     elemental.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
     elemental.effectStat = "RealmOfMercuryEffect";
     db.add(elemental);
+    traitStat(r, "Realm of Mercury uptime", traitPercent(realmShare),
+              {{"Mystic Mercury fills in", mysticSeconds > 0.0 ? traitSeconds(mysticSeconds) : std::string("never")},
+               {"Realm lasts", realmSeconds < 1e6 ? traitSeconds(realmSeconds) : std::string("for ever")}});
+    traitStat(r, "Mercury Pts (average)", std::format("{:.3g} of {:g}", cycle.averagePts, maxPts));
     r.breakdown.add("Realm of Mercury",
                     std::format("{:.2f} s to fill {:g} Pts at {:.2f} attacks/s, {:.2f} s draining {:.3g} Pts/s: Realm up {:.0f}% of "
                                 "the time; Mystic Mercury at {:.0f}% effect; {:.1f}% of Unsealed Max Mana held in Realm; {:.1f} Pts on average",

@@ -37,6 +37,9 @@ void CalcContext::spacetimeIllusion() {
     const double illusionCasts = illusions * each;
     r.castsPerSecond = std::min(kMaxActionsPerSecond, own + illusionCasts);
     illusionWeight = own + illusionCasts > 0.0 ? (own + illusionCasts * illusionMore) / (own + illusionCasts) : 1.0;
+    traitStat(r, "Spacetime Illusions", std::format("{:g}", illusions));
+    traitStat(r, "Illusion casts a second", std::format("{:.3g}", illusionCasts),
+              {{"Each", std::format("{:.3g}", each)}, {"Cast Frequency", std::format("x{:.3f}", frequency)}, {"Their casts' damage", std::format("x{:.3f}", illusionMore)}});
     r.breakdown.add("Speed", std::format("{:g} Spacetime Illusion(s) casting {:.3g} a second each (x{:.3f} Cast Frequency{}), "
                                          "{:.3g} of your own: their casts x{:.3f} damage",
                                          illusions, each, frequency, flagSet("IllusionUnlimited") ? ", unlimited" : "", own,
