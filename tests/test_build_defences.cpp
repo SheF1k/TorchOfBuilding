@@ -637,6 +637,43 @@ TEST_CASE("Hits survived with Injury Buffer: on impact, in full with recovery, a
     CHECK(hitSurvival(bypass).full == Approx(bypass.ehpPool));
 }
 
+TEST_CASE("Enemy crits: Malign Embrace while Nearby, or the Config's chance (tlidb; owner's rulings, 2026-12-22)") {
+    const char* malign = "Nearby enemies are guaranteed to land Critical Strikes";
+    const Defences plain = wearing({"+20% Attack Block Chance"});
+    CHECK(plain.enemyCritChance == 0.0);
+    // Every hit is a crit of 150%; damage over time never is, and `taken` stays the plain hit's.
+    const Defences crit = wearing({"+20% Attack Block Chance", malign});
+    CHECK(crit.physicalEhp.maxHit == Approx(plain.physicalEhp.maxHit));
+    CHECK(crit.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 1.5));
+    CHECK(plain.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 1.5));   // whatever the chance
+    CHECK(crit.fireEhp.attackEhp == Approx(plain.fireEhp.attackEhp / 1.5));
+    CHECK(crit.fireEhp.spellEhp == Approx(plain.fireEhp.spellEhp / 1.5));
+    CHECK(crit.fireEhp.dotEhp == Approx(plain.fireEhp.dotEhp));
+    CHECK(crit.fireEhp.taken == Approx(plain.fireEhp.taken));
+    // Mitigation takes only the part above a normal hit, up to all of it.
+    CHECK(wearing({malign, "+60% Critical Strike Damage Mitigation"}).enemyCritMultiplier == Approx(1.2));
+    CHECK(wearing({malign, "+120% Critical Strike Damage Mitigation"}).enemyCritMultiplier == Approx(1.0));
+    // The Config's chance and damage: the averages weigh the crit by its chance.
+    const Defences some = wearing({"+20% Attack Block Chance"},
+                                  {{"enemy critical strike chance", 10}, {"enemy critical strike damage", 200}});
+    CHECK(some.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 2.0));
+    CHECK(some.physicalEhp.attackEhp == Approx(plain.physicalEhp.attackEhp / 1.1));
+    // Out of Nearby (over 6 m, by the distance or the switch) the line does nothing.
+    CHECK(wearing({malign}, {{"metres from the dummy", 6}}).enemyCritChance == 1.0);
+    CHECK(wearing({malign}, {{"metres from the dummy", 7}}).enemyCritChance == 0.0);
+    nlohmann::json away = attackBuild(false, false);
+    away["config"]["flags"].push_back("not nearby the enemy");
+    away["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {malign}}});
+    CHECK(calculateDefences(loadBuild(attackData(), away)).enemyCritChance == 0.0);
+}
+
+TEST_CASE("Injury Buffer's hits are crits only when every enemy hit is one (owner's ruling, 2026-12-22)") {
+    CHECK(wearing({}).simulatedCrit() == 1.0);
+    CHECK(wearing({}, {{"enemy critical strike chance", 50}}).simulatedCrit() == 1.0);
+    CHECK(wearing({}, {{"enemy critical strike chance", 100}}).simulatedCrit() == Approx(1.5));
+    CHECK(wearing({"Nearby enemies are guaranteed to land Critical Strikes"}).simulatedCrit() == Approx(1.5));
+}
+
 TEST_CASE("Repeated enemy hits: Config \"seconds between enemy hits\" over the fight") {
     // No recovery: the hits share the pool. One every 2 s for 10 s is 5 hits.
     const nlohmann::json every2 = {{"seconds between enemy hits", 2}, {"fight duration", 10}};

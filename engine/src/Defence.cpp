@@ -1,5 +1,6 @@
 #include "tob/Defence.h"
 #include "tob/Constants.h"
+#include "Reach.h"
 
 #include <algorithm>
 #include <array>
@@ -28,6 +29,9 @@ constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 constexpr double kInjuryBufferCap = 80.0;       // tlidb Injury Buffer
 constexpr double kDefaultFightSeconds = 60.0;   // ASSUMED
+// Enemy crits. No source gives a monster's own crit chance (tlidb, tli-dps-calc's monster table; looked 2026-12-22), so
+// enemies crit only by a line or the Config. 150% damage: "All units", tlidb Critical Strike.
+constexpr double kDefaultEnemyCritChance = 0.0, kDefaultEnemyCritDamage = 100.0 + constants::kBaseCritDamagePct;
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
 // (data/derived/npc-reference.json, https://github.com/SheF1k/tli-dps-calc; 2026-12-02). It spans tlidb's 130-680.
@@ -61,7 +65,36 @@ Config withAttributes(const ModDB& db, Config config) {
     return config;
 }
 
+// How often the enemy's hits crit, and what a crit multiplies the hit by after Critical Strike Damage Mitigation, which
+// takes its % (up to 100%) off the damage above a normal hit (tlidb).
+void setEnemyCrits(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    const Config& config = *ctx.config;
+    d.enemyCritChance = db.flag("EnemyGuaranteedCrit", ctx)
+                            ? 1.0
+                            : std::clamp(config.varOr("enemy critical strike chance", kDefaultEnemyCritChance) / 100.0, 0.0, 1.0);
+    const double extra = std::max(0.0, config.varOr("enemy critical strike damage", kDefaultEnemyCritDamage) / 100.0 - 1.0);
+    const double mitigation = std::clamp(db.sum(ModType::Base, {"CritDamageMitigation"}, ctx) / 100.0, 0.0, 1.0);
+    d.enemyCritMultiplier = 1.0 + extra * (1.0 - mitigation);
+}
+
 } // namespace
+
+// Nearby is within 6 m, Proximity within 4 m (owner, 2026-10-28): assumed unless the Config switches say the player
+// stands further away; out of Nearby is out of Proximity too. Enemies inside a Solar Ring / Corona count as within 3 m
+// (owner).
+void setReach(Config& config, const ModDB& db) {
+    if (!config.flag("enemy outside the solar ring") &&
+        std::any_of(db.mods().begin(), db.mods().end(), [](const Mod& m) { return m.stat == "SolarRing"; })) {
+        config.flags["not nearby the enemy"] = false;
+        config.flags["not in proximity of the enemy"] = false;
+    }
+    // A distance set (the Config tab's Position box, owner 2026-12-09) says both, unless their own switches do.
+    if (const auto metres = config.var("metres from the dummy")) {
+        for (const auto& [flag, reach] : {std::pair{"not nearby the enemy", 6.0}, {"not in proximity of the enemy", 4.0}})
+            if (!config.flags.contains(flag)) config.flags[flag] = *metres > reach + 1e-9;
+    }
+    if (config.flag("not nearby the enemy")) config.flags["not in proximity of the enemy"] = true;
+}
 
 std::vector<std::string> namedCompensationStats(const std::string& skillName) {
     // Lines naming the skill ("for Steadfast") carry its lower-cased name in the stat. An item naming an aura works
@@ -109,7 +142,8 @@ Defences calculateDefences(const BuildState& build) {
     const ModDB& db = build.mods;
     // "+1% Evasion per 24 Dexterity" (Marksman): the attributes after their bonuses, as the DPS reads them
     // (Context.cpp); they read 0 here before (Killer_Sage_forking's sheet, 2026-11-11).
-    const Config config = withAttributes(db, build.config);
+    Config config = withAttributes(db, build.config);
+    setReach(config, db);
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
     const VarResolver resolver = [&](const std::string& name, const EvalContext& c) -> std::optional<double> {
@@ -254,6 +288,7 @@ Defences calculateDefences(const BuildState& build) {
     d.enemyHitEvery = std::max(0.0, build.config.varOr("seconds between enemy hits", 0.0));
     if (const double fight = build.config.varOr("fight duration", 0.0); d.enemyHitEvery > 0.0)
         d.enemyFightSeconds = fight > 0.0 ? fight : kDefaultFightSeconds;
+    setEnemyCrits(d, db, ectx);
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
@@ -311,12 +346,16 @@ Defences calculateDefences(const BuildState& build) {
         (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - d.attackBlock / 100.0 * d.blockRatio / 100.0);
     const double spellAvoid =
         (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - d.spellBlock / 100.0 * d.blockRatio / 100.0);
+    // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
+    // 2026-12-22); many hits take the average.
+    const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);
     auto ehp = [&](int t) {
         Defences::TypeEhp e;
         e.taken = taken(t, true, true);
         e.maxHit = e.taken > 0.0 ? d.ehpPool / e.taken : std::numeric_limits<double>::infinity();
-        e.attackEhp = attackAvoid > 0.0 ? e.maxHit / attackAvoid : std::numeric_limits<double>::infinity();
-        e.spellEhp = spellAvoid > 0.0 ? e.maxHit / spellAvoid : std::numeric_limits<double>::infinity();
+        e.maxCritHit = e.maxHit / d.enemyCritMultiplier;
+        e.attackEhp = attackAvoid > 0.0 ? e.maxHit / critAverage / attackAvoid : std::numeric_limits<double>::infinity();
+        e.spellEhp = spellAvoid > 0.0 ? e.maxHit / critAverage / spellAvoid : std::numeric_limits<double>::infinity();
         const double dot = taken(t, false, true);
         e.dotEhp = dot > 0.0 ? d.ehpPool / dot : std::numeric_limits<double>::infinity();
         return e;

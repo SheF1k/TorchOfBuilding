@@ -8,7 +8,8 @@ namespace tob {
 
 // How big a hit the character lives through, with Injury Buffer and recovery over time (HitSurvival.cpp). Worked out from
 // the finished defences and read by nothing in the DPS: an enemy's hits, not the dummy's, which never hits you (owner,
-// 2026-12-22). Amounts are after mitigation, against the pool: divide by TypeEhp::taken for a hit of that type.
+// 2026-12-22). Amounts are after mitigation, against the pool: divide by TypeEhp::taken and Defences::simulatedCrit() for
+// a hit of that type.
 struct HitSurvival {
     double impact = 0.0;     // the biggest hit whose undelayed part leaves you alive: pool / (1 - Injury Buffer)
     double full = 0.0;       // ... and that you also live through while the delayed part is deducted

@@ -86,12 +86,19 @@ struct Defences {
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
     // duration", or 60 s when that is unset (ASSUMED).
     double enemyHitEvery = 0.0, enemyFightSeconds = 60.0;
+    // The enemy's Critical Strikes on you: the chance (0-1; 1 by Malign Embrace while the enemy is Nearby, else Config
+    // "enemy critical strike chance", 0 unset) and what one multiplies a hit by, after your Critical Strike Damage
+    // Mitigation (Config "enemy critical strike damage", 150% unset).
+    double enemyCritChance = 0.0, enemyCritMultiplier = 1.5;
+    // hitSurvival's hits: it rolls no dice, so they are crits only when every hit is one (owner, 2026-12-22).
+    double simulatedCrit() const { return enemyCritChance >= 1.0 ? enemyCritMultiplier : 1.0; }
 
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {
-        double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation
-        double maxHit = 0.0;     // the biggest single hit survived: pool / taken
+        double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation; no crit
+        double maxHit = 0.0;     // the biggest single normal hit survived: pool / taken
+        double maxCritHit = 0.0; // ... of a hit that crits, before its crit
         double attackEhp = 0.0;  // average over many attack hits: evade and Attack Block count
         double spellEhp = 0.0;   // ... spell hits: Spell Block counts
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only
@@ -108,14 +115,16 @@ struct Defences {
 //   taken(T)   = sum over the types U a hit of type T becomes ("Converts X% of Physical Damage taken to Fire Damage";
 //                "random Elemental" is a third each, owner: fair) of share x (1 - Armor reduction for U) x (1 - U's
 //                effective resistance) x (1 + plain damage-taken lines) x each additional damage-taken line.
-//   max hit    = pool / taken(T).
+//   max hit    = pool / taken(T), a normal hit; one that crits / the enemy's crit multiplier too (the hit before its crit).
 //                Taken conversion comes before mitigation and applies to every form of damage, over 100% scaled back
 //                proportionally (tlidb Damage Type Conversion, Damage Form).
-//   attack EHP = max hit / ((1 - evade) x (1 - avoid) x (1 - Attack Block chance x Block Ratio)).
+//   attack EHP = pool / taken(T) / (1 + crit chance x (crit multiplier - 1)) / ((1 - evade) x (1 - avoid) x
+//                (1 - Attack Block chance x Block Ratio)).
 //   spell EHP  = the same with Spell Block, and evade from 60% of Evasion (owner: spells reduce your Evasion by 40%
 //                unless "Spell Damage will not additionally reduce Evasion by default"; "additional Evasion on Spell
 //                Damage" multiplies it). Avoid = Chance to Avoid Damage, at most 60% (tlidb).
-//   DoT EHP    = pool / taken(T) without Armor: no Armor, Block, Evade or Avoid (tlidb Damage Form).
+//   DoT EHP    = pool / taken(T) without Armor: no Armor, Block, Evade, Avoid or crit (tlidb Damage
+//                Form; only Hit Damage crits, tlidb Critical Strike).
 Defences calculateDefences(const BuildState& build);
 // A resistance as the sheet shows it: what applies, and past the max the lines' total in brackets, as the crit chance
 // row does ("75% (112%)").

@@ -4,7 +4,9 @@
 #include "MainWindow.h"
 
 #include <QComboBox>
+#include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QTableWidget>
 #include <QTreeWidget>
@@ -70,7 +72,29 @@ static void checkSearches(MainWindow& w, const std::function<void(bool, const QS
     }
 }
 
+// The Crit max hit button: off at the start, and it turns the Max hit column to crits and back.
+static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    auto* button = w.findChild<QPushButton*>("maxHitCrit");
+    check(button && !button->isChecked(), "Max hit shows a normal hit by default");
+    if (!button) return;
+    auto grid = [&w] {   // every text on show
+        QStringList texts;
+        for (QLabel* l : w.findChildren<QLabel*>())
+            if (l->isVisibleTo(&w)) texts << l->text();
+        return texts;
+    };
+    const QStringList normal = grid();
+    button->click();
+    const QStringList crit = grid();
+    const QString one = ">Max hit<", other = ">Max hit (crit)<";   // the column's header
+    check(normal.join('\n').contains(one) && !crit.join('\n').contains(one) && crit.join('\n').contains(other),
+          "the button turns Max hit to hits that crit");
+    button->click();
+    check(grid() == normal, "and back to normal hits");
+}
+
 void windowcheck::results(Run& run) {
+    checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);
 }

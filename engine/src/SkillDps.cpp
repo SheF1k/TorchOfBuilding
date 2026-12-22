@@ -96,7 +96,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance", "MaxErosionResistance", "BlockRatio",
         "MaxBlockRatio", "InjuryBuffer", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "ManaBeforeLife", "TakenConversion",
         "OriginHitMitigation", "OriginDotMitigation",
-        "EnergyShieldBypass", "CritDamageMitigation", "AvoidDamage", "NoSpellEvasionPenalty", "SpellEvasion",
+        "EnergyShieldBypass", "CritDamageMitigation", "EnemyGuaranteedCrit", "AvoidDamage", "NoSpellEvasionPenalty", "SpellEvasion",
         // No DPS effect on their own (owner): the effects they lengthen or widen are counted as always up.
         "CurseDuration", "FervorDuration", "NumbedDuration", "TangleDuration", "AuraArea", "HolyDomainRadius",
         "WarcryCooldownRecoverySpeed", "NumbedEffect", "FrailEffect", "FelineStimulantSource", "MaxFelineStimulant", "AutoThrowBombs", "PenFromMinElementalResistance", "SpellDamageAlsoAttack", "TrinityMultiplier", "MysticMercurySource", "RealmDrain", "MysticRetain", "RealmManaRestored", "BaptismRecord", "BaptismPts", "BaptismInfiltration", "MysticMercuryEffect", "MysticMercuryActive", "RealmOfMercuryEffect", "PureHeartSource", "MaxPureHeart", "NumbedBase", "InflictNumbedOnCrit",

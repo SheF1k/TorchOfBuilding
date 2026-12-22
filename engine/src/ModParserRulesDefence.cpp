@@ -203,11 +203,19 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("EnergyShieldBypass", ModType::Base, 50.0));
                          return true;
                      }});
-    // "+12% Critical Strike Damage Mitigation": less of the extra damage of Critical Strikes you take. Parsed for
-    // the EHP; not used until an enemy crit chance is chosen.
+    // "+12% Critical Strike Damage Mitigation": less of the extra damage of Critical Strikes you take. Read by
+    // the EHP when enemies can crit (Defence.cpp).
     r.push_back(Rule{re(std::string("^") + kNum + "% critical strike damage mitigation$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("CritDamageMitigation", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Malign Embrace: every hit you take is a Critical Strike while the enemy is Nearby.
+    r.push_back(Rule{re(R"(^nearby enemies are guaranteed to land critical strikes$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("EnemyGuaranteedCrit", ModType::Flag, 1.0);
+                         mod.conditions.push_back({kNotNearby, true});
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // "+18% Injury Buffer": that share of each hit you take is deducted over the next 4 s (HitSurvival.cpp). Enemies' own

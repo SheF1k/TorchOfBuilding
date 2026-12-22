@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 #include <vector>
 #include <string>
@@ -28,6 +29,7 @@ class UpgradesPage;
 class DummyPage;
 class QTabWidget;
 class DefenceGlance;
+class QPushButton;
 class SlateEditor;
 class PactEditor;
 class FollowerEditor;
@@ -132,6 +134,7 @@ private:
     void setDirty(bool dirty);
     void rebuildConfigPanel();
     void calculateBuild();
+    void showDefenceRows();
     void addAnalysisTabs(QTabWidget* tabs);   // Upgrades and Dummy
     // The Summary tab (SummaryPage.h): the first editing tab, the one a build opens on; its titles open their tabs.
     void addSummaryTab(QTabWidget* edits, const std::function<double(const nlohmann::json&)>& dps);
@@ -218,6 +221,8 @@ private:
     StatRows* output_;   // the DPS headline (and each Full DPS skill)
     DefenceGlance* defences_ = nullptr;
     StatRows* defenceStats_ = nullptr;   // Armor, Evasion, resistances and Block under the orbs
+    QPushButton* maxHitCrit_ = nullptr;   // its Max hit column: a hit that crits instead of a normal one
+    std::unique_ptr<tob::Defences> shownDefences_;
     QTreeWidget* sheet_;    // character sheet: totals by group, each expanding to its sources
     QTreeWidget* calcs_;    // the calculation breakdown, one collapsible section per part
     // Above the Sheet and Calcs: which Full DPS skill they show (hidden with the main skill alone); kept in step.

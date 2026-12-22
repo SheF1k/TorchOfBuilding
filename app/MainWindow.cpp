@@ -896,7 +896,30 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     mainLayout->addWidget(dpsSkill_);
     dpsRows_ = new StatRows;
     mainLayout->addWidget(StatRows::scrolling(dpsRows_), 1);
+    // "Defences" with the button that turns its Max hit column to hits that crit (owner, 2026-12-22); normal hits by default.
+    auto* defenceHead = new QHBoxLayout;
+    defenceHead->setContentsMargins(0, 0, 6, 0);
+    mainLayout->addLayout(defenceHead);
     heading("Defences");
+    defenceHead->addWidget(mainLayout->itemAt(mainLayout->count() - 1)->widget());
+    defenceHead->addStretch(1);
+    maxHitCrit_ = new QPushButton("Crit max hit");
+    maxHitCrit_->setObjectName("maxHitCrit");
+    maxHitCrit_->setCheckable(true);
+    maxHitCrit_->setToolTip("Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit");
+    auto styleButton = [button = maxHitCrit_] {
+        const theme::Tokens& t = theme::current();
+        button->setStyleSheet(QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: %4px; padding: 3px 12px; }"
+                                      "QPushButton:hover { border-color: %5; }"
+                                      "QPushButton:checked { color: %6; background: %5; border-color: %5; font-weight: 600; }")
+                                  .arg(theme::css(t.text), theme::css(t.alternate), theme::css(t.border))
+                                  .arg(theme::radiusSmall())
+                                  .arg(theme::css(t.gold), theme::css(t.goldText)));
+    };
+    styleButton();
+    theme::onChange(maxHitCrit_, styleButton);
+    connect(maxHitCrit_, &QPushButton::toggled, this, [this] { showDefenceRows(); });
+    defenceHead->addWidget(maxHitCrit_);
     // The lower half: the Life and Mana orbs, and the other defences under them.
     auto* defencePage = new QWidget;
     auto* defenceLayout = new QVBoxLayout(defencePage);
@@ -2032,7 +2055,7 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     std::vector<QStringList> grid;
     for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
                                   {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}}) {
-        auto hit = [&](double pool) { return e.taken > 0.0 ? numbers.toString(std::llround(pool / e.taken)) : QString("-"); };
+        auto hit = [&](double pool) { return e.taken > 0.0 ? numbers.toString(std::llround(pool / e.taken / d.simulatedCrit())) : QString("-"); };
         QStringList row{QString(name)};
         if (buffer) row << hit(s.impact) << hit(s.full);
         if (repeated) row << hit(s.repeated);
@@ -2040,6 +2063,71 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     }
     rows->addNote(QString("<span style='color:%1'>%2</span>").arg(theme::css(theme::current().muted), note));
     rows->addGrid(header, grid);
+}
+
+// The defences under the orbs, in the same rows; the Crit max hit button draws them again without a new calculation.
+void MainWindow::showDefenceRows() {
+    defenceStats_->clear();
+    if (!shownDefences_) return;
+    const Defences& d = *shownDefences_;
+    const bool critHit = maxHitCrit_->isChecked();
+    const QString muted = theme::css(theme::current().muted);
+    auto defRow = [this](const QString& name, const QString& value) { defenceStats_->addRow(name, value); };
+    auto pct = [](double v, int digits = 1) { return QString::number(v, 'f', digits) + " %"; };
+    defRow("Armor", QString("%1 <span style='color:%2'>(%3 Physical, %4 other)</span>")
+                        .arg(QString::number(std::llround(d.armor)), muted, pct(d.armorReduction * 100.0),
+                             pct(d.armorReductionNonPhysical * 100.0)));
+    defRow("Evasion", QString("%1 <span style='color:%2'>(%3 attacks, %4 spells)</span>")
+                          .arg(QString::number(std::llround(d.evasion)), muted, pct(d.evadeChance * 100.0),
+                               pct(d.spellEvadeChance * 100.0)));
+    if (d.avoidChance > 0) defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
+    // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
+    // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
+    auto resistance = [&](const QString& name, const Defences::Resistance& res) {
+        QString shown = QString::fromStdString(resistanceText(res));
+        if (res.effective < res.max) shown = checkcolour::span(shown);
+        defRow(name + " Resistance", QString("%1 <span style='color:%2'>/ %3 max</span>").arg(shown, muted, pct(res.max, 0)));
+    };
+    resistance("Fire", d.fire);
+    resistance("Cold", d.cold);
+    resistance("Lightning", d.lightning);
+    resistance("Erosion", d.erosion);
+    defRow("Block chance", QString("%1 Attack, %2 Spell").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0)));
+    defRow("Block ratio", pct(d.blockRatio, 0));
+    // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
+    auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing
+        if (onHit <= 0.0 && asRestoration <= 0.0) return;
+        QString shown = QString("%1 <span style='color:%2'>every %3 s</span>").arg(pct(onHit), muted, QString::number(interval, 'f', 2));
+        if (asRestoration > 0.0)
+            shown += QString(" <span style='color:%1'>+ %2 of missing over %3 s (Restoration Over Time)</span>")
+                         .arg(muted, pct(asRestoration), QString::number(d.regainRestorationSeconds, 'g', 3));
+        defRow(name, shown);
+    };
+    regain("Life Regain", d.lifeRegain, d.lifeRegainInterval, d.lifeRegainAsRestoration);
+    regain("Shield Regain", d.shieldRegain, d.shieldRegainInterval, d.shieldRegainAsRestoration);
+    if (d.lifeRegenPerSecond > 0.0)
+        defRow("Life Regeneration", QString("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
+                                        .arg(QString::number(d.lifeRegenPerSecond, 'f', 1), muted,
+                                             pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
+    // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
+    // spell hits, and damage over time.
+    const QLocale numbers(QLocale::English);
+    auto whole = [&numbers](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
+    defenceStats_->addNote(QString("<span style='color:%1'>Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken "
+                                   "first)</span>").arg(muted, whole(d.ehpPool)));
+    if (d.enemyCritChance > 0.0)
+        defenceStats_->addNote(QString("<span style='color:%1'>Enemy hits: %2 Critical Strikes, each x%3 damage after your "
+                                       "mitigation</span>")
+                                   .arg(muted, pct(d.enemyCritChance * 100.0), QString::number(d.enemyCritMultiplier, 'g', 4)));
+    if (critHit)
+        defenceStats_->addNote(QString("<span style='color:%1'>Max hit (crit): the biggest hit, before its Critical Strike's x%2, "
+                                       "you survive</span>").arg(muted, QString::number(d.enemyCritMultiplier, 'g', 4)));
+    std::vector<QStringList> ehp;
+    for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
+                                  {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
+        ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
+    defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
+    addHitSurvival(defenceStats_, d);
 }
 
 void MainWindow::calculateBuild() {
@@ -2066,6 +2154,7 @@ void MainWindow::calculateBuild() {
         dpsRows_->clear();
         dpsSkill_->hide();
         defences_->setDefences(calculateDefences(state_));
+        shownDefences_.reset();
         defenceStats_->clear();
         sheet_->clear();
         calcs_->clear();
@@ -2147,58 +2236,8 @@ void MainWindow::calculateBuild() {
         for (const Entry& e : entries) output_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
     defences_->setDefences(r.defences);
 
-    // Defences under the orbs, in the same rows.
-    const Defences& d = r.defences;
-    defenceStats_->clear();
-    auto defRow = [this](const QString& name, const QString& value) { defenceStats_->addRow(name, value); };
-    auto pct = [](double v, int digits = 1) { return QString::number(v, 'f', digits) + " %"; };
-    defRow("Armor", QString("%1 <span style='color:%2'>(%3 Physical, %4 other)</span>")
-                        .arg(QString::number(std::llround(d.armor)), muted, pct(d.armorReduction * 100.0),
-                             pct(d.armorReductionNonPhysical * 100.0)));
-    defRow("Evasion", QString("%1 <span style='color:%2'>(%3 attacks, %4 spells)</span>")
-                          .arg(QString::number(std::llround(d.evasion)), muted, pct(d.evadeChance * 100.0),
-                               pct(d.spellEvadeChance * 100.0)));
-    if (d.avoidChance > 0) defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
-    // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
-    // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
-    auto resistance = [&](const QString& name, const Defences::Resistance& res) {
-        QString shown = QString::fromStdString(resistanceText(res));
-        if (res.effective < res.max) shown = checkcolour::span(shown);
-        defRow(name + " Resistance", QString("%1 <span style='color:%2'>/ %3 max</span>").arg(shown, muted, pct(res.max, 0)));
-    };
-    resistance("Fire", d.fire);
-    resistance("Cold", d.cold);
-    resistance("Lightning", d.lightning);
-    resistance("Erosion", d.erosion);
-    defRow("Block chance", QString("%1 Attack, %2 Spell").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0)));
-    defRow("Block ratio", pct(d.blockRatio, 0));
-    // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
-    auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing
-        if (onHit <= 0.0 && asRestoration <= 0.0) return;
-        QString shown = QString("%1 <span style='color:%2'>every %3 s</span>").arg(pct(onHit), muted, QString::number(interval, 'f', 2));
-        if (asRestoration > 0.0)
-            shown += QString(" <span style='color:%1'>+ %2 of missing over %3 s (Restoration Over Time)</span>")
-                         .arg(muted, pct(asRestoration), QString::number(d.regainRestorationSeconds, 'g', 3));
-        defRow(name, shown);
-    };
-    regain("Life Regain", d.lifeRegain, d.lifeRegainInterval, d.lifeRegainAsRestoration);
-    regain("Shield Regain", d.shieldRegain, d.shieldRegainInterval, d.shieldRegainAsRestoration);
-    if (d.lifeRegenPerSecond > 0.0)
-        defRow("Life Regeneration", QString("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
-                                        .arg(QString::number(d.lifeRegenPerSecond, 'f', 1), muted,
-                                             pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
-    // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
-    // spell hits, and damage over time.
-    const QLocale numbers(QLocale::English);
-    auto whole = [&numbers](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
-    defenceStats_->addNote(QString("<span style='color:%1'>Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken "
-                                   "first)</span>").arg(muted, whole(d.ehpPool)));
-    std::vector<QStringList> ehp;
-    for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
-                                  {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
-        ehp.push_back({QString(name), whole(e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
-    defenceStats_->addGrid({"", "Max hit", "Attacks", "Spells", "DoT"}, ehp);
-    addHitSurvival(defenceStats_, d);
+    shownDefences_ = std::make_unique<tob::Defences>(r.defences);
+    showDefenceRows();
 
     // The skills the Sheet and Calcs can show; the picked one stays picked when it is still there.
     const QString picked = sheetSkill_->currentText();

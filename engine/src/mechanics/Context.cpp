@@ -3,6 +3,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "Reach.h"
 
 #include <sstream>
 
@@ -27,20 +28,8 @@ void CalcContext::situationDefaults() {
             cfg.flags[c.flag] = holds;
         }
     if (!cfg.var("enemy count")) cfg.vars["enemy count"] = cfg.flag("not fighting an elite") ? 1.0 : kEliteEnemyCount;
-    // Nearby is within 6 m, Proximity within 4 m (owner, 2026-10-28): assumed unless the Config switches say the player
-    // stands further away; out of Nearby is out of Proximity too. Enemies counted "nearby" or "in proximity" are the
-    // enemy count while in range, none otherwise. Enemies inside a Solar Ring / Corona count as within 3 m (owner).
-    if (!cfg.flag("enemy outside the solar ring") &&
-        std::any_of(db.mods().begin(), db.mods().end(), [](const Mod& m) { return m.stat == "SolarRing"; })) {
-        cfg.flags["not nearby the enemy"] = false;
-        cfg.flags["not in proximity of the enemy"] = false;
-    }
-    // A distance set (the Config tab's Position box, owner 2026-12-09) says both, unless their own switches do.
-    if (const auto metres = build.config.var("metres from the dummy")) {
-        for (const auto& [flag, reach] : {std::pair{"not nearby the enemy", 6.0}, {"not in proximity of the enemy", 4.0}})
-            if (!cfg.flags.contains(flag)) cfg.flags[flag] = *metres > reach + 1e-9;
-    }
-    if (cfg.flag("not nearby the enemy")) cfg.flags["not in proximity of the enemy"] = true;
+    // Enemies counted "nearby" or "in proximity" are the enemy count while in range, none otherwise.
+    setReach(cfg, db);
     if (!cfg.var("enemies nearby"))
         cfg.vars["enemies nearby"] = cfg.flag("not nearby the enemy") ? 0.0 : *cfg.var("enemy count");
     if (!cfg.var("enemies in proximity"))
