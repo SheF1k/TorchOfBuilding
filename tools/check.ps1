@@ -2,7 +2,7 @@
 #   tools\check.ps1                 quick: function sizes, engine + tests (pinned build DPS included);
 #                                   -Tests "<regex>" runs only those (each test in its own process, by name)
 #                                   (Release in build\msvc, the app's tree; Debug in build\engine, with Qt off)
-#   tools\check.ps1 -Full           before a commit: also the Debug test suite, the app (Release) and the Crafter
+#   tools\check.ps1 -Full           once per merge into main: also the Debug test suite, the app (Release) and the Crafter
 #                                   self-check, and lowers tools\function_budget.txt where a listed function shrank
 # Run from anywhere; it sets up the MSVC environment itself (once, cached in build\vcvars-env.json) and configures the
 # build folders of a new worktree. Steps that do not wait for each other run at the same time (Together), all of it

@@ -7,7 +7,7 @@ coverage tool, and compares them with tools/function_budget.txt: the offenders o
     python tools/function_sizes.py             check (the quick check runs this): fails when a listed function grew
                                                or another one crossed the limit; never writes
     python tools/function_sizes.py --tighten   also lowers the budget to sizes that shrank and drops functions that
-                                               fell under the limit or are gone (tools\\check.ps1 -Full, before a commit)
+                                               fell under the limit or are gone (tools\\check.ps1 -Full, before a merge)
     python tools/function_sizes.py --list [N]  every function over N lines (default 400), largest first
 
 A function's size is its lines from the first line of its declaration to its closing brace, lambdas and blocks inside
