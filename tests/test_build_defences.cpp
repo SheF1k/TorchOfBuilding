@@ -647,3 +647,52 @@ TEST_CASE("Repeated enemy hits: Config \"seconds between enemy hits\" over the f
     CHECK(buffered.repeated > plain.repeated);
     CHECK(wearing({}, {{"seconds between enemy hits", 2}}).enemyFightSeconds == Approx(60.0));
 }
+
+TEST_CASE("Mana before Life reports the applied share even when Mana limits the pool") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences half = run({"50% of damage is taken from Mana before Life"});
+    const Defences capped = run({"50% of damage is taken from Mana before Life",
+                                 "70% of damage is taken from Mana before Life"});
+    CHECK(half.ehpPool == Approx(1337 + 535));
+    CHECK(capped.ehpPool == Approx(half.ehpPool));
+
+    CHECK(run({}).manaBeforeLife == Approx(0));
+    CHECK(half.manaBeforeLife == Approx(0.5));
+    CHECK(capped.manaBeforeLife == Approx(1));
+}
+
+static Defences magusOriginDefences(const char* magus, std::initializer_list<const char*> lines) {
+    nlohmann::json build = {{"character_level", 1}, {"skills", {{"main", "Scorch"},
+        {"active", {{{"name", "Scorch"}, {"level", 20}}}},
+        {"passive", {{{"name", magus}, {"level", 20}}}}}}};
+    build["items"] = {{{"slot", "Helmet"}, {"name", "Test Helmet"},
+                       {"lines", {"+50 Max Life", "+100 Max Energy Shield"}}}};
+    for (const char* line : lines) build["items"][0]["lines"].push_back(line);
+    return calculateDefences(loadBuild(gameData(), build));
+}
+
+TEST_CASE("Rock Magus Origin reduces hits and scales up to 50 percent") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        return magusOriginDefences("Summon Rock Magus", lines).physicalEhp;
+    };
+    CHECK(run({}).maxHit == Approx(200 / (1 - 0.0805)));
+    CHECK(run({"+100% Origin of Spirit Magus Effect"}).maxHit == Approx(200 / (1 - 0.161)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(400));
+    CHECK(run({"+1000% Aura Effect"}).maxHit == Approx(200 / (1 - 0.0805)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(200));
+}
+
+TEST_CASE("Erosion Magus Origin reduces damage over time and scales up to 50 percent") {
+    auto run = [](std::initializer_list<const char*> lines) {
+        return magusOriginDefences("Summon Erosion Magus", lines).physicalEhp;
+    };
+    CHECK(run({}).dotEhp == Approx(200 / (1 - 0.0915)));
+    CHECK(run({"+100% Origin of Spirit Magus Effect"}).dotEhp == Approx(200 / (1 - 0.183)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(400));
+    CHECK(run({"+1000% Aura Effect"}).dotEhp == Approx(200 / (1 - 0.0915)));
+    CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(200));
+}
