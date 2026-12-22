@@ -111,6 +111,11 @@ private:
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
         for (auto& [tonic, next, end] : tonics_) {
+            if (tonic.instant) {
+                // Every cast gives it all again, also within the duration of the one before.
+                for (; next <= t; next += tonic.every) life_ += maxLife_ * tonic.percent / 100.0;
+                continue;
+            }
             double from = t - kStep;
             const double perSecond = maxLife_ * (tonic.percent / 100.0) / tonic.duration;
             if (next <= t) {

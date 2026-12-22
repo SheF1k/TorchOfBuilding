@@ -523,6 +523,11 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     if (whole == "non-restorative elixir effects apply to minions instead of yourself") return single(make("ElixirsToMinions", ModType::Flag, 1.0));
     if (whole == "the restoration effect from elixir skills cannot be removed")
         return single(make("ElixirRestorationPersists", ModType::Flag, 1.0));
+    // Instant restoration (tlidb): the whole amount at each cast, less what the support takes off.
+    if (whole == "the supported skill's restoration effect becomes instant") return single(make("InstantRestoration", ModType::Flag, 1.0));
+    static const Re kSupportedRestoration = re(R"(^([+-]?[\d.]+)% additional restoration effect from the supported skill$)");
+    if (rxMatch(whole, nm, kSupportedRestoration))
+        return single(make("RestorationEffect", ModType::Additional, std::stod(nm[1].str())));
     return std::nullopt;
 }
 

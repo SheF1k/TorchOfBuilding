@@ -12,12 +12,14 @@ using namespace buildtest;
 using Catch::Approx;
 
 namespace {
-SkillDpsResult lifeTonic(int level, std::initializer_list<const char*> lines, bool licorice = false) {
+SkillDpsResult lifeTonic(int level, std::initializer_list<const char*> lines, bool licorice = false, int instantLevel = 0) {
     nlohmann::json build = {
         {"skills", {{"main", "Chain Lightning"}, {"active", {
             {{"name", "Chain Lightning"}}, {{"name", "Life Tonic"}, {"level", level}}}}}},
         {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}
     };
+    if (instantLevel > 0)
+        build["skills"]["active"][1]["supports"] = {{{"name", "Instant restoration"}, {"level", instantLevel}}};
     if (licorice)
         build["traits"] = {{"tree", "Licorice_Note"}, {"nodes", {{{"name", "Licorice Note"}, {"level", 1}}}}};
     return calculateMainSkillDps(loadBuild(gameData(), build));
@@ -55,6 +57,27 @@ TEST_CASE("Life Tonic restores the ranked share over its Elixir duration", "[lif
     CHECK(strong[239] == Approx(0.90));
     CHECK(firstRank[179] == Approx(0.355)); // ordinary Skill Effect Duration does not slow Restoration
     CHECK(firstRank[239] == Approx(0.56));
+}
+
+TEST_CASE("Instant restoration gives Life Tonic's whole heal at each cast", "[instant-tonic]") {
+    // A cast every second: less than Life Tonic's 2 s, so each one comes while the one before would still heal.
+    const char* progress = "Elixir Skills gain 15 Charging Progress every second";
+    const auto timed = tonicLife(lifeTonic(20, {progress}), 4.5, 0.85);
+    const auto instant = tonicLife(lifeTonic(20, {progress}, false, 20), 4.5, 0.85);
+    const auto firstRank = tonicLife(lifeTonic(20, {progress}, false, 1), 4.5, 0.85);
+    REQUIRE(timed.size() == 300);
+    REQUIRE(instant.size() == 300);
+    REQUIRE(firstRank.size() == 300);
+    // The loss at 4.5 s leaves 15%; the cast at 5 s heals 60% less the support's 10.5% (level 20) or 20% (level 1).
+    CHECK(instant[147] == Approx(0.15));
+    CHECK(instant[152] == Approx(0.15 + 0.60 * 0.895));
+    CHECK(firstRank[152] == Approx(0.15 + 0.60 * 0.80));
+    CHECK(timed[152] < 0.25);
+    // Nothing between casts, then the recast at 6 s heals the full amount again.
+    CHECK(instant[177] == Approx(instant[152]));
+    CHECK(instant[182] == Approx(1.0));
+    CHECK(firstRank[182] == Approx(1.0));
+    CHECK(timed[182] < 0.50);
 }
 
 TEST_CASE("Licorice Note keeps a running Life Tonic after reaching full Life", "[licorice-tonic]") {
