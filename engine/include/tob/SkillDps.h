@@ -42,6 +42,7 @@ inline constexpr double kDualWieldAttackBlock = 30.0;
 inline constexpr double kDualWieldAttackSpeed = 10.0;   // additional
 inline constexpr double kMarkDamageTaken = 30.0;       // Spectral Slash's Mark: additional damage taken from the skill
 inline constexpr double kFerocityPhysical = 10.0;      // Ferocity: +10% additional Physical Damage (tlidb)
+inline constexpr double kShadowTrackingRadius = 9.5;  // Shadows' Tracking Area: 9.5 m around you (tlidb Shadow Strike)
 inline constexpr double kShadowLaterHit = 0.3;        // Shadows after the first on one enemy: -70% additional (tlidb)
 inline constexpr double kMarkCritDamageTaken = 10.0;   // Mark (owner): +10% additional Critical Strike Damage taken
 inline constexpr double kScorchResistanceCut = 20.0;   // Scorch in place of Ignite (owner, 2026-11-03): -20% resistances

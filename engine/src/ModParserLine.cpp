@@ -330,8 +330,7 @@ const std::vector<Re>& inertPatterns() {
            R"(^creates a nether grasp to hit enemies every [\d.]+ ?s, dealing [\d.]+-[\d.]+ spell \w+ damage and reverse knocking back enemies toward the central area of nether terra$|)"
            // Selena: placement, the medium's exclusivity and the Dance Step timer.
            R"(^the main terra skill is always centered on you and follows you$|)"
-           R"(^[+-]?[\d.]+% (?:shadows? )?tracking area(?: for shadow strike skills)?$|)"
-           R"(^[+-]?[\d.]+% shadow tracking area for [\d.]+ ?s when the true body of this skill hits(?:\. stacks up to \d+ times?)?$|)"
+           R"(^[+-]?[\d.]+% tracking area$|)"
            // Frost Spike's card facts, read in Build.cpp; Glaciate's penetration and Rumbling Thunder's charge do
            // nothing on one dummy; Double Thrusts' spread only reaches other enemies.
            R"(^fires \d+ projectiles? in its base state$|^this skill's projectile quantity is not affected by bonuses$|)"

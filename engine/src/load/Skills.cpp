@@ -1015,6 +1015,21 @@ void LoadContext::triggeredCurseTiming(const std::string& name, const nlohmann::
     b.curseTimings.push_back(std::move(timing));
 }
 
+// Wilt Spike's level text leaves out the line its description has, as the other spikes' level text does: "100% of the
+// increase or decrease on Skill Area is also applied to the Tracking Area of this skill's Shadows, up to 100%".
+static void shadowTrackingShare(BuildState& b, const nlohmann::json& card, const std::string& name, int level) {
+    auto isShare = [](const nlohmann::json& l) {
+        return l.is_string() && l.get<std::string>().find("applied to the Tracking Area of this skill's Shadows") != std::string::npos;
+    };
+    if (std::ranges::any_of(levelText(card, std::clamp(level, 1, kBaseSkillLevel)), isShare)) return;
+    for (const auto& block : arr(card, "description"))
+        for (const auto& l : block)
+            if (isShare(l)) {
+                addLine(b, l.get<std::string>(), "Skill: " + name, {.scope = name});
+                return;
+            }
+}
+
 void LoadContext::activeSkillCards() {
     for (const auto& s : skills.value("active", nlohmann::json::array())) {
         if (!s.is_object() || s.value("name", "").empty()) continue;   // empty skill slot
@@ -1076,7 +1091,10 @@ void LoadContext::activeSkillCards() {
             const bool standingMedium = medium == "Activation Medium: Motionless" ||
                                         (medium == "Activation Medium: Still Attack" && (tags & bit(SkillTag::Attack)));
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
-            if (card) loadMainSkillCard(b, *card);
+            if (card) {
+                loadMainSkillCard(b, *card);
+                shadowTrackingShare(b, *card, name, level);
+            }
         }
         // The same Empower Skill, Warcry, Curse, Defensive or Elixir skill in another slot: its effects apply once, from the
         // stronger copy (owner, 2026-12-22; SkillCopies.cpp), so this copy gives nothing; ASSUMED: nor do its supports, as for an aura's second copy.

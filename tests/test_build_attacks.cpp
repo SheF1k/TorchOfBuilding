@@ -375,26 +375,51 @@ TEST_CASE("Shadows: Shadow Quantity Shadows attack with each cast, the first at 
     CHECK(skillWith("Test Buff Spike", {}, {{"skill buff stacks", 2}}).hitDps == Approx(plain * std::pow(1.03, 2) * 2.0));
 }
 
-TEST_CASE("Frost Spike transfers Skill Area to Shadows tracking area up to 100%") {
+TEST_CASE("Shadow Tracking Area in the breakdown, for every Shadow Strike skill") {
+    // tlidb Shadow Strike: 9.5 m around you, scaled by its own bonuses, and by Skill Area only through a card's share.
     const char* share = "100% of the increase or decrease on Skill Area is also applied to the Tracking Area of this skill's Shadows, up to 100%";
-    auto tracking = [](const SkillDpsResult& result, const char* expected) {
+    auto tracking = [](const char* skill, std::vector<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", lines}});
+        const SkillDpsResult result = calculateMainSkillDps(loadBuild(attackData(), build));
         const auto it = result.breakdown.sections.find("Shadows");
-        return it != result.breakdown.sections.end() && std::ranges::find(it->second, expected) != it->second.end();
+        if (it != result.breakdown.sections.end())
+            for (const std::string& line : it->second)
+                if (line.starts_with("Shadow Tracking Area: ")) return line.substr(22);
+        return std::string();
     };
-    const nlohmann::json oneBlade = {{"icy blades hitting the dummy", 1}};
-    const auto plain = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+40% Skill Area"}, oneBlade);
-    const auto increased = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+40% Skill Area", share}, oneBlade);
-    const auto capped = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "+160% Skill Area", share}, oneBlade);
-    const auto reduced = skillWith("Test Frost Spike", {"+1 Shadow Quantity", "-20% Skill Area", share}, oneBlade);
-    REQUIRE(plain.hitDps > 0.0);
-    CHECK(tracking(increased, "Shadows Tracking Area: +40% from Skill Area"));
-    CHECK(tracking(capped, "Shadows Tracking Area: +100% from Skill Area"));
-    CHECK(tracking(reduced, "Shadows Tracking Area: -20% from Skill Area"));
-    CHECK_FALSE(tracking(plain, "Shadows Tracking Area: +40% from Skill Area"));
-    CHECK(increased.hitDps == Approx(plain.hitDps));
-    CHECK(capped.hitDps == Approx(plain.hitDps));
+    for (const char* skill : {"Test Spike", "Test Frost Spike"}) {
+        CHECK(tracking(skill, {"+1 Shadow Quantity"}) == "+0% (+0% from Skill Area, +0% from its own bonuses), 9.5 m around you");
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+40% Skill Area"}).starts_with("+0% "));
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+40% Skill Area", share}).starts_with("+40% (+40% from Skill Area, +0% "));
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share}).starts_with("+100% "));
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "-20% Skill Area", share}).starts_with("-20% "));
+        // Frantic Shadow and Ghost Bee, Charging Warcry, Tartarus's 5 stacks.
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+100% Shadows Tracking Area", "+50% Shadow Tracking Area"}) ==
+              "+150% (+0% from Skill Area, +150% from its own bonuses), 23.75 m around you");
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+20% Tracking Area for Shadow Strike Skills while the skill lasts"}).starts_with("+20% "));
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+10% Shadow Tracking Area for 4 s when the True Body of this skill hits. "
+                                                     "Stacks up to 5 time(s)"}).starts_with("+50% "));
+        // The Minions' own Tracking Area (Gold Rush) is not the Shadows'.
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+30% Tracking Area"}).starts_with("+0% "));
+        CHECK(tracking(skill, {}).empty());   // no Shadows
+    }
+    CHECK(tracking("Test Strike", {"+1 Shadow Quantity", "+50% Shadow Tracking Area"}).empty());
+    // Every spike and thrust card shares its Skill Area; Wilt Spike's line is only in its description.
+    for (const char* skill : {"Double Thrusts", "Frost Spike", "Thunder Spike", "Wilt Spike"}) {
+        nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}}}}}},
+                                {"items", {{{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", {"+1 Shadow Quantity", "+40% Skill Area"}}}}}};
+        const SkillDpsResult result = calculateMainSkillDps(loadBuild(gameData(), build));
+        const auto it = result.breakdown.sections.find("Shadows");
+        REQUIRE(it != result.breakdown.sections.end());
+        CHECK(std::ranges::any_of(it->second, [](const std::string& l) { return l.starts_with("Shadow Tracking Area: +40% (+40% from Skill Area"); }));
+    }
+    // It changes no damage: the dummy is always inside.
+    CHECK(skillWith("Test Spike", {"+1 Shadow Quantity", "+40% Skill Area", share, "+50% Shadow Tracking Area"}).hitDps ==
+          Approx(skillWith("Test Spike", {"+1 Shadow Quantity"}).hitDps));
 }
-
 
 TEST_CASE("Shadow skills: Icy Blades, Double Thrusts, Recourse, Mirage, the follower's Shadow Damage, Ferocity") {
     // Owner, 2026-10-28.

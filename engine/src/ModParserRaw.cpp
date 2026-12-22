@@ -483,6 +483,26 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         return single(make("BeamLength", nm[2].matched ? ModType::Additional : ModType::Increased, std::stod(nm[1].str())));
     static const Re kBeamToArea = re(R"(^([\d.]+)% of the bonuses and additional bonuses for the skill's beam length is also applied to the skill's skill area$)");
     if (rxMatch(whole, nm, kBeamToArea)) return single(make("BeamLengthToArea", ModType::Base, std::stod(nm[1].str())));
+    // Shadow Tracking Area, for the breakdown (ShadowStrike.cpp): Frantic Shadow, Ghost Bee, Haunt ("for this skill"),
+    // Charging Warcry ("for Shadow Strike Skills"), and Tartarus's "+10% ... for 4 s when the True Body of this skill hits.
+    // Stacks up to 5 time(s)", ASSUMED at its max. "+30% Tracking Area" alone is the Minions' (Gold Rush).
+    static const Re kTrackingArea = re(R"(^([+-]?[\d.]+)% (?:shadows? tracking area( for this skill)?|tracking area for shadow strike skills(?: while the skill lasts)?)$)");
+    if (rxMatch(whole, nm, kTrackingArea)) {
+        Mod mod = make("ShadowTrackingArea", ModType::Increased, std::stod(nm[1].str()));
+        mod.requiredTags = bit(SkillTag::ShadowStrike);
+        const bool own = nm[2].matched;
+        ParseResult read = single(std::move(mod));
+        read.selfScoped = own;
+        return read;
+    }
+    static const Re kTrackingStacks = re(R"(^([+-]?[\d.]+)% shadow tracking area for [\d.]+ ?s when the true body of this skill hits(?:\. stacks up to (\d+) time(?:s|\(s\))?)?\.?$)");
+    if (rxMatch(whole, nm, kTrackingStacks)) {
+        Mod mod = make("ShadowTrackingArea", ModType::Increased, std::stod(nm[1].str()) * (nm[2].matched ? std::stod(nm[2].str()) : 1.0));
+        mod.requiredTags = bit(SkillTag::ShadowStrike);
+        ParseResult read = single(std::move(mod));
+        read.selfScoped = true;
+        return read;
+    }
     static const Re kShadowTrackingArea = re(R"(^([\d.]+)% of the increase or decrease on skill area is also applied to the tracking area of this skill's shadows, up to ([\d.]+)%$)");
     if (rxMatch(whole, nm, kShadowTrackingArea)) {
         Mod mod = make("ShadowTrackingAreaShare", ModType::Base, std::stod(nm[1].str()));

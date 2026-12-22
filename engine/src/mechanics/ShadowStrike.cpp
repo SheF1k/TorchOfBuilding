@@ -5,6 +5,22 @@
 
 namespace tob::calc {
 
+// The Shadows' Tracking Area, where they look for enemies: shown only, the dummy is always inside. Only its own bonuses
+// scale it, not Skill Area (tlidb Shadow Strike), except by a card's share: "100% of the increase or decrease on Skill
+// Area is also applied to the Tracking Area of this skill's Shadows, up to 100%". ASSUMED: the bonuses add up and scale
+// the radius directly, as Skill Area does (owner, 2026-11-08).
+void CalcContext::shadowTracking() {
+    const double bonus = db.sum(ModType::Increased, {"ShadowTrackingArea"}, ctx);
+    double shared = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "ShadowTrackingAreaShare" && db.applies(m, ctx))
+            shared += std::min(db.sum(ModType::Increased, {"SkillArea"}, ctx) * m.value / 100.0, std::stod(m.group));
+    const double total = bonus + shared;
+    r.breakdown.add("Shadows", std::format("Shadow Tracking Area: {:+.4g}% ({:+.4g}% from Skill Area, {:+.4g}% from its own bonuses), "
+                                           "{:.4g} m around you", total, shared, bonus,
+                                           constants::kShadowTrackingRadius * std::max(0.0, 1.0 + total / 100.0)));
+}
+
 // Shadows (tlidb Shadow Strike manual, owner 2026-10-28): Shadow Quantity Shadows (none by default) attack with
 // each cast, using the same skill and hits (both thrusts, Icy Blades), the same crits, ailments and on-hit effects.
 // On one enemy the first Shadow deals full damage and each further one -70% additional. "Shadow Damage" bonuses
@@ -13,12 +29,7 @@ namespace tob::calc {
 void CalcContext::shadowAttacks() {
     const double shadows = std::max(0.0, base("ShadowQuantity"));
     if (shadows > 0.0) {
-        for (const Mod& m : db.mods()) {
-            if (m.stat != "ShadowTrackingAreaShare" || !db.applies(m, ctx)) continue;
-            const double area = db.sum(ModType::Increased, {"SkillArea"}, ctx);
-            const double shared = std::min(area * m.value / 100.0, std::stod(m.group));
-            r.breakdown.add("Shadows", std::format("Shadows Tracking Area: {:+g}% from Skill Area", shared));
-        }
+        shadowTracking();
         const double hitInc = db.sum(ModType::Increased, {"Damage", "HitDamage"}, ctx);
         const double shadowScale = (1.0 + (hitInc + db.sum(ModType::Increased, {"ShadowDamage"}, ctx)) / 100.0) /
                                    (1.0 + hitInc / 100.0) * db.more({"ShadowDamage"}, ctx);

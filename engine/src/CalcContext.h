@@ -594,6 +594,7 @@ struct CalcContext {
     // --- ShadowStrike.cpp -----------------------------------------------------------------------------------
     double shadowShare = 0.0;   // the Shadows' part of a cast's damage (for Mirage)
     double shadowCount = 0.0;
+    void shadowTracking();
     void shadowAttacks();
 
     // --- Troops.cpp -----------------------------------------------------------------------------------------
