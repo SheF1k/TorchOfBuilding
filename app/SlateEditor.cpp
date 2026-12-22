@@ -41,6 +41,7 @@
 #include <QApplication>
 #include <QHelpEvent>
 #include <QCursor>
+#include <QScopeGuard>
 #include <QHideEvent>
 #include <QIcon>
 #include <QMessageBox>
@@ -3973,6 +3974,7 @@ void SlateEditor::openCrafter() {
             filters->addWidget(b);
         }
         filters->addStretch(1);
+        filters->addWidget(makeCraftSort());
         right->addLayout(filters);
         craftNote_ = new QLabel;
         craftNote_->setWordWrap(true);
@@ -4135,6 +4137,9 @@ void SlateEditor::refreshCrafter() {
 
 void SlateEditor::showCraftOptions() {
     if (!crafter_) return;
+    // Out of sight while it is filled: Qt lays the whole list out again for each row added to one in sight.
+    craftRowsHost_->hide();
+    const auto shownAgain = qScopeGuard([this] { craftRowsHost_->show(); });
     while (QLayoutItem* item = craftRows_->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -4157,14 +4162,19 @@ void SlateEditor::showCraftOptions() {
     for (const auto& [label, cls] : craftFilterClasses())
         if (craftFilters_[label]->isVisible() && craftFilters_[label]->isChecked()) keep.insert(cls);
     const QStringList words = craftSearch_->text().split(' ', Qt::SkipEmptyParts);
-    int total = 0, height = 0;
+    // Sorted by DPS every talent is listed: the best may be any of them.
+    const std::size_t most = craftSort_->isChecked() ? 5000 : 400;
+    int total = 0, height = 0, cut = 0;
     for (const CraftOption& o : craftOptions(slot)) {
         ++total;
         if (!keep.empty() && !keep.contains(o.cls)) continue;
         const QString haystack = o.text + " " + o.pool;
         if (!std::all_of(words.begin(), words.end(), [&](const QString& w) { return haystack.contains(w, Qt::CaseInsensitive); }))
             continue;
-        if (craftShown_.size() >= 400) continue;   // a long list is narrowed by searching
+        if (craftShown_.size() >= most) {   // a named slate's list (some 800) is narrowed by searching
+            ++cut;
+            continue;
+        }
         craftShown_.push_back(o);
         auto* row = new PickRow;
         QString shown = QString(o.text).replace(" | ", "\n");
@@ -4186,10 +4196,11 @@ void SlateEditor::showCraftOptions() {
     // Rows whose height follows their width do not make the list taller by themselves: it is set from them, so the
     // list scrolls.
     craftRowsHost_->setMinimumHeight(height);
+    if (craftSort_->isChecked()) sortCraftOptions();
     craftNote_->setText(QString("%1 of %2 talents%3. Click one to inscribe it in the selected slot.")
                             .arg(craftShown_.size())
                             .arg(total)
-                            .arg(craftShown_.size() >= 400 ? " (the first 400: search to narrow them)" : ""));
+                            .arg(cut > 0 ? " (the first 400: search to narrow them)" : ""));
 }
 
 // Puts a talent in the selected slot, then moves to the next empty slot.

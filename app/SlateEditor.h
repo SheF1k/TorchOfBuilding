@@ -43,6 +43,7 @@ struct ModDpsValue;
 class DpsAsker;
 struct DpsAsk;
 class QDialog;
+class QTimer;
 class QToolButton;
 class QVBoxLayout;
 
@@ -207,6 +208,8 @@ public:
     ModDps* modDps() const { return modDps_; }
     ModDpsValue craftSlotDps(int slot) const;
     ModDpsValue craftOptionDps(const QString& text) const;
+    QPushButton* craftSortForTest() const { return craftSort_; }
+    QStringList craftRowsForTest() const;   // the talents as the list's rows lie, top to bottom
     CraftUndo* crafterUndoForTest() const { return craftUndo_; }
     // The slate drag, for checks: started on slate `index` (grabbing board cell `grab` when it is on the board), moved
     // to a screen point, turned or flipped, dropped or cancelled; and the picture following the pointer.
@@ -395,6 +398,13 @@ private:
     ModDps* modDps_ = nullptr;
     std::vector<BoardSlot*> craftSlotRows_;   // one per craftSlots()
     std::vector<PickRow*> craftOptionRows_;   // one per craftShown_
+    // "Sort by DPS%": the talents by the DPS picking each changes, best first; those not worked out yet keep their
+    // order below, and the list is put in order again as their values come in.
+    QPushButton* craftSort_ = nullptr;
+    QTimer* craftSortTimer_ = nullptr;
+    QPushButton* makeCraftSort();
+    void craftValueIn();       // a talent's value came
+    void sortCraftOptions();
     ModDpsPass modDpsPass();
     // The build with the selected slate changed as editSlate would change it; a slate not on the board counts with its
     // own lines, as its inventory hover does.
