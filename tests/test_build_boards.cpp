@@ -194,6 +194,33 @@ TEST_CASE("A Max Active Divinity 1 slate talent counts once across the board") {
     CHECK(inactive == 1);
 }
 
+TEST_CASE("Silent Realm's fixed Order counts for the lines per point of Order") {
+    const nlohmann::json silent = {"Has 50 point(s) of fixed Order", "+25% Order effect", "+25% Chaos effect(Max Active Divinity: 1)"};
+    const nlohmann::json attack = {"0.13% additional Attack Damage for every point of Order"};
+    auto load = [](const std::vector<nlohmann::json>& slates, const nlohmann::json& vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["slates"] = nlohmann::json::array();
+        for (const nlohmann::json& lines : slates) build["slates"].push_back({{"name", "Test"}, {"cell", {2, 2}}, {"lines", lines}});
+        build["config"]["vars"] = vars;
+        return loadBuild(attackData(), build);
+    };
+    auto dps = [&](const BuildState& b) { return calculateMainSkillDps(b).dps; };
+    const double plain = dps(load({}));
+    REQUIRE(plain > 0.0);
+    const BuildState fixed = load({silent, attack});
+    CHECK(dps(fixed) == Approx(plain * (1.0 + 0.0013 * 50 * 1.25)));
+    CHECK(dps(load({silent, attack}, {{"point of order", 20.0}})) == Approx(plain * (1.0 + 0.0013 * 20 * 1.25)));   // Config
+    CHECK(dps(load({silent, {"0.13% additional Spell Damage for every point of Order"}})) == Approx(plain));
+    // Without Silent Realm Order stays 0.
+    const BuildState falling = load({attack});
+    CHECK(falling.config.varOr("point of order", 0.0) == 0.0);
+    CHECK(dps(falling) == Approx(plain));
+    // How much Chaos a fixed Order leaves is not known: those lines add nothing, and Chaos effect stays listed as unread.
+    CHECK(dps(load({silent, {"0.08% chance for Attacks to deal Double Damage for every point of Chaos"}})) == Approx(plain));
+    for (const LineReport& l : fixed.lines)
+        if (l.source == "Slate: Test") CHECK(l.ok == !l.line.starts_with("+25% Chaos effect"));
+}
+
 TEST_CASE("A slate the editor marks unsettled is left out") {
     nlohmann::json build = youga();
     build["slates"] = nlohmann::json::array();

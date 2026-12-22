@@ -1504,6 +1504,8 @@ TOB_NOINLINE void readParts(std::string& s, ParseResult& result, const std::stri
                 return;
             }
             mod.per = per;
+            // Order Effect raises the bonus, not the points, whose steps count whole.
+            if (per->var == "point of order") mod.effectStat = "OrderEffect";
         } else if (limit && mod.per) {
             mod.per->limit = limit;
         }

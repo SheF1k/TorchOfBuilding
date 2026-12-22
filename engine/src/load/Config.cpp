@@ -99,6 +99,9 @@ void LoadContext::situationFlags() {
         b.config.flags.try_emplace("sentry skill cast recently", true);
     // Curses on the dummy (Clinging Curse's "for each Curse affecting them"): every Curse the build puts on it.
     b.config.vars.try_emplace("curses on enemy", static_cast<double>(b.curses.size()));
+    // Silent Realm's fixed Order. Without it Order stays 0: its fall over time is not modelled.
+    for (const Mod& m : b.mods.mods())
+        if (m.stat == "FixedOrder") b.config.vars.try_emplace("point of order", m.value);
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
             return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "weakness infiltration minion bug"; });
         }))

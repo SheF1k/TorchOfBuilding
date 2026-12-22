@@ -75,7 +75,7 @@ bool isModelledStat(std::string_view stat) {
         "WeaponCritRating",
         // Ailments and damage over time.
         "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "AilmentDuration",
-        "AfflictionPerSecond", "AfflictionEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
+        "AfflictionPerSecond", "AfflictionEffect", "FixedOrder", "OrderEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
         "ReapSource", "ReapingDuration", "ReapingRecoverySpeed", "ReapingRecoveryFixed", "ReapingDurationPerAilmentType",
         "CannotReap",
         "DeteriorationChance", "DeteriorationExtraStacks", "DeteriorationDamage", "DeteriorationDuration", "FissureLasts", "FissureTick", "CollapseDamage", "CollapseInterval", "ProfaneSource", "HasProfane", "ProfaneEffect", "IllWillSource", "RepentanceSource", "MaxRepentanceStacks", "EmberExplosionDamage",

@@ -72,6 +72,7 @@ constexpr StatWords kPercentStats[] = {
     {"night feather entanglement effect", "NightFeatherEffect", ModType::Increased},
     {"effect for selves of all realms", "SelvesEffect", ModType::Increased},
     {"fervor effect", "FervorEffect", ModType::Increased},
+    {"order effect", "OrderEffect", ModType::Increased},
     {"torment effect", "TormentEffect", ModType::Increased},
     {"profane effect", "ProfaneEffect", ModType::Increased},
     {"blur effect", "BlurEffect", ModType::Increased},

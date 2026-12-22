@@ -1354,6 +1354,12 @@ TOB_NOINLINE void addDesecrationAndRatingRules(std::vector<Rule>& r) {
                          out.push_back(make("BlessingMaxFixed", ModType::Override, std::stod(m[1].str())));
                          return true;
                      }});
+    // Silent Realm's "Has 50 point(s) of fixed Order" (load/Config.cpp gives it to the "for every point of Order" lines).
+    r.push_back(Rule{re(R"(^has (\d+) points? of fixed order$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FixedOrder", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Transition (core talent / blend): "When casting a skill, there is a 50% chance for that cast to deal +16%
     // additional damage". Averaged over casts it is chance x bonus as one additional multiplier (independent of the
     // other multipliers, so the mean of the product is the product of the means).
