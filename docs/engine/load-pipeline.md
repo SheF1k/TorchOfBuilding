@@ -62,7 +62,7 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `heroMemories` (Hero.cpp): writes mods (lines)
 - `followerLines` (Follower.cpp): writes Config "follower max spell burst", "follower steep strikes recently", "follower sweep slashes recently", "projectile amplification"; mods (lines); b.externalAilments
 - `extraLines` (Config.cpp): writes mods (lines)
-- `fixedWeaponStats` (Gear.cpp): writes Config "base damage on the weapon" (Honed Edge; ASSUMED: with the weapon's own gear lines); b.weapons; reads mods (every line-adding step before it). after `wornGear` (b.weapons)
+- `fixedWeaponStats` (Gear.cpp): writes b.weapons; reads mods (every line-adding step before it). after `wornGear` (b.weapons)
 - `skillSlots` (Skills.cpp): writes b.main; skills; reads mods (every line-adding step before it)
 - `realMainSkill` (Skills.cpp): writes EmpowerBuff, empowerBuffs, realMain. after `skillSlots` (b.main, skills)
 - `gearCurses` (Skills.cpp): writes Config "has minions", "has synthetic troops". after `skillSlots` (skills)

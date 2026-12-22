@@ -23,6 +23,14 @@ double CalcContext::offHandMerge() {
     return std::max({flagSet("Conspire") ? 1.0 : 0.0, flagSet("JoinedForces") ? 0.6 : 0.0, base("OffHandMerge") / 100.0});
 }
 
+// Honed Edge supports Spells too, which have no weaponHands of their own: its count for them, and for what reads the crit
+// before an Attack's hands are worked out.
+void CalcContext::weaponBaseDamage() {
+    if (std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "base damage on the weapon"; })) return;
+    weaponHands();
+    weapons.clear();   // attackDps fills them
+}
+
 void CalcContext::weaponHands() {
     weapons = build.weapons;
     // Main-hand and off-hand lines count only on that hand's swings (owner: the sheet shows each hand's crit).
@@ -54,6 +62,14 @@ void CalcContext::weaponHands() {
             d.min = (d.min + db.sum(ModType::Base, {"HandAddedMin"}, tctx) * gear) * scale;
             d.max = (d.max + db.sum(ModType::Base, {"HandAddedMax"}, tctx) * gear) * scale;
         }
+    }
+    // Honed Edge: "+9% Critical Strike Rating ... for every 45 Base Damage on the weapon": the middle of the main hand's
+    // damage, every type added up, with every line that changes the weapon's base damage, whichever item or talent it is
+    // on (owner, 2026-12-22).
+    if (!weapons.empty() && !build.config.var("base damage on the weapon")) {
+        double damage = 0.0;
+        for (const DamageRange& d : weapons.front().damage) damage += (d.min + d.max) / 2.0;
+        cfg.vars["base damage on the weapon"] = damage;
     }
     // Conspire (100%) / Joined Forces (60%): the off-hand does not attack; that share of its
     // damage is added to the main-hand base damage instead (confirmed).
