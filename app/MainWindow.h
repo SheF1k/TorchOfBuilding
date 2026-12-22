@@ -141,6 +141,19 @@ private:
     void recalculate();
     void startRecalcTimer(bool clicked);
     void recalculatePending();   // what recalcTimer_ does when it fires, at once
+    // Settings > Auto-update DPS (MainWindowAutoDps.cpp), on by default. Off, an edit is still its own Undo step and is
+    // saved as ever, but the results wait for Recalculate (F5): dimmed, under a bar that says they are out of date.
+    void addAutoDpsSetting(QMenu* settingsMenu);
+    QWidget* makeStaleBar();       // above the results, shown while the setting is off
+    void setAutoDps(bool on);
+    void showStale(bool stale);    // the results are (or are no longer) of the build before its last edits
+    void showStaleBar();
+    void updateResults();          // the build as it is now, worked out at once
+    void ensureResults();          // the same, only when an edit is not in the results yet
+    bool autoDps_ = true, resultsStale_ = false;
+    QWidget* staleBar_ = nullptr;
+    QLabel* staleText_ = nullptr;
+    QPushButton* recalcButton_ = nullptr;
     // Build Loadouts (LoadoutBar.h): the bar above the results panel, its shortcuts, and a switch or an edit of the
     // loadouts applied as one Undo step.
     QWidget* withLoadouts(QWidget* results);

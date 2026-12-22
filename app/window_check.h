@@ -54,6 +54,7 @@ void gameImport(Run& run);   // "import" (a keyword in C++20)
 void themes(Run& run);
 void config(Run& run);
 void results(Run& run);
+void autodps(Run& run);
 
 // The runs with a start of their own.
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);

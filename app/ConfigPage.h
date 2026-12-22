@@ -98,6 +98,10 @@ public:
     QStringList parsedLinesShown() const;
     bool parsedLinesBusy() const { return linesBusy_; }
 
+    // The build's own lines, rows and Position again (Undo with Auto-update DPS off): what it leaves to the engine shows as
+    // last calculated, and no DPS pass starts.
+    void showBuild();
+
 signals:
     void changed();
     void relevanceSettled();   // a pass was applied: the rows that change nothing are hidden

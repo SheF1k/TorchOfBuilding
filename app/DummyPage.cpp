@@ -553,6 +553,7 @@ void DummyPage::clearRun() {
 }
 
 void DummyPage::recount() {
+    if (beforeRun) beforeRun();
     clearRun();
     if (results_.empty()) return;
     DummySettings settings;

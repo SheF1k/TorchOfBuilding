@@ -696,15 +696,7 @@ void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& r
             if (l.is_string()) calculatedLines_.insert(l.get<std::string>());
     reads_ = reads;
     used_ = used;
-    updating_ = true;
-    QStringList extra, shown;
-    if (build_)
-        for (const auto& l : build_->value("extra_lines", nlohmann::json::array())) extra << QString::fromStdString(l.get<std::string>());
-    for (const QString& l : extraLines_->toPlainText().split('\n'))
-        if (!l.trimmed().isEmpty()) shown << l.trimmed();
-    if (shown != extra) extraLines_->setPlainText(extra.join('\n'));   // leaves the box alone while typing
-    updating_ = false;
-
+    showBuild();
     const std::vector<Option> all = options(state, reads, used);
     bool changedBuild = false;
     if (build_) {
@@ -713,12 +705,23 @@ void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& r
         changedBuild = key != buildKey_;
         buildKey_ = key;
     }
-    if (isVisible()) showOptions(shownOptions(all));
-    else rowsStale_ = true;   // made when the tab is opened (showEvent)
-    showPosition();
     if (hoverRow_) showHover();
     if (changedBuild || (!relevanceBusy_ && matters_.empty())) startRelevancePass(all);
     if (changedBuild || lineGain_.empty()) startLinesJob();
+}
+
+void ConfigPage::showBuild() {
+    updating_ = true;
+    QStringList extra, shown;
+    if (build_)
+        for (const auto& l : build_->value("extra_lines", nlohmann::json::array())) extra << QString::fromStdString(l.get<std::string>());
+    for (const QString& l : extraLines_->toPlainText().split('\n'))
+        if (!l.trimmed().isEmpty()) shown << l.trimmed();
+    if (shown != extra) extraLines_->setPlainText(extra.join('\n'));   // leaves the box alone while typing
+    updating_ = false;
+    rowsStale_ = true;   // made when the tab is opened (showEvent)
+    if (isVisible()) showStaleRows();
+    showPosition();
 }
 
 void ConfigPage::rebuildRows(const std::vector<Option>& shown) {

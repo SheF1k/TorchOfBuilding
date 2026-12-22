@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <functional>
 #include <vector>
 
 class QCheckBox;
@@ -39,6 +40,7 @@ public:
     void setBuild(const tob::GameData* data, nlohmann::json build);
     void recount();   // starts a run
     void stop();      // "Stop recounting": the run ends where it is
+    std::function<void()> beforeRun;   // the window brings the results up to date first (Auto-update DPS off)
 
     // For the window check.
     bool running() const;

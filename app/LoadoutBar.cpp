@@ -88,6 +88,15 @@ void LoadoutBar::setBuild(const nlohmann::json& build) {
     emit refreshed();
 }
 
+void LoadoutBar::setStale() {
+    timer_->stop();
+    buildKey_ = 0;
+    keys_.clear();
+    lastByName_.clear();
+    fill();
+    emit refreshed();
+}
+
 int LoadoutBar::count() const { return static_cast<int>(tob::loadoutNames(build_).size()); }
 int LoadoutBar::active() const { return tob::activeLoadout(build_); }
 
@@ -141,7 +150,7 @@ void LoadoutBar::startDps() {
             running_ = false;
             for (const auto& [k, v] : found) cache_[k] = v;
             if (key != buildKey_) {   // edited meanwhile: once more for the build as it is now
-                startDps();
+                if (buildKey_) startDps();   // 0: out of date, and not asked for (setStale)
                 return;
             }
             keys_ = keys;
@@ -200,6 +209,7 @@ void LoadoutBar::remove(int index) { request(tob::removeLoadout(current(), index
 void LoadoutBar::move(int from, int to) { request(tob::moveLoadout(current(), from, to)); }
 
 LoadoutDialog* LoadoutBar::openEditor() {
+    current();   // the build as it is now, worked out also with Auto-update DPS off
     if (!dialog_) dialog_ = new LoadoutDialog(this, window());
     dialog_->refresh();
     dialog_->open();

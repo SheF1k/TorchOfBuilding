@@ -69,8 +69,14 @@ void StatRows::restyle() {
                       .arg(theme::radius())
                       .arg(rowFill().name())
                       .arg(theme::radiusSmall())
-                      .arg(t.text.name()));
+                      .arg((dimmed_ ? t.muted : t.text).name()));
     update();
+}
+
+void StatRows::setDimmed(bool dimmed) {
+    if (dimmed == dimmed_) return;
+    dimmed_ = dimmed;
+    restyle();
 }
 
 void StatRows::cut() {

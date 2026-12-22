@@ -72,6 +72,7 @@ void MainWindow::addFeedbackMenus(QMenu* settingsMenu, QMenu* help) {
     QAction* report = help->addAction("Report a bug...");
     report->setObjectName("reportBug");
     connect(report, &QAction::triggered, this, [this] {
+        ensureResults();
         feedback::openReportDialog(this, this, loaded_ ? &build_ : nullptr, dpsText(headlineDps_), false);
     });
 }
@@ -96,7 +97,7 @@ void MainWindow::shareCurrentBuild(const QStringList& logNotes, const std::strin
     if (!loaded_ || feedback::consent() != feedback::Consent::Yes) return;
     // An import or edit just made waits for the recalculation's pause (recalcTimer_): without it the upload carried the
     // DPS and left-out lines of the build before the import (a shared build's 773 against its 1308, 2026-12-09).
-    if (recalcTimer_->isActive()) recalculatePending();
+    ensureResults();
     feedback::BuildUpload upload;
     upload.build = &build_;
     upload.dps = headlineDps_;

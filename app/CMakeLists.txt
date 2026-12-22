@@ -125,6 +125,7 @@ add_library(tob_app_main OBJECT
     SummaryPage.cpp
     Feedback.h
     Feedback.cpp
+    MainWindowAutoDps.cpp
     MainWindowFeedback.cpp
     MainWindowGameItems.cpp
     BuildLinks.h
@@ -146,6 +147,7 @@ add_library(tob_app_main OBJECT
     window_check_loadouts.cpp
     window_check_notes.cpp
     window_check_reload.cpp
+    window_check_autodps.cpp
     window_check_results.cpp
     window_check_start.cpp
     window_check_summary.cpp

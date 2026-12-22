@@ -792,6 +792,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     QMenu* settingsMenu = dropDown("Settings");
     settingsMenu->setToolTipsVisible(true);
     settingsMenu->addSection("Performance");
+    addAutoDpsSetting(settingsMenu);
     QAction* talentEffects = settingsMenu->addAction("Talent page effects");
     talentEffects->setObjectName("settingTalentEffects");
     talentEffects->setCheckable(true);
@@ -1740,7 +1741,13 @@ void MainWindow::applyBuild(nlohmann::json build, bool step) {
     if (upgrades_) upgrades_->setBuild(&build_);
     if (notes_) notes_->setBuild(&build_, step);
     updating_ = wasUpdating;
-    recalculate();
+    if (step && !autoDps_) {   // Undo and Redo are edits; another build is worked out as it opens
+        showStale(true);
+        if (configPage_) configPage_->showBuild();
+        if (summary_) summary_->setBuild(&build_);
+    } else {
+        recalculate();
+    }
     committed_ = build_;
 }
 
@@ -1881,6 +1888,14 @@ bool MainWindow::recalculationWaits() const { return recalcTimer_->isActive(); }
 
 // The edit waiting for the pause, recalculated now (the timer's work).
 void MainWindow::recalculatePending() {
+    if (autoDps_) return updateResults();
+    recalcTimer_->stop();
+    commitEdit();
+    showStale(true);
+    if (summary_) summary_->setBuild(&build_);
+}
+
+void MainWindow::updateResults() {
     recalcTimer_->stop();
     commitEdit();
     QElapsedTimer clock;
@@ -1892,6 +1907,7 @@ void MainWindow::recalculatePending() {
 
 void MainWindow::recalculate() {
     if (!loaded_) return;
+    showStale(false);
     configReads_.clear();
     configValues_.clear();
     {
@@ -1927,6 +1943,7 @@ QWidget* MainWindow::withLoadouts(QWidget* results) {
     v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(0);
     v->addWidget(loadouts_);
+    v->addWidget(makeStaleBar());
     v->addWidget(results, 1);
     return wrap;
 }
@@ -2002,6 +2019,7 @@ void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
     dummy_ = new DummyPage;
     connect(dummy_, &DummyPage::advancedRequested, this, &MainWindow::openAdvancedDummy);
     dummy_->setObjectName("dummyPage");
+    dummy_->beforeRun = [this] { ensureResults(); };
     tabs->addTab(dummy_, "Dummy");
 }
 
@@ -2020,6 +2038,7 @@ void MainWindow::openAdvancedDummy() {
         scroll->setFrameShape(QFrame::NoFrame);
         advancedDummy_ = new DummyPage(true);
         advancedDummy_->setObjectName("advancedDummyPage");
+        advancedDummy_->beforeRun = [this] { ensureResults(); };
         scroll->setWidget(advancedDummy_);
         layout->addWidget(scroll);
         recalculate();   // fills it, as the tab

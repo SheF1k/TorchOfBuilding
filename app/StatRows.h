@@ -22,6 +22,8 @@ public:
     // the labels anew took most of a recalculation's drawing, 2026-12-23), and what is left over is removed.
     void begin();
     void end();
+    // The rows in the muted colour: figures of the build before its last edits.
+    void setDimmed(bool dimmed);
     // A paragraph of rich text (a caption, the headline figure, a note); setHtml clears first.
     void addNote(const QString& html);
     void setHtml(const QString& html);
@@ -48,5 +50,6 @@ private:
     };
     std::vector<Row> rows_;
     std::size_t next_ = 0;
+    bool dimmed_ = false;
     QVBoxLayout* layout_;
 };
