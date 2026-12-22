@@ -31,6 +31,9 @@ cmake --build --preset msvc-release --target TorchOfBuilding
 Run `windeployqt` on `build\msvc\app\Release\TorchOfBuilding.exe` once so it starts outside a Qt shell.
 `tools\check.ps1` builds the engine and runs the tests; `tools\check.ps1 -Full` runs everything.
 
+The engine-only Debug build leaves out the debugger files to save disk writes. To debug the tests in it, configure with
+`cmake --preset engine-only -DTOB_DEBUG_INFO=ON`.
+
 ## Game data
 
 Game data in `data/json/` comes from [tlidb.com](https://tlidb.com) through the scraper in `tools/scraper/`

@@ -4,7 +4,9 @@ FetchContent_Declare(nlohmann_json
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(nlohmann_json)
 
-add_library(tob_engine STATIC
+# The engine's compiled files, linked as they are (2026-12-22). As a static library every edit wrote all of them a second
+# time into tob_engine.lib: 167 MB in Release for a one-file change of 23 MB, 265 MB in Debug.
+add_library(tob_engine_objects OBJECT
     src/Tags.cpp
     src/ModDB.cpp
     src/ModParser.cpp
@@ -77,15 +79,19 @@ add_library(tob_engine STATIC
     src/load/Talents.cpp
 )
 
-target_include_directories(tob_engine PUBLIC include PRIVATE src)
-target_compile_features(tob_engine PUBLIC cxx_std_20)
-target_link_libraries(tob_engine PUBLIC nlohmann_json::nlohmann_json)
+target_include_directories(tob_engine_objects PUBLIC include PRIVATE src)
+target_compile_features(tob_engine_objects PUBLIC cxx_std_20)
+target_link_libraries(tob_engine_objects PUBLIC nlohmann_json::nlohmann_json)
 
 # One precompiled header for the engine (2026-11-09): the json library and the standard headers most files use, parsed
 # once instead of in each of the 59 files. Only headers that never change go here, so editing an engine header still
 # rebuilds just the files that include it. The public headers name json through <nlohmann/json_fwd.hpp>; the .cpp
 # files that use it include <nlohmann/json.hpp> themselves (the build still works without this header).
-target_precompile_headers(tob_engine PRIVATE
+target_precompile_headers(tob_engine_objects PRIVATE
     <nlohmann/json.hpp>
     <algorithm> <array> <cmath> <deque> <format> <functional> <map> <optional> <regex> <set> <sstream> <string>
     <string_view> <unordered_map> <vector>)
+
+# What everything else links: the files above and their settings, passed on through the libraries that use it.
+add_library(tob_engine INTERFACE)
+target_link_libraries(tob_engine INTERFACE tob_engine_objects $<TARGET_OBJECTS:tob_engine_objects>)

@@ -16,7 +16,8 @@
       "generator": "Ninja Multi-Config",
       "binaryDir": "${sourceDir}/build/engine",
       "cacheVariables": {
-        "TOB_BUILD_APP": "OFF"
+        "TOB_BUILD_APP": "OFF",
+        "TOB_DEBUG_INFO": "OFF"
       }
     }
   ],
