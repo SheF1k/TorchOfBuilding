@@ -7,6 +7,7 @@
 
 #include "tob/Build.h"
 #include "tob/GameData.h"
+#include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
@@ -317,6 +318,9 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
                                   {"lightning", d.lightningEhp}, {"erosion", d.erosionEhp}})
         std::cout << "  " << name << ": taken x" << e.taken << ", max hit " << e.maxHit << ", attack EHP " << e.attackEhp
                   << ", spell EHP " << e.spellEhp << ", DoT EHP " << e.dotEhp << "\n";
+    if (const tob::HitSurvival s = tob::hitSurvival(d); d.injuryBuffer > 0.0 || d.enemyHitEvery > 0.0)
+        std::cout << "  Injury Buffer " << d.injuryBuffer << "%: hits survived after mitigation " << s.impact << " on impact, " << s.full
+                  << " in full, " << s.repeated << " every " << d.enemyHitEvery << " s\n";
     for (const tob::Defences::Seal& seal : d.seals)
         std::cout << "  seal " << seal.skill << ": " << seal.percent << "% of " << (seal.life ? "Life" : "Mana") << "\n";
     for (const tob::AilmentDps& a : r.ailments) std::cout << "  ailment " << a.name << ": " << a.dps << "\n";

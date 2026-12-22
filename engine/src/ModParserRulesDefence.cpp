@@ -210,6 +210,33 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("CritDamageMitigation", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // "+18% Injury Buffer": that share of each hit you take is deducted over the next 4 s (HitSurvival.cpp). Enemies' own
+    // stays inert: all of your damage still lands.
+    r.push_back(Rule{re(std::string("^") + kNum + "% injury buffer$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("InjuryBuffer", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Lone Survivor's and Mere Eternity's, with their condition in front.
+    r.push_back(Rule{re(std::string("^if only 1 ring is equipped, ") + kNum + "% injury buffer$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("InjuryBuffer", ModType::Base, std::stod(m[1].str()));
+                         mod.conditions.push_back({"only 1 ring equipped"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(std::string("^when armor is no lower than ([\\d.]+) ?, ") + kNum + "% injury buffer$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("InjuryBuffer", ModType::Base, std::stod(m[2].str()));
+                         mod.conditions.push_back({{}, false, "armor", std::stod(m[1].str())});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^injury buffer is fixed at ([\d.]+)%?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("InjuryBuffer", ModType::Override, std::stod(m[1].str())));
+                         return true;
+                     }});
     // Block (tlidb Block): "+4% Block Ratio" adds to the 30% ratio; "... Block Ratio Upper Limit" to its 60% cap.
     r.push_back(Rule{re(std::string("^") + kNum + "% block ratio( and block ratio upper limit| upper limit)?$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

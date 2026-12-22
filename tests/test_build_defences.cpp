@@ -1,5 +1,6 @@
 // Build tests: defences, Sealed Mana and EHP.
 #include "build_fixtures.h"
+#include "tob/HitSurvival.h"
 
 using namespace tob;
 using namespace buildtest;
@@ -558,4 +559,91 @@ TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block R
     const char* avowal = "+10% Block Ratio and Block Ratio Upper Limit";
     CHECK(with({block, avowal, avowal}).blockRatio == Approx(plain.blockRatio + 20.0));
     CHECK(with({block, avowal, avowal, "+60% Block Ratio"}).blockRatio == Approx(80.0));   // the limit is raised from 60%
+}
+
+namespace {
+// Life 1337, no Energy Shield or Life Regeneration of its own.
+Defences wearing(std::initializer_list<const char*> lines, nlohmann::json vars = nlohmann::json::object()) {
+    nlohmann::json build = attackBuild(false, false);
+    for (const auto& [name, value] : vars.items()) build["config"]["vars"][name] = value;
+    nlohmann::json chest = {{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", nlohmann::json::array()}};
+    for (const char* l : lines) chest["lines"].push_back(l);
+    build["items"].push_back(chest);
+    return calculateDefences(loadBuild(attackData(), build));
+}
+} // namespace
+
+TEST_CASE("Injury Buffer: sources add up to 80%, conditions hold, and the EHP does not read it (owner's test, 2026-12-22)") {
+    CHECK(wearing({}).injuryBuffer == 0.0);
+    CHECK(wearing({"+20% Injury Buffer", "+5% Injury Buffer"}).injuryBuffer == Approx(25.0));
+    CHECK(wearing({"+45% Injury Buffer", "+40% Injury Buffer"}).injuryBuffer == Approx(80.0));
+    CHECK(wearing({"+45% Injury Buffer", "Injury Buffer is fixed at 0"}).injuryBuffer == 0.0);
+    CHECK(wearing({"Enemies +20% Injury Buffer"}).injuryBuffer == 0.0);
+    CHECK(wearing({"When Armor is no lower than 50000 , +50% Injury Buffer"}).injuryBuffer == 0.0);
+    CHECK(wearing({"+60000 Armor", "When Armor is no lower than 50000 , +50% Injury Buffer"}).injuryBuffer == Approx(50.0));
+    const auto rings = [](std::initializer_list<const char*> slots) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const char* slot : slots)
+            build["items"].push_back({{"slot", slot}, {"name", "Test Ring"},
+                                      {"lines", {std::string(slot) == "Ring 1" ? "If only 1 Ring is equipped, +35% Injury Buffer" : "+1 Max Life"}}});
+        return calculateDefences(loadBuild(attackData(), build)).injuryBuffer;
+    };
+    CHECK(rings({"Ring 1"}) == Approx(35.0));
+    CHECK(rings({"Ring 1", "Ring 2"}) == 0.0);
+    CHECK(wearing({"+30% Injury Buffer"}).physicalEhp.maxHit == Approx(wearing({}).physicalEhp.maxHit));
+}
+
+TEST_CASE("Injury Buffer: the delayed part comes every 0.5 s over 4 s, each hit on its own, and can kill (owner's test, 2026-12-22)") {
+    const Defences d = wearing({"+80% Injury Buffer"});
+    REQUIRE(d.unsealedLife == Approx(1337.0));
+    // 1500: 300 at once, then 150 every 0.5 s; the 7th passes 1337.
+    CHECK(timeOfDeath(d, 1500.0) == 3.5);
+    CHECK_FALSE(timeOfDeath(d, 1336.0));
+    // 1338 dies only to the last of its 8 parts, at 4 s.
+    CHECK(timeOfDeath(d, 1338.0) == 4.0);
+    // Two hits of 1000, 1 s apart: 200 each at once, 100 every 0.5 s each side by side: 1400 by 3 s.
+    CHECK(timeOfDeath(d, 1000.0, 1.0, 2.0) == 3.0);
+    // Without the buffer the second one kills as it lands.
+    CHECK(timeOfDeath(wearing({}), 1000.0, 1.0, 2.0) == 1.0);
+}
+
+TEST_CASE("Hits survived with Injury Buffer: on impact, in full with recovery, and repeated") {
+    const HitSurvival none = hitSurvival(wearing({}));
+    CHECK(none.impact == Approx(1337.0));
+    CHECK(none.full == Approx(1337.0));
+    CHECK(none.repeated == 0.0);
+    // The buffer alone only delays: without recovery the same hit kills.
+    const HitSurvival buffer = hitSurvival(wearing({"+30% Injury Buffer"}));
+    CHECK(buffer.impact == Approx(1337.0 / 0.7));
+    CHECK(buffer.full == Approx(1337.0));
+    // 100 Life a second is 400 more over the 4 s.
+    const Defences regen = wearing({"+30% Injury Buffer", "Regenerates 100 Life per second"});
+    REQUIRE(regen.lifeRegenPerSecond == Approx(100.0));
+    CHECK(hitSurvival(regen).full == Approx(1337.0 + 400.0));
+    // Energy Shield charges 20% a second from 2 s after the hit; the delayed part does not hold it back (tlidb Shield).
+    CHECK(hitSurvival(wearing({"+50% Injury Buffer", "+1000 Max Energy Shield"})).full == Approx(2337.0 + 400.0).epsilon(0.001));
+    // Regain gives some back each interval; never past what the impact allows.
+    const HitSurvival regain = hitSurvival(wearing({"+50% Injury Buffer", "+10% Life Regain"}));
+    CHECK(regain.full > 1337.0);
+    CHECK(regain.full <= regain.impact);
+    // Mana taken before Life, and Energy Shield bypassed, use the EHP's pool.
+    for (const char* line : {"20% of damage is taken from Mana before Life", "60% of damage is taken from Mana before Life"}) {
+        const Defences mana = wearing({line});
+        CHECK(hitSurvival(mana).full == Approx(mana.ehpPool));
+    }
+    const Defences bypass = wearing({"+5000 Max Energy Shield", "Half of the damage taken bypasses Energy Shield"});
+    CHECK(hitSurvival(bypass).full == Approx(bypass.ehpPool));
+}
+
+TEST_CASE("Repeated enemy hits: Config \"seconds between enemy hits\" over the fight") {
+    // No recovery: the hits share the pool. One every 2 s for 10 s is 5 hits.
+    const nlohmann::json every2 = {{"seconds between enemy hits", 2}, {"fight duration", 10}};
+    CHECK(hitSurvival(wearing({}, every2)).repeated == Approx(1337.0 / 5));
+    CHECK(hitSurvival(wearing({"+30% Injury Buffer"}, every2)).repeated == Approx(1337.0 / 5));
+    // With recovery, spreading the damage lets more of it be healed.
+    const HitSurvival plain = hitSurvival(wearing({"Regenerates 100 Life per second"}, every2));
+    const HitSurvival buffered = hitSurvival(wearing({"Regenerates 100 Life per second", "+60% Injury Buffer"}, every2));
+    CHECK(plain.repeated > 1337.0 / 5);
+    CHECK(buffered.repeated > plain.repeated);
+    CHECK(wearing({}, {{"seconds between enemy hits", 2}}).enemyFightSeconds == Approx(60.0));
 }

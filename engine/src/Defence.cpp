@@ -26,6 +26,8 @@ constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
 constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioCap = 80.0, kBlockChanceCap = 100.0;
 constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
+constexpr double kInjuryBufferCap = 80.0;       // tlidb Injury Buffer
+constexpr double kDefaultFightSeconds = 60.0;   // ASSUMED
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
 // (data/derived/npc-reference.json, https://github.com/SheF1k/tli-dps-calc; 2026-12-02). It spans tlidb's 130-680.
@@ -244,6 +246,14 @@ Defences calculateDefences(const BuildState& build) {
     const double bypass = std::clamp(db.sum(ModType::Base, {"EnergyShieldBypass"}, ectx) / 100.0, 0.0, 1.0);
     const double beforeMana = bypass > 0.0 ? std::min(life / bypass, life + shield) : life + shield;
     const double manaFirst = std::clamp(db.sum(ModType::Base, {"ManaBeforeLife"}, ectx) / 100.0, 0.0, 1.0);
+    d.energyShieldBypass = bypass;
+    d.manaBeforeLife = manaFirst;
+    // "+20%" and "+5% Injury Buffer" are 25% (owner's in-game test, 2026-12-22); a Kismet pair fixes it at 0.
+    d.injuryBuffer = std::clamp(db.sum(ModType::Base, {"InjuryBuffer"}, ectx), 0.0, kInjuryBufferCap);
+    if (const Mod* set = db.findOverride("InjuryBuffer", ectx)) d.injuryBuffer = std::clamp(set->value, 0.0, kInjuryBufferCap);
+    d.enemyHitEvery = std::max(0.0, build.config.varOr("seconds between enemy hits", 0.0));
+    if (const double fight = build.config.varOr("fight duration", 0.0); d.enemyHitEvery > 0.0)
+        d.enemyFightSeconds = fight > 0.0 ? fight : kDefaultFightSeconds;
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);

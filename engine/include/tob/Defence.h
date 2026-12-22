@@ -79,6 +79,13 @@ struct Defences {
     double regainRestorationSeconds = 2.0;
     // Life Regeneration a second (Life points): % of Max Life and flat, times Life Regeneration Speed (Defence.cpp).
     double lifeRegenPerSecond = 0.0;
+    // Injury Buffer (rules and sources: HitSurvival.cpp): this % of each hit taken is deducted over the next 4 s. The sum
+    // of the lines, at most 80. The EHP below does not read it: all of the damage still comes.
+    double injuryBuffer = 0.0;
+    double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
+    // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
+    // duration", or 60 s when that is unset (ASSUMED).
+    double enemyHitEvery = 0.0, enemyFightSeconds = 60.0;
 
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation

@@ -350,8 +350,8 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **`enemy`:** closed: `resistance` (default 30), `armor_physical` (50), `armor_non_physical` (30).
 - **`flags`, `vars`, `flags_off`:** open-ended, in lowercase. Any condition a modifier line names becomes a flag
   or var; some wordings are merged, e.g. "rage you have" → "rage". `flags_off` forces flags off.
-- **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 198 rows) lists them, e.g.
-  "fight duration", "moved recently", "enemy level", "enemy count", "not fighting an elite".
+- **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 199 rows) lists them, e.g.
+  "fight duration", "moved recently", "seconds between enemy hits", "enemy level", "enemy count", "not fighting an elite".
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
 
 ## 13. Loadouts

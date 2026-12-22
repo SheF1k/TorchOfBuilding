@@ -96,6 +96,7 @@ const Row kRows[] = {
     {"enemy level", "Enemy level", G::Enemy, K::Count},
     {"enemy accuracy", "Enemy Accuracy", G::Enemy, K::Count, false, 10.0},
     {"enemy count", "Enemies in the fight", G::Enemy, K::Count},
+    {"seconds between enemy hits", "Enemy hits you every (s, 0 = one hit)", G::Enemy, K::Number, false, 0.5},
     {"not fighting an elite", "Enemy is not an Elite", G::Enemy, K::Flag},
     {"enemy locked on", "Enemy is Locked On (Track)", G::Enemy, K::Flag},
     {"metres from the dummy", "Distance to the enemy (m)", G::Enemy, K::Number, false, 0.5},

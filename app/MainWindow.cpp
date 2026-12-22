@@ -28,6 +28,7 @@
 #include "Theme.h"
 #include "StatRows.h"
 
+#include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
@@ -1873,6 +1874,37 @@ void MainWindow::openAdvancedDummy() {
     }
 }
 
+// Hits taken with Injury Buffer (tob/HitSurvival.h): the biggest one of each type you live through at the moment it lands,
+// and once its delayed part is spent; with the Config's enemy hit interval, also the biggest one taken again and again.
+static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
+    const bool buffer = d.injuryBuffer > 0.0, repeated = d.enemyHitEvery > 0.0;
+    if (!buffer && !repeated) return;
+    const tob::HitSurvival s = tob::hitSurvival(d);
+    const QLocale numbers(QLocale::English);
+    QStringList header{""};
+    QString note;
+    if (buffer) {
+        header << "On impact" << "After 4 s";
+        note = QString("Injury Buffer %1 %: this part of each hit is taken over the next 4 s. ").arg(QString::number(d.injuryBuffer, 'g', 3));
+    }
+    if (repeated) {
+        header << QString("Every %1 s").arg(QString::number(d.enemyHitEvery, 'g', 3));
+        note += QString("Repeated hits last %1 s. ").arg(QString::number(d.enemyFightSeconds, 'g', 4));
+    }
+    note += "Biggest hit survived, with Life Regeneration, Energy Shield Charge, and Regain while you keep hitting";
+    std::vector<QStringList> grid;
+    for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
+                                  {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}}) {
+        auto hit = [&](double pool) { return e.taken > 0.0 ? numbers.toString(std::llround(pool / e.taken)) : QString("-"); };
+        QStringList row{QString(name)};
+        if (buffer) row << hit(s.impact) << hit(s.full);
+        if (repeated) row << hit(s.repeated);
+        grid.push_back(row);
+    }
+    rows->addNote(QString("<span style='color:%1'>%2</span>").arg(theme::css(theme::current().muted), note));
+    rows->addGrid(header, grid);
+}
+
 void MainWindow::calculateBuild() {
     SkillDpsResult r;
     headlineDps_ = 0.0;
@@ -2029,6 +2061,7 @@ void MainWindow::calculateBuild() {
                                   {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
         ehp.push_back({QString(name), whole(e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", "Max hit", "Attacks", "Spells", "DoT"}, ehp);
+    addHitSurvival(defenceStats_, d);
 
     // The skills the Sheet and Calcs can show; the picked one stays picked when it is still there.
     const QString picked = sheetSkill_->currentText();

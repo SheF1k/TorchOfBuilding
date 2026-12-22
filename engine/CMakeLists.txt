@@ -25,6 +25,7 @@ add_library(tob_engine STATIC
     src/Talents.cpp
     src/SkillDps.cpp
     src/Defence.cpp
+    src/HitSurvival.cpp
     src/Dummy.cpp
     src/DummyColdStart.cpp
     src/DummyChance.cpp
