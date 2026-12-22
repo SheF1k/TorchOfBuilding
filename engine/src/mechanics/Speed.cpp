@@ -204,7 +204,8 @@ void CalcContext::castRate() {
     castMore = db.more({"CastSpeed", "Speed"}, ctx);
     r.castsPerSecond = std::min(kMaxActionsPerSecond, s.baseCastSpeed * (1.0 + castInc / 100.0) * castMore) * loopShare;
     // Not cast by hand (its slot's box): only triggers cast it (triggeredCasts).
-    if (s.neverByHand) r.castsPerSecond = 0.0;
+    // Activation Medium: Tangle creates the Tangles automatically. Once attached they cast at your Cast Speed.
+    if (s.neverByHand && !(s.spellTangle && s.medium == "Activation Medium: Tangle")) r.castsPerSecond = 0.0;
     if (s.tags & bit(SkillTag::Spell)) bardSong((1.0 + castInc / 100.0) * castMore * loopShare);
     // Scorching Beam's Fire Explosion comes once per trip to max (owner): "for every explosion ... recently" counts
     // those of the last 4 s.

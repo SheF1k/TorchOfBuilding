@@ -1581,6 +1581,42 @@ TEST_CASE("Motionless: +10% additional damage while standing still; Tangle Mediu
     CHECK(tangle.mods[0].value == 1.0);
 }
 
+TEST_CASE("Activation Medium: Tangle casts through attached Tangles even with Cast by hand off") {
+    nlohmann::json build;
+    build["skills"]["main"] = "Chromatic Shot";
+    build["skills"]["active"] = {{{"name", "Chromatic Shot"}, {"supports", {{{"name", "Activation Medium: Tangle"}}}}}};
+    const char* crit = "+161 Spell Critical Strike Rating and +18% additional damage on Critical Strike for each activated Tangle";
+    build["items"] = {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Tangle attaches to Minions instead of enemies", crit}}}};
+    const BuildState single = loadBuild(gameData(), build);
+    CHECK(single.main.spellTangle);
+    CHECK((single.main.tags & bit(SkillTag::Tangle)) != 0);
+    CHECK(single.main.autoCast);
+    const SkillDpsResult one = calculateMainSkillDps(single);
+    CHECK(one.tangles == 1);
+    CHECK(one.critChance == Approx((500 + 161) / 10000.0));
+
+    // The Medium creates one extra Tangle. On minions all three can attach, up to four with gear.
+    build["skills"]["active"].push_back({{"name", "Module: Aember Winged Beast"}});
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), build)).tangles == 3);
+    build["items"][0]["lines"].push_back("+2 Max Tangle Quantity");
+    const SkillDpsResult four = calculateMainSkillDps(loadBuild(gameData(), build));
+    CHECK(four.tangles == 4);
+    CHECK(four.critChance == Approx((500 + 4 * 161) / 10000.0));
+    CHECK(four.castsPerSecond == Approx(one.castsPerSecond));
+    REQUIRE(four.dps > 0);
+    build["skills"]["active"][0]["hand_cast"] = false;
+    const SkillDpsResult automatic = calculateMainSkillDps(loadBuild(gameData(), build));
+    CHECK(automatic.castsPerSecond == Approx(four.castsPerSecond));
+    CHECK(automatic.dps == Approx(four.dps));
+
+    // The Medium must still respect cannot_tangle.
+    build["skills"]["main"] = "True Flame Immolation";
+    build["skills"]["active"][0]["name"] = "True Flame Immolation";
+    const BuildState blocked = loadBuild(gameData(), build);
+    CHECK_FALSE(blocked.main.spellTangle);
+    CHECK_FALSE((blocked.main.tags & bit(SkillTag::Tangle)) != 0);
+}
+
 TEST_CASE("Activation Medium: Still Attack supports the skill with Willpower at its tier's level (2026-11-22)") {
     nlohmann::json build = youga3();
     for (auto& s : build["skills"]["active"])
