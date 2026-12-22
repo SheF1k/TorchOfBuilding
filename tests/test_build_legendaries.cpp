@@ -1316,6 +1316,7 @@ TEST_CASE("Legendary rulings of 2026-11-06, set 6") {
         return calculateMainSkillDps(loadBuild(data, build)).dps;
     };
     CHECK(troops({"Can obtain Bond"}) > troops({}) * 2.2);
+    CHECK(troops({"[Boss] Can obtain Bond"}) == Approx(troops({"Can obtain Bond"})));   // Ocean of Rock's wording
 }
 
 TEST_CASE("Legendary rulings of 2026-11-07") {

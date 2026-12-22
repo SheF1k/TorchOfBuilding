@@ -516,7 +516,11 @@ int LoadContext::troops(const nlohmann::json& card, int count) {
 
 // Boss's "Can obtain Bond": Bond is up on the dummy (owner, 2026-11-04).
 void LoadContext::bond() {
-    if (std::ranges::any_of(b.lines, [](const auto& l) { return normalizeText(l.line) == "can obtain bond"; }))
+    // Ocean of Rock and the crafted affix carry the talent's name in front: "[Boss] Can obtain Bond".
+    if (std::ranges::any_of(b.lines, [](const auto& l) {
+            const std::string line = normalizeText(l.line);
+            return line == "can obtain bond" || line == "[boss] can obtain bond";
+        }))
         b.config.flags.try_emplace("having bond", true);
     // Bond sits at its cap on the dummy unless the Config supplies a stack count.
     const EvalContext character{0, 0, &b.config, "", nullptr};
