@@ -146,6 +146,12 @@ struct LoadContext {
     void triggeredSkills();
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
+    // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they
+    // apply once (owner, 2026-12-22). The main skill's own copy counts in its pass, else the one with the plain name.
+    bool effectsElsewhere(const std::string& name) const {
+        return name != b.main.name &&
+               (baseSkillName(name).size() < name.size() || baseSkillName(b.main.name) == baseSkillName(name));
+    }
     void mainSkillTags();
     void elixirSkills();
     void passiveSkills();

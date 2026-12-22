@@ -3077,9 +3077,11 @@ QStringList HeroEditor::ammoOptionsOf(const nlohmann::json& build, const nlohman
     std::set<std::string> taken;
     if (skills.is_object())
         for (const auto& s : skills.value("active", nlohmann::json::array()))
-            if (s.is_object() && s.value("name", "") == main)
+            if (s.is_object() && s.value("name", "") == main) {
                 for (const auto& sup : s.value("supports", nlohmann::json::array()))
                     if (sup.is_object()) taken.insert(sup.value("name", ""));
+                break;   // the main skill is the first copy
+            }
     for (int k = 0; k < 3; ++k)
         if (const nlohmann::json e = specialAmmoEntry(build, k); k != slot && e.is_object()) taken.insert(e.value("name", ""));
     QStringList out;

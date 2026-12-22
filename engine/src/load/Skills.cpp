@@ -611,7 +611,7 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             if (std::regex_search(line, kLasts)) {
                 // A Defensive skill's: up with its defensive effect (LoadContext::readDefensive), not all the time.
                 if (const nlohmann::json* supported = data.skill(skill); supported && defensiveCard(*supported)) continue;
-                addLine(b, std::regex_replace(line, kLasts, "while " + skill + " is active"), source);
+                addLine(b, std::regex_replace(line, kLasts, "while " + std::string(baseSkillName(skill)) + " is active"), source);
                 continue;
             }
             addLine(b, line, source, {.scope = skill, .minions = minions});
@@ -1027,7 +1027,7 @@ void LoadContext::activeSkillCards() {
         if (name == realMain) tags |= bit(SkillTag::Main);
         if ((tags & bit(SkillTag::Focus)) && !s.value("passive", false)) b.config.flags.try_emplace("focus skill in active slot", true);
         // Iris puts a Spirit Magus in an Active slot (her base traits): its Origin counts there as in a Passive slot.
-        if (card && (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Summon)) && !s.value("passive", false))
+        if (card && !effectsElsewhere(name) && (tags & bit(SkillTag::SpiritMagus)) && (tags & bit(SkillTag::Summon)) && !s.value("passive", false))
             loadOrigin(b, *card, skillLevel(b, tags, s.value("level", kBaseSkillLevel)), "Origin: " + name);
         // "The supported skill gains the Cold Tag" (Chromatic Shot: Condensed Cold and its Fire, Lightning and Erosion
         // forms), "now has the Projectile tag" (Whirling Blade), "becomes an Empower Skill", "Removes the Area tag from
@@ -1074,6 +1074,12 @@ void LoadContext::activeSkillCards() {
                                         (medium == "Activation Medium: Still Attack" && (tags & bit(SkillTag::Attack)));
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
             if (card) loadMainSkillCard(b, *card);
+        }
+        // The same Empower Skill, Warcry, Curse, Defensive or Elixir skill in another slot: its effects apply once (owner,
+        // 2026-12-22), so this copy gives nothing; ASSUMED: nor do its supports, as for an aura's second copy.
+        if (card && givesEffects(*card) && effectsElsewhere(name)) {
+            b.lines.push_back({"Skill: " + name, name, true, true, "inactive: another copy of the skill counts (its effects apply once)"});
+            continue;
         }
         nlohmann::json supports = s.value("supports", nlohmann::json::array());
         // Gear: "Main Skill is supported by Lv. 39 Cataclysm" adds that support to the main skill. It gains level bonuses
@@ -1154,7 +1160,8 @@ void LoadContext::activeSkillCards() {
                 else if (m.skillScope.empty() && (m.stat == "AilmentBaseMin" || m.stat == "AilmentFromFlatMin") && m.value > 0.0)
                     baseDamage.insert(m.group);
             }
-            inflictedDebuffs(b, *card, levelText(*card, level), name, source);
+            // Two Blizzards' "+10% additional Cold Damage taken" applies once (owner, 2026-12-22: "Two blizzards apply once").
+            if (!effectsElsewhere(name)) inflictedDebuffs(b, *card, levelText(*card, level), name, source);
             if (!noElemental && numbs && (tags & bit(SkillTag::Lightning))) b.externalAilments.push_back("Numbed");
             if (!noElemental && frosts) b.externalAilments.push_back("Frostbite");
             for (const auto& [ailment, label] : {std::pair{"ignite", "Ignite"}, {"wilt", "Wilt"}, {"trauma", "Trauma"}})
@@ -1289,16 +1296,21 @@ void LoadContext::mainSkillTags() {
         // Keen Intellect: "For every Active Empower / Curse / Defensive / Mobility Skill equipped" counts the enabled skills
         // in the active slots with that tag, the main skill too (Config "active defensive skill equipped" etc. sets it).
         std::map<std::string, double> activeKinds;
+        std::set<std::string> equipped;
         for (const auto& s : skills.value("active", nlohmann::json::array())) {
             if (!s.is_object()) continue;
             const std::string name = s.value("name", "");
             const nlohmann::json* card = data.skill(name);
             if (!card || !s.value("enabled", true)) continue;
             const TagMask tags = cardTags(*card);
-            if (tags & bit(SkillTag::Warcry)) warcries.insert(name);
+            if (tags & bit(SkillTag::Warcry)) warcries.insert(std::string(baseSkillName(name)));
             const nlohmann::json tagNames = card->value("tags", nlohmann::json::array());
+            // Two copies of an Empower Skill count as one (owner, 2026-12-22: "using one then using the other would override
+            // the first one"). ASSUMED: so do a Curse's and a Defensive Skill's, whose effects apply once too, while two
+            // copies of a Mobility Skill count as two.
+            const bool counted = !equipped.insert(std::string(baseSkillName(name))).second;
             for (const char* kind : {"Empower", "Curse", "Defensive", "Mobility"})
-                if (std::ranges::find(tagNames, nlohmann::json(kind)) != tagNames.end())
+                if (std::ranges::find(tagNames, nlohmann::json(kind)) != tagNames.end() && (!counted || kind == std::string_view("Mobility")))
                     activeKinds["active " + normalizeText(kind) + " skill equipped"] += 1.0;
             // Enamor: "For every Attack Skill equipped in a non-Main Skill slot".
             if (name != b.main.name)
@@ -1400,7 +1412,7 @@ void LoadContext::elixirSkills() {
             if (!entry.is_object()) continue;
             const std::string name = entry.value("name", "");
             const nlohmann::json* card = data.skill(name);
-            if (!card || !(cardTags(*card) & bit(SkillTag::Elixir))) continue;
+            if (!card || !(cardTags(*card) & bit(SkillTag::Elixir)) || effectsElsewhere(name)) continue;
             // Its slot's "Cast by hand" box off (owner, 2026-12-04): only a Medium casts it.
             if (!entry.value("hand_cast", true) && mediumOf(entry.value("supports", nlohmann::json::array())).empty()) continue;
             BuildState::ElixirSkill e;
@@ -1619,7 +1631,7 @@ void LoadContext::passiveSkills() {
         std::set<std::string> affecting;
         for (const auto& s : skills.value("active", nlohmann::json::array()))
             if (s.is_object() && s.value("enabled", true) && empowerOrDefensive(s.value("name", "")))
-                affecting.insert(s.value("name", ""));
+                affecting.insert(std::string(baseSkillName(s.value("name", ""))));
         for (const auto& [name, level, conditions] : granted)
             if (empowerOrDefensive(name)) affecting.insert(name);
         b.config.vars["empower or defensive skills affecting you"] = static_cast<double>(affecting.size());
@@ -1813,7 +1825,7 @@ void LoadContext::empowerUptime() {
     // The main skill's Mana Cost, for "consumed ... of Max Life recently" (Awakening Skull).
     for (const auto& s : skills.value("active", nlohmann::json::array())) {
         const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
-        if (!card || card->value("name", "") != b.main.name) continue;
+        if (!card || s.value("name", "") != b.main.name) continue;
         const nlohmann::json stats = card->value("stats", nlohmann::json::object());
         double cost = stats.contains("Mana Cost") ? std::atof(stats["Mana Cost"].get<std::string>().c_str()) : 0.0;
         for (const auto& sup : s.value("supports", nlohmann::json::array()))

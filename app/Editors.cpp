@@ -244,7 +244,9 @@ void SkillsEditor::normalize(nlohmann::json& build, const nlohmann::json& skillD
     if (!skills.is_object()) skills = nlohmann::json::object();
     nlohmann::json& active = arrayAt(skills, "active");
     const std::string main = skills.value("main", "");
-    for (std::size_t i = 1; i < active.size(); ++i)
+    // Not when slot 1 holds it already: a second copy of the main skill stays where it is.
+    const bool mainFirst = !active.empty() && active[0].is_object() && active[0].value("name", "") == main;
+    for (std::size_t i = 1; !mainFirst && i < active.size(); ++i)
         if (active[i].is_object() && active[i].value("name", "") == main) {
             std::swap(active[0], active[i]);
             break;
@@ -566,6 +568,16 @@ void SkillsEditor::showModifiedLevel(QSpinBox* box) {
     const bool shown = it != skillLevels_.end() && it->second != box->value();
     at->second->setText(shown ? QString("(%1)").arg(it->second) : QString());
     at->second->setVisible(shown);
+}
+
+std::string SkillsEditor::slotKey(const std::string& kind, int index) const {
+    if (!build_ || index < 0) return {};
+    if (kind == "active") {
+        const std::vector<std::string> names = tob::activeSlotNames(skillData_, *build_);
+        return index < static_cast<int>(names.size()) ? names[index] : std::string();
+    }
+    const nlohmann::json& list = arrayAt((*build_)["skills"], kind.c_str());
+    return index < static_cast<int>(list.size()) && list[index].is_object() ? list[index].value("name", "") : std::string();
 }
 
 void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels) {
@@ -1379,7 +1391,7 @@ void SkillsEditor::refresh() {
                               : granted ? QString("Granted by %1: it replaces the main skill.").arg(qs(active[i].value("granted_by", "")))
                                         : QString());
             activeLevel_[i]->setMaximum(granted ? std::max(kMaxGemLevel, active[i].value("level", kDefaultGemLevel)) : kMaxGemLevel);
-            showLevel(activeLevel_[i], filled ? &active[i] : nullptr, true, filled ? active[i].value("name", "") : "");
+            showLevel(activeLevel_[i], filled ? &active[i] : nullptr, true, filled ? slotKey("active", i) : "");
             if (granted) {   // the item's level, as it is
                 activeLevel_[i]->setValue(active[i].value("level", kDefaultGemLevel));
                 activeLevel_[i]->setEnabled(false);
@@ -1605,7 +1617,7 @@ void SkillsEditor::showSupports() {
         }
         const nlohmann::json* card = entry ? cardFor(skillData_, entry->value("name", "")) : nullptr;
         const bool leveled = card && !locked && !isMedium(*card) && !isCanvas(entry->value("name", ""));
-        showLevel(supportLevel_[k], entry, leveled, skillName.toStdString() + "|" + current.toStdString());
+        showLevel(supportLevel_[k], entry, leveled, slotKey(selKind_, selIndex_) + "|" + current.toStdString());
         supportCell_[k]->setEnabled(skill != nullptr);
         supportHex_[k]->setSkill(entry ? current : QString(), skillColor(card), entry ? skillIcon(card, current) : QPixmap());
         if (k > lastUsed) unlock += cost[k];
@@ -1782,10 +1794,10 @@ std::pair<QString, int> SkillsEditor::cardOnHex(const QString& where) {
     const nlohmann::json* entry = hexEntry(where);
     if (!entry) return {};
     std::string key;
-    if (where.startsWith("support:"))
-        if (nlohmann::json* skill = selectedSkill()) key = skill->value("name", "") + "|";
+    if (where.startsWith("support:") && selectedSkill()) key = slotKey(selKind_, selIndex_) + "|";
     if (where.startsWith("ammo:")) key = "Special Ammo|";
-    key += entry->value("name", "");
+    key += where.startsWith("active:")  ? slotKey("active", where.section(':', 1).toInt())
+           : where == "centre" ? slotKey(selKind_, selIndex_) : entry->value("name", "");
     const auto it = skillLevels_.find(key);
     return {qs(entry->value("name", "")), it != skillLevels_.end() ? it->second : entry->value("level", 20)};
 }
@@ -1847,8 +1859,8 @@ void SkillsEditor::showCardAt(QWidget* widget, const QPoint& pos) {
             anchor = QRect(widget->mapToGlobal(QPoint(0, row.top())), QSize(widget->width(), row.height()));
             if (const QVariant slot = widget->property("tobSupportSlot"); slot.isValid()) {
                 if (dpsOf_) note = supportTooltip(slot.toInt(), name);
-                if (const nlohmann::json* skill = selectedSkill())
-                    if (const auto it = skillLevels_.find(skill->value("name", "") + "|" + name.toStdString());
+                if (selectedSkill())
+                    if (const auto it = skillLevels_.find(slotKey(selKind_, selIndex_) + "|" + name.toStdString());
                         it != skillLevels_.end())
                         level = it->second;
             }
@@ -1882,7 +1894,7 @@ void SkillsEditor::showSummaryCard(const std::string& kind, int slot, int suppor
     const nlohmann::json* sup = support >= 0 && support < static_cast<int>(sups.size()) && sups[support].is_object() ? &sups[support] : nullptr;
     if (support >= 0 && !sup) return SkillCard::hideCard();
     const std::string name = (sup ? *sup : skill).value("name", "");
-    const std::string key = sup ? skill.value("name", "") + "|" + name : name;
+    const std::string key = slotKey(kind, slot) + (sup ? "|" + name : std::string());
     const auto it = skillLevels_.find(key);
     int level = it != skillLevels_.end() ? it->second : (sup ? *sup : skill).value("level", 20);
     std::optional<SkillCard::Roll> roll;
@@ -3354,7 +3366,14 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
     QStringList names = kind == "active" ? activeNames_ : passiveNames_;
     if (kind == "active" && magiInActiveSlots()) names += magusNames_;
     // A skill in another slot of this kind, or its Precise or plain version, is not offered (owner, 2026-11-22: Precise:
-    // Cruelty and Cruelty cannot be on together).
+    // Cruelty and Cruelty cannot be on together). An active skill is (owner, 2026-12-22, issue 26: "auras can't be double
+    // equipped but active skills can"); Iris's Spirit Magi in active slots are Passive skills, so they stay out.
+    auto twice = [&](const QString& name) {
+        const nlohmann::json* card = kind == "active" ? cardFor(skillData_, name.toStdString()) : nullptr;
+        if (!card || !activeNames_.contains(name)) return false;
+        const auto tags = card->value("tags", nlohmann::json::array());
+        return std::find(tags.begin(), tags.end(), "Aura") == tags.end();
+    };
     std::set<std::string> elsewhere;
     if (build_) {
         const nlohmann::json& list = arrayAt((*build_)["skills"], kind.c_str());
@@ -3363,7 +3382,7 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
     }
     std::vector<SkillPicker::Option> options;
     for (const QString& n : names)
-        if (!elsewhere.contains(tob::skillFamily(skillData_, n.toStdString()))) options.push_back({n});
+        if (twice(n) || !elsewhere.contains(tob::skillFamily(skillData_, n.toStdString()))) options.push_back({n});
     auto picker = std::make_unique<SkillPicker>(skillData_, kind == "active" ? QString("Active skill %1").arg(index + 1)
                                                                             : QString("Passive skill %1").arg(index + 1),
                                                 std::move(options), this);
@@ -3375,8 +3394,9 @@ std::unique_ptr<SkillPicker> SkillsEditor::skillPicker(const std::string& kind, 
     picker->setRemovable(filled);
     // The base gem level for the pick: the slot's when it holds a skill.
     picker->offerLevel(filled ? arrayAt((*build_)["skills"], kind.c_str())[index].value("level", kDefaultGemLevel) : kDefaultGemLevel);
-    picker->levelOf = [this](const QString& name) {
-        const auto it = skillLevels_.find(name.toStdString());
+    picker->levelOf = [this, held = filled ? arrayAt((*build_)["skills"], kind.c_str())[index].value("name", "") : std::string(),
+                       key = slotKey(kind, index)](const QString& name) {
+        const auto it = skillLevels_.find(name.toStdString() == held ? key : name.toStdString());   // the slot's own copy
         return it != skillLevels_.end() ? it->second : 0;
     };
     if (kind == "active" && index == 0) picker->showDps();
@@ -3544,8 +3564,8 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
     if (dpsOf_) picker->setRanker([this](int at, const std::vector<SkillPicker::Placement>& pending, const QStringList& names,
                                          int level) { return supportRankJob(at, pending, names, level); },
                                   slot);
-    picker->levelOf = [this, skillName](const QString& name) {
-        const auto it = skillLevels_.find(skillName.toStdString() + "|" + name.toStdString());
+    picker->levelOf = [this, key = slotKey(selKind_, selIndex_)](const QString& name) {
+        const auto it = skillLevels_.find(key + "|" + name.toStdString());
         return it != skillLevels_.end() ? it->second : 0;
     };
     return picker;

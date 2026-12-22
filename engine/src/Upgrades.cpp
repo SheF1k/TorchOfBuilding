@@ -359,10 +359,11 @@ std::vector<Contribution> contributions(const GameData& data, const nlohmann::js
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
     const std::string mainName = skills.value("main", "");
     const auto& active = arrayOr(skills, "active");
+    const std::vector<std::string> slotNames = activeSlotNames(data.skills, build);   // a second copy of the main skill is not it
     for (std::size_t i = 0; i < active.size(); ++i) {
         if (!active[i].is_object()) continue;   // an empty skill slot (null)
         const std::string name = nameOf(active[i], "skill");
-        if (name == mainName) {
+        if (name == mainName && slotNames[i] == mainName) {
             // The main skill stays; each of its supports is weighed instead. An empty support slot is null; weighing a
             // support empties its slot, so the others keep their slots.
             const auto& supports = arrayOr(active[i], "supports");

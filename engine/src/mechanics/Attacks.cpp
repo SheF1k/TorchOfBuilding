@@ -506,7 +506,7 @@ double CalcContext::extraTime(double speedInc) {
 // Blade, Spectral Slash, Crescent Slash and Serpent Beam take their Attack Speed's time
 // (docs/mechanics/needs-dummy-testing.md, Gale Slash attack timing).
 double CalcContext::playedTime(const std::string& stage, bool lastFinisher, double seconds) const {
-    if (s.name != "Gale Slash") return seconds;
+    if (!s.is("Gale Slash")) return seconds;
     const std::array<double, 3> parts = stage == "combo starter 1"         ? std::array{0.2075, 0.7925, 0.0}
                                         : stage.starts_with("combo starter") ? std::array{0.215, 0.785, 0.0}
                                         : lastFinisher                       ? std::array{0.00625, 0.1875, 0.80625}
@@ -899,7 +899,7 @@ void CalcContext::attackParts() {
     // plus one per stack on release, each wave 1 projectile plus Projectile Quantity (ASSUMED all hit the dummy);
     // Charged Pummel deals nothing while channelling, its Pummel on release.
     static const std::set<std::string> kReleased = {"Inexhaustible Barrage", "Savage Charge", "Charged Pummel"};
-    const bool released = channelled && kReleased.contains(s.name);
+    const bool released = channelled && kReleased.contains(std::string(baseSkillName(s.name)));
     const double cycleAttacks = released ? channelRounds + 1.0 : 1.0;
     const double releaseStacks = cfg.varOr("channeled stacks", maxChannel);
     // Inexhaustible Barrage's waves land on the release, one by one on the Dummy (the Barrage rule, owner 2026-12-02).
@@ -971,7 +971,7 @@ void CalcContext::attackParts() {
             return 1.0 / cycleAttacks;
         }
         // Ice Shot (owner, 2026-12-08): only the lance hits its target; the explosion hits it too only with Batter.
-        if (name == "explosion" && s.name == "Ice Shot" && !flagSet("ExplosionsHitProjectileTargets")) return 0.0;
+        if (name == "explosion" && s.is("Ice Shot") && !flagSet("ExplosionsHitProjectileTargets")) return 0.0;
         // Ghost Blade's Explosion: on each attack at the chain's max Multistrike Count (msTime attacks' time).
         // Unbroken: none.
         if (name == s.chainEndComponent) return flagSet("SentryUnbroken") ? 0.0 : charged * msAtMax / msDamage;

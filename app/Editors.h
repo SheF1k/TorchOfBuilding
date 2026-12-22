@@ -195,6 +195,8 @@ private:
     // `key` names the skill in setSkillLevels' map ("<skill>|<support>" for a support).
     void showLevel(QSpinBox* box, const nlohmann::json* entry, bool leveled, const std::string& key);
     void showModifiedLevel(QSpinBox* box);
+    // The name the calculation reads slot `index`'s skill under: its key in skillLevels_ ("Thunder Spike (2)" for a second copy).
+    std::string slotKey(const std::string& kind, int index) const;
     std::map<std::string, int> skillLevels_;
     std::map<QSpinBox*, std::string> levelKeys_;
     std::map<QSpinBox*, QLabel*> levelLabels_;   // "(24)" after the box

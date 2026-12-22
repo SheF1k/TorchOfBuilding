@@ -544,7 +544,9 @@ int main(int argc, char** argv) {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
         const tob::GameData data = tob::GameData::load(argv[1]);
         std::ifstream in(argv[3]);
-        const nlohmann::json build = nlohmann::json::parse(in);
+        const nlohmann::json file = nlohmann::json::parse(in);
+        nlohmann::json copiesNamed;
+        const nlohmann::json& build = *tob::withCopiesNamed(data.skills, file, copiesNamed);
         const nlohmann::json skills = build.value("skills", nlohmann::json::object());
         const std::string main = skills.value("main", "");
         std::cout << "== " << main << "\n";

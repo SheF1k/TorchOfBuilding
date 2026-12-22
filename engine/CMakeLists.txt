@@ -30,6 +30,7 @@ add_library(tob_engine STATIC
     src/DummyChance.cpp
     src/Upgrades.cpp
     src/Loadouts.cpp
+    src/SkillCopies.cpp
     src/mechanics/Ailments.cpp
     src/mechanics/Anger.cpp
     src/mechanics/Attacks.cpp

@@ -1,4 +1,4 @@
-﻿// Build tests: skill mechanics (spells, channels, projectiles, sentries, Terra, Tangles, Spell Burst and Ripple, triggers, Mobility and Focus skills, Energy).
+// Build tests: skill mechanics (spells, channels, projectiles, sentries, Terra, Tangles, Spell Burst and Ripple, triggers, Mobility and Focus skills, Energy).
 #include "build_fixtures.h"
 #include "tob/Defence.h"
 #include <cmath>
@@ -3216,4 +3216,223 @@ TEST_CASE("Minions' Double Damage chance is in the result") {
     const SkillDpsResult r = runBuild(build, {"+50% chance for Minions to deal Double Damage"});
     CHECK(r.doubleDamageChance == Approx(0.5));
     CHECK(r.dps == Approx(runBuild(build).dps * 1.5));
+}
+
+// The same active skill in two slots (owner, 2026-12-22, issue 26: "auras can't be double equipped but active skills can,
+// although something like 2 empower skills that are the same won't double apply their effects").
+namespace {
+
+// attackData() with two supports of plain additional damage.
+GameData copiesData() {
+    GameData data = attackData();
+    for (const auto& [name, percent] : {std::pair{"Test Fifty", 50}, {"Test Hundred", 100}}) {
+        nlohmann::json levels = nlohmann::json::array();
+        for (int i = 1; i <= 40; ++i)
+            levels.push_back({{"level", i}, {"text", {"+" + std::to_string(percent) + "% additional damage for the supported skill"}}});
+        data.skills[name] = {{"name", name}, {"tags", {"Support"}}, {"stats", nlohmann::json::object()}, {"levels", levels}};
+    }
+    for (const char* name : {"Aim", "Thunder Spike", "Bull's Rage"}) data.skills[name] = gameData().skills[name];
+    data.indexSkills();
+    return data;
+}
+
+nlohmann::json slotOf(const char* name, std::initializer_list<const char*> supports, int level = 20) {
+    nlohmann::json slot = {{"name", name}, {"level", level}, {"supports", nlohmann::json::array()}};
+    for (const char* s : supports) slot["supports"].push_back({{"name", s}, {"level", 20}});
+    return slot;
+}
+
+} // namespace
+
+TEST_CASE("Two copies of an active skill keep their own supports, level and Full DPS part (owner, 2026-12-22)") {
+    const GameData data = copiesData();
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["active"] = {slotOf("Test Strike", {"Test Fifty"}), slotOf("Test Strike", {"Test Hundred"}, 10)};
+    build["skills"]["active"][1]["full_dps"] = true;
+    nlohmann::json one = build, other = build;
+    one["skills"]["active"] = nlohmann::json::array({build["skills"]["active"][0]});
+    other["skills"]["active"] = nlohmann::json::array({build["skills"]["active"][1]});
+    const double first = buildDps(data, one), second = buildDps(data, other);
+    REQUIRE(first != Approx(second));
+
+    const BuildState state = loadBuild(data, build);
+    CHECK(state.main.level == 20);
+    CHECK(state.skillLevels.at("Test Strike") == 20);
+    CHECK(state.skillLevels.at("Test Strike (2)") == 10);
+    CHECK(state.skillLevels.contains("Test Strike|Test Fifty"));
+    CHECK_FALSE(state.skillLevels.contains("Test Strike|Test Hundred"));
+    CHECK(calculateMainSkillDps(state).dps == Approx(first));
+
+    const FullDpsResult full = calculateFullDps(data, build);
+    REQUIRE(full.parts.size() == 2);
+    CHECK(full.parts[1].skill == "Test Strike (2)");
+    CHECK(full.parts[0].dps == Approx(first));
+    CHECK(full.parts[1].dps == Approx(second));
+    CHECK(full.dps == Approx(first + second));
+    // Unticked, the second copy adds nothing.
+    build["skills"]["active"][1].erase("full_dps");
+    CHECK(buildDps(data, build) == Approx(first));
+
+    // Neither is the main skill: a part each.
+    build["skills"]["active"] = {slotOf("Test Shot", {}), slotOf("Test Strike", {"Test Fifty"}), slotOf("Test Strike", {"Test Hundred"})};
+    build["skills"]["main"] = "Test Shot";
+    build["skills"]["active"][1]["full_dps"] = build["skills"]["active"][2]["full_dps"] = true;
+    const FullDpsResult three = calculateFullDps(data, build);
+    REQUIRE(three.parts.size() == 3);
+    CHECK(three.parts[1].skill == "Test Strike");
+    CHECK(three.parts[2].skill == "Test Strike (2)");
+    CHECK(three.parts[2].dps == Approx(three.parts[1].dps * 2.0 / 1.5));
+    CHECK(three.dps == Approx(three.parts[0].dps + three.parts[1].dps + three.parts[2].dps));
+}
+
+TEST_CASE("Two copies of a skill named in the engine: both are that skill (Thunder Spike, issue 26)") {
+    const GameData data = copiesData();
+    CHECK(data.skill("Thunder Spike (2)") == data.skill("Thunder Spike"));
+    CHECK(data.skill("No Such Skill (2)") == nullptr);
+    CHECK(baseSkillName("Thunder Spike (12)") == "Thunder Spike");
+    CHECK(baseSkillName("Thunder Spike: X (Noble)") == "Thunder Spike: X (Noble)");
+    CHECK(baseSkillName("(2)") == "(2)");
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Thunder Spike";
+    build["skills"]["active"] = {slotOf("Thunder Spike", {}), nullptr, slotOf("Thunder Spike", {})};
+    build["skills"]["active"][2]["full_dps"] = true;
+    const FullDpsResult full = calculateFullDps(data, build);
+    REQUIRE(full.parts.size() == 2);
+    CHECK(full.parts[1].skill == "Thunder Spike (2)");
+    CHECK(full.parts[0].dps > 0.0);
+    CHECK(full.parts[1].dps == Approx(full.parts[0].dps));
+}
+
+TEST_CASE("Two copies of an Empower Skill, Warcry or Curse apply once (owner, 2026-12-22)") {
+    const GameData data = copiesData();
+    auto with = [&](const char* skill, int copies, const nlohmann::json& secondSlot = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {})});
+        for (int i = 0; i < copies; ++i) build["skills"]["active"].push_back(slotOf(skill, {}));
+        if (!secondSlot.is_null()) build["skills"]["active"].push_back(secondSlot);
+        return loadBuild(data, build);
+    };
+    const double none = calculateMainSkillDps(with("Aim", 0)).dps;
+    for (const char* skill : {"Aim", "Bull's Rage", "Timid"}) {
+        INFO(skill);
+        const BuildState twice = with(skill, 2);
+        CHECK(calculateMainSkillDps(twice).dps == Approx(calculateMainSkillDps(with(skill, 1)).dps));
+        CHECK(std::ranges::count_if(twice.lines, [&](const LineReport& l) {
+                  return l.source == "Skill: " + std::string(skill) + " (2)" && l.error.starts_with("inactive: another copy");
+              }) == 1);
+    }
+    const double aimed = calculateMainSkillDps(with("Aim", 1)).dps;
+    CHECK(aimed != Approx(none));
+    CHECK(calculateMainSkillDps(with("Timid", 1)).dps > none);
+    CHECK(with("Timid", 2).curses.size() == 1);
+    // The higher level counts, whichever slot it is in (owner, 2026-12-22: "Higher level").
+    const nlohmann::json low = slotOf("Aim", {}, 1), high = slotOf("Aim", {}, 20);
+    const double lowAim = calculateMainSkillDps(with("Aim", 0, low)).dps;
+    REQUIRE(lowAim < aimed);
+    CHECK(calculateMainSkillDps(with("Aim", 1, low)).dps == Approx(aimed));
+    nlohmann::json lowFirst = attackBuild(false, false);
+    lowFirst["skills"]["main"] = "Test Shot";
+    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), low, high});
+    const BuildState raised = loadBuild(data, lowFirst);
+    CHECK(calculateMainSkillDps(raised).dps == Approx(aimed));
+    CHECK(raised.skillLevels.at("Aim") == 20);
+    CHECK(raised.skillLevels.at("Aim (2)") == 1);
+    // On equal levels, ASSUMED: the copy that is cast, then the first slot.
+    nlohmann::json idle = high;
+    idle["hand_cast"] = false;
+    CHECK(calculateMainSkillDps(with("Aim", 1, idle)).dps == Approx(aimed));
+    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), idle, high});
+    CHECK(calculateMainSkillDps(loadBuild(data, lowFirst)).dps == Approx(aimed));
+    // Level comes before being cast: a higher copy that nothing casts counts, and gives no buff.
+    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), idle, low});
+    CHECK(calculateMainSkillDps(loadBuild(data, lowFirst)).dps == Approx(none));
+    // "For every Active Empower Skill equipped": two copies are one, two different skills two (owner, 2026-12-22: "It counts
+    // as 1 because ... using one then using the other would override the first one"). ASSUMED: a Curse's copies too.
+    auto equipped = [](const BuildState& state, const char* kind) {
+        return state.config.vars.at("active " + std::string(kind) + " skill equipped");
+    };
+    CHECK(equipped(with("Aim", 1), "empower") == 1.0);
+    CHECK(equipped(with("Aim", 2), "empower") == 1.0);
+    CHECK(equipped(with("Aim", 1, slotOf("Bull's Rage", {})), "empower") == 2.0);
+    CHECK(equipped(with("Aim", 2, slotOf("Bull's Rage", {})), "empower") == 2.0);
+    CHECK(equipped(with("Timid", 2), "curse") == 1.0);
+}
+
+TEST_CASE("Two Blizzards: the debuff on the card applies once (owner, 2026-12-22)") {
+    GameData data = copiesData();
+    data.skills["Blizzard"] = gameData().skills["Blizzard"];
+    data.indexSkills();
+    auto debuffs = [&](int copies) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {})});
+        for (int i = 0; i < copies; ++i) build["skills"]["active"].push_back(slotOf("Blizzard", {}));
+        const BuildState state = loadBuild(data, build);
+        return std::ranges::count_if(state.lines, [](const LineReport& l) { return l.line.find("additional cold damage") != std::string::npos; });
+    };
+    REQUIRE(debuffs(1) == 1);
+    CHECK(debuffs(2) == 1);
+}
+
+// The owner's example (2026-12-22): "1 thunder spike, if used, for example, to apply num with num support and tremble, and
+// then one other thunder spike that is used for damage with actual damage supports, should work as expected", by "similar
+// rules to having 2 different skills that can damage". The different skill here is Thunder Spike's own card under another
+// name, so every number must match.
+TEST_CASE("A Numb and Tremble Thunder Spike beside a damage one works as two different skills do (owner, 2026-12-22)") {
+    GameData data = copiesData();
+    data.skills["Twin Spike"] = data.skills["Thunder Spike"];
+    data.skills["Twin Spike"]["name"] = "Twin Spike";
+    for (const char* name : {"Thunder Spike: Numb (Magnificent)", "Thunder Spike: Tremble (Noble)"}) data.skills[name] = gameData().skills[name];
+    data.indexSkills();
+    const nlohmann::json numb = {{"name", "Thunder Spike: Numb (Magnificent)"}, {"stars", 1},
+                                 {"lines", {"20% chance to inflict 1 stack of Numbed on enemies within a 10m radius when the supported skill's Shadows hit an enemy"}}};
+    const nlohmann::json tremble = {{"name", "Thunder Spike: Tremble (Noble)"}, {"stars", 1},
+                                    {"lines", {"The supported skill gains a buff on Critical Strike: +70% Numbed Effect for 2 s"}}};
+    // `numbFirst`: the Numb copy is the main skill; `twin`: the second slot holds Twin Spike instead of a second copy.
+    auto with = [&](bool numbFirst, bool twin, bool withTremble, int extraStacks, bool ticked = true) {
+        nlohmann::json number = slotOf("Thunder Spike", {}), damage = slotOf("Thunder Spike", {"Test Fifty", "Test Hundred"});
+        number["supports"].push_back(numb);
+        if (withTremble) number["supports"].push_back(tremble);
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Thunder Spike";
+        build["skills"]["active"] = nlohmann::json::array({numbFirst ? number : damage, numbFirst ? damage : number});
+        if (twin) build["skills"]["active"][1]["name"] = "Twin Spike";
+        if (ticked) build["skills"]["active"][1]["full_dps"] = true;
+        nlohmann::json lines = {"Inflicts Numbed when dealing Hit Lightning Damage", "+2 Shadow Quantity", "+100% chance to deal Critical Strike"};
+        if (extraStacks > 0) lines.push_back("Inflicts " + std::to_string(extraStacks) + " additional stack(s) of Numbed");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return build;
+    };
+    for (const bool numbFirst : {false, true})
+        for (const int extra : {0, 9}) {   // 9 more a hit: past the 10 the dummy holds
+            INFO("Numb copy first " << numbFirst << ", additional stacks " << extra);
+            const FullDpsResult copies = calculateFullDps(data, with(numbFirst, false, true, extra));
+            const FullDpsResult skills = calculateFullDps(data, with(numbFirst, true, true, extra));
+            REQUIRE(copies.parts.size() == 2);
+            REQUIRE(skills.parts.size() == 2);
+            CHECK(copies.parts[1].skill == "Thunder Spike (2)");
+            for (int i = 0; i < 2; ++i) {
+                CHECK(copies.parts[i].dps > 0.0);
+                CHECK(copies.parts[i].dps == Approx(skills.parts[i].dps));
+                CHECK(copies.parts[i].result.ownNumbStacks == Approx(skills.parts[i].result.ownNumbStacks));
+                CHECK(copies.parts[i].result.ownNumbPerStack == Approx(skills.parts[i].result.ownNumbPerStack));
+            }
+            // Tremble raises only its own copy's stacks.
+            const SkillDpsResult& numbing = copies.parts[numbFirst ? 0 : 1].result;
+            const SkillDpsResult& damaging = copies.parts[numbFirst ? 1 : 0].result;
+            CHECK(numbing.ownNumbPerStack > 5.0);
+            CHECK(damaging.ownNumbPerStack == Approx(5.0));
+        }
+    // The damage copy gains from the other's Tremble, and from its Numb at all only while that one is used (ticked).
+    auto damageHit = [&](bool withTremble, bool ticked) {
+        return calculateMainSkillDps(loadBuild(data, with(false, false, withTremble, 0, ticked))).hitDps;
+    };
+    CHECK(damageHit(true, true) > damageHit(false, true));
+    CHECK(damageHit(false, true) > damageHit(false, false));
+    const BuildState state = loadBuild(data, with(false, false, true, 0));
+    REQUIRE(state.fullDpsNumbed.size() == 1);
+    CHECK(state.fullDpsNumbed[0].skill == "Thunder Spike (2)");
+    CHECK(state.fullDpsNumbed[0].perStack > 5.0);
+    CHECK_FALSE(state.skillLevels.contains("Thunder Spike (2)|Test Hundred"));
 }

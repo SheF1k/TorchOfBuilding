@@ -101,7 +101,7 @@ void CalcContext::projectileCount() {
         }
         if (const auto cap = cfg.var("projectiles hitting the dummy")) projectiles = std::clamp(*cap, 1.0, projectiles);
         // Sparkle's spread (owner, 2026-12-09): about 3 of 5 reach the dummy with Magnetic Field. ASSUMED 3 at most.
-        else if (s.name == "Sparkle") projectiles = std::min(projectiles, 3.0);
+        else if (s.is("Sparkle")) projectiles = std::min(projectiles, 3.0);
         // Parabolic Splits (tlidb's Parabolic manual; owner's Bombard clips, 2026-12-07): on landing a projectile fires one
         // identical projectile per Split, 4 m away, which does not split again; on the dummy they all land (both clips:
         // 2 pieces a shell, Cannon's landing together), each at the card's "after splitting" damage (Bombard's -50%).
@@ -138,11 +138,11 @@ void CalcContext::projectileCount() {
     // default and Config "psionic missiles hitting the dummy" lowers it; Emission's "always land dispersed" leaves the
     // first (at the target) alone on the dummy unless the Config says more. (No geometry: Skill Area is not read.)
     if (flagSet("LandsDispersed")) projectiles = std::min(projectiles, 1.0);
-    if (s.name == "Psionic Missile")
+    if (s.is("Psionic Missile"))
         if (const auto cap = cfg.var("psionic missiles hitting the dummy")) projectiles = std::clamp(*cap, 1.0, fired);
     // Rain of Arrows (owner, 2026-12-08): its arrows spread too wide for all of them to land on the dummy; Config "rain of
     // arrows projectiles hitting the dummy" sets how many do (all by default).
-    if (s.name == "Rain of Arrows")
+    if (s.is("Rain of Arrows"))
         if (const auto cap = cfg.var("rain of arrows projectiles hitting the dummy")) projectiles = std::clamp(*cap, 1.0, projectiles);
     // Frost Spike (owner, 2026-10-28): its projectiles are the Icy Blades fired on each thrust hit, 2 plus the card's
     // own +1 at 60 Frostbite Rating (bonuses add none). They do not hit the thrust's target, so on the dummy none land
@@ -258,7 +258,7 @@ void CalcContext::starfall() {
 // counts each storm's own age, from 0 at its cast. A storm strikes every 0.5 s for its 5 s (its card), Skill Duration
 // lengthening it; its strikes' bonus is averaged. ASSUMED: the first strike lands at the cast (age 0).
 void CalcContext::stormAge() {
-    if (s.name != "Lightning Storm") return;
+    if (!s.is("Lightning Storm")) return;
     double per = 0.0, step = 0.0, cap = 0.0;
     for (const Mod& m : db.mods()) {
         if (m.stat != "StormAgeDamage" || !db.applies(m, ctx)) continue;
@@ -319,7 +319,7 @@ SparkleHits sparkleHitsFrom(double metres, double speed, double interval, double
 // Sparkle: Config "metres from the dummy" says where you stand (unset: where it hits most), "sparkle hits a cast" sets the
 // count itself. ASSUMED: Skill Area does not change its reach.
 void CalcContext::sparkleHits() {
-    if (s.name != "Sparkle") return;
+    if (!s.is("Sparkle")) return;
     const double speed = (1.0 + db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx) / 100.0) * db.more({"ProjectileSpeed"}, ctx);
     const double interval = 0.25 - base("SparkleIntervalCut");
     const double lasts = 1.5 * std::max(0.0, 1.0 + base("SparkleFlightDuration") / 100.0);

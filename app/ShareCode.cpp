@@ -47,7 +47,7 @@ nlohmann::json summary(const tob::BuildState& state, const tob::SkillDpsResult& 
     auto res = [](const tob::Defences::Resistance& r) { return nlohmann::json{{"value", rounded(r.effective)}, {"total", rounded(r.total)}, {"max", rounded(r.max)}}; };
     auto hit = [](const tob::Defences::TypeEhp& t) { return rounded(t.maxHit); };
     nlohmann::json skills = nlohmann::json::array();
-    for (const tob::FullDpsPart& p : full.parts) skills.push_back({{"name", p.skill}, {"dps", rounded(p.dps)}, {"main", p.main}});
+    for (const tob::FullDpsPart& p : full.parts) skills.push_back({{"name", std::string(tob::baseSkillName(p.skill))}, {"dps", rounded(p.dps)}, {"main", p.main}});
     return {
         {"character", {{"level", state.characterLevel}, {"strength", rounded(d.strength)}, {"dexterity", rounded(d.dexterity)},
                        {"intelligence", rounded(d.intelligence)}, {"movement_speed", rounded(d.movementSpeed)}}},

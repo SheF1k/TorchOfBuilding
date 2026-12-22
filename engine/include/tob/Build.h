@@ -11,6 +11,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -27,9 +28,22 @@ struct LineReport {
     std::string error;
 };
 
+// The same active skill in two or more active slots (SkillCopies.cpp): each copy but one is read under a name of its own,
+// "Thunder Spike (2)", so its supports, level and Full DPS part stay apart. The name on the card for either.
+std::string_view baseSkillName(std::string_view name);
+// The name each active slot's skill is read under ("" for an empty slot): its key in BuildState::skillLevels and
+// FullDpsPart::skill. `skillData` is GameData::skills.
+std::vector<std::string> activeSlotNames(const nlohmann::json& skillData, const nlohmann::json& build);
+// The build with its copies so named: `build` itself when it has none, else `copy`, filled.
+const nlohmann::json* withCopiesNamed(const nlohmann::json& skillData, const nlohmann::json& build, nlohmann::json& copy);
+// An Empower Skill, Warcry, Curse, Defensive or Elixir skill: what it gives applies once however many copies are slotted.
+bool givesEffects(const nlohmann::json& card);
+
 // The damaging skill being calculated, with the facts read from its tlidb card.
 struct MainSkill {
     std::string name;
+    // Whether it is this card's skill, a second copy of it ("X (2)") too.
+    bool is(std::string_view card) const { return baseSkillName(name) == card; }
     TagMask tags = 0;
     int level = 20;
     DamageType damageType = DamageType::Physical;

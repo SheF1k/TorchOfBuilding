@@ -2753,10 +2753,49 @@ static void checkSkillRanks(const tob::GameData& game, SkillsEditor& cards, cons
     }
 }
 
+// The same active skill in two slots (owner, 2026-12-22, issue 26): the picker offers one another slot has, not an aura or
+// its Precise version; the copies keep their slots, supports and levels, and a game import keeps each one's own rolls.
+static void checkSameSkillTwice(const tob::GameData& game) {
+    nlohmann::json build = {{"skills", {{"main", "Thunder Spike"},
+                                        {"active", {{{"name", "Thunder Spike"}, {"level", 20}}, nullptr, {{"name", "Aim"}}}},
+                                        {"passive", {{{"name", "Precise: Cruelty"}}}}}}};
+    SkillsEditor editor(game.skills, game.traits);
+    editor.setBuild(&build);
+    const QStringList actives = editor.skillPicker("active", 1)->shownForTest();
+    const QStringList passives = editor.skillPicker("passive", 1)->shownForTest();
+    check(actives.contains("Thunder Spike") && actives.contains("Aim"), "the active picker offers a skill another active slot has");
+    check(!passives.contains("Cruelty") && !passives.contains("Precise: Cruelty") && passives.contains("Precise: Fearless"),
+          "the passive picker leaves out an aura another slot has, and its other version");
+    editor.setSkillAt("active", 1, "Thunder Spike", 10);
+    nlohmann::json& active = build["skills"]["active"];
+    active[1]["supports"][1] = {{"name", "Multistrike"}, {"level", 3}};
+    check(active[0].value("name", "") == "Thunder Spike" && active[1].value("name", "") == "Thunder Spike" && active[1].value("level", 0) == 10,
+          "a second copy goes in its slot at its own level");
+    nlohmann::json again = build;
+    SkillsEditor::normalize(again, game.skills);
+    check(again["skills"] == build["skills"], "opening a build leaves the main skill's second copy in its slot");
+    editor.setSkillLevels({{"Thunder Spike", 25}, {"Thunder Spike (2)", 15}});
+    check(editor.cardForTest("active:0").second == 25 && editor.cardForTest("active:1").second == 15, "each copy shows its own level");
+    editor.moveSkill("active", 1, 0);
+    check(active[0].value("level", 20) == 10 && active[0]["supports"][1].is_object() && active[1].value("level", 20) == 20 &&
+              build["skills"].value("main", "") == "Thunder Spike",
+          "swapping two copies swaps their levels and supports");
+    gamelog::Character log;
+    log.skills = build["skills"];
+    log.skills["active"][0]["supports"][1] = {{"name", "Multistrike"}, {"_keep", true}};
+    log.skills["active"][1]["supports"][1] = {{"name", "Multistrike"}, {"_keep", true}};
+    active[1]["supports"][1] = {{"name", "Multistrike"}, {"level", 7}};
+    gamelog::applyCharacter(build, log);   // writes the skills anew
+    const nlohmann::json& imported = build["skills"]["active"];
+    check(imported[0]["supports"][1].value("level", 0) == 3 && imported[1]["supports"][1].value("level", 0) == 7,
+          "a game import keeps each copy's own support rolls");
+}
+
 // An active slot's picker (`all`: what it lists) lists actives only. The base gem level (2026-12-08): it offers slot 1's, 1 to 21; picking the same skill at another level
 // changes only "level", in one change (one Undo step), and 20 leaves it unwritten.
 static void checkPickerLevel(SkillsEditor& cards, nlohmann::json& build, const SkillPicker& picker, const QStringList& all,
                              const tob::GameData& game) {
+    checkSameSkillTwice(game);
     check(all.contains("Chromatic Shot") && !all.contains("Precise: Frigid Domain") && !all.contains("Spell Tangle"),
           "an active slot's picker lists active skills only");
     nlohmann::json& slot0 = build["skills"]["active"][0];

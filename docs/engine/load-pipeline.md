@@ -41,6 +41,10 @@ BuildState fields compared bit for bit, at 17 digits).
 6. Sealed Life is known only from the seals (Defence.cpp, after the whole load). When a "+X Skill Level" line counts it
    ("for every 16% Life Sealed", Phantom) and Config "life sealed" does not set it, `loadBuild` loads the build twice:
    the second time with the first load's Sealed Life in Config.
+7. The same active skill in two slots: before the steps, each copy but one is given a name of its own, "Thunder Spike (2)"
+   (`withCopiesNamed`, SkillCopies.cpp; `calculateFullDps` does the same), as skills are told apart by name. Compare a
+   skill with a card's name through `MainSkill::is` or `baseSkillName`. What a skill gives (its buff, curse, Origin, a
+   debuff on its card) comes from one copy (`effectsElsewhere`): the main skill's own, else the higher level.
 
 ## The steps, in order
 "after X (a, b)": this step reads a, b, which X wrote last. Worked out from the code with a script; what the helpers

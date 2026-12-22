@@ -29,7 +29,7 @@ void CalcContext::channelling() {
     // Immolate (owner, 2026-12-05): a Beam that keeps its stacks at max, like any kept-stack skill.
     // Marked Rain of Arrows: Rainfall (owner, 2026-12-07): "at max channeled stacks, it loses all channeled stacks" and
     // casts the skill around you.
-    spendsChannel = channelled && ((s.tags & bit(SkillTag::Beam)) || s.name == "Whirlwind" || flagSet("RainfallRelease")) &&
+    spendsChannel = channelled && ((s.tags & bit(SkillTag::Beam)) || s.is("Whirlwind") || flagSet("RainfallRelease")) &&
                     !flagSet("ChannelHeldAtMax");
     channelRounds = std::max(1.0, maxChannel - minChannel);   // rounds per cycle, when spent at max
     // The at-max part comes once a trip to max; with Immolate (owner's test, 2026-12-05) the stacks stay at max and it
@@ -37,7 +37,7 @@ void CalcContext::channelling() {
     atMaxPartRounds = spendsChannel ? channelRounds : channelled && flagSet("ChannelHeldAtMax") ? kImmolateRounds : 0.0;
     // Barrage waves (owner, 2026-11-01): Inexhaustible Barrage drops 1 wave plus one per channeled stack on release, and
     // "+1 to Barrage Skill Total Waves" at its chance; "damage increase per wave" by the Barrage rule (barrageWaveBonus).
-    if (channelled && s.name == "Inexhaustible Barrage") {
+    if (channelled && s.is("Inexhaustible Barrage")) {
         // Stacks past the card's 5 add no waves (owner, 2026-12-08).
         barrageWaveBonus(1.0 + std::min(kBarrageWaveStacks, cfg.varOr("channeled stacks", maxChannel)));
         r.breakdown.add("DPS", std::format("{:.3g} Barrage waves per release", barrageWaves));
@@ -199,11 +199,11 @@ void CalcContext::channelledParts() {
 void CalcContext::channelledSpell() {
     const double stacks = cfg.varOr("channeled stacks", maxChannel);
     double rate = -1.0;
-    if (s.name == "Thundercloud") {
+    if (s.is("Thundercloud")) {
         rate = std::min(stacks, kThundercloudMaxFrequencyStacks);
         r.breakdown.add("Channelling", std::format("Thundercloud: {:.2f} hits/s at {:.2f} stacks (1 per stack, "
                                                    "max at 9)", rate, stacks));
-    } else if (s.name == "Ring of Blades") {
+    } else if (s.is("Ring of Blades")) {
         // Blade Formation (owner, 2026-12-06): all the blades at once, 5 + 1 per +1 Projectile Quantity (up to +7).
         const double formationExtra = std::clamp(base("MaxBladesPerQuantity") * std::floor(std::max(0.0, base("ProjectileQuantity"))),
                                                  0.0, base("MaxBladesFromQuantity"));
@@ -212,7 +212,7 @@ void CalcContext::channelledSpell() {
         const double perBlade = std::clamp(cfg.varOr("ring of blades hits per blade", 1.0), 0.0, 4.0);
         rate = blades * perBlade;
         r.breakdown.add("Channelling", std::format("Ring of Blades: {:.2f} blades x {:.2f} hits/s", blades, perBlade));
-    } else if (s.name == "Howling Gale") {
+    } else if (s.is("Howling Gale")) {
         rate = kHowlingGaleFrequency * (s.baseCastSpeed > 0.0 ? r.castsPerSecond / s.baseCastSpeed : 1.0);
         r.breakdown.add("Channelling", std::format("Howling Gale: {:.2f} attacks/s (1.5 x Cast Speed bonuses)", rate));
     }

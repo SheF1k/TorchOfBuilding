@@ -2276,8 +2276,10 @@ static void rotationShares(const GameData& data, const nlohmann::json& build, Fu
     for (const FullDpsPart& p : out.parts) out.dps += p.dps;
 }
 
-FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& build, const SkillDpsResult* mainResult) {
+FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& file, const SkillDpsResult* mainResult) {
     FullDpsResult out;
+    nlohmann::json copiesNamed;   // two copies of a skill are two parts, each with its own supports
+    const nlohmann::json& build = *withCopiesNamed(data.skills, file, copiesNamed);
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
     const std::string main = skills.value("main", "");
     if (!main.empty()) {

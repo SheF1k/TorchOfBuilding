@@ -1559,8 +1559,11 @@ std::vector<std::string> applyCharacter(nlohmann::json& build, const Character& 
                 if (!skill.is_object()) continue;
                 const nlohmann::json* before = nullptr;
                 const nlohmann::json& oldGroup = old.contains(group) ? old[group] : nlohmann::json::array();
+                // The same slot's when it holds the skill (two copies keep their own rolls), else the first with its name.
+                auto same = [&](const nlohmann::json& o) { return o.is_object() && o.value("name", "") == skill.value("name", ""); };
+                if (i < oldGroup.size() && same(oldGroup[i])) before = &oldGroup[i];
                 for (const auto& o : oldGroup)
-                    if (o.is_object() && o.value("name", "") == skill.value("name", "")) before = &o;
+                    if (!before && same(o)) before = &o;
                 if (before && before->contains("enabled")) skill["enabled"] = (*before)["enabled"];
                 for (auto& sup : skill["supports"]) {
                     if (sup.is_object() && sup.value("_bonus", false)) {

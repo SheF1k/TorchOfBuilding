@@ -143,7 +143,7 @@ void LoadContext::heroMemories() {
 void LoadContext::alternateSpacetime() {
     // Not with the base trait switched off (owner, 2026-12-08).
     if (build.contains("traits") && build["traits"].value("tree", "") == "The_Ultimate_One" &&
-        !build["traits"].value("base_off", false) && data.alternateYouga.contains(b.main.name)) {
+        !build["traits"].value("base_off", false) && data.alternateYouga.contains(std::string(baseSkillName(b.main.name)))) {
         // tlidb runs some entries together ("...(unaffected by effects)While Selves of All Realms is active, ...",
         // "...up to 200%While Selves ..."): one line per "While Selves".
         // Lines marked "(unaffected by effects)" are not scaled by Selves effect.
@@ -156,7 +156,7 @@ void LoadContext::alternateSpacetime() {
             }
             lines.push_back(text);
         };
-        for (const auto& l : data.alternateYouga[b.main.name]) {
+        for (const auto& l : data.alternateYouga[std::string(baseSkillName(b.main.name))]) {
             std::string text = l.get<std::string>();
             static const std::string kWhile = "While Selves of All Realms is active";
             for (std::size_t at; (at = text.find(kWhile, 1)) != std::string::npos; text = text.substr(at))

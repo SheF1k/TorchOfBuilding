@@ -1,4 +1,5 @@
 #include "tob/GameData.h"
+#include "tob/Build.h"
 
 #include <cctype>
 #include <fstream>
@@ -158,12 +159,14 @@ const nlohmann::json* GameData::skill(const std::string& name) const {
     if (skillIndexOf && skills.is_object() && skills.get_ptr<const nlohmann::json::object_t*>() == skillIndexOf &&
         skills.size() == skillIndexSize) {
         const auto found = skillIndex.find(key);
-        return found != skillIndex.end() ? found->second : nullptr;
+        if (found != skillIndex.end()) return found->second;
+    } else {
+        for (auto it = skills.begin(); it != skills.end(); ++it)
+            if (looseKey(it.key()) == key) return &it.value();
     }
-    for (auto it = skills.begin(); it != skills.end(); ++it) {
-        if (looseKey(it.key()) == key) return &it.value();
-    }
-    return nullptr;
+    // A second copy of an active skill, "Thunder Spike (2)" (SkillCopies.cpp): its card.
+    const std::string_view plain = baseSkillName(name);
+    return plain.size() < name.size() ? skill(std::string(plain)) : nullptr;
 }
 
 const nlohmann::json* GameData::traitTree(const std::string& slug) const {
