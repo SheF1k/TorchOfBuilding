@@ -338,7 +338,8 @@ void CalcContext::troopRotation() {
     overloadPairing = std::vector<double>(n, 1.0);
     magusSpeedBuffs.clear();
     // "+20% Minion Attack and Cast Speed for 4 s when your Synthetic Troops deal Double Damage" (Mechanical Throne):
-    // up min(1, Double Damage hits a second of all the troops x 4 s), from their speeds without it (ASSUMED).
+    // up min(1, Double Damage hits a second of all the troops x 4 s), from their speeds without it (ASSUMED). Hits that
+    // Machinist's Dirge turns into Triple Damage count too (owner, 2026-12-22).
     std::vector<Mod> onDouble;
     for (const Mod& m : db.mods())
         if (m.stat == "SpeedOnTroopDoubleDamage" && db.applies(m, ctx)) onDouble.push_back(m);
