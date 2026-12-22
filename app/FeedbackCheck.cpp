@@ -207,7 +207,7 @@ void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>
     check(setting && setting->isCheckable() && setting->isChecked(), "Settings has Open torchofbuilding:// links, on by default");
 
     auto* mw = static_cast<MainWindow*>(&w);
-    const nlohmann::json buildBefore = mw->build_;
+    const nlohmann::json buildBefore = mw->build_, savedBefore = mw->saved_;
     const QString pathBefore = mw->buildPath_;
     const bool dirtyBefore = mw->dirty_;
     QTimer discard;   // a link over unsaved edits asks first: answered Discard
@@ -241,6 +241,7 @@ void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>
     if (!handed) lines << "     links: the window's link listener did not answer";
     mw->setBuild(buildBefore);
     mw->buildPath_ = pathBefore;
+    mw->saved_ = savedBefore;   // else a later Undo compares with the build the link opened
     mw->setDirty(dirtyBefore);
 }
 

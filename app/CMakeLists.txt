@@ -138,6 +138,18 @@ add_library(tob_app_main OBJECT
     Updater.cpp
     MainWindowUpdate.cpp
     UpdaterCheck.cpp
+    window_check.h
+    window_check.cpp
+    window_check_config.cpp
+    window_check_dummy.cpp
+    window_check_import.cpp
+    window_check_loadouts.cpp
+    window_check_notes.cpp
+    window_check_results.cpp
+    window_check_start.cpp
+    window_check_summary.cpp
+    window_check_themes.cpp
+    window_check_undo.cpp
 )
 target_link_libraries(tob_app_main PUBLIC tob_app_ui Qt6::Network)
 target_precompile_headers(tob_app_main PRIVATE ${TOB_APP_PCH})

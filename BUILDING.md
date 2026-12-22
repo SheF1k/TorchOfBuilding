@@ -29,7 +29,8 @@ cmake --build --preset msvc-release --target TorchOfBuilding
 ```
 
 Run `windeployqt` on `build\msvc\app\Release\TorchOfBuilding.exe` once so it starts outside a Qt shell.
-`tools\check.ps1` builds the engine and runs the tests; `tools\check.ps1 -Full` runs everything.
+`tools\check.ps1` builds the engine and runs the tests; `tools\check.ps1 -Full` runs everything but the window check.
+`tools\window_check.ps1` drives the app's window offscreen (name areas to run only those; `-List` shows them).
 
 The engine-only Debug build leaves out the debugger files to save disk writes. To debug the tests in it, configure with
 `cmake --preset engine-only -DTOB_DEBUG_INFO=ON`.
