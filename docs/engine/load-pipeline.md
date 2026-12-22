@@ -1,7 +1,7 @@
 # Loading a build's steps (loadBuild)
 
 `loadBuild` (engine/src/Build.cpp) makes a `LoadContext` (engine/src/LoadContext.h) from the build file and runs
-`LoadContext::run`: 38 steps in a fixed order, each a member function in its source's file under engine/src/load/.
+`LoadContext::run`: 52 steps in a fixed order, each a member function in its source's file under engine/src/load/.
 They were one 1,600-line function until 2026-11-09; the split changed no result (every build's mods, Config, lines and
 BuildState fields compared bit for bit, at 17 digits).
 
@@ -58,6 +58,7 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `heroMemories` (Hero.cpp): writes mods (lines)
 - `followerLines` (Follower.cpp): writes Config "follower max spell burst", "follower steep strikes recently", "follower sweep slashes recently", "projectile amplification"; mods (lines); b.externalAilments
 - `extraLines` (Config.cpp): writes mods (lines)
+- `fixedWeaponStats` (Gear.cpp): writes Config "base damage on the weapon" (Honed Edge; ASSUMED: with the weapon's own gear lines); b.weapons; reads mods (every line-adding step before it). after `wornGear` (b.weapons)
 - `skillSlots` (Skills.cpp): writes b.main; skills; reads mods (every line-adding step before it)
 - `realMainSkill` (Skills.cpp): writes EmpowerBuff, empowerBuffs, realMain. after `skillSlots` (b.main, skills)
 - `gearCurses` (Skills.cpp): writes Config "has minions", "has synthetic troops". after `skillSlots` (skills)

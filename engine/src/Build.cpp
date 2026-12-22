@@ -273,6 +273,7 @@ void load::LoadContext::run() {
     followerLines();   // Follower.cpp
     extraLines();   // Config.cpp
     gearSlotDefence();   // Gear.cpp
+    fixedWeaponStats();   // Gear.cpp
     skillSlots();   // Skills.cpp
     realMainSkill();   // Skills.cpp
     gearCurses();   // Skills.cpp

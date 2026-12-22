@@ -17,9 +17,6 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
     DamageByType base{}, added{};
     std::array<double, kDamageTypeCount> damageInc{};
     double speedBase = 0.0, speedInc = 0.0, critBase = 0.0, critInc = 0.0;
-    // "Weapon Attack Speed is fixed at 1.35" (Demons' Touch), "The Critical Strike Rating is fixed at 500 for the Weapon"
-    // (Death's Touch): the weapon's base, still scaled by its bonuses (owner, 2026-11-03).
-    std::optional<double> fixedSpeed, fixedCrit;
     // The weapon's implicit crit is written without a sign ("500 Critical Strike Rating"); global
     // crit rating on the same item always has one ("+55 Spell Critical Strike Rating").
     static const std::regex kBaseCrit(R"(^\s*(\d+(?:\.\d+)?) critical strike rating\s*$)", std::regex::icase);
@@ -37,14 +34,13 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
         if (!pr.ok) continue;
         for (const Mod& mod : pr.mods) {
             // "+20% additional damage for Main-Hand Weapons" names its hand itself (Attacks.cpp), wherever it is worn.
-            if (mod.stat.rfind("Weapon", 0) != 0 || mod.stat == "WeaponBaseDamage") {
+            // The "fixed at" lines wait for fixedWeaponStats, whichever item has them.
+            if (mod.stat.rfind("Weapon", 0) != 0 || mod.stat == "WeaponBaseDamage" || mod.stat.rfind("WeaponFixed", 0) == 0) {
                 b.mods.add(mod);
                 continue;
             }
             if (mod.stat == "WeaponAttackSpeed") (mod.type == ModType::Base ? speedBase : speedInc) += mod.value;
             if (mod.stat == "WeaponCritRating") (mod.type == ModType::Base ? critBase : critInc) += mod.value;
-            if (mod.stat == "WeaponFixedAttackSpeed") fixedSpeed = mod.value;
-            if (mod.stat == "WeaponFixedCritRating") fixedCrit = mod.value;
             // "Elemental" adds the same roll to each of fire, cold and lightning (confirmed).
             for (DamageType t : kAllDamageTypeList) {
                 if (!(mod.damageTypes & bit(t))) continue;
@@ -58,8 +54,6 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
         }
     }
     if (speedBase <= 0.0) return;   // not a weapon base (e.g. only modifiers were entered)
-    if (fixedSpeed) speedBase = *fixedSpeed;
-    if (fixedCrit) critBase = *fixedCrit;
 
     WeaponStats w;
     w.slot = slot;
@@ -333,6 +327,27 @@ void LoadContext::wornGear() {
     std::stable_sort(b.weapons.begin(), b.weapons.end(), [](const WeaponStats& a, const WeaponStats& c) {
         return looseKey(a.slot).rfind("main", 0) == 0 && looseKey(c.slot).rfind("main", 0) != 0;
     });
+}
+
+// "The Critical Strike Rating is fixed at 500 for the Weapon" (Death's Touch, gloves), "Weapon Attack Speed is fixed at
+// 1.35" (Demons' Touch, gloves): the weapon's own lines, flat or %, bonuses or reductions, do not change it (owner,
+// 2026-12-22, replacing 2026-11-03's reading). ASSUMED: another item's "+X% Main-Hand Weapon Attack Speed" still scales it.
+void LoadContext::fixedWeaponStats() {
+    for (const Mod& m : b.mods.mods())
+        for (WeaponStats& w : b.weapons) {
+            if (m.stat == "WeaponFixedCritRating") w.critRating = m.value;
+            if (m.stat == "WeaponFixedAttackSpeed") {
+                w.baseAttackSpeed = w.attackSpeed = m.value;
+                w.gearAttackSpeedInc = 0.0;
+            }
+        }
+    // Honed Edge: "+9% Critical Strike Rating ... for every 45 Base Damage on the weapon". ASSUMED: the middle of the main
+    // hand's damage with its own gear lines, every type added up, without other items' "additional Base Damage" (issue #41's
+    // in-game 70% crit fits the +90% cap its 641 reaches, not the +36% of the 220 on its base).
+    if (b.weapons.empty()) return;
+    double damage = 0.0;
+    for (const DamageRange& d : b.weapons.front().damage) damage += (d.min + d.max) / 2.0;
+    b.config.vars.try_emplace("base damage on the weapon", damage);
 }
 
 // "+30% additional Helmet, Glove, and Boot Defense", "-50% Helmet Defense" (Dual Kismet: Heartless, Headless): the Energy

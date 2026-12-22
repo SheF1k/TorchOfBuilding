@@ -407,15 +407,36 @@ TEST_CASE("Owner's rulings of 2026-11-03: fixed values, restrictions, returning 
     };
     const SkillDpsResult plain = calculateMainSkillDps(run("Test Strike", {}));
 
-    // "Fixed at" sets the weapon's base; its bonuses still scale it (Demons' Touch, Death's Touch).
-    {
+    // A fixed Attack Speed (Demons' Touch, against the axe's +20%) or Critical Strike Rating (Death's Touch) is not changed
+    // by the weapon's own lines (owner, 2026-12-22). Both come from the gloves, or from the weapon itself.
+    for (const char* own : {"+50% Critical Strike Rating for this gear", "-20% Attack Critical Strike Rating for this gear",
+                            "+50 Critical Strike Rating for this gear"})
+        for (const bool gloves : {true, false}) {
+            CAPTURE(own, gloves);
+            nlohmann::json b = attackBuild(false, false);
+            b["items"][0]["lines"].back() = own;
+            if (gloves) b["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", nlohmann::json::array()}});
+            nlohmann::json& lines = b["items"].back()["lines"];
+            lines.push_back("Weapon Attack Speed is fixed at 1.35");
+            lines.push_back("The Critical Strike Rating is fixed at 600 for the Weapon");
+            const BuildState fixed = loadBuild(attackData(), b);
+            REQUIRE(fixed.weapons.size() == 1);
+            CHECK(fixed.weapons[0].attackSpeed == Approx(1.35));
+            CHECK(fixed.weapons[0].critRating == Approx(600));
+            CHECK(calculateMainSkillDps(fixed).critChance == Approx(0.06));
+        }
+    // Honed Edge (issue #41): the weapon's damage with its own gear lines, 240 = 5 times 45, and +90% at most. One-handed: none.
+    for (const auto& [type, damage, inc] : {std::tuple{"Two-Handed Hammer", "100 - 100 Physical Damage", 45.0},
+                                            {"Two-Handed Hammer", "400 - 400 Physical Damage", 90.0},
+                                            {"One-Handed Hammer", "100 - 100 Physical Damage", 0.0}}) {
+        CAPTURE(type, damage);
         nlohmann::json b = attackBuild(false, false);
-        b["items"][0]["lines"].push_back("Weapon Attack Speed is fixed at 1.35");
-        b["items"][0]["lines"].push_back("The Critical Strike Rating is fixed at 600 for the Weapon");
-        const BuildState fixed = loadBuild(attackData(), b);
-        REQUIRE(fixed.weapons.size() == 1);
-        CHECK(fixed.weapons[0].attackSpeed == Approx(1.35 * 1.2));
-        CHECK(fixed.weapons[0].critRating == Approx(600 * 1.5));
+        b["items"][0]["type"] = type;
+        b["items"][0]["lines"][0] = damage;
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                              {"lines", {"While wielding a Two-Handed Weapon, +9% Critical Strike Rating for every 45 Base "
+                                         "Damage on the weapon, up to +90%"}}});
+        CHECK(calculateMainSkillDps(loadBuild(attackData(), b)).critChance == Approx(0.075 * (1.0 + inc / 100.0)));
     }
     // "Critical Strikes cannot deal additional damage": a crit hits for x1.
     CHECK(calculateMainSkillDps(run("Test Strike", {"Critical Strikes cannot deal additional damage"})).averageHit == Approx(240));
