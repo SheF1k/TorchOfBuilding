@@ -3303,6 +3303,20 @@ TEST_CASE("Two copies of a skill named in the engine: both are that skill (Thund
     CHECK(full.parts[1].dps == Approx(full.parts[0].dps));
 }
 
+TEST_CASE("A second Hammer of Ash keeps its Ember rule (issue 26)") {
+    const GameData data = gameData();
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Hammer of Ash";
+    build["skills"]["active"] = {slotOf("Hammer of Ash", {}), slotOf("Hammer of Ash", {})};
+    build["skills"]["active"][1]["full_dps"] = true;
+    const FullDpsResult full = calculateFullDps(data, build);
+    REQUIRE(full.parts.size() == 2);
+    CHECK(full.parts[0].dps > 0.0);
+    CHECK(full.parts[1].dps == Approx(full.parts[0].dps));
+    build["skills"]["main"] = "Hammer of Ash (2)";
+    CHECK(loadBuild(data, build).main.projectiles.embersOnTarget);
+}
+
 TEST_CASE("Two copies of an Empower Skill, Warcry or Curse apply once (owner, 2026-12-22)") {
     const GameData data = copiesData();
     auto with = [&](const char* skill, int copies, const nlohmann::json& secondSlot = nullptr) {

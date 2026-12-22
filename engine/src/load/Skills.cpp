@@ -373,7 +373,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     s.projectiles.cannotRecall = std::regex_search(text, kCannotRecall);
     // Hammer of Ash: "Ember Projectile: ... The skill fires 1 Projectile in its base state" (owner, 2026-12-05: the Embers
     // trace the dummy and the build's area makes them all land).
-    if (s.name == "Hammer of Ash") {
+    if (s.is("Hammer of Ash")) {
         s.projectiles.component = "ember projectile";
         s.projectiles.embersOnTarget = true;
     }
