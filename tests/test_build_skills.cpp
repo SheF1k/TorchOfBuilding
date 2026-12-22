@@ -3340,27 +3340,26 @@ TEST_CASE("Two copies of an Empower Skill, Warcry or Curse apply once (owner, 20
     CHECK(aimed != Approx(none));
     CHECK(calculateMainSkillDps(with("Timid", 1)).dps > none);
     CHECK(with("Timid", 2).curses.size() == 1);
-    // The higher level counts, whichever slot it is in (owner, 2026-12-22: "Higher level").
+    // The stronger effect counts, whichever slot it is in (owner, 2026-12-22: "Have the stronger effect apply").
     const nlohmann::json low = slotOf("Aim", {}, 1), high = slotOf("Aim", {}, 20);
+    auto pair = [&](const nlohmann::json& first, const nlohmann::json& second) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), first, second});
+        return loadBuild(data, build);
+    };
     const double lowAim = calculateMainSkillDps(with("Aim", 0, low)).dps;
     REQUIRE(lowAim < aimed);
-    CHECK(calculateMainSkillDps(with("Aim", 1, low)).dps == Approx(aimed));
-    nlohmann::json lowFirst = attackBuild(false, false);
-    lowFirst["skills"]["main"] = "Test Shot";
-    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), low, high});
-    const BuildState raised = loadBuild(data, lowFirst);
+    CHECK(calculateMainSkillDps(pair(high, low)).dps == Approx(aimed));
+    const BuildState raised = pair(low, high);
     CHECK(calculateMainSkillDps(raised).dps == Approx(aimed));
+    CHECK(raised.slotNames == std::vector<std::string>{"Test Shot", "Aim (2)", "Aim"});
     CHECK(raised.skillLevels.at("Aim") == 20);
     CHECK(raised.skillLevels.at("Aim (2)") == 1);
-    // On equal levels, ASSUMED: the copy that is cast, then the first slot.
+    // A copy that nothing casts gives nothing, so the other counts even at a lower level.
     nlohmann::json idle = high;
     idle["hand_cast"] = false;
-    CHECK(calculateMainSkillDps(with("Aim", 1, idle)).dps == Approx(aimed));
-    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), idle, high});
-    CHECK(calculateMainSkillDps(loadBuild(data, lowFirst)).dps == Approx(aimed));
-    // Level comes before being cast: a higher copy that nothing casts counts, and gives no buff.
-    lowFirst["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {}), idle, low});
-    CHECK(calculateMainSkillDps(loadBuild(data, lowFirst)).dps == Approx(none));
+    for (const BuildState& state : {pair(idle, low), pair(low, idle)}) CHECK(calculateMainSkillDps(state).dps == Approx(lowAim));
     // "For every Active Empower Skill equipped": two copies are one, two different skills two (owner, 2026-12-22: "It counts
     // as 1 because ... using one then using the other would override the first one"). ASSUMED: a Curse's copies too.
     auto equipped = [](const BuildState& state, const char* kind) {
@@ -3371,6 +3370,86 @@ TEST_CASE("Two copies of an Empower Skill, Warcry or Curse apply once (owner, 20
     CHECK(equipped(with("Aim", 1, slotOf("Bull's Rage", {})), "empower") == 2.0);
     CHECK(equipped(with("Aim", 2, slotOf("Bull's Rage", {})), "empower") == 2.0);
     CHECK(equipped(with("Timid", 2), "curse") == 1.0);
+}
+
+TEST_CASE("Of two unequal copies the one with the higher average effect counts, for the whole fight (owner, 2026-12-22)") {
+    GameData data = copiesData();
+    for (const char* name : {"Fearless Warcry", "Concentration Warcry", "Ice Bond", "Timid", "Frost Shield"}) data.skills[name] = gameData().skills[name];
+    // Curse Effect and Cooldown Recovery Speed for one skill, as canvas supports give them.
+    for (const auto& [name, line] : {std::pair{"Test Curse Effect", "+100% Curse Effect for the supported skill"},
+                                     {"Test Recovery", "+30% Cooldown Recovery Speed for the supported skill"}}) {
+        nlohmann::json levels = nlohmann::json::array();
+        for (int i = 1; i <= 40; ++i) levels.push_back({{"level", i}, {"text", {line}}});
+        data.skills[name] = {{"name", name}, {"tags", {"Support"}}, {"stats", nlohmann::json::object()}, {"levels", levels}};
+    }
+    data.indexSkills();
+    auto load = [&](std::vector<nlohmann::json> others) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Shot";
+        build["skills"]["active"] = nlohmann::json::array({slotOf("Test Shot", {})});
+        for (const auto& s : others) build["skills"]["active"].push_back(s);
+        return loadBuild(data, build);
+    };
+    // Which slot's copy counts: the one that has the plain name.
+    auto counts = [&](const nlohmann::json& first, const nlohmann::json& second) {
+        const BuildState state = load({first, second});
+        return state.slotNames[1] == first.value("name", "") ? 1 : 2;
+    };
+
+    SECTION("uptime makes up for level: 5.4% up 45% of the time over 5.9% up 38%") {
+        const nlohmann::json bare = slotOf("Fearless Warcry", {}, 20), quick = slotOf("Fearless Warcry", {"Concentration Warcry"}, 15);
+        CHECK(counts(bare, quick) == 2);
+        CHECK(counts(quick, bare) == 1);
+        // Its own uptime counts, not the two together.
+        const BuildState both = load({bare, quick}), alone = load({quick});
+        REQUIRE(both.buffUptimes.size() == 1);
+        CHECK(both.buffUptimes[0].uptime == Approx(alone.buffUptimes[0].uptime));
+        // Too low a level is not made up for.
+        CHECK(counts(bare, slotOf("Fearless Warcry", {"Concentration Warcry"}, 1)) == 1);
+    }
+    SECTION("effect supports make up for level") {
+        const nlohmann::json bare = slotOf("Timid", {}, 20), boosted = slotOf("Timid", {"Test Curse Effect"}, 15);
+        CHECK(counts(bare, boosted) == 2);
+        const BuildState both = load({bare, boosted});
+        CHECK(both.curses == std::vector<std::string>{"Timid"});
+        CHECK(calculateMainSkillDps(both).dps == Approx(calculateMainSkillDps(load({boosted})).dps));
+        // A curse's uptime counts too: Timid at tlidb's 8 s cooldown (0.5 s in game), 5 s long.
+        data.skills["Timid"]["stats"]["Cooldown"] = "8 s";
+        CHECK(counts(bare, slotOf("Timid", {"Test Recovery"}, 19)) == 2);
+        CHECK(counts(bare, slotOf("Timid", {}, 19)) == 1);
+    }
+    SECTION("equal averages: the higher level, then the first slot") {
+        CHECK(counts(slotOf("Aim", {}), slotOf("Aim", {"Test Fifty"})) == 1);
+    }
+    SECTION("a Defensive Skill nothing casts leaves its effect to a lower-level copy") {
+        nlohmann::json idle = slotOf("Frost Shield", {}, 20);
+        idle["hand_cast"] = false;
+        CHECK(counts(idle, slotOf("Frost Shield", {}, 5)) == 2);
+        CHECK(counts(slotOf("Frost Shield", {}, 5), slotOf("Frost Shield", {}, 20)) == 2);
+    }
+    SECTION("the main skill's own copy gets no preference; its damage stays its own") {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Ice Bond";
+        build["skills"]["active"] = nlohmann::json::array({slotOf("Ice Bond", {}, 5), slotOf("Ice Bond", {}, 20)});
+        const BuildState state = loadBuild(data, build);
+        CHECK(state.slotNames == std::vector<std::string>{"Ice Bond", "Ice Bond (2)"});
+        CHECK(state.main.level == 5);
+        auto gives = [](const BuildState& s, const std::string& source) {
+            return std::ranges::any_of(s.lines, [&](const LineReport& l) {
+                return l.source == source && l.line.find("against Frostbitten enemies") != std::string::npos;
+            });
+        };
+        CHECK_FALSE(gives(state, "Skill: Ice Bond"));
+        CHECK(gives(state, "Empower: Ice Bond (2)"));
+        CHECK(calculateMainSkillDps(state).dps > 0.0);
+        build["config"]["vars"]["ice bond uptime"] = 0.25;   // Config names the skill, not the copy
+        CHECK(loadBuild(data, build).buffUptimes.at(0).uptime == Approx(0.25));
+        // The other way round the main skill's own counts.
+        std::swap(build["skills"]["active"][0]["level"], build["skills"]["active"][1]["level"]);
+        const BuildState own = loadBuild(data, build);
+        CHECK(gives(own, "Skill: Ice Bond"));
+        CHECK_FALSE(gives(own, "Empower: Ice Bond (2)"));
+    }
 }
 
 TEST_CASE("Two Blizzards: the debuff on the card applies once (owner, 2026-12-22)") {

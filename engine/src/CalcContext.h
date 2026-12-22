@@ -164,6 +164,11 @@ std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<d
 double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
 double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
 std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown);   // Elixirs.cpp
+// A Curse's duration and cooldown with their bonuses, and Preparation's and its Activation Medium's "every N s" (0: none).
+struct CurseTimes {
+    double lasts = 0.0, cooldown = 0.0, prepare = 0.0, every = 0.0;
+};
+CurseTimes curseTimes(const BuildState& build, const BuildState::CurseTiming& t);   // SkillDps.cpp
 
 inline constexpr auto characterOnly = [](const Mod& m) { return m.skillScope.empty(); };
 

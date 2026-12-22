@@ -2776,6 +2776,9 @@ static void checkSameSkillTwice(const tob::GameData& game) {
     check(again["skills"] == build["skills"], "opening a build leaves the main skill's second copy in its slot");
     editor.setSkillLevels({{"Thunder Spike", 25}, {"Thunder Spike (2)", 15}});
     check(editor.cardForTest("active:0").second == 25 && editor.cardForTest("active:1").second == 15, "each copy shows its own level");
+    // The calculation may give the plain name to the second copy (a buff whose second copy is the stronger one).
+    editor.setSkillLevels({{"Thunder Spike", 25}, {"Thunder Spike (2)", 15}}, {"Thunder Spike (2)", "Thunder Spike", "Aim"});
+    check(editor.cardForTest("active:0").second == 15 && editor.cardForTest("active:1").second == 25, "a copy's level goes by the name it was read under");
     editor.moveSkill("active", 1, 0);
     check(active[0].value("level", 20) == 10 && active[0]["supports"][1].is_object() && active[1].value("level", 20) == 20 &&
               build["skills"].value("main", "") == "Thunder Spike",
