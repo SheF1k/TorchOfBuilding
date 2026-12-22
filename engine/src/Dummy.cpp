@@ -20,7 +20,7 @@
 
 #include "tob/SkillDps.h"
 
-#include "CalcContext.h"
+#include "CalcPasses.h"
 #include "DummyInternal.h"
 
 #include <algorithm>

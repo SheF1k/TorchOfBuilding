@@ -1,7 +1,7 @@
 // Life over time while Life is lost and regained (Seething Silhouette, owner 2026-11-09:
 // docs/review/seething-silhouette-questions.md 9, 15-17). Most Seething Spirit builds swing from low to high Life all the
 // time: self-damage and Life costs take it, Regain gives it back. The "per 1% Missing Life" lines read the average.
-#include "CalcContext.h"
+#include "CalcPasses.h"
 
 #include <algorithm>
 #include <cmath>

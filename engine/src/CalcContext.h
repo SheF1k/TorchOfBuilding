@@ -3,9 +3,11 @@
 // order (CalcContext::run). Each step is a member function in its mechanic family's file under mechanics/; the members
 // below are the values the steps share, grouped by the file of the step that sets them. A step sees every Config write
 // and built-in mod of the steps before it: docs/engine/calc-pipeline.md lists what each step reads and writes.
+// An edit here rebuilds every mechanics file (~10 s against ~2 s for one of them): a helper only its own file calls need not
+// be a member, a static function there that takes the CalcContext does.
 
+#include "CalcPasses.h"
 #include "NoInline.h"
-#include "tob/SkillDps.h"
 
 #include <algorithm>
 #include <array>
@@ -23,160 +25,7 @@
 
 namespace tob::calc {
 
-using namespace constants;
-
-// Iris's Vigilant Breeze (tlidb hover; owner, 2026-11-07): Breeze is +16% additional damage a stack, the stacks adding. Spirit
-// Magi regenerate 4% of Max Life a second (owner). Reconjuring's own rate is written nowhere (owner, 2026-11-07): worked out from
-// the owner's clip, a fit over 81 frames heals 34.1% a second in all and drains 16.05% (20 less the 4), so Reconjuring adds 30%.
-constexpr double kBreezeDamage = 16.0, kMagusLifeRegen = 4.0, kReconjuringHeal = 30.0;
-
-// A Multistrike attack's damage multiplier at a Multistrike Count: the increments add, 1 + count x increment (owner,
-// 2026-11-22, from the game's manual, "the second attack receives the bonus once, the third twice", and dummy clips: at
-// 209% the hits of a chain read 1 : 3.1 : 5.3 : 7.4). The increment itself is the sum of its sources times the
-// additional increments.
-inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
-
-inline Mod builtin(std::string stat, ModType type, double value, std::string source) {
-    Mod m;
-    m.stat = std::move(stat);
-    m.type = type;
-    m.value = value;
-    m.source = std::move(source);
-    return m;
-}
-
-inline PerStat perVar(std::string var, bool multiplies = false) {
-    PerStat p;
-    p.var = std::move(var);
-    p.multiplies = multiplies;
-    return p;
-}
-
-// Sheet rows with their sources from a given ModDB: a Synthetic Troop's or Spirit Magus' sheet (owner, 2026-11-07), whose
-// numbers come from the minions' own sums. Values read as fillSheet's in calculateOnce.
-struct SheetRows {
-    std::vector<SheetStat>& rows;
-    using Filter = std::function<bool(const Mod&)>;
-
-    static std::string pct(double v) { return std::abs(v) >= 1000.0 ? std::format("{:.0f}%", v) : std::format("{:.4g}%", v); }
-    static std::string compact(double v) {
-        static const std::pair<double, const char*> kUnits[] = {{1e12, "T"}, {1e9, "B"}, {1e6, "M"}, {1e3, "K"}};
-        for (const auto& [unit, suffix] : kUnits)
-            if (std::abs(v) >= unit) return std::format("{:.1f}{}", v / unit, suffix);
-        return std::format("{:.0f}", v);
-    }
-    SheetStat& add(const std::string& group, const std::string& name, const std::string& value) {
-        rows.push_back({group, name, value, {}});
-        return rows.back();
-    }
-    // Lists the sources and returns the total of their values (Base and Increased add).
-    double sources(SheetStat& row, const ModDB& db, ModType type, std::initializer_list<std::string_view> stats, const EvalContext& c,
-                   bool percent, const Filter& only = {}) {
-        double total = 0.0;
-        for (const auto& x : db.contributions(type, stats, c)) {
-            if (only && !only(*x.mod)) continue;
-            total += x.value;
-            std::string v = type == ModType::Increased ? std::format("{:+.4g}%", x.value)
-                            : type == ModType::Base     ? (percent ? std::format("{:+.4g}%", x.value) : std::format("{:+.4g}", x.value))
-                                                        : std::format("{:+.4g}% additional", x.value);
-            if ((type == ModType::Additional || type == ModType::Bucket) && !x.mod->group.empty() && !(x.mod->per && x.mod->per->multiplies))
-                v += " (" + x.mod->group + ")";
-            row.sources.push_back({x.mod->source, std::move(v)});
-        }
-        return total;
-    }
-    void bonus(const std::string& group, const std::string& name, const ModDB& db, ModType type,
-               std::initializer_list<std::string_view> stats, const EvalContext& c, const Filter& only = {}) {
-        SheetStat& row = add(group, name, "");
-        row.value = pct(sources(row, db, type, stats, c, true, only));
-    }
-    void additional(const std::string& group, const std::string& name, const ModDB& db, std::initializer_list<std::string_view> stats,
-                    const EvalContext& c, const Filter& only = {}) {
-        SheetStat& row = add(group, name, pct((db.more(stats, c, only) - 1.0) * 100.0));
-        sources(row, db, ModType::Additional, stats, c, true, only);
-        sources(row, db, ModType::Bucket, stats, c, true, only);
-    }
-    // Only stats the build has, from `first` on: a row with nothing behind it (or only its base), or a percentage at 0, is left
-    // out unless `always` keeps it.
-    void keepUsed(std::size_t first, const std::function<bool(const SheetStat&)>& always) {
-        std::vector<SheetStat> kept(rows.begin(), rows.begin() + static_cast<std::ptrdiff_t>(first));
-        for (std::size_t i = first; i < rows.size(); ++i) {
-            const SheetStat& row = rows[i];
-            const bool zero = row.value == "0%" || row.value == "-0%";
-            if (always(row) || (!zero && std::ranges::any_of(row.sources, [](const SheetSource& x) { return x.source != "Base"; })))
-                kept.push_back(row);
-        }
-        rows = std::move(kept);
-    }
-};
-
-// Passes over the whole calculation (SkillDps.cpp unless named), shared with the family files.
-SkillDpsResult calculateFiring(const BuildState& build);
-void scaleDps(SkillDpsResult& r, double share);
-// A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
-struct MixPart {
-    double share;
-    double factor;
-    const SkillDpsResult* result;
-};
-SkillDpsResult mixResults(const std::vector<MixPart>& parts);
-// Each count a Numbed cycle holds, and its share of the time, most stacks first (Ailments.cpp).
-std::vector<std::pair<double, double>> numbedShares(const BuildState::NumbedCycle& c);
-// Life swinging under self-damage and Life costs, with Regain giving it back (LifeSwing.cpp). Life points; shares in %.
-struct LifeLoad {
-    double selfDamageShare = 0.0, selfDamageInterval = 0.0;   // % of current Life, every interval (s)
-    double casts = 0.0;                                       // uses a second
-    double perCastFlat = 0.0, perCastShare = 0.0;             // a flat Life cost, and % of current Life, each use
-    double spiritCasts = 0.0;                                 // the Seething Spirit's casts a second (they cost your Life)
-    double spiritPerCastFlat = 0.0, spiritPerCastShare = 0.0; // the same costs for each of its casts
-    double perSecondShare = 0.0;                              // % of current Life a second
-    bool regains = true;                                      // Regain comes (your hits, or Split Form's passive Regain)
-    double spiritDelay = 0.0;                                 // the Spirit's casts begin this long into the part (s)
-    double restoreShare = 0.0, restoreEvery = 0.0;            // % of the missing Life restored, every interval (s)
-};
-struct LifeSwing {
-    double missingPercent = 0.0;       // average Missing Life, % of Max Life (sealed Life counts as missing)
-    double averageLife = 0.0;          // average current Life
-    double consumedPerSecond = 0.0;    // Life consumed a second (costs; not self-damage)
-    double selfDamagePerSecond = 0.0;  // Life taken by self-damage a second
-    double lowShare = 0.0;             // share of the time at Low Life (under 35% of Max Life)
-    double fullShare = 0.0;            // share of the time at Full Life (95% of Max Life or more)
-};
-LifeSwing lifeSwing(const Defences& d, const LifeLoad& load);
-// The Berserk cycle's two parts, one after the other, as one swing: {build-up, Berserk}.
-std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB);
-// The same swing over a dummy run (the Dummy tab), from full Life at the start of `a`: Life at the end of each frame
-// (`fps` a second). `a` lasts `secondsA`, then `b` `secondsB`, over and over; a part of 0 s is skipped.
-// `firstA`: the first `a`'s length (Rage starts at 90, so the first build-up is short).
-std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
-                                 double seconds, int fps, double firstA);
-SkillDpsResult calculateMainOnly(const BuildState& build);
-SkillDpsResult calculateWithCastShares(const BuildState& build);
-void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDpsResult>>& parts);
-SkillDpsResult calculateMagazine(const BuildState& build);   // Magazine.cpp
-SkillDpsResult calculateUncapped(const BuildState& build);   // Vendetta.cpp
-SkillDpsResult magusGrowthAveraged(const BuildState& build);   // Magi.cpp
-
-// Free functions of the family files.
-double skillLevelDamage(const MainSkill& s);   // Hit.cpp
-std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<double, kDamageTypeCount>& typeHit,
-                                     const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
-double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
-double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown);   // Elixirs.cpp
-// A Curse's duration and cooldown with their bonuses, and Preparation's and its Activation Medium's "every N s" (0: none).
-struct CurseTimes {
-    double lasts = 0.0, cooldown = 0.0, prepare = 0.0, every = 0.0;
-};
-CurseTimes curseTimes(const BuildState& build, const BuildState::CurseTiming& t);   // SkillDps.cpp
-
-inline constexpr auto characterOnly = [](const Mod& m) { return m.skillScope.empty(); };
-
-// The burst fires on the first cast after the recharge completes; a cast landing exactly as it completes bursts
-// (owner, 2026-10-30).
-inline constexpr auto burstsFor = [](double recharge, double casts) {
-    return casts > 0.0 ? casts / std::max(1.0, std::ceil(recharge * casts - 1e-9)) : 0.0;
-};
+struct SheetRows;   // SheetRows.h
 
 struct CalcContext {
     explicit CalcContext(const BuildState& b) : build(b) {}

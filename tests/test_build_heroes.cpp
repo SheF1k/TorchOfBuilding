@@ -1,6 +1,8 @@
 // Build tests: hero traits (Escapist, Divineshot, Vendetta's Sting, Anger, Selena, Gemma, Youga, Rosa, Moto, Iris).
 #include "build_fixtures.h"
 
+#include "tob/Constants.h"
+
 #include <optional>
 #include <regex>
 

@@ -1,5 +1,7 @@
 // Build tests: skill mechanics (spells, channels, projectiles, sentries, Terra, Tangles, Spell Burst and Ripple, triggers, Mobility and Focus skills, Energy).
 #include "build_fixtures.h"
+
+#include "tob/Constants.h"
 #include "tob/Defence.h"
 #include <cmath>
 #include <optional>

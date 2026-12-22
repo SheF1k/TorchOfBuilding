@@ -3,7 +3,6 @@
 #include "LoadContext.h"
 
 #include "tob/ModParser.h"
-#include "tob/SkillDps.h"
 #include "tob/Talents.h"
 
 #include <algorithm>

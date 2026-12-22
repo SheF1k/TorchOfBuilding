@@ -4,6 +4,7 @@
 
 #include "LoadContext.h"
 
+#include "tob/Constants.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 

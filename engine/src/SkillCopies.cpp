@@ -6,7 +6,7 @@
 // with the stronger effect counts, for the whole fight (owner, 2026-12-22: "Have the stronger effect apply"; "i'd lean to
 // having only 1 copy count"). Our reading of stronger: the higher average, its lines x their effect bonuses x its uptime.
 
-#include "CalcContext.h"
+#include "CalcPasses.h"
 #include "LoadContext.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"

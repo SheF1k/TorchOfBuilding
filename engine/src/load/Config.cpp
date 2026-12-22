@@ -3,6 +3,7 @@
 // Steps of LoadContext::run (Build.cpp), in its order; LoadContext.h holds what they share.
 
 #include "LoadContext.h"
+#include "tob/Defence.h"
 
 namespace tob::load {
 

@@ -11,7 +11,7 @@
 // stacks count them); a use's successes count from its next use; Frantic Shadow's Shadow hits come evenly at their average
 // rate (the run does not place Shadow hits apart); states scale the damage independently (their ratios multiply); a
 // Pre-buffed run starts as if the fight had gone on before it (the usual count), a Cold Start run from none.
-#include "CalcContext.h"
+#include "CalcPasses.h"
 #include "CommandTicks.h"
 #include "CommandTimeline.h"
 #include "DummyInternal.h"

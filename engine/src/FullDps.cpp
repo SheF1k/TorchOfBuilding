@@ -4,6 +4,7 @@
 
 #include "tob/Build.h"
 #include "tob/GameData.h"
+#include "tob/Constants.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 

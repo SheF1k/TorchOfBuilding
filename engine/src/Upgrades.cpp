@@ -3,7 +3,6 @@
 
 #include "tob/Build.h"
 #include "tob/ModParser.h"
-#include "tob/SkillDps.h"
 
 #include <algorithm>
 #include <cctype>

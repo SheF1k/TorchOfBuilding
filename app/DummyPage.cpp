@@ -1,4 +1,6 @@
-﻿#include "DummyPage.h"
+#include "DummyPage.h"
+
+#include "tob/Constants.h"
 
 #include "DefenceGlance.h"
 #include "Theme.h"

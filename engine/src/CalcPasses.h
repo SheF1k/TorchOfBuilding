@@ -1,0 +1,115 @@
+#pragma once
+// What the calculation's files share besides the state of one calculation (CalcContext.h): the passes over the whole
+// calculation, the families' free functions and small helpers. A file that uses only these includes this header, and an
+// edit to CalcContext does not rebuild it (2026-12-22).
+
+#include "tob/Constants.h"
+#include "tob/SkillDps.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tob::calc {
+
+using namespace constants;
+
+// Iris's Vigilant Breeze (tlidb hover; owner, 2026-11-07): Breeze is +16% additional damage a stack, the stacks adding. Spirit
+// Magi regenerate 4% of Max Life a second (owner). Reconjuring's own rate is written nowhere (owner, 2026-11-07): worked out from
+// the owner's clip, a fit over 81 frames heals 34.1% a second in all and drains 16.05% (20 less the 4), so Reconjuring adds 30%.
+constexpr double kBreezeDamage = 16.0, kMagusLifeRegen = 4.0, kReconjuringHeal = 30.0;
+
+// A Multistrike attack's damage multiplier at a Multistrike Count: the increments add, 1 + count x increment (owner,
+// 2026-11-22, from the game's manual, "the second attack receives the bonus once, the third twice", and dummy clips: at
+// 209% the hits of a chain read 1 : 3.1 : 5.3 : 7.4). The increment itself is the sum of its sources times the
+// additional increments.
+inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
+
+inline Mod builtin(std::string stat, ModType type, double value, std::string source) {
+    Mod m;
+    m.stat = std::move(stat);
+    m.type = type;
+    m.value = value;
+    m.source = std::move(source);
+    return m;
+}
+
+inline PerStat perVar(std::string var, bool multiplies = false) {
+    PerStat p;
+    p.var = std::move(var);
+    p.multiplies = multiplies;
+    return p;
+}
+
+// Passes over the whole calculation (SkillDps.cpp unless named), shared with the family files.
+SkillDpsResult calculateFiring(const BuildState& build);
+void scaleDps(SkillDpsResult& r, double share);
+// A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
+struct MixPart {
+    double share;
+    double factor;
+    const SkillDpsResult* result;
+};
+SkillDpsResult mixResults(const std::vector<MixPart>& parts);
+// Each count a Numbed cycle holds, and its share of the time, most stacks first (Ailments.cpp).
+std::vector<std::pair<double, double>> numbedShares(const BuildState::NumbedCycle& c);
+// Life swinging under self-damage and Life costs, with Regain giving it back (LifeSwing.cpp). Life points; shares in %.
+struct LifeLoad {
+    double selfDamageShare = 0.0, selfDamageInterval = 0.0;   // % of current Life, every interval (s)
+    double casts = 0.0;                                       // uses a second
+    double perCastFlat = 0.0, perCastShare = 0.0;             // a flat Life cost, and % of current Life, each use
+    double spiritCasts = 0.0;                                 // the Seething Spirit's casts a second (they cost your Life)
+    double spiritPerCastFlat = 0.0, spiritPerCastShare = 0.0; // the same costs for each of its casts
+    double perSecondShare = 0.0;                              // % of current Life a second
+    bool regains = true;                                      // Regain comes (your hits, or Split Form's passive Regain)
+    double spiritDelay = 0.0;                                 // the Spirit's casts begin this long into the part (s)
+    double restoreShare = 0.0, restoreEvery = 0.0;            // % of the missing Life restored, every interval (s)
+};
+struct LifeSwing {
+    double missingPercent = 0.0;       // average Missing Life, % of Max Life (sealed Life counts as missing)
+    double averageLife = 0.0;          // average current Life
+    double consumedPerSecond = 0.0;    // Life consumed a second (costs; not self-damage)
+    double selfDamagePerSecond = 0.0;  // Life taken by self-damage a second
+    double lowShare = 0.0;             // share of the time at Low Life (under 35% of Max Life)
+    double fullShare = 0.0;            // share of the time at Full Life (95% of Max Life or more)
+};
+LifeSwing lifeSwing(const Defences& d, const LifeLoad& load);
+// The Berserk cycle's two parts, one after the other, as one swing: {build-up, Berserk}.
+std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB);
+// The same swing over a dummy run (the Dummy tab), from full Life at the start of `a`: Life at the end of each frame
+// (`fps` a second). `a` lasts `secondsA`, then `b` `secondsB`, over and over; a part of 0 s is skipped.
+// `firstA`: the first `a`'s length (Rage starts at 90, so the first build-up is short).
+std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
+                                 double seconds, int fps, double firstA);
+SkillDpsResult calculateMainOnly(const BuildState& build);
+SkillDpsResult calculateWithCastShares(const BuildState& build);
+void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDpsResult>>& parts);
+SkillDpsResult calculateMagazine(const BuildState& build);   // Magazine.cpp
+SkillDpsResult calculateUncapped(const BuildState& build);   // Vendetta.cpp
+SkillDpsResult magusGrowthAveraged(const BuildState& build);   // Magi.cpp
+
+// Free functions of the family files.
+double skillLevelDamage(const MainSkill& s);   // Hit.cpp
+std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<double, kDamageTypeCount>& typeHit,
+                                     const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
+double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
+double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
+std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown);   // Elixirs.cpp
+// A Curse's duration and cooldown with their bonuses, and Preparation's and its Activation Medium's "every N s" (0: none).
+struct CurseTimes {
+    double lasts = 0.0, cooldown = 0.0, prepare = 0.0, every = 0.0;
+};
+CurseTimes curseTimes(const BuildState& build, const BuildState::CurseTiming& t);   // SkillDps.cpp
+
+inline constexpr auto characterOnly = [](const Mod& m) { return m.skillScope.empty(); };
+
+// The burst fires on the first cast after the recharge completes; a cast landing exactly as it completes bursts
+// (owner, 2026-10-30).
+inline constexpr auto burstsFor = [](double recharge, double casts) {
+    return casts > 0.0 ? casts / std::max(1.0, std::ceil(recharge * casts - 1e-9)) : 0.0;
+};
+
+} // namespace tob::calc

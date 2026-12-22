@@ -1,6 +1,7 @@
 #include "tob/SkillDps.h"
 #include "tob/GameData.h"
 #include "CalcContext.h"
+#include "SheetRows.h"
 #include "CommandTimeline.h"
 #include "FullDps.h"
 #include "NoInline.h"

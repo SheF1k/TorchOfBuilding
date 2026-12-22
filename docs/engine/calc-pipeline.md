@@ -7,9 +7,12 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
 
 ## Where things are
 - `CalcContext.h`: what the steps share. Its members are the values one step sets and a later one reads, grouped by
-  the file of the step that sets them, then each file's steps and helpers. Above the struct: the free functions the
-  files share (`skillLevelDamage`, `trinityHit`, `nourishedShare`, `demolisherShare`, `elixirEffects`) and the passes
-  over the whole calculation that a step runs again (`calculateFiring`, `calculateMainOnly`, `mixResults`, ...).
+  the file of the step that sets them, then each file's steps and helpers. An edit to it rebuilds every mechanics file.
+- `CalcPasses.h`: what the files share besides that state: the free functions (`skillLevelDamage`, `trinityHit`,
+  `nourishedShare`, `demolisherShare`, `elixirEffects`) and the passes over the whole calculation that a step runs again
+  (`calculateFiring`, `calculateMainOnly`, `mixResults`, ...). A file that needs no `CalcContext` includes only this.
+- `SheetRows.h`: how Sheet rows are written (Sheet, Troops, SkillDps.cpp). `tob/Constants.h`: the game's numbers by name;
+  one that a single file uses can live in that file.
 - `SkillDps.cpp`: `CalcContext::run` (the order: one line per step, with its file), and the passes over the whole
   calculation: cast shares (Storm, Obliterate, Ash, Momentum), curses, the damage cap, Rage and Anger, Focus strikes,
   and the public entry points.
@@ -29,6 +32,8 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   below says which step sets what).
 - A value a later step needs becomes a member, declared under the file of the step that sets it; everything else stays
   a local of the step.
+- A helper only its own file calls is a static function there that takes the `CalcContext`, not a member: it then
+  changes no header, and an edit rebuilds one file.
 - No function over about 400 lines: MSVC's Release optimizer is superlinear in a function's size (CLAUDE.md, "Compile
   time"). A step that grows past that splits into steps or helpers.
 

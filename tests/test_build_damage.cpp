@@ -1,6 +1,8 @@
 // Build tests: the damage sum (crit and luck, conversions, damage caps, skill and support levels, which skills a line reaches).
 #include "build_fixtures.h"
 
+#include "tob/Constants.h"
+
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;

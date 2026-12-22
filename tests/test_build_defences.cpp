@@ -1,5 +1,7 @@
 // Build tests: defences, Sealed Mana and EHP.
 #include "build_fixtures.h"
+
+#include "tob/Constants.h"
 #include "tob/HitSurvival.h"
 
 using namespace tob;

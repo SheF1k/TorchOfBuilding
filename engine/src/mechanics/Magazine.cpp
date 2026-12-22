@@ -1,7 +1,7 @@
 // Divineshot's magazine: ammo, reloads, Special Ammo, Magic Shot and Heat Up (calculateMagazine).
 // Passes over the whole calculation, called from SkillDps.cpp.
 
-#include "CalcContext.h"
+#include "CalcPasses.h"
 
 namespace tob::calc {
 
