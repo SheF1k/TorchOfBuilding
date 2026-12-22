@@ -16,6 +16,7 @@
 #include "tob/Upgrades.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QLabel>
 #include <QListWidget>
 
@@ -322,6 +323,56 @@ void checkFirstAemberMutations(const CraftData& data) {
           "the Crafter's First Aember holds its three Aember Bases and keeps its implicit");
 }
 
+// A Law of Greed has one of its three Max Spell Burst lines (owner, 2026-12-23, issue #45), third on the item: in the
+// Crafter, from the game log, and one saved with all three. A Vorax limb can still graft any of them.
+void checkLawOfGreed(const CraftData& data, const nlohmann::json& ids) {
+    auto lines = [&data](const nlohmann::json& legendary) {
+        const nlohmann::json item = {{"slot", "Amulet"}, {"name", "Law of Greed"}, {"craft", {{"kind", "legendary"}, {"legendary", legendary}}}};
+        CraftDialog dialog(data, "Amulet", item);
+        return dialog.item()["lines"];
+    };
+    auto burst = [](const nlohmann::json& all) {
+        int n = 0;
+        for (const auto& l : all) n += l.get<std::string>().find("per stack of Max Spell Burst") != std::string::npos ? 1 : 0;
+        return n;
+    };
+    nlohmann::json saved = {{"name", "Law of Greed"}, {"lines", nlohmann::json::array()}};   // issue #45's item
+    for (const auto& v : {std::vector<double>{30}, {27}, {80}, {60}, {60}, {}}) saved["lines"].push_back({{"corroded", false}, {"values", v}});
+    const nlohmann::json older = lines(saved);
+    check(older.size() == 5 && burst(older) == 1 && older[1] == "+30% Max Life, Max Mana, and Max Energy Shield" &&
+              older[2] == "+27% chance to avoid Elemental Ailments" && older[3].get<std::string>().find("% damage per stack") != std::string::npos &&
+              older[4].get<std::string>().starts_with("Seals 10% Max Mana"),
+          "a Law of Greed saved with all three Max Spell Burst lines keeps one, and its other rolls");
+    const std::string log =
+        "|   +equip+6+PageId [-1]\n"
+        "|   |     | +Item+UniqueItmId [113284]\n"
+        "|   |     | |    +Prefix+1+DynArgs+1 [55.0]\n"
+        "|   |     | |    |      | +Id [51528441]\n"
+        "|   |     | +Index [6]\n";
+    const auto worn = gamelog::importGear(gamelog::wornItems(log), data, ids);
+    const nlohmann::json kept = worn.size() == 1 ? worn[0].craft.value("legendary", nlohmann::json::object()) : nlohmann::json::object();
+    const nlohmann::json imported = lines(kept);
+    check(worn.size() == 1 && worn[0].notes.empty() && burst(imported) == 1 &&
+              imported.dump().find("+55% Skill Area per stack of Max Spell Burst, up to +240%") != std::string::npos,
+          "a game-log Law of Greed has the one it rolled (Skill Area)");
+    const nlohmann::json line = {{"at", 1}, {"corroded", false}, {"side", "suffix"}, {"values", {47.0}},
+                                 {"text", "+(40–50)% Projectile Speed per stack of Max Spell Burst, up to +200%"}};
+    const nlohmann::json limb = {{"slot", "Amulet"}, {"name", "Vorax Limb: Neck"},
+                                 {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Neck"}, {"ilvl", 82},
+                                            {"organ", {{"legendary", "Law of Greed"}, {"lines", nlohmann::json::array({line})}}}}}};
+    CraftDialog graft(data, "Amulet", limb);
+    int offered = 0;
+    bool corrodes = false;
+    for (const QComboBox* box : graft.findChildren<QComboBox*>()) {
+        int here = 0;
+        for (int i = 0; i < box->count(); ++i) here += box->itemData(i).toString().contains("per stack of Max Spell Burst") ? 1 : 0;
+        offered = std::max(offered, here);
+        corrodes = corrodes || (here == 3 && box->count() == 7);   // "(none)" and the six lines
+    }
+    check(offered == 3 && corrodes && graft.item()["lines"].dump().find("+47% Projectile Speed per stack") != std::string::npos,
+          "a Vorax limb can graft any of Law of Greed's lines, and keeps the one it has");
+}
+
 void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
     const std::string prayer =
         "|   +equip+2+PageId [-1]\n"
@@ -379,6 +430,7 @@ void checkPrayerImport(const CraftData& data, const nlohmann::json& ids) {
               folkloreLines[3].get<std::string>().find("left Ring slot") != std::string::npos &&
               folkloreLines[4].get<std::string>().find("+2% Damage Over Time") != std::string::npos,
           "the Crafter's Folklore of Locking Fingers has one ring-slot line, third");
+    checkLawOfGreed(data, ids);
     checkPantheonsElegy(data);   // another legendary's random lines: three Dirges in the Crafter
     checkRepeatedRandomLines(data);
     checkCorrodedBoxInSight(data);

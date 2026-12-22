@@ -553,6 +553,9 @@ PICK_ONE_PAIRS = {
     # A Folklore of Locking Fingers has one ring-slot line, the left's or the right's (owner, 2026-12-05: his has only
     # the left's), shown third as on tlidb's card.
     "Folklore_of_Locking_Fingers": ("<Ring Slot Line>", [("left", None), ("right", None)], 2),
+    # A Law of Greed has one of its three "per stack of Max Spell Burst" lines (owner, 2026-12-23, issue #45; tlidb lists
+    # all three as fixed), third as on tlidb's card.
+    "Law_of_Greed": ("<Max Spell Burst Line>", [("damage", None), ("Skill Area", None), ("Projectile Speed", None)], 2),
 }
 
 

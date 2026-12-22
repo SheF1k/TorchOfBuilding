@@ -15469,6 +15469,16 @@
     "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%",
     "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%",
     "Seals (1–5)% Max Mana. Gains Insatiable Greed"
+   ],
+   "<Max Spell Burst Line>": [
+    "+(60–80)% damage per stack of Max Spell Burst, up to +320%",
+    "+(40–60)% Skill Area per stack of Max Spell Burst, up to +240%",
+    "+(40–50)% Projectile Speed per stack of Max Spell Burst, up to +200%"
+   ],
+   "<Max Spell Burst Line> Corroded": [
+    "+(90–100)% damage per stack of Max Spell Burst, up to +400%",
+    "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%",
+    "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%"
    ]
   },
   "implicit": [
@@ -15486,26 +15496,27 @@
     "corroded": "+(40–50)% chance to avoid Elemental Ailments"
    },
    {
-    "id": 5152843,
-    "text": "+(60–80)% damage per stack of Max Spell Burst, up to +320%",
-    "corroded": "+(90–100)% damage per stack of Max Spell Burst, up to +400%"
-   },
-   {
-    "id": 5152844,
-    "text": "+(40–60)% Skill Area per stack of Max Spell Burst, up to +240%",
-    "corroded": "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%"
-   },
-   {
-    "id": 5152845,
-    "text": "+(40–50)% Projectile Speed per stack of Max Spell Burst, up to +200%",
-    "corroded": "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%"
-   },
-   {
     "id": 5152846,
     "text": "Seals 10% Max Mana. Gains Insatiable Greed",
     "corroded": "Seals (1–5)% Max Mana. Gains Insatiable Greed"
    }
-  ]
+  ],
+  "random_at": {
+   "<Max Spell Burst Line>": 2
+  },
+  "pair_ids": {
+   "<Max Spell Burst Line>": [
+    [
+     5152843
+    ],
+    [
+     5152844
+    ],
+    [
+     5152845
+    ]
+   ]
+  }
  },
  "Old Grudge": {
   "slug": "Old_Grudge",

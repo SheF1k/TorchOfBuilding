@@ -1759,12 +1759,31 @@ void CraftDialog::fillOrganLines() {
     for (int i = 0; i < 2; ++i) fillOrganLine(i);
 }
 
+// The lines an organ can graft: the legendary's fixed ones, and each line it rolls one of (legendaries.json pair_ids: Law of
+// Greed's three Max Spell Burst lines), where that line sits.
+static nlohmann::json graftableLines(const nlohmann::json& legendary) {
+    nlohmann::json out = legendary.value("lines", nlohmann::json::array());
+    const nlohmann::json variants = legendary.value("variants", nlohmann::json::object());
+    const nlohmann::json groups = legendary.value("pair_ids", nlohmann::json::object());   // named: items() of a temporary dangles
+    for (const auto& [group, options] : groups.items()) {
+        const nlohmann::json texts = variants.value(group, nlohmann::json::array());
+        const nlohmann::json corroded = variants.value(group + " Corroded", nlohmann::json::array());
+        std::size_t at = legendary.value("random_at", nlohmann::json::object()).value(group, std::size_t{0});
+        for (std::size_t o = 0; o < options.size() && o < texts.size() && o < corroded.size(); ++o)
+            if (options[o].size() == 1) {   // not Unholy Prayer's pairs of lines
+                const nlohmann::json line = {{"id", options[o][0]}, {"text", texts[o]}, {"corroded", corroded[o]}};
+                out.insert(out.begin() + static_cast<std::ptrdiff_t>(std::min(at++, out.size())), line);
+            }
+    }
+    return out;
+}
+
 // Organs graft a legendary's non-corroded lines (owner).
 void CraftDialog::fillOrganLine(int i) {
     organLine_[i]->clear();
     organLine_[i]->addItem("(none)", QString());
     if (const nlohmann::json* l = legendaryData(ss(organLegendary_->currentData().toString())))
-        for (const auto& line : l->value("lines", nlohmann::json::array()))
+        for (const auto& line : graftableLines(*l))
             organLine_[i]->addItem(qs(line.value("text", "")), qs(line.value("text", "")));
     organLine_[i]->setEnabled(organLine_[i]->count() > 1);
 }
@@ -1774,7 +1793,7 @@ QString CraftDialog::organText(int i) const {
     const QString text = organLine_[i]->currentData().toString();
     if (text.isEmpty() || !organCorroded_[i]->isChecked()) return text;
     if (const nlohmann::json* l = legendaryData(ss(organLegendary_->currentData().toString())))
-        for (const auto& line : l->value("lines", nlohmann::json::array()))
+        for (const auto& line : graftableLines(*l))
             if (qs(line.value("text", "")) == text && line.contains("corroded")) return qs(line["corroded"].get<std::string>());
     return text;
 }
@@ -1998,7 +2017,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
         }
         refreshChoiceDuplicates();
         // Saved when the alternatives were lines of their own, where the random line now sits (Oathkeeper's three
-        // elements first, Folklore of Locking Fingers' two ring-slot lines third): the other lines keep their rolls.
+        // elements first, Law of Greed's three Max Spell Burst lines third): the other lines keep their rolls.
         const std::size_t defs = l->value("lines", nlohmann::json::array()).size();
         if (l->contains("pair_ids") && savedChoices.empty() && lines.size() > defs) {
             int at = 0;
