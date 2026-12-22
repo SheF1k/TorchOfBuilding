@@ -211,6 +211,7 @@ const Row kRows[] = {
     {"sentries", "Sentries", G::Skills, K::Count},
     {"sentries per cast", "Sentries per cast", G::Skills, K::Count},
     {"remnant stacks", "Remnant stacks", G::Skills, K::Count},
+    {"channeling", "Channeling a skill", G::Skills, K::Flag},
     {"channeled stacks", "Channeled stacks", G::Skills, K::Count},
     {"troops summoned", "Troops summoned", G::Skills, K::Count},
     {"minions on the field", "Minions on the field", G::Skills, K::Count},

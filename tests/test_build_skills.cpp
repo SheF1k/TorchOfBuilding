@@ -122,6 +122,32 @@ TEST_CASE("Channelling: held stacks at max, Beams spend them and start again fro
     CHECK(channel("Test Channel", {"+9% additional damage for every 1 s spent channeling, up to 3 time(s)"}).hitDps ==
           Approx(base * 1.5 * 1.27));
 
+    // "While channeling" holds with a channelled skill and no other (issue #43, Windbreath Dispersion); the Config can
+    // switch it off.
+    const char* doubled = "+50% chance to deal Double Damage while channeling";
+    CHECK(channel("Test Channel", {doubled}).hitDps == Approx(base * 1.5 * 1.5));
+    CHECK(channel("Test Beam", {doubled}).hitDps == Approx(base * 1.3 * 1.5));
+    CHECK(bolt({doubled}).hitDps == Approx(base));
+    {
+        auto state = [](const std::string& skill, const char* slot, const char* line, bool off = false) {
+            nlohmann::json build = attackBuild(false, false);
+            build["skills"]["main"] = skill;
+            build["skills"]["active"][0]["name"] = skill;
+            build["items"].push_back({{"slot", slot}, {"name", "Test Ring"}, {"lines", {line}}});
+            if (off) build["config"]["flags_off"] = {"channeling"};
+            return loadBuild(attackData(), build);
+        };
+        const char* right = "+50% chance to deal Double Damage while channeling when equipped in the right Ring slot";
+        CHECK(calculateMainSkillDps(state("Test Channel", "Ring 2", right)).hitDps == Approx(base * 1.5 * 1.5));
+        CHECK(calculateMainSkillDps(state("Test Channel", "Ring 1", right)).hitDps == Approx(base * 1.5));
+        CHECK(calculateMainSkillDps(state("Test Channel", "Ring 2", right, true)).hitDps == Approx(base * 1.5));
+        // The defences read it too.
+        const char* taken = "-20% additional damage taken while channeling";
+        const double plain = calculateMainSkillDps(state("Test Channel", "Ring 1", "+1 Strength")).defences.physicalEhp.taken;
+        CHECK(calculateMainSkillDps(state("Test Channel", "Ring 1", taken)).defences.physicalEhp.taken == Approx(plain * 0.8));
+        CHECK(calculateMainSkillDps(state("Test Bolt", "Ring 1", taken)).defences.physicalEhp.taken == Approx(plain));
+    }
+
     // A Beam rises from 1 to 5 and spends them: 3 on average. +2 Min: rounds start at 3, so 4 on average.
     CHECK(channel("Test Beam", {}).hitDps == Approx(base * 1.3));
     CHECK(channel("Test Beam", {"+2 to the Min Channeled Stacks"}).hitDps == Approx(base * 1.4));

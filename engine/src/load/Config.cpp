@@ -105,6 +105,12 @@ void LoadContext::situationFlags() {
         b.config.flags.try_emplace("weakness infiltration minion bug", true);
     // Whirlwind Blade's blades all taking the Shotgun falloff (owner's clip, 2026-12-08; maybe a game bug): on by default.
     if (b.main.projectiles.stayInterval > 0.0) b.config.flags.try_emplace("whirlwind blade shotgun bug", true);
+    // A channelled skill is channelled without a break on the dummy (Channelling.cpp), so "while channeling" holds with it
+    // (Windbreath Dispersion, issue #43); shown when a line reads it.
+    if ((b.main.tags & bit(SkillTag::Channeled)) && std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+            return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "channeling"; });
+        }))
+        b.config.flags.try_emplace("channeling", true);
     // Wind Stalker's Stalker is up at max stacks (owner, 2026-10-30): on unless switched off.
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
             return m.stat == "StalkerSource" ||
