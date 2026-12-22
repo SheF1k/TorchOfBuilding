@@ -53,8 +53,10 @@ bool forward(const QString& link) {
     socket.connectToServer(serverName());
     if (!socket.waitForConnected(1500)) return false;
     socket.write(link.toUtf8() + '\n');
-    socket.flush();
-    const bool sent = socket.waitForBytesWritten(3000);
+    // flush() may have sent it all already, and then waitForBytesWritten has nothing to wait for and says false: the link
+    // opened in the window and this start opened one of its own as well (2026-12-22).
+    while (socket.bytesToWrite() > 0 && socket.waitForBytesWritten(3000)) {}
+    const bool sent = socket.bytesToWrite() == 0 && socket.error() == QLocalSocket::UnknownSocketError;   // no error
     socket.disconnectFromServer();
     return sent;
 }
