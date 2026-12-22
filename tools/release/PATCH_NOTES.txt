@@ -1,6 +1,28 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.12-alpha
+-------------
+Speed
+- Editing no longer freezes for a moment after each change, most of all on the Skills tab of a new build.
+- The support picker opens at once and sorts itself by DPS when the numbers are in.
+- Settings > Auto-update DPS (on by default): turn it off to edit without recalculating, then press Recalculate (F5).
+
+Results
+- Hero Trait Effects, on the Main tab and in the Sheet, shows your trait's own figures: magazine size and reload time
+  for Carino, Berserk and Burst for Rehan, Realm of Mercury for Rosa, Tide Effect for Selena and so on.
+
+Slates
+- The Inscribe Divinity window has Sort by DPS%, which lists the talents that change your DPS most first.
+
+Calculation
+- "While channeling" lines (Windbreath Dispersion) count with a channelled skill. Config can turn them off.
+
+Gear
+- Law of Greed rolls one of its three "per stack of Max Spell Burst" lines, as in game: pick it in the Crafter. A saved
+  one that has all three keeps the damage line when you edit it.
+- Vorax limbs offer Folklore of Locking Fingers' two ring-slot lines again.
+
 0.12.11-alpha
 -------------
 Speed
