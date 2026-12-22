@@ -394,7 +394,10 @@ TEST_CASE("Shadow Tracking Area in the breakdown, for every Shadow Strike skill"
         CHECK(tracking(skill, {"+1 Shadow Quantity"}) == "+0% (+0% from Skill Area, +0% from its own bonuses), 9.5 m around you");
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+40% Skill Area"}).starts_with("+0% "));
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+40% Skill Area", share}).starts_with("+40% (+40% from Skill Area, +0% "));
-        CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share}).starts_with("+100% "));
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share}).starts_with("+100% (+100% from Skill Area (max), +0% "));
+        // The cap is on Skill Area's share, not the total (owner, 2026-12-22).
+        CHECK(tracking(skill, {"+1 Shadow Quantity", "+160% Skill Area", share, "+150% Shadows Tracking Area"}) ==
+              "+250% (+100% from Skill Area (max), +150% from its own bonuses), 33.25 m around you");
         CHECK(tracking(skill, {"+1 Shadow Quantity", "-20% Skill Area", share}).starts_with("-20% "));
         // Frantic Shadow and Ghost Bee, Charging Warcry, Tartarus's 5 stacks.
         CHECK(tracking(skill, {"+1 Shadow Quantity", "+100% Shadows Tracking Area", "+50% Shadow Tracking Area"}) ==

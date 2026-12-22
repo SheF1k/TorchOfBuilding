@@ -7,17 +7,22 @@ namespace tob::calc {
 
 // The Shadows' Tracking Area, where they look for enemies: shown only, the dummy is always inside. Only its own bonuses
 // scale it, not Skill Area (tlidb Shadow Strike), except by a card's share: "100% of the increase or decrease on Skill
-// Area is also applied to the Tracking Area of this skill's Shadows, up to 100%". ASSUMED: the bonuses add up and scale
+// Area is also applied to the Tracking Area of this skill's Shadows, up to 100%". The cap is on that share alone (owner,
+// 2026-12-22). ASSUMED: the bonuses add up and scale
 // the radius directly, as Skill Area does (owner, 2026-11-08).
 void CalcContext::shadowTracking() {
     const double bonus = db.sum(ModType::Increased, {"ShadowTrackingArea"}, ctx);
     double shared = 0.0;
-    for (const Mod& m : db.mods())
-        if (m.stat == "ShadowTrackingAreaShare" && db.applies(m, ctx))
-            shared += std::min(db.sum(ModType::Increased, {"SkillArea"}, ctx) * m.value / 100.0, std::stod(m.group));
+    bool capped = false;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "ShadowTrackingAreaShare" || !db.applies(m, ctx)) continue;
+        const double share = db.sum(ModType::Increased, {"SkillArea"}, ctx) * m.value / 100.0, cap = std::stod(m.group);
+        capped = capped || share >= cap;
+        shared += std::min(share, cap);
+    }
     const double total = bonus + shared;
-    r.breakdown.add("Shadows", std::format("Shadow Tracking Area: {:+.4g}% ({:+.4g}% from Skill Area, {:+.4g}% from its own bonuses), "
-                                           "{:.4g} m around you", total, shared, bonus,
+    r.breakdown.add("Shadows", std::format("Shadow Tracking Area: {:+.4g}% ({:+.4g}% from Skill Area{}, {:+.4g}% from its own bonuses), "
+                                           "{:.4g} m around you", total, shared, capped ? " (max)" : "", bonus,
                                            constants::kShadowTrackingRadius * std::max(0.0, 1.0 + total / 100.0)));
 }
 
