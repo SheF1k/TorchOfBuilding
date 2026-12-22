@@ -96,6 +96,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance", "MaxErosionResistance", "BlockRatio",
         "MaxBlockRatio", "InjuryBuffer", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "ManaBeforeLife", "TakenConversion",
         "OriginHitMitigation", "OriginDotMitigation",
+        "BarrierShield", "MovementBarrierEvery5m", "RefreshBarrierOnGain",
         "EnergyShieldBypass", "CritDamageMitigation", "AvoidDamage", "NoSpellEvasionPenalty", "SpellEvasion",
         // No DPS effect on their own (owner): the effects they lengthen or widen are counted as always up.
         "CurseDuration", "FervorDuration", "NumbedDuration", "TangleDuration", "AuraArea", "HolyDomainRadius",

@@ -87,6 +87,23 @@ struct Defences {
     // duration", or 60 s when that is unset (ASSUMED).
     double enemyHitEvery = 0.0, enemyFightSeconds = 60.0;
 
+    // Barrier (tlidb Barrier): a shield of 20% of Max Life and Max Energy Shield together, scaled by the Barrier Shield lines.
+    // It takes half of each hit, Secondary or Reflected Damage until it is used up, for 10 s. Read by no EHP or max hit yet.
+    struct Barrier {
+        enum class DamageForm { Hit, Secondary, Reflected, DamageOverTime };
+        static constexpr double kBaseLifetime = 10.0;
+        double remaining = 0.0;
+        double capacityAt(double secondsSinceGrant) const;
+        // Damage at the Barrier stage. Returns what passes through, using seconds since the Barrier was granted.
+        double takeDamage(double damage, DamageForm form, double secondsSinceGrant);
+    };
+    double barrierShield = 0.0;            // the size of a Barrier gained now
+    Barrier barrier;                       // the one you have: Config "has barrier"
+    double movementBarrierEvery = 0.0;     // metres moved for each Barrier; 0 = none
+    bool refreshBarrierOnGain = false;     // Kinetic Conversion; without it a new one can't be gained while one lasts
+    // Cumulative travel at the start and end of a movement step, in metres. Zero means no grant.
+    double barrierOnMovement(double metresBefore, double metresAfter, bool barrierActive) const;
+
     // Effective HP by incoming damage type (see calculateDefences).
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {

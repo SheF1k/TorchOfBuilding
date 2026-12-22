@@ -27,6 +27,7 @@ constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioC
 constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 constexpr double kInjuryBufferCap = 80.0;       // tlidb Injury Buffer
+constexpr double kBarrierShare = 0.2, kBarrierAbsorption = 0.5;   // tlidb Barrier
 constexpr double kDefaultFightSeconds = 60.0;   // ASSUMED
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
@@ -96,6 +97,24 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
         else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
     }
     return std::max(0.0, (pct / 100.0 * maxLife + flat) * (1.0 + inc / 100.0) * more);
+}
+
+double Defences::Barrier::capacityAt(double secondsSinceGrant) const {
+    return secondsSinceGrant >= kBaseLifetime ? 0.0 : remaining;
+}
+
+double Defences::Barrier::takeDamage(double damage, DamageForm form, double secondsSinceGrant) {
+    remaining = capacityAt(secondsSinceGrant);
+    if (form == DamageForm::DamageOverTime || damage <= 0.0) return damage;
+    const double absorbed = std::min(remaining, kBarrierAbsorption * damage);
+    remaining -= absorbed;
+    return damage - absorbed;
+}
+
+double Defences::barrierOnMovement(double metresBefore, double metresAfter, bool barrierActive) const {
+    if (movementBarrierEvery <= 0.0 || (barrierActive && !refreshBarrierOnGain)) return 0.0;
+    return std::floor(metresAfter / movementBarrierEvery) > std::floor(std::max(0.0, metresBefore) / movementBarrierEvery)
+               ? barrierShield : 0.0;
 }
 
 std::string resistanceText(const Defences::Resistance& res) {
@@ -251,6 +270,10 @@ Defences calculateDefences(const BuildState& build) {
     // "+20%" and "+5% Injury Buffer" are 25% (owner's in-game test, 2026-12-22); a Kismet pair fixes it at 0.
     d.injuryBuffer = std::clamp(db.sum(ModType::Base, {"InjuryBuffer"}, ectx), 0.0, kInjuryBufferCap);
     if (const Mod* set = db.findOverride("InjuryBuffer", ectx)) d.injuryBuffer = std::clamp(set->value, 0.0, kInjuryBufferCap);
+    d.barrierShield = std::max(0.0, kBarrierShare * (d.maxLife + d.maxEnergyShield) * scaled(db, "BarrierShield", 1.0, ectx));
+    if (config.flag("has barrier")) d.barrier.remaining = d.barrierShield;
+    if (db.flag("MovementBarrierEvery5m", ectx)) d.movementBarrierEvery = 5.0;
+    d.refreshBarrierOnGain = db.flag("RefreshBarrierOnGain", ectx);
     d.enemyHitEvery = std::max(0.0, build.config.varOr("seconds between enemy hits", 0.0));
     if (const double fight = build.config.varOr("fight duration", 0.0); d.enemyHitEvery > 0.0)
         d.enemyFightSeconds = fight > 0.0 ? fight : kDefaultFightSeconds;

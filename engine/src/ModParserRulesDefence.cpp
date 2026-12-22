@@ -232,6 +232,8 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    for (ModType t : {ModType::Increased, ModType::Additional})
+        r.push_back(qualifiedRule("barrier shield", "BarrierShield", t));
     r.push_back(Rule{re(R"(^injury buffer is fixed at ([\d.]+)%?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("InjuryBuffer", ModType::Override, std::stod(m[1].str())));

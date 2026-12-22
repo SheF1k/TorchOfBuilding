@@ -650,6 +650,69 @@ TEST_CASE("Repeated enemy hits: Config \"seconds between enemy hits\" over the f
     CHECK(wearing({}, {{"seconds between enemy hits", 2}}).enemyFightSeconds == Approx(60.0));
 }
 
+TEST_CASE("Defense sheet: Barrier Shield is 20% of Max Life and Max Energy Shield, times the Barrier Shield lines") {
+    nlohmann::json build = attackBuild(false, false);
+    build["config"]["vars"]["character level"] = 1;
+    build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"},
+                              {"lines", {"+3950 Max Life", "+2000 Max Energy Shield", "Seals 10% Max Life"}}});
+    const auto shown = [&] {
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(attackData(), build));
+        CHECK(r.defences.maxLife == Approx(4000.0));
+        const SheetStat* row = sheetRow(r, "Barrier Shield");
+        return row ? row->value : std::string("no row");
+    };
+    CHECK(shown() == "no row");
+    // Lines alone give no Barrier.
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+25% Barrier Shield", "+50% Barrier Shield"}}});
+    CHECK(shown() == "no row");
+    build["config"]["flags"] = {"has barrier"};
+    CHECK(shown() == "2100");   // 6000 x 20% x (1 + 0.25 + 0.5), sealed Life counted
+    build["items"][build["items"].size() - 1]["lines"] = {"+25% Barrier Shield", "-40% additional Barrier Shield"};
+    CHECK(shown() == "900");
+    // The movement ring: the same size, without the Config flag.
+    build["config"].erase("flags");
+    build["items"][build["items"].size() - 1]["lines"] = {"100% chance to gain a Barrier for every 5 m you move", "+25% Barrier Shield"};
+    CHECK(shown() == "1500");
+}
+
+TEST_CASE("Barrier: one for each 5 m moved, and a new one only when none lasts or it refreshes") {
+    const Defences ring = wearing({"+1000 Max Energy Shield", "100% chance to gain a Barrier for every 5 m you move",
+                                   "+25% Barrier Shield"});
+    const double size = (1337.0 + 1000.0) * 0.20 * 1.25;
+    CHECK(ring.barrierOnMovement(0.0, 4.99, false) == 0.0);
+    CHECK(ring.barrierOnMovement(4.99, 5.0, false) == Approx(size));
+    CHECK(ring.barrierOnMovement(5.0, 9.99, false) == 0.0);
+    CHECK(ring.barrierOnMovement(9.99, 10.0, true) == 0.0);
+    CHECK(wearing({"+25% Barrier Shield"}).barrierOnMovement(4.99, 5.0, false) == 0.0);
+    // Kinetic Conversion.
+    const Defences kinetic = wearing({"+1000 Max Energy Shield", "100% chance to gain a Barrier for every 5 m you move",
+                                      "Refreshes Barrier when gaining Barrier", "-40% additional Barrier Shield"});
+    CHECK(kinetic.barrierOnMovement(9.99, 10.0, true) == Approx((1337.0 + 1000.0) * 0.20 * 0.60));
+}
+
+TEST_CASE("Barrier: takes half of a hit until it is used up, for 10 s, and nothing over time") {
+    using Form = Defences::Barrier::DamageForm;
+    CHECK(wearing({"+1663 Max Energy Shield"}).barrier.remaining == 0.0);
+    nlohmann::json build = attackBuild(false, false);
+    build["config"]["flags"] = {"has barrier"};
+    build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {"+1663 Max Energy Shield", "+50% Barrier Shield"}}});
+    const Defences d = calculateDefences(loadBuild(attackData(), build));
+    REQUIRE(d.barrier.remaining == Approx(900.0));   // 3000 x 20% x 1.5
+    auto barrier = d.barrier;
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 0.0) == Approx(500.0));
+    CHECK(barrier.remaining == Approx(400.0));
+    CHECK(barrier.takeDamage(2000.0, Form::Hit, 1.0) == Approx(1600.0));   // 400 left of the 1000 it would take
+    CHECK(barrier.takeDamage(1000.0, Form::Hit, 2.0) == Approx(1000.0));
+    barrier = d.barrier;
+    CHECK(barrier.takeDamage(800.0, Form::DamageOverTime, 9.0) == Approx(800.0));
+    CHECK(barrier.takeDamage(400.0, Form::Secondary, 9.0) == Approx(200.0));
+    CHECK(barrier.takeDamage(600.0, Form::Reflected, 9.9) == Approx(300.0));
+    CHECK(barrier.capacityAt(9.9) == Approx(400.0));
+    CHECK(barrier.takeDamage(600.0, Form::Hit, 10.0) == Approx(600.0));
+    // The EHP and the hits survived do not read it yet.
+    CHECK(d.physicalEhp.maxHit == Approx(wearing({"+1663 Max Energy Shield", "+50% Barrier Shield"}).physicalEhp.maxHit));
+}
+
 TEST_CASE("Mana before Life reports the applied share even when Mana limits the pool") {
     auto run = [](std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);

@@ -524,6 +524,13 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
                 row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
         configured(row, "max energy shield", d.maxEnergyShield);
     }
+    if (d.movementBarrierEvery > 0.0 || d.barrier.remaining > 0.0) {
+        SheetStat& row = w.add(group, "Barrier Shield", num(d.barrierShield));
+        row.sources.push_back({"Max Life and Max Energy Shield", "20%"});
+        w.sources(row, db, ModType::Increased, {"BarrierShield"}, dc, true);
+        w.sources(row, db, ModType::Additional, {"BarrierShield"}, dc, true);
+        if (d.movementBarrierEvery > 0.0) row.sources.push_back({"Gained by moving", std::format("every {:g} m", d.movementBarrierEvery)});
+    }
     if (appliedLineReadsVar("max mana"))
         configured(scaledRow("Total Mana", "MaxMana", d.maxMana, "Character level"), "max mana", d.maxMana);
 }
