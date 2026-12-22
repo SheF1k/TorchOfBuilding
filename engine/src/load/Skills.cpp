@@ -106,7 +106,26 @@ double limitCooldown(double cooldown, double floor, double ceiling) {
     return cooldown;
 }
 
-void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
+// A card's lines the loader took a number or a rule from, as normalizeText gives them, and how many of each (Combo
+// Starters 1 and 2 can deal the same).
+using ReadLines = std::map<std::string, int>;
+
+// Of a spell's damage lines past its first, the ones the calculation counts: the extra hits read below, a Combo's stages
+// (SkillDps.cpp), a Channeled skill's part at max stacks (Channelling.cpp), Hound's Fangs' Massive Fang and Moon's Dawn's
+// Secondary Moonblades (Projectiles.cpp), and Shackles of Malice's Explosion, which hits a Cursed enemy instead of the
+// chain (owner, 2026-12-09). Not Split Firebolt's Explosion and Small Fireballs, or Shadow Shot's Explosion.
+void readSpellParts(const MainSkill& s, const std::vector<std::string>& partLines, ReadLines& read) {
+    const bool all = (s.tags & bit(SkillTag::Channeled)) || s.biteThreshold > 0.0 || s.projectiles.forkRollMax > 0.0 ||
+                     s.is("Shackles of Malice");
+    for (std::size_t i = 1; i < partLines.size(); ++i) {
+        const std::string& name = s.spellParts[i].name;
+        const bool extra = std::ranges::any_of(s.extraHits, [&](const auto& hit) { return normalizeText(hit.name).starts_with(name); });
+        if (all || extra || name.starts_with("combo ")) ++read[partLines[i]];
+    }
+}
+
+// `read`: the parser knows no modifier in these lines, so the build's lines would call them "No DPS effect" (markReadLines).
+void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& read) {
     MainSkill& s = b.main;
     const auto& stats = obj(card, "stats");
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
@@ -129,30 +148,43 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     std::string text;
     for (const auto& l : levelText(card, row)) text += normalizeText(l.get<std::string>()) + "\n";
     std::smatch m;
+    auto search = [&](std::smatch& at, const std::regex& pattern) {
+        if (!std::regex_search(text, at, pattern)) return false;
+        auto from = static_cast<std::size_t>(at.position(0));
+        while (from < text.size() && text[from] == '\n') ++from;   // a pattern may start with the line break before its line
+        from = from == 0 ? 0 : text.rfind('\n', from - 1) + 1;     // npos + 1: the first line
+        int& times = read[text.substr(from, text.find('\n', from) - from)];
+        times = std::max(times, 1);
+        return true;
+    };
     // Some cards glue the tag to the type ("Deals 560-839 SpellCold Damage.": Frost Core, Fire Burst, Sparkle, ...).
     static const std::regex kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");
+    std::vector<std::string> partLines;   // each spell part's line
     {
         std::string part;
         for (const auto& l : levelText(card, row)) {
             const std::string line = normalizeText(l.get<std::string>());
             std::smatch pm;
             if (!line.empty() && line.back() == ':') part = line.substr(0, line.size() - 1);
-            else if (std::regex_search(line, pm, kDeals))
+            else if (std::regex_search(line, pm, kDeals)) {
                 s.spellParts.push_back({part.empty() ? "hit" : part, std::stod(pm[1].str()), std::stod(pm[2].str())});
+                partLines.push_back(line);
+            }
         }
     }
     // Damage over time skills: "Deals 932 Persistent Fire Damage every second", "Deals 981 Spell Erosion Damage every
     // second", "... every second for 2s".
     static const std::regex kDot(R"(deals (\d+(?:\.\d+)?) (?:persistent |spell |attack )*(\w+) damage (?:every|per) second)");
-    if (std::regex_search(text, m, kDot)) {
+    if (search(m, kDot)) {
         s.dotPerSecond = std::stod(m[1].str());
         if (auto mask = damageTypeMaskFromString(m[2].str())) {
             for (DamageType t : kAllDamageTypeList)
                 if (*mask == bit(t)) s.damageType = t;
         }
     }
-    s.swampMoves = text.find("shadow shot moves the existing swamp terra") != std::string::npos;
-    if (std::regex_search(text, m, kDeals)) {
+    static const std::regex kSwampMoves(R"(shadow shot moves the existing swamp terra)");
+    s.swampMoves = search(m, kSwampMoves);
+    if (search(m, kDeals)) {
         s.baseMin = std::stod(m[1].str());
         s.baseMax = std::stod(m[2].str());
         if (auto mask = damageTypeMaskFromString(m[3].str())) {
@@ -175,8 +207,11 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     for (const auto& l : levelText(card, row)) {
         const std::string line = normalizeText(l.get<std::string>());
         std::smatch pm;
-        if (!line.empty() && line.back() == ':') component = line.substr(0, line.size() - 1);
-        else if (std::regex_search(line, pm, kWeaponPct))
+        if (!line.empty() && line.back() == ':') {
+            component = line.substr(0, line.size() - 1);
+            continue;
+        }
+        if (std::regex_search(line, pm, kWeaponPct))
             s.attackComponents.push_back({component.empty() ? "hit" : component, std::stod(pm[1].str())});
         else if (s.attackComponents.empty()) continue;
         else if (line.starts_with("fires ") && line.find("in its base state") != std::string::npos)
@@ -189,6 +224,8 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
             s.attackComponents.back().baseExtraHits = 1;
         }
         else if (std::regex_search(line, pm, kCloneFalloff)) s.attackComponents.back().extraHitFalloffPct = std::stod(pm[1].str());
+        else continue;
+        ++read[line];
     }
     // Hound's Fangs (its description): "When Bite Charge reaches 10 stacks or higher, casting this skill consumes 10 stacks
     // to fire a Massive Fang".
@@ -214,7 +251,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
                 for (auto& c : s.attackComponents)
                     if (c.name == "thrust") c.hits = 2.0;
     static const std::regex kExtra(R"(generates 1 additional .*? for every \+(\d+) projectile quantity, up to \+(\d+))");
-    if (std::regex_search(text, m, kExtra)) {
+    if (search(m, kExtra)) {
         s.projectiles.extraPer = std::stod(m[1].str());
         s.projectiles.extraCap = std::stoi(m[2].str());
     }
@@ -230,26 +267,26 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     static const std::regex kEruptionMore(
         R"(every (\d+(?:\.\d+)?) ?s\. bonuses and additional bonuses for cast speed are also applied to the interval)");
     static const std::regex kEruptionHits(R"(each (?:wave rains down|eruption fires) (\d+) \w+)");
-    if (std::regex_search(text, m, kTerraLasts)) s.terra.duration = std::stod(m[1].str());
-    if (std::regex_search(text, m, kTerraMax)) s.terra.chargeMax = std::stod(m[1].str());
-    if (std::regex_search(text, m, kTerraRestore)) s.terra.chargeRestore = std::stod(m[1].str());
-    if (std::regex_search(text, m, kEruption)) s.terra.eruptionInterval = std::stod(m[1].str());
-    if (std::regex_search(text, m, kEruptionMore)) {
+    if (search(m, kTerraLasts)) s.terra.duration = std::stod(m[1].str());
+    if (search(m, kTerraMax)) s.terra.chargeMax = std::stod(m[1].str());
+    if (search(m, kTerraRestore)) s.terra.chargeRestore = std::stod(m[1].str());
+    if (search(m, kEruption)) s.terra.eruptionInterval = std::stod(m[1].str());
+    if (search(m, kEruptionMore)) {
         s.terra.eruptionInterval = std::stod(m[1].str());
         s.terra.eruptionMoreCastSpeed = true;
     }
-    if (std::regex_search(text, m, kEruptionHits)) s.terra.eruptionHits = std::stod(m[1].str());
+    if (search(m, kEruptionHits)) s.terra.eruptionHits = std::stod(m[1].str());
     static const std::regex kWaveToHit(R"((\d+(?:\.\d+)?)% of the damage increase per barrage wave of this skill is also applied to \w+'s hit damage)");
-    if (std::regex_search(text, m, kWaveToHit)) s.terra.barrageWaveToHit = std::stod(m[1].str()) / 100.0;
+    if (search(m, kWaveToHit)) s.terra.barrageWaveToHit = std::stod(m[1].str()) / 100.0;
     // Sentries: "Deals damage once every 1s" / "deals damage 1 time every 1s", "Base Sentry Cast Frequency is 100% of
     // average Weapon Attack Speed", "Skill's max base Sentry quantity is 1".
     if (s.tags & bit(SkillTag::Sentry)) {
         static const std::regex kSentryInterval(R"(deals damage (?:once|1 time) every (\d+(?:\.\d+)?) ?s)");
         static const std::regex kSentryWeapon(R"(base sentry cast frequency is (?:equal to )?100% of average weapon attack speed)");
         static const std::regex kSentryQuantity(R"(max base sentry quantity is (\d+))");
-        if (std::regex_search(text, m, kSentryInterval)) s.sentry.interval = std::stod(m[1].str());
-        s.sentry.weaponSpeed = std::regex_search(text, kSentryWeapon);
-        if (std::regex_search(text, m, kSentryQuantity)) s.sentry.baseQuantity = std::stod(m[1].str());
+        if (search(m, kSentryInterval)) s.sentry.interval = std::stod(m[1].str());
+        s.sentry.weaponSpeed = search(m, kSentryWeapon);
+        if (search(m, kSentryQuantity)) s.sentry.baseQuantity = std::stod(m[1].str());
     }
     // Whirlwind Blade's level text: "It deals damage once every 0.25s", "Projectiles will be automatically recovered after
     // 5 s" (owner's clip, 2026-12-08: the blade stops on the dummy and hits until recalled). Not Sentries' interval.
@@ -257,12 +294,12 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
         static const std::regex kStay(R"(it deals damage once every (\d+(?:\.\d+)?) ?s)");
         static const std::regex kRecall(R"(projectiles will be automatically (?:recalled|recovered) after (\d+(?:\.\d+)?) ?s)");
         std::smatch r;
-        if (std::regex_search(text, m, kStay) && std::regex_search(text, r, kRecall)) {
+        if (search(m, kStay) && search(r, kRecall)) {
             s.projectiles.stayInterval = std::stod(m[1].str());
             s.projectiles.stayDuration = std::stod(r[1].str());
         }
     }
-    if (static const std::regex kJumpsRepeat(R"(can jump at the same enemy repetitively)"); std::regex_search(text, kJumpsRepeat))
+    if (static const std::regex kJumpsRepeat(R"(can jump at the same enemy repetitively)"); search(m, kJumpsRepeat))
         s.projectiles.jumpsRepeat = true;
     // Ghost Blade Einherjar: "Upon reaching the max Multistrike Count, this attack causes an explosion": its Explosion
     // part comes on each attack at the max count (owner, 2026-10-30: the max count is wherever the chain ends, so the
@@ -281,15 +318,15 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
         static const std::regex kForks(R"(forks up to (\d+) times?)");
         static const std::regex kForkInto(R"(forks into (\d+) projectiles?(?:\(s\))? by default)");
         static const std::regex kForkCap(R"(secondary projectiles for each fork, up to \+(\d+))");
-        if (std::regex_search(text, m, kForkInto)) {
+        if (search(m, kForkInto)) {
             s.projectiles.forkProjectiles = std::stod(m[1].str());
-            if (std::regex_search(text, m, kForks)) s.projectiles.forks = std::stoi(m[1].str());
-            if (std::regex_search(text, m, kForkCap)) s.projectiles.forkQuantityCap = std::stod(m[1].str());
+            if (search(m, kForks)) s.projectiles.forks = std::stoi(m[1].str());
+            if (search(m, kForkCap)) s.projectiles.forkQuantityCap = std::stod(m[1].str());
         }
     }
     // Moon's Dawn (owner, 2026-12-07): "Forks into 1-7 Projectile(s) on hit", the Secondary Moonblades of its second part.
     static const std::regex kForkRoll(R"(forks into (\d+)-(\d+) projectiles?(?:\(s\))? on hit)");
-    if (std::regex_search(text, m, kForkRoll) && s.spellParts.size() >= 2) {
+    if (search(m, kForkRoll) && s.spellParts.size() >= 2) {
         s.projectiles.forkRollMin = std::stod(m[1].str());
         s.projectiles.forkRollMax = std::stod(m[2].str());
     }
@@ -308,7 +345,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
         return nullptr;
     };
     static const std::regex kFireBombs(R"(erupts (\d+) fire bomb(?:\(s\)|s)? every (\d+(?:\.\d+)?) ?s\. this interval is affected by cast speed)");
-    if (std::regex_search(text, m, kFireBombs)) {
+    if (search(m, kFireBombs)) {
         s.terra.eruptionInterval = std::stod(m[2].str());
         if (const auto* bomb = part("fire bomb"))
             s.extraHits.push_back({"Fire Bomb", bomb->min, bomb->max, std::stod(m[1].str()), 0.0});
@@ -321,7 +358,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
         s.extraHits.push_back({"Thunderstrike", strike->min, strike->max, 1.0, 3.0});
     static const std::regex kGrasp(
         R"(creates a nether grasp to hit enemies every (\d+(?:\.\d+)?) ?s, dealing (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) spell)");
-    if (std::regex_search(text, m, kGrasp)) {
+    if (search(m, kGrasp)) {
         s.terra.eruptionInterval = std::stod(m[1].str());
         s.terra.eruptionFixed = true;
         s.baseMin = std::stod(m[2].str());
@@ -331,11 +368,11 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     // True Flame Immolation (in-game tooltip, owner 2026-10-28): 233 per Focus or Tenacity Blessing stack consumed, and
     // "For every 1% Cooldown Recovery Speed, grants Focus Blessing and Tenacity Blessing with 2.5% Max Stacks after this
     // skill is cast", which makes the skill a source of both.
-    if (text.find("for each stack of focus blessing or tenacity blessing consumed") != std::string::npos)
-        s.damagePerBlessingConsumed = true;
+    static const std::regex kPerBlessing(R"(for each stack of focus blessing or tenacity blessing consumed)");
+    if (search(m, kPerBlessing)) s.damagePerBlessingConsumed = true;
     static const std::regex kRefill(
         R"(for every (\d+(?:\.\d+)?)% cooldown recovery speed, grants focus blessing and tenacity blessing with (\d+(?:\.\d+)?)% max stacks)");
-    if (std::regex_search(text, m, kRefill)) {
+    if (search(m, kRefill)) {
         s.blessingRefillPerRecovery = std::stod(m[2].str()) / std::stod(m[1].str());
         for (const char* stat : {"FocusBlessingSource", "TenacityBlessingSource"}) {
             Mod source;
@@ -352,16 +389,16 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     // the card's falloff is only for what grants a Shotgun Effect (issue #8, 2026-12-03: Corrosive Throw's 5 projectiles
     // all hit the dummy).
     static const std::regex kNoSameEnemy(R"(projectiles (?:shot|fired) by this skill cannot hit the same enemy)");
-    if (std::regex_search(text, m, kFalloff)) {
+    if (search(m, kFalloff)) {
         s.projectiles.shotgunFalloffPct = std::stod(m[1].str());
-        s.projectiles.hasShotgun = !std::regex_search(text, kNoSameEnemy);
+        s.projectiles.hasShotgun = !search(m, kNoSameEnemy);
     }
     // Projectile count (owner): the card's base, +1 per +1 Projectile Quantity unless the card rules it out. Skills that
     // count their own projectiles are left alone: Homing Frost Bolt (bolts per 2 Quantity), Ring of Blades (blades
     // per round), Icebound Beam (Icy Blades at max), Inexhaustible Barrage (per wave), Forking Thunder and Moon's
     // Dawn (forks).
     static const std::regex kBaseProjectiles(R"(fires (\d+) projectile(?:s|\(s\))? (?:in its base state|in a row))");
-    if (std::regex_search(text, m, kBaseProjectiles)) s.projectiles.base = std::stod(m[1].str());
+    if (search(m, kBaseProjectiles)) s.projectiles.base = std::stod(m[1].str());
     if (card.contains("description") && !card["description"].empty() && card["description"][0].is_array())
         for (const auto& l : card["description"][0])
             if (l.is_string() && normalizeText(l.get<std::string>()).find("that auto-aim random enemies") != std::string::npos)
@@ -370,9 +407,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
         R"((?:projectiles|projectiles fired by this skill|projectiles of this skill) cannot (?:penetrate, jump, (?:or )?)?return|)"
         R"(projectiles launched by this skill are not affected by penetrate, jump, or return effects|)"
         R"(the projectiles fired by this skill cannot return|projectiles from this skill cannot return)");
-    s.projectiles.cannotReturn = std::regex_search(text, kCannotReturn);
+    s.projectiles.cannotReturn = search(m, kCannotReturn);
     static const std::regex kCannotRecall(R"((?:projectiles|projectiles fired by this skill|projectiles of this skill) cannot [a-z, ]*\brecall\b)");
-    s.projectiles.cannotRecall = std::regex_search(text, kCannotRecall);
+    s.projectiles.cannotRecall = search(m, kCannotRecall);
     // Hammer of Ash: "Ember Projectile: ... The skill fires 1 Projectile in its base state" (owner, 2026-12-05: the Embers
     // trace the dummy and the build's area makes them all land).
     if (s.is("Hammer of Ash")) {
@@ -381,7 +418,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     }
     static const std::regex kExplosionOnDemolisher(R"(when the skill consumes demolisher charge, \w+ cause explosions? on hit)");
     // The card's summary says it (its level rows do not).
-    s.explosionOnDemolisher = std::regex_search(text, kExplosionOnDemolisher);
+    s.explosionOnDemolisher = search(m, kExplosionOnDemolisher);
     for (const auto& group : arr(card, "description"))
         if (group.is_array())
             for (const auto& l : group)
@@ -389,9 +426,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
                     s.explosionOnDemolisher = true;
     static const std::regex kBeamsHitSame(R"(the beams fired (?:and explosions caused )?by the skill can hit the same enemy)");
     static const std::regex kBaseBeams(R"(fires (\d+) beams? in its base state)");
-    if (std::regex_search(text, kBeamsHitSame)) {
+    if (search(m, kBeamsHitSame)) {
         s.projectiles.beamsHitSame = true;
-        if (std::regex_search(text, m, kBaseBeams)) s.projectiles.base = std::stod(m[1].str());
+        if (search(m, kBaseBeams)) s.projectiles.base = std::stod(m[1].str());
     }
     static const std::regex kNoQuantity(
         R"(not affected by projectile quantity bonuses|projectile quantity is not affected by bonuses|)"
@@ -403,21 +440,31 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card) {
     // Parabolic skills (tlidb's Parabolic manual): "The Projectile Quantity of Parabolic Skills isn't affected by Quantity
     // bonuses, but every +1 Projectile Quantity increases the Skill Area of Parabolic Skills by +20%" (no DPS effect here).
     s.projectiles.quantityApplies = (s.tags & bit(SkillTag::Projectile)) && !(s.tags & bit(SkillTag::Parabolic)) &&
-                                  !std::regex_search(text, kNoQuantity) && !kOwnCount.contains(s.name);
+                                  !search(m, kNoQuantity) && !kOwnCount.contains(s.name);
     // Marked Rain of Arrows (owner, 2026-12-07): "The Explosive Arrows fired by the skill can hit the same enemy": that part
     // fires the card's projectiles ("Projectile Quantity of this skill +4" and the bonuses), all of them on the dummy at the
     // card's Shotgun falloff; "The Projectile is not affected by Projectile Quantity bonuses" is the Marked Arrow's.
     static const std::regex kPartHitsSame(R"(the ([a-z ]+?)s fired by the skill can hit the same enemy)");
-    if (std::regex_search(text, m, kPartHitsSame))
+    if (search(m, kPartHitsSame))
         for (const auto& c : s.attackComponents)
             if (c.name == m[1].str()) {
                 s.projectiles.component = c.name;
                 s.projectiles.componentQuantity = s.projectiles.hasShotgun = true;
             }
     static const std::regex kCondense(R"(base condensation time: (\d+(?:\.\d+)?)s)");
-    if (std::regex_search(text, m, kCondense)) s.projectiles.condensationTime = std::stod(m[1].str());
+    if (search(m, kCondense)) s.projectiles.condensationTime = std::stod(m[1].str());
     static const std::regex kEfficiency(R"(cast speed affects .*?condensation time at (\d+(?:\.\d+)?)% efficiency)");
-    if (std::regex_search(text, m, kEfficiency)) s.projectiles.condensationCastSpeedEfficiency = std::stod(m[1].str()) / 100.0;
+    if (search(m, kEfficiency)) s.projectiles.condensationCastSpeedEfficiency = std::stod(m[1].str()) / 100.0;
+    readSpellParts(s, partLines, read);
+}
+
+// The main skill's card lines its loader read are used, though the parser finds no modifier in them.
+void markReadLines(BuildState& b, std::size_t first, ReadLines read) {
+    for (std::size_t i = first; i < b.lines.size(); ++i) {
+        LineReport& l = b.lines[i];
+        if (!l.ok || !l.inert) continue;
+        if (const auto it = read.find(normalizeText(l.line)); it != read.end() && it->second-- > 0) l.inert = false;
+    }
 }
 
 // A canvas support's saved lines. tlidb's card text runs a Spirit Magus support's two lines together ("... against
@@ -1086,6 +1133,7 @@ void LoadContext::activeSkillCards() {
             b.mobility = m;
         }
 
+        ReadLines readLines;   // the main skill's card lines loadMainSkillCard read
         if (name == b.main.name) {
             b.main.tags = tags;
             b.main.level = level;
@@ -1097,7 +1145,7 @@ void LoadContext::activeSkillCards() {
                                         (medium == "Activation Medium: Still Attack" && (tags & bit(SkillTag::Attack)));
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
             if (card) {
-                loadMainSkillCard(b, *card);
+                loadMainSkillCard(b, *card, readLines);
                 shadowTrackingShare(b, *card, name, level);
             }
         }
@@ -1216,7 +1264,9 @@ void LoadContext::activeSkillCards() {
                 text = std::move(rest);
             }
             if (givesNothing) dropEffectLines(text, *card, level, name, tags, supports);
+            const std::size_t firstLine = b.lines.size();
             addLines(b, text, source, {.scope = name});
+            markReadLines(b, firstLine, readLines);
         } else if ((tags & bit(SkillTag::Curse)) &&
                    (byHand || otherwiseCast || std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) != b.curseTimings.end())) {
             // Curses: their enemy debuff scales with Curse Effect.

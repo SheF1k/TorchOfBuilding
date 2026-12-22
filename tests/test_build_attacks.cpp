@@ -684,6 +684,41 @@ TEST_CASE("Combo: Spectral Slash style Clones, a full-damage base Clone plus 30%
           Approx(per100 * (1.0 + 1.3 + 1.3 * (2.0 + 4 * 0.3)) / (3 * t)));
 }
 
+TEST_CASE("Card lines the loader reads are Used, not \"No DPS effect\"") {
+    // The main skill's card lines with this text that the build's lines call Used.
+    auto used = [](const char* skill, std::string_view text, int level = 20) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0] = {{"name", skill}, {"level", level}, {"supports", nlohmann::json::array()}};
+        const BuildState b = loadBuild(gameData(), build);
+        return std::ranges::count_if(b.lines, [&](const LineReport& l) {
+            return l.source == std::string("Skill: ") + skill && l.line == text && l.ok && !l.inert;
+        });
+    };
+    // Attacks: each part's damage, a Combo's stages (Starters 1 and 2 deal the same), Mark, the Clones and their falloff.
+    CHECK(used("Spectral Slash", "Deals 406% Weapon Attack Damage") == 2);
+    CHECK(used("Spectral Slash", "Deals 127% Weapon Attack Damage") == 1);
+    CHECK(used("Spectral Slash", "Deals 127% Weapon Attack Damage", 25) == 1);
+    CHECK(used("Spectral Slash", "On hit, inflicts Mark to the enemy") == 1);
+    CHECK(used("Spectral Slash", "Generates 1 additional Clone for every Combo Point consumed, up to 4 Clone(s)") == 1);
+    CHECK(used("Spectral Slash", "The falloff coefficient of the Clones' Shotgun Effect is 70%") == 1);
+    CHECK(used("Frost Spike", "Fires 2 Projectiles in its base state") == 1);
+    // Spells: the damage, Terra's facts, a Channeled skill's part at max stacks.
+    CHECK(used("Chain Lightning", "Deals 73-1393 Spell Lightning Damage.") == 1);
+    CHECK(used("Flame Jet", "Deals 110-205 Spell Fire Damage.") == 1);
+    CHECK(used("Flame Jet", "Flame Terra lasts 6s") == 1);
+    CHECK(used("Scorching Beam", "Deals 467-867 Spell Fire Damage.") == 1);
+    // Shackles of Malice's chain and Explosion (on a Cursed enemy it hits instead); Shadow Swamp's move is another explosion.
+    CHECK(used("Shackles of Malice", "Deals 667-667 Spell Erosion Damage") == 2);
+    CHECK(used("Shadow Swamp", "On hit, Shadow Shot moves the existing Swamp Terra to the location of the hit and causes another explosion") == 1);
+    // Still "No DPS effect": what does nothing on the dummy, and hits the calculation does not count.
+    CHECK(used("Spectral Slash", "This skill can only hit 1 enemy") == 0);
+    CHECK(used("Spectral Slash", "When defeating an enemy, this skill directly spreads the target's Mark to other enemies within 8m") == 0);
+    CHECK(used("Split Firebolt", "Deals 674-1011 Spell Fire damage.") == 1);
+    CHECK(used("Split Firebolt", "Deals 337-506 SpellFire Damage.") == 0);
+    CHECK(used("Shadow Shot", "Deals 564-846 Spell Erosion Damage.") == 1);   // the hit's, not its Explosion's
+}
+
 TEST_CASE("Fallen Star's Comet line is a card fact the loader reads") {
     const ParseResult r = parseModLine("80% of the damage increase per Barrage Wave of this skill is also applied to Comet's Hit Damage", "test");
     CHECK(r.ok);
