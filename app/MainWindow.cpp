@@ -869,7 +869,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(lineSearch_, &QLineEdit::textChanged, this, &MainWindow::showLines);
     sheet_ = makeSheetTree();
     calcs_ = makeSheetTree();
-    auto* resultTabs = new QTabWidget;
+    auto* resultTabs = resultTabs_ = new QTabWidget;
     resultTabs->setObjectName("resultTabs");
     // Main: DPS and Defences at a glance.
     auto* mainPage = new QWidget;
@@ -960,10 +960,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         });
     resultTabs->addTab(linesPage, "Affixes");
     addAnalysisTabs(resultTabs);
-    // The line table is slow to fill, so it is refreshed only while it is shown.
-    connect(resultTabs, &QTabWidget::currentChanged, this, [this, linesPage, resultTabs] {
-        if (resultTabs->currentWidget() == linesPage && linesStale_) showLines();
-    });
+    // The Sheet, Calcs and Affixes are slow to fill, so each is filled only while it is open.
+    connect(resultTabs, &QTabWidget::currentChanged, this, &MainWindow::showOpenResults);
 
     // Like Path of Building: results in a narrow panel on the left, the editors take the rest. The
     // divider position is remembered between runs.
@@ -1864,13 +1862,13 @@ void MainWindow::buildEdited() {
     if (undoAction_) undoAction_->setEnabled(true);
 }
 
-// The recalculation of the edit just made: at once after a click (the edit is then done), 300 ms after the last one while
-// typing or dragging a slider. On a build slow to work out, clicks made right after one another wait too, so they are
+// The recalculation of the edit just made: right after a click (the edit is then done), once the tab has drawn it; 300 ms
+// after the last one while typing or dragging a slider. On a build slow to work out, clicks made right after one another wait too, so they are
 // worked out once and not queued behind each other.
 void MainWindow::startRecalcTimer(bool clicked) {
-    constexpr int kPauseMs = 300, kSlowMs = 150;
+    constexpr int kPauseMs = 300, kSlowMs = 150, kDrawnMs = 16;
     const bool busy = recalcMs_ > kSlowMs && sinceRecalc_.isValid() && sinceRecalc_.elapsed() < kPauseMs;
-    recalcTimer_->start(clicked && !busy ? 0 : kPauseMs);
+    recalcTimer_->start(clicked && !busy ? kDrawnMs : kPauseMs);
 }
 
 // The Config tab after a recalculation: what it read, and what it read each as. Keeps the rows when the same ones show,
@@ -2067,7 +2065,7 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
 
 // The defences under the orbs, in the same rows; the Crit max hit button draws them again without a new calculation.
 void MainWindow::showDefenceRows() {
-    defenceStats_->clear();
+    defenceStats_->begin();
     if (!shownDefences_) return;
     const Defences& d = *shownDefences_;
     const bool critHit = maxHitCrit_->isChecked();
@@ -2128,6 +2126,7 @@ void MainWindow::showDefenceRows() {
         ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
     addHitSurvival(defenceStats_, d);
+    defenceStats_->end();
 }
 
 void MainWindow::calculateBuild() {
@@ -2144,9 +2143,7 @@ void MainWindow::calculateBuild() {
         output_->setHtml("<h2>Calculation failed</h2><p>" + html(e.what()) + "</p>");
         dpsRows_->clear();
         dpsSkill_->hide();
-        sheet_->clear();
-        calcs_->clear();
-        dummy_->setResults({});
+        clearDetails();
         return;
     }
     if (state_.main.name.empty()) {
@@ -2156,11 +2153,9 @@ void MainWindow::calculateBuild() {
         defences_->setDefences(calculateDefences(state_));
         shownDefences_.reset();
         defenceStats_->clear();
-        sheet_->clear();
-        calcs_->clear();
-        dummy_->setResults({});
+        clearDetails();
         linesStale_ = true;
-        if (lines_->isVisible()) showLines();
+        showOpenResults();
         return;
     }
 
@@ -2168,7 +2163,7 @@ void MainWindow::calculateBuild() {
     for (const LineReport& l : state_.lines) unsupported += l.ok ? 0 : 1;
 
     // Styled like the Sheet tab: a muted caption, the headline number, and rows in the App style's boxes (StatRows).
-    output_->clear();
+    output_->begin();
     const QPalette pal = QApplication::palette();
     auto mixed = [&pal](double t) {
         const QColor a = pal.color(QPalette::Base), b = pal.color(QPalette::Text);
@@ -2234,6 +2229,7 @@ void MainWindow::calculateBuild() {
                                  "out; see the <i>Affixes</i> tab.</span>").arg(unsupported));
     if (withOthers)
         for (const Entry& e : entries) output_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
+    output_->end();
     defences_->setDefences(r.defences);
 
     shownDefences_ = std::make_unique<tob::Defences>(r.defences);
@@ -2273,9 +2269,8 @@ void MainWindow::calculateBuild() {
             picker->setVisible(detailResults_.size() > 1);
         }
     }
-    showSkillDetails();
     linesStale_ = true;
-    if (lines_->isVisible()) showLines();
+    showSkillDetails();
 }
 
 // The DPS panel's rows for the skill picked above them (the main skill alone, or a Full DPS skill).
@@ -2287,7 +2282,7 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
                                 a.blueF() + (b.blueF() - a.blueF()) * t).name();
     };
     const QString muted = mixed(0.55);
-    dpsRows_->clear();
+    dpsRows_->begin();
     auto row = [this](const QString& name, const QString& value) { dpsRows_->addRow(name, value); };
     if (shown.uncappedDps > shown.dps)
         row("Uncapped DPS (damage cap is on)", shortNumber(shown.uncappedDps) +
@@ -2341,13 +2336,37 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     }
     dpsRows_->addNote(QString("<span style='color:%1'>Stats and their sources are on the <i>Sheet</i> tab; the full calculation "
                               "is on <i>Calcs</i>.</span>").arg(muted));
+    dpsRows_->end();
 }
 
 void MainWindow::showSkillDetails() {
     const int at = sheetSkill_->currentIndex();
     if (at < 0 || at >= static_cast<int>(detailResults_.size())) return;
-    const SkillDpsResult& r = detailResults_[at].second;
-    showDpsRows(r);
+    showDpsRows(detailResults_[at].second);
+    sheetStale_ = calcsStale_ = true;
+    showOpenResults();
+}
+
+// No main skill, or none that could be worked out: nothing on the Sheet, Calcs and Dummy.
+void MainWindow::clearDetails() {
+    sheet_->clear();
+    calcs_->clear();
+    sheetStale_ = calcsStale_ = false;
+    dummy_->setResults({});
+}
+
+// Fills the open results tab when a calculation (or another skill picked) came since it was last filled.
+void MainWindow::showOpenResults() {
+    const QWidget* open = resultTabs_->currentWidget();
+    if (!open) return;   // the window is closing
+    if (sheetStale_ && open->isAncestorOf(sheet_)) showSheet();
+    if (calcsStale_ && open->isAncestorOf(calcs_)) showCalcs();
+    if (linesStale_ && open->isAncestorOf(lines_)) showLines();
+}
+
+void MainWindow::showCalcs() {
+    calcsStale_ = false;
+    const SkillDpsResult& r = detailResults_[sheetSkill_->currentIndex()].second;
     // Sheet: group > stat > source kind > source. Calcs: section > line. Rows the user opened stay open.
     std::vector<TreeNode> calcSections;
     for (const auto& [section, lines] : r.breakdown.sections) {
@@ -2371,6 +2390,11 @@ void MainWindow::showSkillDetails() {
     });
     fillTree(calcs_, calcSections, {"Hit", "DPS"});
     filterTree(calcs_);
+}
+
+void MainWindow::showSheet() {
+    sheetStale_ = false;
+    const SkillDpsResult& r = detailResults_[sheetSkill_->currentIndex()].second;
     std::vector<TreeNode> groups;
     // The first Overall DPS row is the skill's DPS: without Burst's, which is listed as a skill of its own (owner, 2026-11-09).
     bool total = true;

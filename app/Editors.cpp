@@ -1604,25 +1604,9 @@ void SkillsEditor::showSupports() {
             if (k < static_cast<int>(list.size()) && list[k].is_object()) current = qs(list[k].value("name", ""));
             prevUsed = prevUsed || (k - 1 < static_cast<int>(list.size()) && list[k - 1].is_object());
         }
-        // Slots fill in order: an empty slot opens once the one before it is used, and emptying one moves the later
-        // supports up (removeSupport).
-        if (current == "(empty)" || k >= lastUsed || canRemoveSupport(k)) combo->addItem("(empty)");
-        // A support the skill already has in another slot is not offered again, nor its Precise or plain version (owner,
-        // 2026-11-22: they cannot be on together); emptying that slot brings them back.
-        QStringList offered = supportsForSlot(k, skillName, supportsAlongside(skill, k));
-        if (skill) {
-            const nlohmann::json& list = arrayAt(*skill, "supports");
-            for (int j = 0; j < kSupportSlots && j < static_cast<int>(list.size()); ++j)
-                if (j != k && list[j].is_object()) {
-                    const std::string family = tob::skillFamily(skillData_, list[j].value("name", ""));
-                    offered.erase(std::remove_if(offered.begin(), offered.end(),
-                                                 [&](const QString& n) { return tob::skillFamily(skillData_, n.toStdString()) == family; }),
-                                  offered.end());
-                }
-        }
-        combo->addItems(offered);
-        if (combo->findText(current) < 0) combo->addItem(current);   // kept from the build file even if unknown
-        combo->setCurrentIndex(combo->findText(current));
+        // The slot's support alone: the dropdown is hidden, and working out what all five offer took nearly all the time of
+        // an edit here (2026-12-23). rankSupports lists the rest.
+        combo->addItem(current);
         // A support placed by a hero trait cannot be changed here.
         const bool locked = traitLocked(k);
         combo->setEnabled(!locked && (prevUsed || k <= lastUsed));
@@ -1648,6 +1632,34 @@ void SkillsEditor::showSupports() {
     if (QAbstractButton* b = supportGroup_->button(selSupport_)) b->setChecked(true);
     updating_ = wasUpdating;
     showSupportDetails();
+}
+
+QStringList SkillsEditor::supportOptions(int k) {
+    QStringList out;
+    nlohmann::json* skill = selectedSkill();
+    if (!skill) return out;
+    const nlohmann::json& list = arrayAt(*skill, "supports");
+    int lastUsed = -1;
+    for (int j = 0; j < kSupportSlots && j < static_cast<int>(list.size()); ++j)
+        if (list[j].is_object()) lastUsed = j;
+    const bool filled = k < static_cast<int>(list.size()) && list[k].is_object();
+    // Slots fill in order: an empty slot opens once the one before it is used, and emptying one moves the later supports
+    // up (removeSupport).
+    if (!filled || k >= lastUsed || canRemoveSupport(k)) out << "(empty)";
+    // A support the skill already has in another slot is not offered again, nor its Precise or plain version (owner,
+    // 2026-11-22: they cannot be on together); emptying that slot brings them back.
+    QStringList offered = supportsForSlot(k, qs(skill->value("name", "")), supportsAlongside(skill, k));
+    for (int j = 0; j < kSupportSlots && j < static_cast<int>(list.size()); ++j)
+        if (j != k && list[j].is_object()) {
+            const std::string family = tob::skillFamily(skillData_, list[j].value("name", ""));
+            offered.erase(std::remove_if(offered.begin(), offered.end(),
+                                         [&](const QString& n) { return tob::skillFamily(skillData_, n.toStdString()) == family; }),
+                          offered.end());
+        }
+    out += offered;
+    // Kept from the build file even if unknown.
+    if (const QString current = filled ? qs(list[k].value("name", "")) : QString("(empty)"); !out.contains(current)) out << current;
+    return out;
 }
 
 // Default settings for a newly slotted support: canvas supports get 5 stars and their lines at the top
@@ -1709,8 +1721,7 @@ void SkillsEditor::rankSupports(int slot) {
         const QString current = combo->itemText(combo->currentIndex());
         std::vector<QString> names;
         std::vector<nlohmann::json> builds;
-        for (int i = 0; i < combo->count(); ++i) {
-            const QString name = combo->itemText(i);
+        for (const QString& name : supportOptions(slot)) {
             names.push_back(name);
             nlohmann::json after = *build_;
             if (name != current) {
@@ -3520,7 +3531,8 @@ void SkillsEditor::openSkillPicker(const std::string& kind, int index) {
 }
 
 // The selected skill's supports that fit it and are not on it already (the skill's own Magnificent and Noble ones,
-// Activation Mediums), ranked by the DPS change of putting each in slot `slot` when the DPS is known.
+// Activation Mediums). The picker opens without waiting for their DPS changes (up to 2 s on a big build, 2026-12-23): it
+// works them out for slot `slot` in the background and then sorts them best first.
 std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
     nlohmann::json* skill = selectedSkill();
     if (!skill || slot < 0 || slot >= kSupportSlots) return nullptr;
@@ -3536,11 +3548,6 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
         if (k == slot) opened = qs(onList[k].value("name", ""));
         else onSkill.insert(tob::skillFamily(skillData_, onList[k].value("name", "")));
     }
-    std::map<QString, double> change;
-    if (dpsOf_) {
-        rankSupports(slot);
-        for (const auto& [name, c] : supportRanks_[slot].second) change[name] = c;
-    }
     std::vector<SkillPicker::Option> options;
     for (const QString& name : supportNames_) {
         if (name == opened || onSkill.contains(tob::skillFamily(skillData_, name.toStdString()))) continue;
@@ -3548,14 +3555,8 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
         if (tob::supportFits(skillData_, skillName.toStdString(), name.toStdString(), nullptr, supportsAlongside(skill, slot)) ==
             tob::SupportFit::DoesNotFit)
             continue;
-        const auto c = change.find(name);
-        options.push_back({name, c != change.end() ? c->second : std::numeric_limits<double>::quiet_NaN()});
+        options.push_back({name});   // by name at first: the picker opens at once and ranks them itself (setRanker)
     }
-    // Best DPS first; those without a number after, by name.
-    std::stable_sort(options.begin(), options.end(), [](const SkillPicker::Option& a, const SkillPicker::Option& b) {
-        if (std::isnan(a.change) || std::isnan(b.change)) return !std::isnan(a.change) && std::isnan(b.change);
-        return a.change > b.change;
-    });
     auto picker = std::make_unique<SkillPicker>(skillData_, "Supports for " + skillName, std::move(options), this);
     SkillPicker::SupportSetup setup;
     setup.skill = skillName;

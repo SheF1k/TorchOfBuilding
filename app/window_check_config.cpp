@@ -124,6 +124,9 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     while (settle.elapsed() < 20000 && page->relevanceBusy()) QApplication::processEvents(QEventLoop::AllEvents, 50);
     lines << QString("     Config pass settled in %1 ms").arg(settle.elapsed());
     check(!page->relevanceBusy(), "the Config tab finds which rows change the DPS");
+    QTabWidget* tabs = w.findChild<QTabWidget*>("editTabs");   // the rows are made as the tab opens
+    const int before = tabs ? tabs->currentIndex() : -1;
+    if (tabs) tabs->setCurrentIndex(tabs->indexOf(page));
     QStringList names;
     for (const std::string& n : page->shownNames()) names << QString::fromStdString(n);
     lines << "     Config: " + names.join(", ");
@@ -185,6 +188,7 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     if (showAll) showAll->setChecked(false);
     check(all > page->shownNames().size(), QString("Show all configurations adds the worked-out values (%1 rows)").arg(all));
     checkPosition(w, check);
+    if (tabs) tabs->setCurrentIndex(before);
 }
 
 void windowcheck::config(Run& run) { checkConfigTab(run.w, run.check, run.lines); }

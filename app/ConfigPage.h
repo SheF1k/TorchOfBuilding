@@ -104,6 +104,7 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     struct Option {
@@ -117,6 +118,7 @@ private:
                                 const std::map<std::string, double>& used) const;
     std::vector<Option> shownOptions(std::vector<Option> all) const;
     void showOptions(const std::vector<Option>& list);
+    void showStaleRows();   // the rows of the last calculation, when it came while the tab was hidden
     void startRelevancePass(const std::vector<Option>& all);
     void stopRelevancePass();
     void applyRelevance();
@@ -138,6 +140,7 @@ private:
     nlohmann::json* build_ = nullptr;
     bool updating_ = false;
     bool showAll_ = false;
+    bool rowsStale_ = false;
     tob::BuildState const* state_ = nullptr;
     std::set<std::string> reads_;
     std::map<std::string, double> used_;

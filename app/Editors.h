@@ -162,6 +162,8 @@ private:
     void placeBoard();
     void showSupportDetails();
     QStringList supportsForSlot(int k, const QString& skill, const std::vector<std::string>& alongside) const;
+    // What support slot k's dropdown offers: "(empty)" where the slot can be emptied, then the supports that can go in it.
+    QStringList supportOptions(int k);
     void initSupport(nlohmann::json& sup);
     void storeCanvasLines(nlohmann::json& sup);
     void showMedium();

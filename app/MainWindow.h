@@ -153,6 +153,10 @@ private:
     void showLines();
     // The Sheet and Calcs of the skill picked above them: the main skill, or a skill ticked "Full DPS".
     void showSkillDetails();
+    void showSheet();
+    void showCalcs();
+    void showOpenResults();
+    void clearDetails();
     void showDpsRows(const tob::SkillDpsResult& shown);
     // Feedback (MainWindowFeedback.cpp, Feedback.h): Help -> Report a bug, Settings -> Share builds, the first-start
     // question and the crash report offer; an opted-in upload of the build as it is (with an import's notes).
@@ -192,7 +196,8 @@ private:
     // switch 1 when on): the Config tab shows only what the calculation reads, with the values it used.
     std::set<std::string> configReads_;
     std::map<std::string, double> configValues_;
-    bool linesStale_ = true;
+    bool linesStale_ = true, sheetStale_ = false, calcsStale_ = false;   // not filled since the last calculation
+    QTabWidget* resultTabs_ = nullptr;
     std::vector<nlohmann::json> undo_, redo_;
     nlohmann::json committed_;   // the build as of the last undo step
     GameLogWatcher* gameLog_ = nullptr;

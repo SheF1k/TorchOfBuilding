@@ -5,6 +5,7 @@
 
 #include <vector>
 
+class QLabel;
 class QScrollArea;
 class QVBoxLayout;
 
@@ -17,6 +18,10 @@ public:
     explicit StatRows(QWidget* parent = nullptr);
 
     void clear();
+    // Writes the rows again: what is added between the two goes into the rows already there while they are alike (making
+    // the labels anew took most of a recalculation's drawing, 2026-12-23), and what is left over is removed.
+    void begin();
+    void end();
     // A paragraph of rich text (a caption, the headline figure, a note); setHtml clears first.
     void addNote(const QString& html);
     void setHtml(const QString& html);
@@ -30,7 +35,18 @@ public:
 
 private:
     void restyle();
-    void put(QWidget* w);   // after the rows so far
+    void put(QWidget* w, const QStringList& texts, const QString& kind);   // the next row, in place of what was there
+    // The next row there is of that kind and size: its labels take `texts` and nothing needs making.
+    bool reuse(const QStringList& texts, const QString& kind);
+    void cut();   // removes the rows from next_ on
 
+    struct Row {
+        QWidget* widget;
+        QString kind;                  // what it is: only the same kind is written over
+        std::vector<QLabel*> labels;   // in the order of the texts
+        QStringList texts;
+    };
+    std::vector<Row> rows_;
+    std::size_t next_ = 0;
     QVBoxLayout* layout_;
 };

@@ -677,6 +677,17 @@ void ConfigPage::showOptions(const std::vector<Option>& list) {
     }
 }
 
+void ConfigPage::showStaleRows() {
+    if (!rowsStale_ || !state_) return;
+    rowsStale_ = false;
+    showOptions(shownOptions(options(*state_, reads_, used_)));
+}
+
+void ConfigPage::showEvent(QShowEvent* event) {
+    showStaleRows();
+    QWidget::showEvent(event);
+}
+
 void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& reads, const std::map<std::string, double>& used) {
     state_ = &state;
     calculatedLines_.clear();   // the lines that state was worked out with
@@ -702,7 +713,8 @@ void ConfigPage::refresh(const BuildState& state, const std::set<std::string>& r
         changedBuild = key != buildKey_;
         buildKey_ = key;
     }
-    showOptions(shownOptions(all));
+    if (isVisible()) showOptions(shownOptions(all));
+    else rowsStale_ = true;   // made when the tab is opened (showEvent)
     showPosition();
     if (hoverRow_) showHover();
     if (changedBuild || (!relevanceBusy_ && matters_.empty())) startRelevancePass(all);
@@ -1055,7 +1067,8 @@ void ConfigPage::applyRelevance() {
     relevanceTimer_->stop();
     relevanceBusy_ = false;
     showPosition();
-    if (state_) showOptions(shownOptions(options(*state_, reads_, used_)));
+    rowsStale_ = true;
+    if (isVisible()) showStaleRows();
     emit relevanceSettled();
 }
 
