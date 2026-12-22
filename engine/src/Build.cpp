@@ -324,7 +324,7 @@ void load::LoadContext::run() {
 BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
     nlohmann::json picksOff;
     nlohmann::json copiesNamed;   // the same active skill in two slots: each copy under its own name
-    const nlohmann::json& build = *withCopiesNamed(data.skills, *load::withPicksOff(data, file, picksOff), copiesNamed);
+    const nlohmann::json& build = *withCopiesNamed(data, *load::withPicksOff(data, file, picksOff), copiesNamed);
     BuildState b;
     load::LoadContext(data, build, b).run();
     static constexpr std::array<std::string_view, 6> kStates{"full life", "low life", "full mana", "low mana", "full energy shield",

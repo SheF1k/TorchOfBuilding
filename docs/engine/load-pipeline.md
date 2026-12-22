@@ -44,7 +44,10 @@ BuildState fields compared bit for bit, at 17 digits).
 7. The same active skill in two slots: before the steps, each copy but one is given a name of its own, "Thunder Spike (2)"
    (`withCopiesNamed`, SkillCopies.cpp; `calculateFullDps` does the same), as skills are told apart by name. Compare a
    skill with a card's name through `MainSkill::is` or `baseSkillName`. What a skill gives (its buff, curse, Origin, a
-   debuff on its card) comes from one copy (`effectsElsewhere`): the main skill's own, else the higher level.
+   debuff on its card) comes from one copy (`effectsElsewhere`). For a buff or curse skill whose copies differ that is the
+   one with the stronger effect, the main skill's own copy or not (owner, 2026-12-22): one more load (`all_copies`) gives
+   each copy's average, its lines x their effect bonuses x its uptime (our reading of "stronger"), and the winner goes in
+   `skills.effects_from`; it takes the plain name unless the main skill has it (`BuildState::slotNames`).
 
 ## The steps, in order
 "after X (a, b)": this step reads a, b, which X wrote last. Worked out from the code with a script; what the helpers

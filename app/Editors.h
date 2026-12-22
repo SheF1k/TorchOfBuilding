@@ -84,7 +84,8 @@ public:
     // Energy from the last calculation (character level + gear), for the board's count and locked slots.
     void setEnergy(double total, double spent);
     // Each skill's level with its "+X Skill Level" modifiers (BuildState::skillLevels), shown after its gem level.
-    void setSkillLevels(const std::map<std::string, int>& levels);
+    // `slotNames`: BuildState::slotNames.
+    void setSkillLevels(const std::map<std::string, int>& levels, const std::vector<std::string>& slotNames = {});
     // Drag and drop (also used by the self-test). Skills swap within their own list ("active" or "passive");
     // supports swap within the selected skill. A move that breaks a slot rule changes nothing and returns false:
     // Activation Mediums, Magnificent and Noble supports stay in their own slot, and a slot a hero trait
@@ -198,6 +199,7 @@ private:
     // The name the calculation reads slot `index`'s skill under: its key in skillLevels_ ("Thunder Spike (2)" for a second copy).
     std::string slotKey(const std::string& kind, int index) const;
     std::map<std::string, int> skillLevels_;
+    std::vector<std::string> slotNames_;
     std::map<QSpinBox*, std::string> levelKeys_;
     std::map<QSpinBox*, QLabel*> levelLabels_;   // "(24)" after the box
     QWidget* withModifiedLevel(QSpinBox* box);

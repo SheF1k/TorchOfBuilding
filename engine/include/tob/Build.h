@@ -32,10 +32,12 @@ struct LineReport {
 // "Thunder Spike (2)", so its supports, level and Full DPS part stay apart. The name on the card for either.
 std::string_view baseSkillName(std::string_view name);
 // The name each active slot's skill is read under ("" for an empty slot): its key in BuildState::skillLevels and
-// FullDpsPart::skill. `skillData` is GameData::skills.
+// FullDpsPart::skill. `skillData` is GameData::skills. Of a buff or curse skill's unequal copies, loadBuild may give the
+// plain name to another one (BuildState::slotNames has the names it used).
 std::vector<std::string> activeSlotNames(const nlohmann::json& skillData, const nlohmann::json& build);
-// The build with its copies so named: `build` itself when it has none, else `copy`, filled.
-const nlohmann::json* withCopiesNamed(const nlohmann::json& skillData, const nlohmann::json& build, nlohmann::json& copy);
+// The build with its copies so named: `build` itself when it has none, else `copy`, filled. Its "skills" also names the copy
+// each buff or curse skill's effects come from ("effects_from": the one with the stronger effect on average).
+const nlohmann::json* withCopiesNamed(const GameData& data, const nlohmann::json& build, nlohmann::json& copy);
 // An Empower Skill, Warcry, Curse, Defensive or Elixir skill: what it gives applies once however many copies are slotted.
 bool givesEffects(const nlohmann::json& card);
 
@@ -293,6 +295,7 @@ struct BuildState {
     // Each skill's level with its "+X Skill Level" modifiers, as the calculation uses it (the Skills tab shows it):
     // active and passive skills by name, supports as "<skill>|<support>".
     std::map<std::string, int> skillLevels;
+    std::vector<std::string> slotNames;   // the name each active slot's skill was read under, its key there
     // What each of those levels is made of, for the Sheet: the gem's own level, the tags its "+X Skill Level" lines
     // are asked with, and whether gear fixed it ("Main Skill is supported by Lv. 25 ...": modifiers do not raise it).
     struct LevelMakeup {

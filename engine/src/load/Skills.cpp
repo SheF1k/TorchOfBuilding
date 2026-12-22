@@ -745,6 +745,8 @@ std::optional<BuildState::FocusStrike> focusStrike(const nlohmann::json& card, i
 // Skills last: their levels depend on every "+X Skill Level" mod loaded above.
 void LoadContext::skillSlots() {
     skills = build.value("skills", nlohmann::json::object());
+    for (const auto& slot : skills.value("active", nlohmann::json::array()))
+        b.slotNames.push_back(slot.is_object() ? slot.value("name", "") : std::string());
     // Necklace of Inverse: 5 active and 4 passive skill slots, less the ones with a skill in them.
     for (const auto& [part, slots] : {std::pair{"active", 5}, {"passive", 4}}) {
         int filled = 0;
@@ -1075,9 +1077,10 @@ void LoadContext::activeSkillCards() {
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
             if (card) loadMainSkillCard(b, *card);
         }
-        // The same Empower Skill, Warcry, Curse, Defensive or Elixir skill in another slot: its effects apply once (owner,
-        // 2026-12-22), so this copy gives nothing; ASSUMED: nor do its supports, as for an aura's second copy.
-        if (card && givesEffects(*card) && effectsElsewhere(name)) {
+        // The same Empower Skill, Warcry, Curse, Defensive or Elixir skill in another slot: its effects apply once, from the
+        // stronger copy (owner, 2026-12-22; SkillCopies.cpp), so this copy gives nothing; ASSUMED: nor do its supports, as for an aura's second copy.
+        const bool givesNothing = card && givesEffects(*card) && effectsElsewhere(name);
+        if (givesNothing && name != b.main.name) {
             b.lines.push_back({"Skill: " + name, name, true, true, "inactive: another copy of the skill counts (its effects apply once)"});
             continue;
         }
@@ -1188,6 +1191,7 @@ void LoadContext::activeSkillCards() {
                     if (!debuffs.contains(lineShape(l.get<std::string>()))) rest.push_back(l);
                 text = std::move(rest);
             }
+            if (givesNothing) dropEffectLines(text, *card, level, name, tags, supports);
             addLines(b, text, source, {.scope = name});
         } else if ((tags & bit(SkillTag::Curse)) &&
                    (byHand || otherwiseCast || std::ranges::find(b.curseTimings, name, &BuildState::CurseTiming::name) != b.curseTimings.end())) {
@@ -1238,6 +1242,21 @@ void LoadContext::activeSkillCards() {
                 empowerBuffs.push_back(std::move(buff));
         }
     }
+}
+
+// The main skill's card lines without its buff or curse, which another copy gives (owner, 2026-12-22): its damage stays.
+void LoadContext::dropEffectLines(nlohmann::json& text, const nlohmann::json& card, int level, const std::string& name, TagMask tags,
+                                  const nlohmann::json& supports) {
+    static const std::regex kWhile(R"( while the (?:supported )?skill lasts)", std::regex::icase);   // readDefensive takes it off
+    std::set<std::string> effects;
+    for (const nlohmann::json& lines : {readEmpower(card, level, name, tags).lines, readDefensive(card, level, name, tags, supports).lines})
+        for (const auto& l : lines) effects.insert(l.get<std::string>());
+    nlohmann::json rest = nlohmann::json::array();
+    for (const auto& l : text)
+        if (!(tags & bit(SkillTag::Curse)) && !effects.contains(l.get<std::string>()) &&
+            !effects.contains(std::regex_replace(l.get<std::string>(), kWhile, "")))
+            rest.push_back(l);
+    text = std::move(rest);
 }
 
 // Defensive skills (owner, 2026-12-07): no damage, but their defensive effect works, up for duration / cooldown like
@@ -1750,6 +1769,8 @@ void LoadContext::empowerUptime() {
         if (duration > 0.0 && cycle > 0.0) uptime = std::clamp(duration / cycle, 0.0, 1.0);
         // Track with the dummy not Locked On (owner, 2026-12-07): never cast.
         if (buff.medium == "Activation Medium: Track" && !b.config.flag("enemy locked on")) uptime = 0.0;
+        // Config names the skill, whichever copy of it counts ("Ice Bond (2)").
+        uptime = b.config.varOr(normalizeText(std::string(baseSkillName(buff.name))) + " uptime", uptime);
         uptime = std::clamp(b.config.varOr(normalizeText(buff.name) + " uptime", uptime), 0.0, 1.0);
         // A trait that prepares the installed Empower Skills (Pungent Stimulant Salt; owner, 2026-11-10: Mia's Secret Origin
         // Unleash is cast by it) casts them, not you.

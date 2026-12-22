@@ -108,12 +108,13 @@ public:
     // The part of an aura's line you take yourself (Precise: Selfless, "additional Aura Effect received"), already in
     // effectiveValue; Minions take the aura in full, so their lines divide it back out. 1 for any other line.
     double auraReceivedScale(const Mod& mod, const EvalContext& ctx) const;
+    // What a line's effect bonuses ("+X% Curse Effect") multiply it by, already in effectiveValue.
+    double effectScale(const Mod& mod, const EvalContext& ctx) const;
 
 private:
     double perSteps(const Mod& mod, const EvalContext& ctx) const;
     // A "(multiplies)" line's factor: (1 + value) to the power of its steps (averaged over the spread when random).
     double multipliesFactor(const Mod& mod, const EvalContext& ctx) const;
-    double effectScale(const Mod& mod, const EvalContext& ctx) const;
 
     std::vector<Mod> mods_;
 };

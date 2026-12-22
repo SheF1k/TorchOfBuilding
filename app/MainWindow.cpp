@@ -1880,7 +1880,7 @@ void MainWindow::calculateBuild() {
     clock.start();
     try {
         state_ = loadBuild(data_, build_);
-        if (skillsEditor_) skillsEditor_->setSkillLevels(state_.skillLevels);
+        if (skillsEditor_) skillsEditor_->setSkillLevels(state_.skillLevels, state_.slotNames);
         r = calculateMainSkillDps(state_);
         statusBar()->showMessage(QString("Recalculated in %1 ms").arg(clock.elapsed()));
     } catch (const std::exception& e) {

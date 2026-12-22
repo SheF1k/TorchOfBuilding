@@ -147,8 +147,12 @@ struct LoadContext {
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
     // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they
-    // apply once (owner, 2026-12-22). The main skill's own copy counts in its pass, else the one with the plain name.
+    // apply once (owner, 2026-12-22). A buff or curse skill's stronger copy counts (withCopiesNamed's "effects_from"). For the
+    // rest the main skill's own copy counts in its pass, else the one with the plain name.
     bool effectsElsewhere(const std::string& name) const {
+        if (skills.value("all_copies", false)) return false;   // withCopiesNamed is weighing them
+        if (const auto from = skills.find("effects_from"); from != skills.end())
+            if (const auto it = from->find(std::string(baseSkillName(name))); it != from->end()) return *it != name;
         return name != b.main.name &&
                (baseSkillName(name).size() < name.size() || baseSkillName(b.main.name) == baseSkillName(name));
     }
@@ -172,6 +176,8 @@ struct LoadContext {
     EmpowerBuff readEmpower(const nlohmann::json& card, int level, const std::string& name, TagMask tags);
     EmpowerBuff readDefensive(const nlohmann::json& card, int level, const std::string& name, TagMask tags,
                               const nlohmann::json& supports);
+    void dropEffectLines(nlohmann::json& text, const nlohmann::json& card, int level, const std::string& name, TagMask tags,
+                         const nlohmann::json& supports);
     void miraculousGainSkills();   // Skills.cpp
     void handCastOf(EmpowerBuff& buff, const nlohmann::json& card, const nlohmann::json& supports);
 

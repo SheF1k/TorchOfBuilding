@@ -419,6 +419,17 @@ SkillDpsResult withDamageCap(SkillDpsResult r, const Config& cfg) {
     return r;
 }
 
+// A Curse as it is cast (CalcContext.h); curseUptime below says how these make its uptime.
+calc::CurseTimes calc::curseTimes(const BuildState& build, const BuildState::CurseTiming& t) {
+    const EvalContext ctx{t.tags, 0, &build.config, t.name, nullptr};
+    return {.lasts = t.duration * (1.0 + build.mods.sum(ModType::Increased, {"SkillEffectDuration", "CurseDuration"}, ctx) / 100.0) *
+                     build.mods.more({"SkillEffectDuration", "CurseDuration"}, ctx),
+            .cooldown = t.cooldown / ((1.0 + build.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) *
+                                      build.mods.more({"CooldownRecoverySpeed"}, ctx)),
+            .prepare = build.mods.sum(ModType::Base, {"PrepareInterval"}, ctx),
+            .every = build.mods.sum(ModType::Base, {"TriggerEvery"}, ctx)};
+}
+
 namespace {
 
 // The build with some curses gone from the enemy. A curse takes its own lines and its supports' with it (Deepened
@@ -717,14 +728,10 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
         const std::string done = "curse uptime: " + t.name;
         if (build.config.flags.contains(done) || std::ranges::find(build.curses, t.name) == build.curses.end()) continue;
         const EvalContext curseCtx{t.tags, 0, &build.config, t.name, nullptr};
-        const double prepare = build.mods.sum(ModType::Base, {"PrepareInterval"}, curseCtx);
+        const auto [cardLasts, cooldown, prepare, every] = calc::curseTimes(build, t);
         const By by = prepare > 0.0 ? By::Medium : t.by;
         if (t.duration <= 0.0) continue;
-        const double cooldown = t.cooldown / ((1.0 + build.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, curseCtx) / 100.0) *
-                                              build.mods.more({"CooldownRecoverySpeed"}, curseCtx));
-        double lasts = t.duration *
-                             (1.0 + build.mods.sum(ModType::Increased, {"SkillEffectDuration", "CurseDuration"}, curseCtx) / 100.0) *
-                             build.mods.more({"SkillEffectDuration", "CurseDuration"}, curseCtx);
+        double lasts = cardLasts;
         BuildState on = build;
         on.config.flags[done] = true;
         SkillDpsResult r = calculateMainOnly(on);
@@ -740,7 +747,6 @@ TOB_NOINLINE std::optional<SkillDpsResult> curseUptime(const BuildState& build) 
             renewed = std::max(prepare, cooldown);
             how = std::format("Preparation {:g} s, cooldown {:.2f} s", prepare, cooldown);
         } else if (by == By::Medium) {
-            const double every = build.mods.sum(ModType::Base, {"TriggerEvery"}, curseCtx);
             renewed = std::max(every, cooldown);
             how = every > 0.0 ? std::format("Activation Medium every {:g} s, cooldown {:.2f} s", every, cooldown)
                               : std::format("Activation Medium, cooldown {:.2f} s", cooldown);
@@ -2280,7 +2286,7 @@ static void rotationShares(const GameData& data, const nlohmann::json& build, Fu
 FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& file, const SkillDpsResult* mainResult) {
     FullDpsResult out;
     nlohmann::json copiesNamed;   // two copies of a skill are two parts, each with its own supports
-    const nlohmann::json& build = *withCopiesNamed(data.skills, file, copiesNamed);
+    const nlohmann::json& build = *withCopiesNamed(data, file, copiesNamed);
     const nlohmann::json skills = build.value("skills", nlohmann::json::object());
     const std::string main = skills.value("main", "");
     if (!main.empty()) {

@@ -573,6 +573,11 @@ void SkillsEditor::showModifiedLevel(QSpinBox* box) {
 std::string SkillsEditor::slotKey(const std::string& kind, int index) const {
     if (!build_ || index < 0) return {};
     if (kind == "active") {
+        // The names the last load used; another skill in the slot since (its load still to come): as it will first be named.
+        const nlohmann::json& active = arrayAt((*build_)["skills"], "active");
+        if (index < static_cast<int>(slotNames_.size()) && index < static_cast<int>(active.size()) && active[index].is_object() &&
+            tob::baseSkillName(slotNames_[index]) == active[index].value("name", ""))
+            return slotNames_[index];
         const std::vector<std::string> names = tob::activeSlotNames(skillData_, *build_);
         return index < static_cast<int>(names.size()) ? names[index] : std::string();
     }
@@ -580,8 +585,9 @@ std::string SkillsEditor::slotKey(const std::string& kind, int index) const {
     return index < static_cast<int>(list.size()) && list[index].is_object() ? list[index].value("name", "") : std::string();
 }
 
-void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels) {
+void SkillsEditor::setSkillLevels(const std::map<std::string, int>& levels, const std::vector<std::string>& slotNames) {
     skillLevels_ = levels;
+    slotNames_ = slotNames;
     refreshAmmo();   // after any edit (the Hero tab's traits open or close the Special Ammo slots)
     for (const auto& [box, key] : levelKeys_) showModifiedLevel(box);
 }

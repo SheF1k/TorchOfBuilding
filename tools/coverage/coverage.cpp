@@ -546,7 +546,7 @@ int main(int argc, char** argv) {
         std::ifstream in(argv[3]);
         const nlohmann::json file = nlohmann::json::parse(in);
         nlohmann::json copiesNamed;
-        const nlohmann::json& build = *tob::withCopiesNamed(data.skills, file, copiesNamed);
+        const nlohmann::json& build = *tob::withCopiesNamed(data, file, copiesNamed);
         const nlohmann::json skills = build.value("skills", nlohmann::json::object());
         const std::string main = skills.value("main", "");
         std::cout << "== " << main << "\n";
