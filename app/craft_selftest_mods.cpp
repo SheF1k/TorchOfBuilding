@@ -1,7 +1,10 @@
+// The Crafter self-check, areas "mods" and "moremods" (craft_selftest.h).
 // The crafting windows' DPS beside each mod (ModDps.h; owner, 2026-12-10): what a mod on the item or in a list shows
-// against the DPS change after really taking it off or picking it, in a window of its own.
+// against the DPS change after really taking it off or picking it, in a window of its own. The slowest checks, so in two
+// areas: crafted gear, and everything else.
+#include "craft_selftest.h"
+
 #include "CraftBoard.h"
-#include "CraftDialog.h"
 #include "CraftUndo.h"
 #include "DpsStrip.h"
 #include "Editors.h"
@@ -35,7 +38,6 @@
 #include <set>
 #include <string>
 
-using Check = std::function<void(bool, const std::string&)>;
 using Dps = std::function<double(const nlohmann::json&)>;
 
 namespace {
@@ -142,8 +144,7 @@ ModDpsValue entryValue(const CraftDialog& d, const QString& ending) {
     return {};
 }
 
-void checkGear(const tob::GameData&, const CraftData& data, const Dps& dps, const nlohmann::json& mia, const nlohmann::json& grosa,
-               const Check& check) {
+void checkCraftedGear(const CraftData& data, const Dps& dps, const nlohmann::json& mia, const nlohmann::json& grosa) {
     GearCheck g(data, dps, mia);
     g.board(12, full() ? 2 : 1);   // a wand: affixes, base affixes, its Sequence
     check(g.tally.wrong == 0 && g.tally.checked >= 10 && g.tally.changed >= 5,
@@ -154,8 +155,11 @@ void checkGear(const tob::GameData&, const CraftData& data, const Dps& dps, cons
     GearCheck belt(data, dps, grosa);
     belt.board(8, 1);   // a belt with a Blending
     check(belt.tally.wrong == 0 && belt.tally.checked >= 8, "and a belt's, its Blending included (" + std::to_string(belt.tally.checked) + " checked)");
+}
 
-    // Legendaries: a line off, a random line's other option, another Mutation and Blending.
+// Legendaries: a line off, a random line's other option, another Mutation and Blending.
+void checkLegendaries(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
+    GearCheck g(data, dps, mia);
     Tally legend;
     for (const long long id : {15LL, 18LL, 19LL, 20LL}) {
         auto d = g.open(id);
@@ -205,7 +209,7 @@ void checkGear(const tob::GameData&, const CraftData& data, const Dps& dps, cons
 
 // "Affix DPS %" (owner, 2026-12-10): unticked, as it starts, only the lists show values; ticked, the mods on the item too;
 // and the tick is the same one in every window.
-void checkOwnBox(const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkOwnBox(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     GearCheck g(data, dps, mia);
     auto d = g.open(12), other = g.open(12);
     d->selectSlot(0);
@@ -243,7 +247,7 @@ void checkOwnBox(const CraftData& data, const Dps& dps, const nlohmann::json& mi
 }
 
 // The values follow the item: a roll moved or an affix taken off in the same window, without it being saved.
-void checkFollows(const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkFollows(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     GearCheck g(data, dps, mia);
     auto d = g.open(12);
     settle(d->modDps());
@@ -308,7 +312,7 @@ void checkFollows(const CraftData& data, const Dps& dps, const nlohmann::json& m
     }
 }
 
-void checkMemories(const tob::GameData& game, const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkMemories(const tob::GameData& game, const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     Tally tally;
     const double now = dps(mia);
     const auto after = [&](int slot, const std::function<void(HeroEditor&)>& edit) {
@@ -369,7 +373,7 @@ void checkMemories(const tob::GameData& game, const CraftData& data, const Dps& 
           "each mod in Memory Enhancing shows the DPS it changes, Memory Revival included (" + std::to_string(tally.checked) + " checked)");
 }
 
-void checkSlates(const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkSlates(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     Tally tally;
     const double now = dps(mia);
     const auto after = [&](int slate, int node, const std::function<void(SlateEditor&)>& edit) {
@@ -422,7 +426,7 @@ void checkSlates(const CraftData& data, const Dps& dps, const nlohmann::json& mi
           "each talent in slate crafting shows the DPS it changes (" + std::to_string(tally.checked) + " checked)");
 }
 
-void checkPrism(const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkPrism(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     int page = -1;
     for (int r = 0; r < static_cast<int>(mia["talents"].size()); ++r)
         if (mia["talents"][r].contains("prism")) page = r;
@@ -466,7 +470,7 @@ void checkPrism(const CraftData& data, const Dps& dps, const nlohmann::json& mia
     }
 }
 
-void checkFollower(const tob::GameData& game, const CraftData& data, const Dps& dps, const nlohmann::json& mia, const Check& check) {
+void checkFollower(const tob::GameData& game, const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     nlohmann::json build = mia;
     FollowerEditor page(data.followers, game.skills);
     page.setDpsFunction(dps);
@@ -508,18 +512,24 @@ void checkFollower(const tob::GameData& game, const CraftData& data, const Dps& 
 
 } // namespace
 
-void checkModDps(const tob::GameData& game, const CraftData& data, const nlohmann::json& mia, const nlohmann::json& grosa, const Check& check) {
-    const Dps dps = [&game](const nlohmann::json& b) { return tob::buildDps(game, b); };
-    QElapsedTimer t;
-    t.start();
-    checkOwnBox(data, dps, mia, check);
-    ModDps::setOwnShown(true);   // the rest reads the values on the item too
-    checkGear(game, data, dps, mia, grosa, check);
-    checkFollows(data, dps, mia, check);
-    checkMemories(game, data, dps, mia, check);
-    checkSlates(data, dps, mia, check);
-    checkPrism(data, dps, mia, check);
-    checkFollower(game, data, dps, mia, check);
+void selftestMods(const Selftest& self) {
+    const Dps dps = [&self](const nlohmann::json& b) { return tob::buildDps(self.game, b); };
+    ModDps::setOwnShown(true);
+    checkCraftedGear(self.data, dps, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"),
+                     readJson(self.dataDir / "builds" / "Corrosive Throw Grosa2 No Supports.json"));
     ModDps::setOwnShown(false);
-    std::printf("    each mod's DPS: %.1f s\n", t.elapsed() / 1000.0);
+}
+
+void selftestMoreMods(const Selftest& self) {
+    const Dps dps = [&self](const nlohmann::json& b) { return tob::buildDps(self.game, b); };
+    const nlohmann::json mia = readJson(self.dataDir / "builds" / "Mia_Sage_2.json");
+    checkOwnBox(self.data, dps, mia);
+    ModDps::setOwnShown(true);   // the rest reads the values on the item too
+    checkLegendaries(self.data, dps, mia);
+    checkFollows(self.data, dps, mia);
+    checkMemories(self.game, self.data, dps, mia);
+    checkSlates(self.data, dps, mia);
+    checkPrism(self.data, dps, mia);
+    checkFollower(self.game, self.data, dps, mia);
+    ModDps::setOwnShown(false);
 }

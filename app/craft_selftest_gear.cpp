@@ -1,0 +1,953 @@
+// The Crafter self-check, area "gear" (craft_selftest.h).
+// Gear: the Crafter's lines, the inventory, item cards and tooltips.
+#include "craft_selftest.h"
+
+#include "Effects.h"
+#include "FollowerEditor.h"
+#include "GameImages.h"
+#include "NewItemWizard.h"
+#include "PactEditor.h"
+#include "SlateEditor.h"
+#include "Theme.h"
+
+#include "tob/Build.h"
+#include "tob/SkillDps.h"
+#include "tob/Upgrades.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QImage>
+#include <QListWidget>
+#include <QMimeData>
+#include <QRegularExpression>
+#include <QSlider>
+#include <QThread>
+
+#include <cmath>
+#include <cstdio>
+#include <iostream>
+
+namespace {
+
+// An imported item keeps the affix tiers its own item level allows (owner, 2026-11-25): rings at Lv. 88 and 90 are 86+
+// items, with T1 affixes; they came in as 82 and lost them to T2. Below 86 there is no T1.
+void checkItemLevelBrackets(const CraftData& data) {
+    auto lines = [&](int level) {
+        const nlohmann::json ring = {{"kind", "crafted"}, {"type", "Ring"}, {"base", "Eternal Gloom Darkness Ring"}, {"ilvl", level},
+                                     {"corrosion", "none"}, {"base_affixes", nlohmann::json::array()}, {"suffixes", nlohmann::json::array()},
+                                     {"prefixes", {{{"family", 1402103}, {"tier", "1"}, {"upgrade", 0}, {"values", {71.0}}}}}};
+        CraftDialog dialog(data, "Ring 1", {{"slot", "Ring 1"}, {"name", "x"}, {"lines", nlohmann::json::array()}, {"craft", ring}});
+        return dialog.item();
+    };
+    bool kept = true;
+    for (const int level : {86, 88, 90, 99, 100, 105}) kept = kept && hasLine(lines(level), "+71% damage");
+    check(kept && !hasLine(lines(85), "+71% damage"), "an imported item keeps the T1 affixes its item level allows (86 to 99, and Priceless)");
+}
+
+// The game's affix tiers tlidb lacks (affix_tiers.json): a Scepter's Intelligence T8-T12 and Max Mana T7-T12, offered on
+// a low-level item and saved with their rolls.
+void checkAffixTiers(const CraftData& data) {
+    const nlohmann::json& rows = data.gearTypes["Scepter"]["prefixes"];
+    auto row = [&](long long family, const char* tier) {
+        const auto it = std::find_if(rows.begin(), rows.end(), [&](const nlohmann::json& r) {
+            return r.value("family", 0LL) == family && r.value("tier", "") == tier;
+        });
+        return it == rows.end() ? std::string() : it->value("text", "");
+    };
+    check(row(1093400, "12") == "+(5–8) Intelligence" && row(1043400, "7") == "+(28–36) Max Mana",
+          "the Scepter has the game's Intelligence T12 and Max Mana T7, which tlidb lacks");
+    const nlohmann::json scepter = {{"kind", "crafted"}, {"type", "Scepter"}, {"base", "Withering Scepter"}, {"ilvl", 10},
+                                    {"corrosion", "none"}, {"base_affixes", nlohmann::json::array()}, {"suffixes", nlohmann::json::array()},
+                                    {"prefixes", {{{"family", 1093400}, {"tier", "12"}, {"upgrade", 0}, {"values", {6.0}}}}}};
+    CraftDialog dialog(data, "Main Hand", {{"slot", "Main Hand"}, {"name", "x"}, {"lines", nlohmann::json::array()}, {"craft", scepter}});
+    const nlohmann::json item = dialog.item();
+    check(hasLine(item, "+6 Intelligence") && item["craft"]["prefixes"].size() == 1 &&
+              item["craft"]["prefixes"][0].value("tier", "") == "12",
+          "a Lv. 10 Scepter keeps a T12 Intelligence (+6) and saves its tier");
+    // The crafting board stops at T7, as the game's does: its Intelligence range starts at T7's 15, not T12's 5.
+    const auto board = dialog.possibleAffixes(0);
+    check(std::any_of(board.begin(), board.end(), [](const CraftDialog::Possible& p) {
+              return p.text.startsWith("+(15-") && p.text.endsWith(") Intelligence");
+          }),
+          "the crafting board leaves affix_tiers.json's tiers past T7 out of its ranges");
+}
+
+// Two wands of the same name tell themselves apart, and one item is never worn in both hands.
+void checkSameNamedItems(const CraftData& data, const nlohmann::json& myth) {
+    {
+        nlohmann::json twins = myth;
+        GearEditor twinTab(data);
+        twinTab.setBuild(&twins);
+        long long mainId = 0;
+        for (const auto& [slot, id] : twins["equipped"].items())
+            if (slot == "Main Hand") mainId = id.get<long long>();
+        nlohmann::json copy;
+        for (const auto& it : twins["inventory"])
+            if (it.value("id", 0LL) == mainId) copy = it;
+        copy["id"] = 900;
+        copy.erase("craft");
+        copy["lines"].back() = "+31% Minion Cast Speed";   // differs only in its last line
+        twins["inventory"].push_back(copy);
+        twins["equipped"]["Off Hand"] = mainId;            // a build file wearing one wand in both hands
+        twinTab.setBuild(&twins);
+        int wornTimes = 0;
+        for (const auto& [slot, id] : twins["equipped"].items()) wornTimes += id.get<long long>() == mainId;
+        const QStringList off = twinTab.slotChoices("Off Hand"), inv = twinTab.inventoryLabels();
+        std::printf("    Off Hand choices: %s\n    inventory: %s\n", qPrintable(off.join(" / ")), qPrintable(inv.join(" / ")));
+        // Myth owns two of these wands already (#1 main hand, #2 off hand); the copy is #3.
+        const bool numbered = inv.join("\n").contains("Headless Cleric Wand #1 (") && inv.join("\n").contains("Headless Cleric Wand #2 (") &&
+                              inv.join("\n").contains("Headless Cleric Wand #3 (+31% Minion Cast Speed)");
+        const bool mainOffered = std::any_of(off.begin(), off.end(), [](const QString& c) { return c.startsWith("Headless Cleric Wand #1"); });
+        check(wornTimes == 1 && numbered && !mainOffered && off.join("\n").contains("Headless Cleric Wand #3"),
+              "same-named items are numbered with a line of their own, and an item is worn in one slot only");
+    }
+}
+
+// Batch delete in the Gear tab's inventory (owner, 2026-11-22): a plain click selects, Ctrl-click adds (with the item
+// already selected), Shift-click adds a run; worn items are never picked; one Delete is one change.
+void checkGearBatchDelete(const CraftData& data, nlohmann::json mia) {
+    GearEditor tab(data);
+    tab.setBuild(&mia);
+    int changes = 0;
+    QObject::connect(&tab, &GearEditor::changed, [&changes] { ++changes; });
+    std::vector<long long> bag, worn;   // the grid's order is the inventory's, worn items left out
+    for (const auto& it : mia["inventory"]) {
+        const long long id = it.value("id", 0LL);
+        bool isWorn = false;
+        for (const auto& [slot, wornId] : mia["equipped"].items()) isWorn = isWorn || wornId.get<long long>() == id;
+        (isWorn ? worn : bag).push_back(id);
+    }
+    InventoryPicker* picker = tab.pickerForTest();
+    if (bag.size() < 6 || worn.empty()) {
+        check(false, "Mia_Sage_2 has 6 items in its inventory and some worn (batch delete fixture)");
+        return;
+    }
+    tab.clickTileForTest(bag[0], Qt::NoModifier);
+    check(picker->picked().empty(), "a plain click in the inventory picks nothing");
+    tab.clickTileForTest(bag[2], Qt::ControlModifier);
+    check(picker->picked() == std::vector<long long>{bag[0], bag[2]}, "Ctrl-click picks an item along with the selected one");
+    tab.clickTileForTest(bag[5], Qt::ShiftModifier);
+    check(picker->picked() == std::vector<long long>{bag[0], bag[2], bag[3], bag[4], bag[5]},
+          "Shift-click picks the run from the last Ctrl-clicked item");
+    tab.clickTileForTest(bag[3], Qt::ControlModifier);
+    tab.clickTileForTest(worn[0], Qt::ControlModifier);
+    check(picker->picked() == std::vector<long long>{bag[0], bag[2], bag[4], bag[5]},
+          "Ctrl-click unpicks a picked item; worn items cannot be picked");
+    if (const char* shot = env("TOB_BATCH_GEAR_SHOT")) {
+        tab.resize(1280, 820);
+        tab.show();
+        QApplication::processEvents();
+        tab.grab().save(shot);
+        tab.hide();
+    }
+    const nlohmann::json equipped = mia["equipped"], items = mia["items"];
+    const std::size_t before = mia["inventory"].size();
+    check(tab.deletePicked(false) == 4 && changes == 1 && mia["inventory"].size() == before - 4 && picker->picked().empty(),
+          "Delete takes the 4 picked items out of the inventory in one change");
+    bool gone = true;
+    for (const auto& it : mia["inventory"])
+        for (long long id : {bag[0], bag[2], bag[4], bag[5]}) gone = gone && it.value("id", 0LL) != id;
+    check(gone && mia["equipped"] == equipped && mia["items"] == items && tab.inventoryShown() == static_cast<int>(bag.size()) - 4,
+          "batch delete leaves the worn items, their slots and the engine's items as they were");
+
+    // Select mode: a plain click ticks; Select all ticks what the search shows; Clear unticks.
+    picker->setSelectMode(true);
+    tab.clickTileForTest(bag[1], Qt::NoModifier);
+    check(picker->picked() == std::vector<long long>{bag[1]}, "in select mode a plain click picks");
+    picker->selectAll();
+    check(static_cast<int>(picker->picked().size()) == tab.inventoryShown(), "Select all picks every item the inventory shows");
+    tab.searchInventory("no item is called this");
+    check(picker->picked().empty() && tab.deletePicked(false) == 0 && changes == 1,
+          "items the search hides are unpicked, so Delete never removes an item not shown");
+    tab.searchInventory({});
+    picker->selectAll();
+    picker->clear();
+    check(picker->picked().empty(), "Clear unpicks every item");
+}
+
+// The row of a card that starts with a text, or -1.
+int at(const ItemCard& card, const QString& start) {
+    for (std::size_t i = 0; i < card.rows.size(); ++i)
+        if (card.rows[i].text.startsWith(start)) return static_cast<int>(i);
+    return -1;
+};
+
+// The Youga reference build's editor-made parts (crafted items, Pactspirits with Fates) are exactly what the
+// editors make of their saved choices.
+void checkYougaParts(const Selftest& self) {
+    const CraftData& data = self.data;
+    const std::filesystem::path& json = self.json;
+    const std::filesystem::path& dataDir = self.dataDir;
+    const nlohmann::json youga = readJson(dataDir / "builds" / "youga_ultimate_one.json");
+    nlohmann::json again = youga;
+    bool same = true;
+    for (auto& it : again["items"])
+        if (it.contains("craft")) {
+            CraftDialog dialog(data, QString::fromStdString(it.value("slot", "")), it);
+            if (dialog.item()["lines"] != it["lines"]) {
+                same = false;
+                std::printf("    %s differs\n", it.value("slot", "").c_str());
+            }
+        }
+    PactEditor::writeLines(again, data.pactspirits, data.fates);
+    FollowerEditor::writeLines(again, data.followers, readJson(json / "skills.json"));
+    check(same && again["pactspirits"] == youga["pactspirits"] && again["follower"] == youga["follower"],
+          "the Youga build's crafted parts match their editors");
+    // Its slate board as the slate editor has it: legal, and loading it changes no slate.
+    nlohmann::json board = youga;
+    SlateEditor slateTab(data.slates);
+    slateTab.setBuild(&board);
+    const QStringList slateIssues = SlateEditor::problems(board);
+    for (const QString& p : slateIssues) std::printf("    %s\n", qPrintable(p));
+    check(slateIssues.isEmpty() && board["slates"] == youga["slates"], "the Youga slate board is legal and unchanged by the editor");
+    {   // Settings > Slate animations: on, the board moves between frames; off, it is one still frame
+        const bool was = effects::state().slate;   // set here only, not saved: the owner's settings stay as they are
+        slateTab.resize(1400, 900);
+        auto twoFrames = [&slateTab] {
+            const QImage a = slateTab.grab().toImage();
+            QThread::msleep(250);
+            return a == slateTab.grab().toImage();
+        };
+        effects::state().slate = true;
+        const bool stillOn = twoFrames();
+        if (const char* shot = env("TOB_TALENT_SHOT")) slateTab.grab().save(QString(shot).replace(".png", "_slates.png"));
+        effects::state().slate = false;
+        const bool stillOff = twoFrames();
+        effects::state().slate = was;
+        check(!stillOn && stillOff, "the slate board animates with Slate animations on and is a still frame with it off");
+    }
+    // Fallen Starlight (Myth, 2026-11-03): 4 mods, at most 2 of them Legendary Medium or Medium; Micro anywhere.
+    {
+        nlohmann::json starlit = youga;
+        nlohmann::json* fallen = nullptr;
+        for (auto& s : starlit["slates"])
+            if (s.value("name", "").rfind("Fallen Starlight", 0) == 0) fallen = &s;
+        auto starlightIssues = [&starlit] {
+            QStringList out;
+            for (const QString& p : SlateEditor::problems(starlit))
+                if (p.contains("Fallen Starlight")) out << p;
+            return out;
+        };
+        QStringList tooMany, allMicro;
+        if (fallen) {
+            nlohmann::json& mods = (*fallen)["mods"];
+            const nlohmann::json kept = mods;
+            mods.push_back({{"text", "+10% Spell Damage"}, {"kind", "medium"}});
+            tooMany = starlightIssues();
+            mods = kept;
+            for (auto& m : mods)
+                if (m.value("kind", "") == "medium") m["kind"] = "micro";
+            allMicro = starlightIssues();
+        }
+        check(fallen && tooMany.size() == 2 && allMicro.isEmpty(),
+              "Fallen Starlight holds 4 mods, at most 2 Legendary Medium or Medium, the rest Micro");
+    }
+    if (const char* shot = env("TOB_YOUGA_SLATES")) {
+        slateTab.resize(1400, 900);
+        slateTab.show();
+        for (int k = 0; k < 3; ++k) QApplication::processEvents();
+        slateTab.grab().save(shot);
+    }
+    // Editing a legendary shows only its own lines (Malign Embrace: 4 rolled lines, so 4 Corroded boxes), one at a
+    // time on its board.
+    for (const auto& it : youga["items"])
+        if (it.value("slot", "") == "Helmet") {
+            CraftDialog dialog(data, "Helmet", it);
+            dialog.show();
+            QApplication::processEvents();
+            int boxes = 0, shown = 0;
+            for (QCheckBox* b : dialog.findChildren<QCheckBox*>()) {
+                boxes += b->text() == "Corroded";
+                shown += b->text() == "Corroded" && b->isVisible();
+            }
+            std::printf("    Corroded boxes: %d, shown %d\n", boxes, shown);
+            check(boxes == 4 && shown == 1, "editing Malign Embrace shows only its own lines");
+        }
+}
+
+// The Myth friend's Youga, mapped to editor choices: its items rebuild to the same lines and its board is legal.
+void checkMythAndMiaParts(const Selftest& self) {
+    const CraftData& data = self.data;
+    const std::filesystem::path& dataDir = self.dataDir;
+    const nlohmann::json myth = readJson(dataDir / "builds" / "youga_myth_test.json");
+    bool same = true;
+    for (const auto& it : myth["items"]) {
+        if (!it.contains("craft")) {
+            same = false;
+            std::printf("    %s has no craft\n", it.value("slot", "").c_str());
+            continue;
+        }
+        CraftDialog dialog(data, QString::fromStdString(it.value("slot", "")), it);
+        if (dialog.item()["lines"] != it["lines"]) {
+            same = false;
+            std::printf("    %s differs\n", it.value("slot", "").c_str());
+        }
+    }
+    check(same, "the Myth build's items are all crafted and match the Crafter");
+    // Mia's too, her First Aember gloves included.
+    const nlohmann::json mia = readJson(dataDir / "builds" / "Mia_Sage.json");
+    bool miaSame = true;
+    for (const auto& it : mia["items"]) {
+        if (!it.contains("craft")) continue;
+        CraftDialog dialog(data, QString::fromStdString(it.value("slot", "")), it);
+        if (dialog.item()["lines"] != it["lines"]) {
+            miaSame = false;
+            std::printf("    Mia %s differs\n", it.value("slot", "").c_str());
+        }
+    }
+    check(miaSame, "Mia's crafted items, her First Aember gloves included, match the Crafter");
+    // Dev: TOB_CRAFT_SHOT=<png> saves the Crafter with her gloves.
+    if (const char* shot = env("TOB_CRAFT_SHOT"))
+        for (const auto& it : mia["items"])
+            if (it.value("slot", "") == "Gloves") {
+                CraftDialog dialog(data, "Gloves", it);
+                dialog.resize(760, 980);
+                dialog.show();
+                for (int k = 0; k < 3; ++k) QApplication::processEvents();
+                dialog.grab().save(shot);
+            }
+    nlohmann::json board = myth;
+    SlateEditor slateTab(data.slates);
+    slateTab.setBuild(&board);
+    const QStringList slateIssues = SlateEditor::problems(board);
+    for (const QString& p : slateIssues) std::printf("    %s\n", qPrintable(p));
+    check(slateIssues.isEmpty() && board["slates"] == myth["slates"], "the Myth slate board is legal and unchanged by the editor");
+}
+
+// Crafter blocks worked out to their lines: a crafted helmet, a Vorax limb, a legendary, and gloves made from First Aember.
+void checkCraftedItems(const Selftest& self) {
+    const CraftData& data = self.data;
+    // Crafted helmet: Max Life prefix at T1 with a chosen roll, upgraded once by Arrogance (T1 -> T0).
+    const auto& helmet = data.gearTypes["STR Helmet"];
+    long long lifeFamily = 0;
+    for (const auto& r : helmet["prefixes"])
+        if (r["text"].get<std::string>().find("Max Life") != std::string::npos && r["library"] == "Basic") {
+            lifeFamily = r["family"].get<long long>();
+            break;
+        }
+    nlohmann::json crafted = {{"kind", "crafted"}, {"type", "STR Helmet"}, {"base", "Ranger's Broken Mask"}, {"ilvl", 100},
+                              {"corrosion", "arrogance"},
+                              {"base_affixes", nlohmann::json::array()},
+                              {"prefixes", {{{"family", lifeFamily}, {"tier", "1"}, {"upgrade", 1}, {"values", {250}}}}},
+                              {"suffixes", nlohmann::json::array()}};
+    nlohmann::json item = craft(data, "Helmet", crafted);
+    check(hasLine(item, "+1920 Gear Armor"), "base implicit line kept");
+    check(hasLine(item, "+250 Max Life"), "Arrogance-upgraded Max Life (T0 range) with the chosen roll");
+    check(item["craft"]["prefixes"][0]["upgrade"] == 1, "upgrade saved");
+
+    // Vorax chest with a Ghost Slaughter organ line corroded by Hyperplastic.
+    nlohmann::json vorax = {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}, {"corrosion", "hyperplastic"},
+                            {"organ", {{"legendary", "Ghost Slaughter"},
+                                       {"lines", {{{"text", "Loses Fervor at Low Life"}, {"corroded", true}, {"values", nlohmann::json::array()}}}}}}};
+    item = craft(data, "Chest", vorax);
+    check(hasLine(item, "Consumes all Fervor Rating when at Low Life. Restores 0.5% Life for every Fervor Rating consumed. Interval: 4s."),
+          "corroded organ line uses its counterpart");
+
+    // Ghost Slaughter with Desecration: two lines corroded, implicit kept.
+    nlohmann::json legendary = {{"kind", "legendary"}, {"corrosion", "desecration"},
+                                {"legendary", {{"name", "Ghost Slaughter"},
+                                               {"lines", {{{"corroded", true}, {"values", {400}}},
+                                                          {{"corroded", true}, {"values", {40}}},
+                                                          {{"corroded", false}, {"values", nlohmann::json::array()}},
+                                                          {{"corroded", false}, {"values", {11}}},
+                                                          {{"corroded", false}, {"values", nlohmann::json::array()}}}}}}};
+    item = craft(data, "Gloves", legendary);
+    check(hasLine(item, "+1777 Gear Armor"), "legendary implicit kept");
+    check(hasLine(item, "+400 Max Life"), "corroded Max Life with roll");
+    check(hasLine(item, "+40% Skill Area"), "corroded line's added stat is its own line");
+    check(hasLine(item, "Consumes 11% of current Life and Energy Shield per second while Fervor is active"), "uncorroded roll");
+
+    // Made from First Aember (Mia's Israfel's Laws): two Aember Bases, three lines upgraded, and no implicit (owner:
+    // lost only when a Mutation added Aember Bases).
+    auto israfel = [](const nlohmann::json& aember) {
+        return nlohmann::json{{"kind", "legendary"}, {"corrosion", "aember"},
+                              {"legendary", {{"name", "Israfel's Laws"}, {"aember", aember},
+                                             {"lines", {{{"corroded", true}, {"values", {492}}},
+                                                        {{"corroded", false}, {"values", {20}}},
+                                                        {{"corroded", true}, {"values", {18}}},
+                                                        {{"corroded", true}, {"values", nlohmann::json::array()}}}}}}};
+    };
+    item = craft(data, "Gloves", israfel({{{"text", "+(15–20)% chance to Mark the target on hit"}, {"values", {20}}},
+                                          {{"text", "+1 to Max Tenacity Blessing Stacks"}, {"values", nlohmann::json::array()}}}));
+    std::vector<std::string> mia = {"+492 gear Energy Shield", "+20% Blessing Duration",
+                                    "+18% additional Cold Damage for every stack of Focus Blessing",
+                                    "+4% Critical Strike Damage per stack of Focus Blessing owned",
+                                    "+20% chance to Mark the target on hit", "+1 to Max Tenacity Blessing Stacks"};
+    check(item["lines"] == nlohmann::json(mia) && item["craft"].value("corrosion", "") == "aember" &&
+              item["craft"]["legendary"]["aember"].size() == 2,
+          "First Aember: Mia's gloves, two Aember Bases and three upgraded lines, no implicit");
+    item = craft(data, "Gloves", israfel(nlohmann::json::array()));
+    check(hasLine(item, "+120 gear Energy Shield"), "First Aember without Aember Bases keeps the implicit");
+    nlohmann::json grasp = israfel(nlohmann::json::array());
+    grasp["legendary"] = {{"name", "Grasp of Truth"}, {"lines", nlohmann::json::array()}};
+    item = craft(data, "Gloves", grasp);
+    check(item["craft"].value("corrosion", "") == "none", "only a Matchless Legendary Glove can be made from First Aember");
+}
+
+// An old build file moves its items into the inventory, still worn, with the same DPS.
+void checkInventoryMigration(const Selftest& self) {
+    const CraftData& data = self.data;
+    const tob::GameData& game = self.game;
+    const std::filesystem::path& dataDir = self.dataDir;
+    nlohmann::json build = readJson(dataDir / "builds" / "youga_ultimate_one.json");
+    const double before = tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+    GearEditor gear(data);
+    gear.setBuild(&build);
+    const double after = tob::calculateMainSkillDps(tob::loadBuild(game, build)).dps;
+    std::cout << "Youga DPS before " << before << ", after inventory migration " << after << "\n";
+    check(build["inventory"].size() == build["items"].size(), "every item is in the inventory and worn");
+
+    // An older build's "Custom" gear item becomes Extra modifiers; the DPS is the same.
+    nlohmann::json custom = build;
+    custom["inventory"].push_back({{"id", 99}, {"slot", "Custom"}, {"name", "Custom modifiers"}, {"lines", {"+10% damage"}}});
+    custom["equipped"]["Custom"] = 99;
+    custom["items"].push_back({{"slot", "Custom"}, {"name", "Custom modifiers"}, {"lines", {"+10% damage"}}});
+    const double withItem = tob::calculateMainSkillDps(tob::loadBuild(game, custom)).dps;
+    GearEditor moved(data);
+    moved.setBuild(&custom);
+    check(custom["extra_lines"] == nlohmann::json{"+10% damage"} && !custom["equipped"].contains("Custom") &&
+              custom["inventory"].size() == build["inventory"].size(),
+          "a Custom gear item moves to Extra modifiers");
+    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, custom)).dps - withItem) <= withItem * 1e-9,
+          "same DPS after moving Custom lines");
+    check(std::abs(after - before) <= before * 1e-9, "same DPS after migration");
+}
+
+// Gear tooltips: a worn item shows the DPS without it; a spare copy shows the change in each slot it fits.
+void checkGearTooltips(const Selftest& self) {
+    const CraftData& data = self.data;
+    const tob::GameData& game = self.game;
+    const nlohmann::json myth = readJson(self.dataDir / "builds" / "youga_myth_test.json");
+    nlohmann::json gearBuild = myth;
+    GearEditor gearTab(data);
+    gearTab.setDpsFunction([&game](const nlohmann::json& b) { return tob::buildDps(game, b); });
+    gearTab.setBuild(&gearBuild);
+    long long ringId = 0;
+    for (const auto& it : gearBuild["inventory"])
+        if (it.value("slot", "") == "Ring 1") ringId = it.value("id", 0LL);
+    const QString worn = gearTab.dpsTooltip(ringId);
+    nlohmann::json spare;
+    for (const auto& it : gearBuild["inventory"])
+        if (it.value("id", 0LL) == ringId) spare = it;
+    spare["id"] = 999;
+    gearBuild["inventory"].push_back(spare);
+    const QString swap = gearTab.dpsTooltip(999);
+    const QString empty = gearTab.slotTooltip("Ring 2", 0);
+    std::printf("    worn ring: %s\n    spare ring: %s\n    empty Ring 2: %s\n", qPrintable(worn), qPrintable(swap),
+                qPrintable(empty));
+    checkSameNamedItems(data, myth);
+    check(worn.contains("Worn in Ring 1. Without it:") && worn.contains("-") && swap.contains("In Ring 1") &&
+              swap.contains("In Ring 2") && swap.contains("+0.00%") && empty.contains("Empty</b> in Ring 2"),
+          "gear tooltips show the DPS change of wearing or removing an item");
+}
+
+// The Details view (owner, 2026-10-31, from the game's): tier boxes, sections with their counts and limits,
+// and each roll's range after its value. A Vorax limb's grafts head its Pre-fix section and count in it.
+void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json& mia2) {
+    const CraftData& data = self.data;
+    const tob::GameData& game = self.game;
+    const std::filesystem::path& dataDir = self.dataDir;
+    const ItemCard chest = cardTab.cardFor(10), wand = cardTab.cardFor(12), laws = cardTab.cardFor(9),
+                   notes = cardTab.cardFor(18);
+    const auto row = [&](const ItemCard& card, const QString& start) -> const ItemCard::Row* {
+        const int i = at(card, start);
+        return i >= 0 ? &card.rows[i] : nullptr;
+    };
+    const ItemCard::Row* armorPen = row(wand, "+22% Armor DMG");
+    const ItemCard::Row* graft = row(chest, "Silent Avowal:Absolve My Sin");
+    const ItemCard::Row* block = row(chest, "+20% Block Ratio");
+    const ItemCard::Row* baseAffix = row(wand, "+5% Armor DMG");
+    std::printf("    details: %s | %s | %s\n", armorPen ? qPrintable(armorPen->detailText) : "-",
+                graft ? qPrintable(graft->tierLabel) : "-", qPrintable(chest.headings.at(5)));
+    check(armorPen && armorPen->detailText.contains(QRegularExpression("^\\+22\\(\\d+-\\d+\\)% Armor DMG")) &&
+              armorPen->tierLabel.startsWith("T") && baseAffix && baseAffix->tierLabel.isEmpty() && graft &&
+              graft->tierLabel == "T1" && block && block->tierLabel.isEmpty() &&
+              at(chest, "Silent Avowal:Absolve My Sin") < at(chest, "+2 Active Skill Level") &&
+              graft->section == chest.rows[at(chest, "+2 Active Skill Level")].section &&
+              chest.headings.at(5) == "Pre-fix (3/3)" && chest.headings.at(6) == "Suffix (3/3)" &&
+              notes.headings.at(4) == "Blending Affix (1/1)" && laws.headings.at(7) == "Legendary affix" &&
+              chest.headings.at(2) == "Base Affix" &&
+              row(laws, "+33% Blessing Duration")->tierLabel == "T0",
+          "Details: tier boxes, section counts, roll ranges; Vorax grafts lead the Pre-fix section");
+    // A graft sits in the slot it rolled on (owner, 2026-10-31): Wield My Sword moved to the second suffix.
+    for (auto& it : mia2["inventory"])
+        if (it.value("id", 0LL) == 10) {
+            const nlohmann::json saved = it;
+            it["craft"]["organ"]["lines"][1]["side"] = "suffix";
+            it["craft"]["organ"]["lines"][1]["at"] = 1;
+            const ItemCard moved = cardTab.cardFor(10);
+            const int sword = at(moved, "Silent Avowal:Wield My Sword");
+            check(sword > 0 && moved.rows[sword].section == 6 && moved.rows[sword - 1].section == 6 &&
+                      moved.rows[sword + 1].section == 6 && moved.headings.at(5) == "Pre-fix (2/3)" &&
+                      moved.headings.at(6) == "Suffix (4/3)",
+                  "a Vorax graft sits in the affix slot it rolled on");
+            CraftDialog reread(data, "Chest", it);
+            check(reread.item()["craft"]["organ"]["lines"][1].value("side", "") == "suffix" &&
+                      reread.item()["craft"]["organ"]["lines"][1].value("at", -1) == 1,
+                  "the Crafter keeps a graft's slot");
+            // The Organ Grafts tab (owner, 2026-10-31): the limb's graftable legendaries, searchable; a
+            // chosen one's lines; once one line is grafted, other slots offer only that legendary's lines.
+            CraftDialog fresh(data, "Chest", {{"slot", "Chest"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"},
+                                                                            {"ilvl", 100}}}});
+            fresh.selectSlot(0);
+            fresh.setPickerTab(3);
+            const QStringList allOrgans = fresh.organNames();
+            fresh.searchOrgans("silent");
+            QCoreApplication::processEvents();
+            const QStringList found = fresh.organNames();
+            fresh.chooseOrgan("Silent Avowal");
+            const QStringList organLines = fresh.pickerLines();
+            if (!organLines.isEmpty()) fresh.pickLine(organLines.first().left(16));
+            const QString grafted = fresh.slotText(0);
+            fresh.selectSlot(1);
+            fresh.setPickerTab(3);
+            const QStringList lockedNames = fresh.organNames();
+            const QStringList secondLines = fresh.pickerLines();
+            if (organLines.size() > 1) fresh.pickLine(organLines.at(1).left(16));
+            const auto organJson = fresh.item()["craft"].value("organ", nlohmann::json::object());
+            std::printf("    organ grafts: %d legendaries, 'silent' %s | %s | lines %d/%d\n", int(allOrgans.size()),
+                        qPrintable(found.join(", ")), qPrintable(grafted), int(organLines.size()),
+                        int(secondLines.size()));
+            check(allOrgans.size() > 3 && found.contains("Silent Avowal") && found.size() < allOrgans.size() &&
+                      grafted.startsWith("Silent Avowal: ") && lockedNames.isEmpty() && secondLines == organLines &&
+                      fresh.slotText(1).startsWith("Silent Avowal: ") && organJson.value("lines", nlohmann::json::array()).size() == 2 &&
+                      organJson["lines"][1].value("at", -1) == 1,
+                  "the Organ Grafts tab: legendaries, search, lines; one legendary per limb");
+            it = saved;
+        }
+    // A Vorax graft is inactive while its legendary is worn (owner, 2026-11-01): Girth's Vorax ring (id 7)
+    // with Dawn Break grafts, and Dawn Break worn as his other ring. The card greys them with "(Inactive)",
+    // as the game's does; the Crafter saves each graft's lines ("resolved") for the engine.
+    {
+        nlohmann::json girth = readJson(dataDir / "builds" / "Girth_Rosa.json");
+        GearEditor girthGear(data);
+        girthGear.setBuild(&girth);
+        auto grafted = [](const ItemCard& card) {
+            QStringList out;
+            for (const ItemCard::Row& r : card.rows)
+                if (r.text.startsWith("Dawn Break:")) out << r.text;
+            return out;
+        };
+        const QStringList before = grafted(girthGear.cardFor(7));
+        girth["inventory"].push_back({{"id", 99},
+                                      {"slot", "Ring 1"},
+                                      {"name", "Dawn Break"},
+                                      {"craft", {{"kind", "legendary"}, {"legendary", {{"name", "Dawn Break"}}}}},
+                                      {"lines", {"+35 Max Life", "Have Fervor", "+1% additional damage per 2 Fervor Rating"}}});
+        girthGear.wear("Ring 1", 99);
+        const QStringList after = grafted(girthGear.cardFor(7));
+        check(before.size() == 2 && !before.join("").contains("Inactive") && after.size() == 2 &&
+                  after.filter("(Inactive)").size() == 2,
+              "a Vorax graft's card row reads (Inactive) while its legendary is worn");
+        nlohmann::json limb;
+        for (const auto& it : girth["inventory"])
+            if (it.value("id", 0LL) == 7) limb = it;
+        const auto organ = CraftDialog(data, "Ring", limb).item()["craft"]["organ"]["lines"];
+        check(organ.size() == 2 && organ[0].value("resolved", nlohmann::json::array()) == nlohmann::json{"Have Fervor"} &&
+                  organ[1].value("resolved", nlohmann::json::array()) ==
+                      nlohmann::json{"+1% additional damage per 2 Fervor Rating"},
+              "the Crafter saves a graft's lines");
+        // Only 1 Vorax Gear can be worn (tlidb's limb pages; alpha feedback 2026-11-01): wearing a Vorax
+        // chest takes the Vorax ring off, and the menus' DPS preview says so.
+        girth["inventory"].push_back({{"id", 98},
+                                      {"slot", "Chest"},
+                                      {"name", "Vorax Limb: Chest"},
+                                      {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}}},
+                                      {"lines", {"+100 Max Life"}}});
+        girthGear.setDpsFunction([&game](const nlohmann::json& b) { return tob::buildDps(game, b); });
+        const QString preview = girthGear.dpsTooltip(98);
+        const bool worn = girthGear.wear("Chest", 98);
+        const auto& eq = girth["equipped"];
+        int voraxWorn = 0;
+        for (const auto& it : girth["items"])
+            if (it.value("craft", nlohmann::json::object()).value("kind", "") == "vorax") ++voraxWorn;
+        check(preview.contains("takes off the Vorax Gear in Ring 2") && worn && eq.value("Chest", 0LL) == 98 &&
+                  !eq.contains("Ring 2") && voraxWorn == 1,
+              "wearing a Vorax item takes off the other worn Vorax item");
+    }
+    // Every tier box is one size, T0+ too (owner, 2026-10-31: a wider T0+ box looked silly).
+    check(tierBox("T0+", tierColor(0)).size() == tierBox("T0", tierColor(0)).size() &&
+              tierBox("T1", tierColor(1)).size() == tierBox("T0", tierColor(0)).size(),
+          "tier boxes are all one size");
+    // The New item wizard (owner, 2026-10-31): ten slots, Helmet to Weapon (Shield and Spirit Ring too, no
+    // hands); base types by slot (STR/DEX/INT and a Vorax Limb; weapons one- or two-handed, no Vorax);
+    // Rare shows the type's bases, Legendary its legendaries; the chosen item opens in the Crafter.
+    {
+        NewItemWizard wizard(data, [&](const nlohmann::json& item) { return cardTab.cardForItem(item); });
+        const QStringList slotList = wizard.slotNames();
+        wizard.chooseSlot("Helmet");
+        const QStringList helmets = wizard.typeNames();
+        wizard.chooseType("INT Helmet");
+        wizard.chooseRarity("Legendary");
+        const bool malign = wizard.itemNames().contains("Malign Embrace");
+        // The search box keeps items whose name or lines hold every word (Malign Embrace: Tangle lines).
+        wizard.searchItems("malign");
+        const QStringList byName = wizard.itemNames();
+        wizard.searchItems("tangle quantity");
+        const bool byLine = wizard.itemNames().contains("Malign Embrace");
+        wizard.searchItems("");
+        // The Aberrant Digits limb is a minion ring: under Spirit Ring, not Ring (owner, 2026-10-31).
+        wizard.chooseSlot("Ring");
+        wizard.chooseType("Vorax Limb");
+        const QStringList rings = wizard.itemNames();
+        wizard.chooseSlot("Spirit Ring");
+        wizard.chooseType("Vorax Limb");
+        const QStringList spiritRings = wizard.itemNames();
+        std::printf("    wizard search: %s; rings %s; spirit rings %s\n", qPrintable(byName.join(", ")),
+                    qPrintable(rings.join(", ")), qPrintable(spiritRings.join(", ")));
+        check(byName == QStringList{"Malign Embrace"} && byLine && rings == QStringList{"Vorax Limb: Digits"} &&
+                  spiritRings == QStringList{"Vorax Aberrant Limb: Digits"},
+              "the wizard's item search, and the Aberrant Digits limb under Spirit Ring");
+        // The Gear tab's inventory has a search box too: name or line words.
+        const int all = cardTab.inventoryShown();
+        cardTab.searchInventory("vorax");
+        const int voraxShown = cardTab.inventoryShown();
+        cardTab.searchInventory("block ratio");
+        const int blockShown = cardTab.inventoryShown();
+        cardTab.searchInventory("");
+        std::printf("    inventory search: %d shown, vorax %d, block ratio %d\n", all, voraxShown, blockShown);
+        check(voraxShown > 0 && voraxShown < all && blockShown > 0 && blockShown < all && cardTab.inventoryShown() == all,
+              "the inventory's search box filters by name or affix");
+        wizard.chooseSlot("Boots");
+        wizard.chooseType("Vorax Limb");
+        const QStringList legs = wizard.itemNames();
+        wizard.chooseSlot("Shield");
+        const bool shieldVorax = wizard.typeNames().contains("Vorax Limb");
+        wizard.chooseSlot("Weapon");
+        wizard.chooseHand("Two-Handed");
+        const QStringList twoHanded = wizard.typeNames();
+        wizard.chooseHand("One-Handed");
+        wizard.chooseType("Wand");
+        wizard.chooseRarity("Rare");
+        const bool picked = wizard.chooseItem("Headless Cleric Wand");
+        const nlohmann::json chosen = wizard.item();
+        CraftDialog craft(data, wizard.craftSlot(), chosen);
+        const std::string craftedLines = craft.item()["lines"].dump();
+        const ItemCard hover = cardTab.cardForItem(chosen);
+        // The crafting board, as the game's (owner's screenshots, 2026-10-31): a slot's possible affixes with
+        // their range up to T1 ("+(28-180) Max Mana"), greyed with the game's reasons; at most 2 Advanced;
+        // Ultimate affixes only on Priceless gear. T0 is a tier option on Priceless bases (no upgrade arrow).
+        {
+            CraftDialog board(data, "Main Hand", chosen);
+            auto find = [](const std::vector<CraftDialog::Possible>& list, const QString& start) {
+                for (const auto& p : list)
+                    if (p.text.startsWith(start)) return p;
+                return CraftDialog::Possible{};
+            };
+            const auto prefixes = board.possibleAffixes(0);
+            const auto mana = find(prefixes, "+(28-180) Max Mana");
+            const auto pen = find(prefixes, "+(5-25)% Armor DMG");
+            const bool set = board.setAffix(0, mana.family);
+            const QString slot0 = board.slotText(0);
+            const auto again = find(board.possibleAffixes(1), "+(28-180) Max Mana");
+            bool t0 = false;
+            for (QComboBox* c : board.findChildren<QComboBox*>())
+                if (c->findData("0") >= 0 && c->findData("1") >= 0 && c->currentData().toString() == "1") t0 = true;
+            // Two Advanced affixes leave none for a third slot.
+            std::vector<long long> advanced;
+            for (const auto& p : board.possibleAffixes(3))
+                if (p.library == "Advanced" && p.enabled) advanced.push_back(p.family);
+            const bool two = advanced.size() >= 2 && board.setAffix(3, advanced[0]) && board.setAffix(4, advanced[1]);
+            int greyed = 0, open = 0;
+            for (const auto& p : board.possibleAffixes(5))
+                if (p.library == "Advanced") (p.enabled ? open : greyed)++;
+            nlohmann::json lower = chosen;
+            lower["craft"]["ilvl"] = 86;
+            CraftDialog notPriceless(data, "Main Hand", lower);
+            const auto locked = find(notPriceless.possibleAffixes(0), "+(5-25)% Armor DMG");
+            std::printf("    board: %s %s %s | %s | %s | advanced greyed %d open %d | %s\n", qPrintable(mana.text),
+                        qPrintable(mana.highest), qPrintable(mana.library), qPrintable(pen.library), qPrintable(slot0),
+                        greyed, open, qPrintable(locked.why));
+            check(mana.family != 0 && mana.highest == "T1" && mana.library == "Basic" && mana.enabled &&
+                      pen.library == "Ultimate" && pen.enabled && set && slot0 == "+180 Max Mana" &&
+                      !again.enabled && again.why == "The same type of affix already exists" && t0 && two &&
+                      greyed > 0 && open == 0 && !locked.enabled && locked.why == "Unlocks at Item Lv. 100",
+                  "the crafting board: possible affixes, ranges, the game's limits; T0 a tier option");
+            // "Tier:" lists each affix at the tier picked (owner, 2026-10-31); picking takes that tier.
+            const auto t3 = find(board.possibleAffixes(1, "3"), "+(73-90) Max Mana");
+            const auto armorPen3 = find(board.possibleAffixes(1, "3"), "+(7-11)% Armor DMG");
+            const bool atT3 = board.setAffix(1, armorPen3.family, "3");
+            const QString slot1 = board.slotText(1);
+            // The Sequence slot opens the weapon type's Sequences; the Blending slot (belts) the talents.
+            board.selectSlot(6);
+            board.setPickerTab(1);
+            const QStringList advancedSequences = board.pickerLines();
+            board.setPickerTab(0);
+            const QStringList intermediate = board.pickerLines();
+            if (!intermediate.isEmpty()) board.pickLine(intermediate.first().left(20));
+            const QString sequence = board.slotText(6);
+            int sequenceTier = -1;
+            for (const auto& r : board.cardRows())
+                if (r.kind == "tower") sequenceTier = r.tier;
+            // Base affixes are slots too (owner, 2026-10-31): two on Priceless gear, picked from the list.
+            board.selectSlot(9);   // the second while the first is empty: fills the first
+            const QStringList bases = board.pickerLines();
+            if (bases.size() > 1) board.pickLine(bases.at(1).left(20));
+            const QString base1 = board.slotText(8), base2 = board.slotText(9);
+            board.selectSlot(8);
+            if (!bases.isEmpty()) board.pickLine(bases.at(0).left(20));
+            const QString base1b = board.slotText(8);
+            std::printf("    sequence tier %d | bases %d: %s / %s -> %s\n", sequenceTier, int(bases.size()),
+                        qPrintable(base1), qPrintable(base2), qPrintable(base1b));
+            check(sequenceTier == 1 && bases.size() > 1 && base1 != "Empty affix" && base2 == "Empty affix" &&
+                      base1b != base1 && board.slotText(9) == "Empty affix",
+                  "base affix slots; an Intermediate Sequence takes T1's colour");
+            CraftDialog belt(data, "Belt", {{"slot", "Belt"}, {"craft", {{"kind", "crafted"}, {"type", "Belt"},
+                                                                         {"base", "Elder Sage Girdle"}, {"ilvl", 100}}}});
+            belt.selectSlot(7);
+            belt.setPickerTab(1);
+            const QStringList core = belt.pickerLines();
+            belt.pickLine("Bunch");
+            const QString blend = belt.slotText(7);
+            belt.selectSlot(7);
+            belt.setPickerTab(2);
+            const QStringList aromatic = belt.pickerLines();
+            belt.setPickerTab(0);
+            const QStringList medium = belt.pickerLines();
+            std::printf("    tier 3: %s %s | %s | sequences %d+%d -> %s | blends %d/%d/%d -> %s\n", qPrintable(t3.text),
+                        qPrintable(t3.highest), qPrintable(slot1), int(intermediate.size()), int(advancedSequences.size()),
+                        qPrintable(sequence.left(40)), int(medium.size()), int(core.size()), int(aromatic.size()),
+                        qPrintable(blend));
+            // Max Mana is greyed at T3 here: slot 0 already holds it.
+            check(t3.highest == "T3" && !t3.enabled && atT3 && slot1.contains("Armor DMG") && !slot1.startsWith("+25") &&
+                      !intermediate.isEmpty() && !advancedSequences.isEmpty() && sequence != "Empty affix" &&
+                      blend == "Bunch" && !aromatic.isEmpty() && aromatic.join(" ").contains("Thrice Lucky") &&
+                      !medium.isEmpty() && !medium.join(" ").contains("Bunch") && core.join(" ").contains("Bunch"),
+                  "the board's Tier:, and its Sequence and Blending pickers");
+        }
+        std::printf("    wizard: %d slots, helmets %s, legs %s, two-handed %d types, %s\n", int(slotList.size()),
+                    qPrintable(helmets.join(", ")), qPrintable(legs.join(", ")), int(twoHanded.size()),
+                    qPrintable(hover.typeLine));
+        check(slotList == QStringList{"Helmet", "Chest", "Gloves", "Boots", "Belt", "Necklace", "Ring", "Spirit Ring",
+                                   "Shield", "Weapon"} &&
+                  helmets == QStringList{"STR Helmet", "DEX Helmet", "INT Helmet", "Vorax Limb"} && malign &&
+                  legs == QStringList{"Vorax Limb: Legs", "Vorax Aberrant Limb: Legs"} && !shieldVorax &&
+                  twoHanded.contains("Two-Handed Sword") && !twoHanded.contains("Wand") &&
+                  !twoHanded.contains("Vorax Limb") && picked && wizard.craftSlot() == "Main Hand" &&
+                  chosen["craft"].value("base", "") == "Headless Cleric Wand" &&
+                  craftedLines.find("+40% Spell Damage") != std::string::npos && hover.typeLine == "Wand(One-Handed)",
+              "the New item wizard: slots, base types, rarity, items and their Crafter");
+    }
+    // A legendary takes 1 base affix, its Mutation's Corrosion Base; only gloves made from First Aember take
+    // up to 4 (owner, 2026-10-31).
+    for (auto& it : mia2["inventory"])
+        if (it.value("id", 0LL) == 9) {   // Israfel's Laws, not made from First Aember
+            const nlohmann::json saved = it;
+            it["craft"]["corrosion"] = "mutation";
+            it["craft"]["legendary"]["mutation"] = {{"text", ""}, {"values", nlohmann::json::array()}};
+            CraftDialog mutate(data, "Gloves", it);
+            QComboBox* pick = nullptr;
+            for (QComboBox* c : mutate.findChildren<QComboBox*>())
+                if (c->itemText(0) == "(none)" && c->count() > 1 && c->isVisibleTo(&mutate)) pick = c;
+            if (pick) pick->setCurrentIndex(1);
+            it = mutate.item();
+            const ItemCard mutated = cardTab.cardFor(9);
+            std::printf("    mutated laws: %s\n", mutated.headings.count(2) ? qPrintable(mutated.headings.at(2)) : "-");
+            check(pick && mutated.headings.at(2) == "Base Affix (1/1)", "a legendary's Mutation is 1 of 1 base affix");
+            it = saved;
+        }
+    // With no slot saved, grafts fill the free prefix slots, then the suffixes: Mia's Digits (2 prefixes,
+    // 2 suffixes, 2 grafts) is 3/3 and 3/3.
+    const ItemCard digits = cardTab.cardFor(17);
+    check(digits.headings.at(5) == "Pre-fix (3/3)" && digits.headings.at(6) == "Suffix (3/3)",
+          "a graft with no saved slot takes a free one");
+}
+
+// The Gear tab's item cards, as the game's (owner's screenshots, 2026-10-31): the base's own line plain, a
+// base affix purple, T0 lines red and T1 orange; a Vorax limb's base affix red, its T2 line purple, its graft
+// named after the legendary. Wearing moves an item between slots and back to the inventory.
+void checkItemCards(const Selftest& self) {
+    const CraftData& data = self.data;
+    const std::filesystem::path& dataDir = self.dataDir;
+    nlohmann::json mia2 = readJson(dataDir / "builds" / "Mia_Sage_2.json");
+    GearEditor cardTab(data);
+    cardTab.setBuild(&mia2);
+    auto marker = [](const ItemCard& card, const QString& start) -> QColor {
+        for (const ItemCard::Row& r : card.rows)
+            if (r.text.startsWith(start)) return r.marker.isValid() ? r.marker : QColor(Qt::transparent);
+        return {};
+    };
+    const ItemCard neck = cardTab.cardFor(2);    // Sacrificer's Necklace, in the inventory
+    const ItemCard chest = cardTab.cardFor(10);  // Vorax Limb: Chest, in the inventory
+    const ItemCard helm = cardTab.cardFor(1);   // Malign Embrace, in the inventory
+    std::printf("    necklace: %s, %s, %d rows\n    chest: %s, %s\n", qPrintable(neck.name), qPrintable(neck.typeLine),
+                int(neck.rows.size()), qPrintable(chest.name), qPrintable(chest.typeLine));
+    // Crafted gear's colour by its affixes (owner, 2026-10-31): 6 pink ("crafted"), 3-5 purple, 0-2 teal.
+    const ItemCard bare = cardTab.cardForItem(
+        {{"slot", "Helmet"}, {"craft", {{"kind", "crafted"}, {"type", "INT Helmet"}, {"ilvl", 100}}}});
+    check(bare.rarity == "base", "a crafted item with no affixes is grey, as in the New item wizard");
+    check(neck.rarity == "crafted" && neck.typeLine == "Necklace(Neck)" && neck.requiredLevel == 86 &&
+              marker(neck, "+24 Intelligence") == QColor(Qt::transparent) &&
+              marker(neck, "+88 Max Energy Shield") == tierColor(2) && marker(neck, "+433 Max") == tierColor(0) &&
+              marker(neck, "+19% Aura Effect") == tierColor(1) && marker(neck, "Gains Spell Aggression") == tierColor(1) &&
+              std::any_of(neck.rows.begin(), neck.rows.end(),
+                          [](const ItemCard::Row& r) { return r.text.contains('\n'); }) &&
+              chest.rarity == "vorax" && chest.wornIn.isEmpty() && chest.typeLine == "Vorax Gear(Chest)" &&
+              marker(chest, "+20% Block Ratio") == tierColor(0) && marker(chest, "+13% Aura Effect") == tierColor(2) &&
+              marker(chest, "Silent Avowal:Absolve My Sin").isValid() &&
+              cardTab.cardFor(20).rarity == "ultimate" &&   // Lone Walker's Boots
+              helm.rarity == "legendary" && helm.typeLine == "INT Helmet(Helmet)" && helm.wornIn.isEmpty() &&
+              marker(helm, "+2 Max Tangle Quantity") == tierColor(1) && cardTab.cardFor(16).wornIn == "L",
+          "item cards show the base line plain and each modifier with its tier's colour");
+    // The game's sections (owner's screenshots): the defence total first ("392 Max Energy Shield" for 120 + 272,
+    // the implicit not shown on its own); a Mutation and the base affixes, then the TOWER Sequence, then the
+    // Blending Ritual by name, each before the rest. Corroded legendary lines are red with purple text.
+    const ItemCard laws = cardTab.cardFor(9), boots = cardTab.cardFor(8), notes = cardTab.cardFor(18),
+                   wand = cardTab.cardFor(12);
+    const auto purple = [&](const ItemCard& card, const QString& start) {
+        const int i = at(card, start);
+        return i >= 0 && card.rows[i].textColor.isValid();
+    };
+    check(helm.rows.at(0).text == "392 Max Energy Shield" && at(helm, "+120 gear") < 0 &&
+              laws.rows.at(0).text == "470 Max Energy Shield" && marker(laws, "+33% Blessing Duration") == tierColor(0) &&
+              purple(laws, "+33% Blessing Duration") && purple(laws, "+4% Critical Strike Damage") &&
+              !purple(laws, "+350 gear Energy Shield") && marker(laws, "+350 gear") == tierColor(1) &&
+              boots.typeLine == "DEX Boots(Feet)" && boots.rows.at(0).text == "1615 Evasion" &&
+              at(boots, "Has Hasten") >= 0 && at(boots, "Has Hasten") < at(boots, "You have a Lv. 20") &&
+              marker(boots, "Has Hasten") == tierColor(0) && purple(boots, "Has Hasten") &&
+              notes.typeLine == "Belt(Waist)" && at(notes, "Affliction") >= 0 && notes.rows[at(notes, "Affliction")].ritual &&
+              at(notes, "Affliction") < at(notes, "+27% Max Life") && at(notes, "[Affliction]") < 0 &&
+              wand.typeLine == "Wand(One-Handed)" && marker(wand, "+1 to Max Tenacity") == tierColor(0) &&
+              marker(wand, "+5% Armor DMG") == tierColor(1) &&
+              at(wand, "+5% Armor DMG") < at(wand, "The Main Skill is supported") &&
+              at(wand, "The Main Skill is supported") < at(wand, "+22% Armor DMG"),
+          "item cards follow the game's sections: defence total, base affixes, Sequence, Blending, then the rest");
+    // Changing a worn belt's Blending Ritual in the Crafter changes its lines (owner, 2026-10-31: the DPS did
+    // not move).
+    {
+        const nlohmann::json* belt = nullptr;
+        for (const auto& it : mia2["inventory"])
+            if (it.value("id", 0LL) == mia2["equipped"]["Belt"].get<long long>()) belt = &it;
+        CraftDialog reblend(data, "Belt", *belt);
+        QComboBox* blend = nullptr;
+        for (QComboBox* c : reblend.findChildren<QComboBox*>())
+            if (c->findText("[Bunch]", Qt::MatchStartsWith) >= 0) blend = c;
+        if (blend) blend->setCurrentIndex(blend->findText("[Bunch]", Qt::MatchStartsWith));
+        const nlohmann::json reblended = reblend.item();
+        std::printf("    reblended belt: %s\n", reblended["lines"].dump().c_str());
+        const std::string lines = reblended["lines"].dump();
+        check(blend && lines.find("[Bunch]") != std::string::npos && lines.find("[Affliction]") == std::string::npos &&
+                  reblended["craft"]["blending"].value("text", "").starts_with("[Bunch]"),
+              "a legendary belt's Blending Ritual can be changed in the Crafter");
+    }
+    // A legendary's board (owner, 2026-10-31: the same style as crafting): its lines in the game's order, the base
+    // line plain, the rest T1 (T0 corroded); picking a line shows its editor alone.
+    for (const auto& it : mia2["inventory"])
+        if (it.value("id", 0LL) == 15) {   // Immolating World
+            CraftDialog world(data, "Amulet", it);
+            const QStringList lines = world.legendaryBoardLines();
+            world.selectLegendaryLine(static_cast<int>(lines.size()) - 1);
+            QListWidget* pick = nullptr;   // the random line's choices: shown with its line
+            for (QListWidget* c : world.findChildren<QListWidget*>("legendaryChoiceList"))
+                if (!c->findItems("+(6", Qt::MatchStartsWith).isEmpty()) pick = c;
+            const bool pickShown = pick && pick->isVisibleTo(&world);
+            world.selectLegendaryLine(1);
+            const bool pickHidden = pick && !pick->isVisibleTo(&world);
+            std::printf("    legendary board: %s\n", qPrintable(lines.join(" / ").left(200)));
+            check(lines.size() == 5 && lines[0] == "+24 Intelligence" && lines[1].startsWith("Replaces the Main Skill") &&
+                      lines[4].startsWith("+7% additional Cold Damage") && pickShown && pickHidden,
+                  "a legendary's board: lines in the game's order, one line's editor at a time");
+        }
+    // A legendary's random line sits where the game shows it (tlidb's card, legendaries.json random_at): last
+    // on Immolating World, first on Lone Walker's Boots (owner, 2026-10-31: the order was wrong).
+    {
+        const ItemCard world = cardTab.cardFor(15);
+        check(at(world, "+7% additional Cold Damage") > at(world, "Bonuses to Max Stacks") &&
+                  at(world, "Replaces the Main Skill") < at(world, "Triggers a Main Skill") &&
+                  at(boots, "You have a Lv. 20") < at(boots, "+50% Movement Speed"),
+              "a legendary's random line sits among its lines where the game shows it");
+    }
+    checkItemDetails(self, cardTab, mia2);
+    // Every blend shows the pot, a plain one with no ritual name too (owner, 2026-10-31: Frail had a diamond).
+    for (auto& it : mia2["inventory"])
+        if (it.value("id", 0LL) == 18) {
+            const nlohmann::json saved = it;
+            it["craft"]["blending"]["text"] = "Inflicts Frail when dealing Spell Damage";
+            const ItemCard frail = cardTab.cardFor(18);
+            const int row = at(frail, "Inflicts Frail");
+            check(row >= 0 && frail.rows[row].ritual && !frail.rows[row].ultimate && at(frail, "Inflicts Frail") < at(frail, "+27% Max Life"),
+                  "a blend with no ritual name shows its line with the gold pot");
+            it = saved;
+        }
+    const long long ring1 = mia2["equipped"]["Ring 1"].get<long long>(), ring2 = mia2["equipped"]["Ring 2"].get<long long>();
+    // A worn item dragged onto the inventory is taken off; an inventory item dropped there stays where it is.
+    {
+        TileGrid* bag = nullptr;
+        for (QWidget* w : cardTab.findChildren<QWidget*>())
+            if (auto* g = dynamic_cast<TileGrid*>(w)) bag = g;
+        auto dropOnBag = [&](long long id) {
+            QMimeData mime;
+            mime.setData("application/x-tob-item", QByteArray::number(id));
+            QDragEnterEvent enter(QPoint(5, 5), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(bag, &enter);
+            if (!enter.isAccepted()) return false;
+            QDropEvent drop(QPointF(5, 5), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(bag, &drop);
+            return true;
+        };
+        long long loose = 0;
+        for (const auto& it : mia2["inventory"]) {
+            const long long id = it.value("id", 0LL);
+            bool isWorn = false;
+            for (const auto& [slot, wornId] : mia2["equipped"].items()) isWorn = isWorn || wornId.get<long long>() == id;
+            if (!isWorn) loose = id;
+        }
+        const bool tookOff = bag && dropOnBag(ring1) && !mia2["equipped"].contains("Ring 1");
+        const bool looseRefused = bag && loose && !dropOnBag(loose);
+        cardTab.wear("Ring 1", ring1);
+        check(tookOff && looseRefused && mia2["equipped"].value("Ring 1", 0LL) == ring1,
+              "dragging a worn item to the inventory takes it off");
+    }
+    const bool moved = cardTab.wear("Ring 2", ring1);   // a drop from one ring slot onto the other
+    const bool helmetOnRing = cardTab.wear("Ring 1", 1);
+    const bool off = cardTab.wear("Ring 2", 0);
+    check(moved && !helmetOnRing && off && !mia2["equipped"].contains("Ring 1") && !mia2["equipped"].contains("Ring 2") &&
+              std::none_of(mia2["items"].begin(), mia2["items"].end(),
+                           [&](const nlohmann::json& i) { return i.value("id", 0LL) == ring2; }),
+          "wearing an item moves it out of its old slot; a helmet does not go on a finger");
+    // The game's pictures (scraper `images`) are not in git; with them, a Vorax limb has its own (tlidb's hover).
+    if (!gearImage("Malign Embrace").isNull())
+        check(!chest.picture.isNull() && !helm.picture.isNull() && !neck.picture.isNull() &&
+                  !notes.rows[at(notes, "Affliction")].ultimate && isUltimateRitual("Thrice Lucky"),
+              "Vorax limbs, legendaries and crafted bases have their pictures; Thrice Lucky is an Ultimate "
+              "ritual (red pot), Affliction not");
+}
+
+// A roll slider whose own change re-sets its editor (the Pact page's Fate rolls) must survive: the same text moves
+// the slider in place, other text replaces it only after the signal returns. Before, the slider was deleted inside
+// its valueChanged and its timer later fired at freed memory.
+void checkRollSlider() {
+    RollEditor roll;
+    const QString line = "+(10-20)% Slow Effect Mitigation";
+    roll.setText(line);
+    int resets = 0;
+    QObject::connect(&roll, &RollEditor::changed, &roll, [&] {
+        ++resets;
+        roll.setText(line, roll.values());
+        if (resets == 2) roll.setText("+(1-5)% Movement Speed");
+    });
+    QSlider* slider = roll.findChild<QSlider*>();
+    slider->setValue(7);
+    check(resets == 1 && roll.findChild<QSlider*>() == slider && roll.resolved() == "+17% Slow Effect Mitigation",
+          "a Fate roll set from its own slider keeps the slider and its value");
+    slider->setValue(3);
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const auto sliders = roll.findChildren<QSlider*>();
+    check(resets == 2 && sliders.size() == 1 && roll.resolved().contains("Movement Speed"),
+          "a roll replaced from its own slider swaps the slider after the signal");
+}
+
+} // namespace
+
+void selftestGear(const Selftest& self) {
+    checkYougaParts(self);
+    checkMythAndMiaParts(self);
+    checkCraftedItems(self);
+    checkInventoryMigration(self);
+    checkGearTooltips(self);
+    checkItemCards(self);
+    checkRollSlider();
+    checkItemLevelBrackets(self.data);
+    checkAffixTiers(self.data);
+    checkGearBatchDelete(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
+}

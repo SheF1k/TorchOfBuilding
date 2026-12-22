@@ -171,11 +171,14 @@ if ($Full) {
     }
     $qt = @{ QT_QPA_PLATFORM = "offscreen"; QT_PLUGIN_PATH = "C:\Qt\6.8.0\msvc2022_64\plugins"; TOB_ICON_DIR = $icons
              PATH = "C:\Qt\6.8.0\msvc2022_64\bin;$env:PATH" }
+    # The Crafter self-check's areas (app\craft_selftest.h) in processes of about the same length; the last one takes every
+    # area the others do not name, so a new area is never left out.
     $selftest = "build\msvc\app\Release\tob_craft_selftest.exe data"
+    $groups = @("mods"), @("moremods", "hero"), @("gear", "skills"), @("builds", "talents", "undo")
+    $crafter = @($groups | ForEach-Object { @{ name = "Crafter self-check: $($_ -join ', ')"; command = "$selftest $($_ -join ' ')"; needs = $build; env = $qt } })
+    $crafter += @{ name = "Crafter self-check: the other areas"; command = "$selftest --but $(($groups | ForEach-Object { $_ }) -join ' ')"; needs = $build; env = $qt }
     # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.
-    Together @{ name = "Debug build (no Qt) and tests"; command = "cmake --build --preset engine-debug && ctest --preset engine-debug" },
-             @{ name = "Crafter self-check, each mod's DPS"; command = $selftest; needs = $build; env = $qt + @{ TOB_SELFTEST_PART = "mods" } },
-             @{ name = "Crafter self-check, the rest"; command = $selftest; needs = $build; env = $qt + @{ TOB_SELFTEST_PART = "rest" } }
+    Together (@(@{ name = "Debug build (no Qt) and tests"; command = "cmake --build --preset engine-debug && ctest --preset engine-debug" }) + $crafter)
 }
 
 $total = [int]((Get-Date) - $started).TotalSeconds

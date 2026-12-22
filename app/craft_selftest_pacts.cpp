@@ -1,0 +1,752 @@
+// The Crafter self-check, area "pacts" (craft_selftest.h).
+// Pactspirits with their Fates, and the Follower tab.
+#include "craft_selftest.h"
+
+#include "Effects.h"
+#include "FollowerEditor.h"
+#include "GameLog.h"
+#include "PactEditor.h"
+#include "Theme.h"
+
+#include "tob/Build.h"
+#include "tob/SkillDps.h"
+#include "tob/Upgrades.h"
+
+#include <QComboBox>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QTabBar>
+
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <iostream>
+#include <set>
+#include <thread>
+
+namespace {
+
+// Follower skills' uptimes, and Pain Amplification's "taken by the target" as a debuff on the enemy (owner, 2026-12-05,
+// issue #11).
+void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& skills) {
+    // A follower buff with a cooldown is up duration / cooldown of the time, used off cooldown (owner).
+    const auto& warcry = skills["Tartarus: Fearless Warcry III"];
+    check(std::abs(FollowerEditor::skillUptime(warcry, {}) - 0.75) < 1e-9 &&
+              FollowerEditor::skillUptime(warcry, {"+50% additional Duration for this skill"}) == 1.0 &&
+              std::abs(FollowerEditor::skillUptime(warcry, {"+1s Cooldown for this skill"}) - 0.6) < 1e-9 &&
+              std::abs(FollowerEditor::skillUptime(warcry, {"+25% Cooldown Recovery Speed for this skill"}) - 0.9375) < 1e-9,
+          "Fearless Warcry: 3s every 4s is up 75%, changed by its duration and cooldown mods");
+    check(FollowerEditor::skillUptime(skills["Tartarus: Swift Shadow Raid III"], {}) == 1.0, "a buff without a cooldown is always up");
+    // Black Hole III lasts 4 s every 6 s and buffs "for 4 s when this skill deals damage": renewed while it lasts, the buff
+    // is up 4 + 4 s of every 6 s, all the time (owner, 2026-11-01).
+    const auto& hole = skills["Tartarus: Black Hole III"];
+    check(FollowerEditor::skillUptime(hole, {}) == 1.0 &&
+              std::abs(FollowerEditor::skillUptime(hole, {"+3s Cooldown for this skill"}) - 8.0 / 9.0) < 1e-9,
+          "Black Hole III's on-damage buff is up for the skill's 4 s plus the buff's 4 s");
+    nlohmann::json witch = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                          {"innate", {{"name", "Tartarus: Nether Grasp III"}, {"supports", {"Reaping Agony"}}}},
+                                          {"skills", {{{"name", "Tartarus: Frost Terra III"}, {"supports", {"Pain Amplification"}}}}}}}};
+    FollowerEditor::writeLines(witch, followers, skills);
+    const auto& wl = witch["follower"]["player_lines"];
+    check(std::find(wl.begin(), wl.end(),
+                    "Clears 10 Affliction when this skill deals damage. Interval: 2s. +12% additional Damage Over Time "
+                    "taken by the target for 8s") != wl.end(),
+          "a follower's debuff on \"the target\" reaches the player");
+    check(std::find(wl.begin(), wl.end(),
+                    "Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time "
+                    "against the same target") != wl.end(),
+          "a follower's Reaping Agony is written as the follower's own reap");
+    // GRosa2_Mana's Selene (owner, 2026-12-05): Tactical Synergy on both Charging Warcry (3 s of 4 s) and Shadow Dash
+    // (3 s cooldown) is one buff, always up; Shadow Dash's debuff stacks refresh on each cast, so its 5 stacks hold.
+    nlohmann::json selene = {
+        {"follower",
+         {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+          {"innate", {{"name", "Tartarus: Charging Warcry III"}, {"supports", {"Evasive Maneuver", "Tactical Synergy"}}}},
+          {"skills", {{{"name", "Origin Tartarus: Shadow Dash III"}, {"supports", {"Tactical Synergy", "Amplification"}}},
+                      {{"name", "Tartarus: Shockwave Warcry II"}, {"supports", {"Extended Duration"}}}}}}}};
+    FollowerEditor::writeLines(selene, followers, skills);
+    const auto& sl = selene["follower"]["player_lines"];
+    const auto count = [&](const std::string& text) {
+        return std::count_if(sl.begin(), sl.end(), [&](const nlohmann::json& l) { return (l.is_string() ? l.get<std::string>() : l.value("text", "")) == text; });
+    };
+    const std::string synergy = "+30% Damage for this unit and nearby allies for 3s when this skill is used";
+    check(count(synergy) == 1 && std::find(sl.begin(), sl.end(), synergy) != sl.end(),
+          "a buff from two follower skills is written once, at the larger uptime (Tactical Synergy, always up)");
+    check(std::find(sl.begin(), sl.end(), "Enemies take +50% additional damage") != sl.end(),
+          "Shadow Dash III's debuff holds its 5 stacks: cast every 3 s, they last 4 s");
+    const bool attackSpeed = std::any_of(sl.begin(), sl.end(), [](const nlohmann::json& l) {
+        return l.is_object() && l.value("text", "") == "+32% Attack Speed for allies" && l.value("skill", "") == "Tartarus: Charging Warcry III";
+    });
+    check(attackSpeed, "Charging Warcry's Attack Speed stays timed, 3 s of every 4 s");
+}
+
+// The Pactspirit page's hover DPS (owner, 2026-11-22: as the Talent page's), on Youga Ultimate One with Witch of the
+// Night at level 4 and a Critical Strike Damage Micro Fate in her first node: each pick's lines worked out here.
+nlohmann::json pactHoverBuild(const nlohmann::json& youga) {
+    nlohmann::json b = youga;
+    nlohmann::json& witch = b["pactspirits"][1];
+    witch["level"] = 4;
+    witch["fates"]["0"] = {{"name", "Micro Fate: Critical Strike Damage"}, {"values", {13, 13}}};
+    return b;
+}
+
+void checkPactDpsLines(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    nlohmann::json b = pactHoverBuild(youga);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+    page.setBuild(&b);
+    using Part = PactEditor::Part;
+    const QString portrait = page.placeDpsText({1, Part::Portrait, 0}), node = page.placeDpsText({1, Part::Node, 0}),
+                  later = page.placeDpsText({1, Part::Node, 5}), major = page.placeDpsText({1, Part::Major, 0}),
+                  noUndetermined = page.placeDpsText({1, Part::Undetermined, 0});
+    page.select({1, Part::Portrait, 0});
+    const QString level = page.levelDpsText(6), sameLevel = page.levelDpsText(4), pact = page.pactDpsText("Dreamweaver"),
+                  samePact = page.pactDpsText("Witch of the Night");
+    page.select({1, Part::Node, 0});
+    const QString sameFate = page.fateDpsText("Micro Fate: Critical Strike Damage"), restore = page.fateDpsText(""),
+                  fate = page.fateDpsText("Micro Fate: Block Ratio");
+    page.select({1, Part::Undetermined, 0});
+    const QString variant = page.variantDpsText("1 Micro"), noVariant = page.variantDpsText("");
+    // An Undetermined Fate chosen as its dropdown does: removing it gives the +6% back; its empty extra slot takes a Fate.
+    QComboBox* box = page.findChild<QComboBox*>("undetermined");
+    box->setCurrentIndex(box->findData("1 Micro"));
+    const QString removeUndetermined = page.placeDpsText({1, Part::Undetermined, 0}),
+                  emptyExtra = page.placeDpsText({1, Part::Extra, 0});
+    page.select({1, Part::Extra, 0});
+    const QString extraFate = page.fateDpsText("Micro Fate: Critical Strike Damage");
+    std::printf("    pact hovers: portrait %s | node %s | major %s | level 6 %s | Dreamweaver %s | restore %s | Block Ratio %s"
+                " | 1 Micro %s | remove it %s | extra slot %s\n",
+                qPrintable(portrait), qPrintable(QString(node).replace('\n', " / ")), qPrintable(major), qPrintable(level),
+                qPrintable(pact), qPrintable(restore), qPrintable(fate), qPrintable(variant), qPrintable(removeUndetermined),
+                qPrintable(extraFate));
+    const QStringList nodeLines = node.split('\n');
+    check(portrait.startsWith("Removing this Pactspirit: -") && nodeLines.size() == 2 &&
+              nodeLines[0].startsWith("Deactivating this node alone: -") && !portrait.endsWith(nodeLines[0].section(':', 1)) &&
+              nodeLines[1].startsWith("Restoring the original node: ") && nodeLines[1] == restore &&
+              later.startsWith("Deactivating this node alone: ") && !later.contains('\n') &&
+              major.startsWith("Deactivating this node alone: ") && noUndetermined.startsWith("Deactivating this node alone: -") &&
+              !noUndetermined.contains(QChar(0x0a)),
+          "Pactspirit hovers: removing a Pactspirit, deactivating a node, the major node or the empty Undetermined slot, "
+          "restoring a node's own effect");
+    check(level.startsWith("Setting it to level 6: ") && sameLevel.isEmpty() && pact.startsWith("Putting it on this portrait: ") &&
+              samePact.isEmpty() && sameFate.isEmpty() && fate.startsWith("Putting it in this slot: ") &&
+              variant.startsWith("Choosing it: -") && noVariant.isEmpty() &&
+              removeUndetermined.startsWith("Removing the Undetermined Fate: +") && emptyExtra.isEmpty() &&
+              extraFate.startsWith("Putting it in this slot: +"),
+          "Pactspirit hovers: a level, a Pactspirit, a Fate and an Undetermined Fate offered show their DPS change; what "
+          "is already there shows none");
+}
+
+// The cards show at once with a slow DPS function, and their DPS lines come from the background: the board, a level
+// button and a Pactspirit inventory tile.
+void checkPactHoverCards(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    nlohmann::json b = pactHoverBuild(youga);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setDpsFunction([&game](const nlohmann::json& build) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        return tob::buildDps(game, build);
+    });
+    page.setBuild(&b);
+    page.resize(1600, 900);
+    page.show();
+    for (int k = 0; k < 3; ++k) QApplication::processEvents();
+    using Part = PactEditor::Part;
+    QElapsedTimer clock;
+    clock.start();
+    const bool notYet = !page.askPlaceDps({1, Part::Node, 0}).has_value();
+    const qint64 askMs = clock.elapsed();
+    std::optional<QString> came;
+    while (!(came = page.askPlaceDps({1, Part::Node, 0})) && clock.elapsed() < 30000)
+        QApplication::processEvents(QEventLoop::AllEvents, 20);
+    check(notYet && askMs < 250 && came && *came == page.placeDpsText({1, Part::Node, 0}),
+          "a Pactspirit hover's DPS is worked out in the background, then kept for the build");
+    QWidget* card = nullptr;
+    auto cardDps = [&card] { return card ? card->property("dps").toString() : QString(); };
+    // Hovers a widget as a real pointer would and waits for the card's DPS lines.
+    auto hover = [&](QWidget* w, const std::function<void()>& send, const char* expect) {
+        w->setAttribute(Qt::WA_UnderMouse);
+        QElapsedTimer t;
+        t.start();
+        send();
+        const qint64 shownMs = t.elapsed();
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top->objectName() == "pactCard") card = top;
+        const QString atOnce = cardDps(), title = card ? card->property("title").toString() : QString();
+        while (!cardDps().contains(expect) && t.elapsed() < 30000) QApplication::processEvents(QEventLoop::AllEvents, 20);
+        std::printf("    pact card %s: shown in %lld ms, DPS after %lld ms: %s\n", qPrintable(title),
+                    static_cast<long long>(shownMs), static_cast<long long>(t.elapsed()), qPrintable(cardDps()));
+        w->setAttribute(Qt::WA_UnderMouse, false);
+        return card && card->isVisible() && shownMs < 250 && !title.isEmpty() && atOnce.isEmpty() && cardDps().contains(expect);
+    };
+    QWidget* board = page.findChild<QWidget*>("pactBoard");
+    const QPoint at = page.boardPoint({1, Part::Major, 0});
+    const bool boardOk = board && hover(board, [&] {
+        QMouseEvent move(QEvent::MouseMove, at, board->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(board, &move);
+    }, "Deactivating this node alone: ");
+    page.select({1, Part::Portrait, 0});
+    QApplication::processEvents();
+    QWidget* six = page.findChild<QPushButton*>("level6");
+    const bool levelOk = six && hover(six, [&] {
+        QEvent enter(QEvent::Enter);
+        QApplication::sendEvent(six, &enter);
+    }, "Setting it to level 6: ");
+    auto* list = page.findChild<QListWidget*>("pactInventory");
+    QListWidgetItem* dream = nullptr;
+    for (int i = 0; list && i < list->count(); ++i)
+        if (list->item(i)->data(Qt::UserRole).toString() == "Dreamweaver") dream = list->item(i);
+    if (dream) list->scrollToItem(dream);
+    QApplication::processEvents();
+    const QPoint tile = dream ? list->visualItemRect(dream).center() : QPoint();
+    const bool tileOk = dream && hover(list->viewport(), [&] {
+        QMouseEvent move(QEvent::MouseMove, tile, list->viewport()->mapToGlobal(tile), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(list->viewport(), &move);
+    }, "Putting it on this portrait: ");
+    check(boardOk && levelOk && tileOk,
+          "Pactspirit hover cards (board, level, inventory) show at once; their DPS lines come once worked out");
+    if (card) card->hide();
+    page.hide();
+}
+
+// A chain node's hover shows what that node alone gives (owner, 2026-12-02), never the nodes after or before it: with
+// the chain cut right after a node, deactivating it alone is what cutting the chain one step earlier does, and
+// activating the next one alone is what lengthening the chain by one does.
+void checkPactNodeAlone(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    using Part = PactEditor::Part;
+    nlohmann::json b = pactHoverBuild(youga);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+    page.setBuild(&b);
+    auto chainOf = [&](int active) {
+        nlohmann::json v = b;
+        v["pactspirits"][1]["active"] = active;
+        PactEditor::writeLines(v, data.pactspirits, data.fates);
+        return tob::buildDps(game, v);
+    };
+    // The chain's order is nodes 0, 1, 6, 2, 3, 7, 4, 5, 8: right-clicking node 4 (step 6) leaves 6 steps, node 7 last.
+    page.toggleActive({1, Part::Node, 4});
+    const double now = tob::buildDps(game, b), shorter = chainOf(5), longer = chainOf(7);
+    const QString last = page.placeDpsText({1, Part::Node, 7}), next = page.placeDpsText({1, Part::Node, 4}),
+                  beyond = page.placeDpsText({1, Part::Node, 5});
+    std::printf("    pact node alone: last active %s | next %s | further %s (chain one shorter %s, one longer %s, active %d)\n",
+                qPrintable(last), qPrintable(next), qPrintable(beyond), qPrintable(dpsPercent(shorter / now - 1.0)),
+                qPrintable(dpsPercent(longer / now - 1.0)), b["pactspirits"][1].value("active", 0));
+    check(b["pactspirits"][1].value("active", 0) == 6 && last == "Deactivating this node alone: " + dpsPercent(shorter / now - 1.0) + " DPS" &&
+              next == "Activating this node alone: " + dpsPercent(longer / now - 1.0) + " DPS" &&
+              beyond.startsWith("Activating this node alone: ") && !b["pactspirits"][1].contains("alone_step"),
+          "a Pactspirit node's hover shows what that node alone gives, on or off");
+    page.waitForDps();
+}
+
+// Changing the Pactspirit on a portrait keeps the slot's Fates (owner, 2026-11-22): its branch nodes' Fates and its
+// Undetermined Fate with the Fates in its slots; the new one starts at level 6 with its chain whole.
+void checkPactKeepsFates(const CraftData& data, const nlohmann::json& youga) {
+    nlohmann::json b = pactHoverBuild(youga);
+    nlohmann::json& witch = b["pactspirits"][1];
+    witch["active"] = 5;
+    witch["undetermined"] = {{"variant", "1 Micro"},
+                             {"slots", {{{"name", "Micro Fate: Critical Strike Damage"}, {"values", {13, 13}}}}}};
+    const nlohmann::json fates = witch["fates"], undetermined = witch["undetermined"];
+    PactEditor page(data.pactspirits, data.fates);
+    page.setBuild(&b);
+    page.select({1, PactEditor::Part::Portrait, 0});
+    auto* list = page.findChild<QListWidget*>("pactInventory");
+    QListWidgetItem* other = nullptr;
+    std::set<QString> worn;
+    for (const auto& p : b["pactspirits"]) worn.insert(QString::fromStdString(p.value("name", "")));
+    for (int i = 0; list && i < list->count() && !other; ++i)
+        if (!worn.count(list->item(i)->data(Qt::UserRole).toString())) other = list->item(i);
+    if (other) emit list->itemClicked(other);
+    const nlohmann::json& now = b["pactspirits"][1];
+    bool fateLine = false;
+    for (const auto& l : now.value("lines", nlohmann::json::array()))
+        fateLine = fateLine || l.get<std::string>().find("Critical Strike Damage") != std::string::npos;
+    std::printf("    Pactspirit changed to %s: %s\n", other ? qPrintable(other->data(Qt::UserRole).toString()) : "(none)",
+                now.dump().substr(0, 240).c_str());
+    check(other && now.value("name", "") == other->data(Qt::UserRole).toString().toStdString() && now["fates"] == fates &&
+              now["undetermined"] == undetermined && now.value("level", 0) == 6 && !now.contains("active") && fateLine,
+          "changing a portrait's Pactspirit keeps its Fates and Undetermined Fate (level 6, chain whole)");
+}
+
+// The Undetermined Fate's nodes switch off and on by themselves while the major node stays on (owner, 2026-12-02): a
+// right-click on an extra Fate slot drops only that slot's lines, its hover says what that changes, and the empty
+// slot's own +6% damage switches the same way.
+void checkPactUndeterminedSwitch(const tob::GameData& game, const CraftData& data, const nlohmann::json& youga) {
+    using Part = PactEditor::Part;
+    nlohmann::json b = pactHoverBuild(youga);
+    b["pactspirits"][1]["undetermined"] = {{"variant", "2 Micro"},
+                                           {"slots", {{{"name", "Micro Fate: Critical Strike Damage"}, {"values", {13, 13}}},
+                                                      {{"name", "Micro Fate: Critical Strike Damage"}, {"values", {13, 13}}}}}};
+    PactEditor::writeLines(b, data.pactspirits, data.fates);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setDpsFunction([&game](const nlohmann::json& build) { return tob::buildDps(game, build); });
+    page.setBuild(&b);
+    const nlohmann::json& witch = b["pactspirits"][1];
+    auto critLines = [&witch] {
+        int n = 0;
+        for (const auto& l : witch.value("lines", nlohmann::json::array()))
+            n += l.get<std::string>().find("Critical Strike Damage") != std::string::npos;
+        return n;
+    };
+    const nlohmann::json linesOn = witch["lines"];
+    const int on = critLines();
+    const double dpsOn = tob::buildDps(game, b);
+    const QString hoverOn = page.placeDpsText({1, Part::Extra, 0});
+    page.toggleActive({1, Part::Extra, 0});
+    const int oneOff = critLines();
+    const double dpsOff = tob::buildDps(game, b);
+    const QString hoverOff = page.placeDpsText({1, Part::Extra, 0});
+    std::printf("    Undetermined extra slot: on %s | off %s\n", qPrintable(hoverOn), qPrintable(hoverOff));
+    check(witch.value("undetermined_off", nlohmann::json()) == nlohmann::json::array({0}) && !witch.contains("active") &&
+              oneOff > 0 && oneOff < on && dpsOff < dpsOn,
+          "right-clicking an Undetermined Fate's slot switches it off alone; the major node stays on");
+    check(hoverOn.contains("Deactivating this node alone: " + dpsPercent(dpsOff / dpsOn - 1.0)) &&
+              hoverOff.contains("Activating this node alone: " + dpsPercent(dpsOn / dpsOff - 1.0)),
+          "an Undetermined Fate slot's hover shows the DPS change for switching it off or on");
+    page.toggleActive({1, Part::Extra, 1});
+    page.toggleActive({1, Part::Undetermined, 0});   // holds an Undetermined Fate: nothing of its own to switch
+    check(critLines() == on - 2 * (on - oneOff) && witch.contains("undetermined") &&
+              witch["undetermined_off"] == nlohmann::json::array({0, 1}),
+          "each Undetermined Fate slot switches by itself; the Undetermined Fate stays");
+    page.toggleActive({1, Part::Extra, 0});
+    page.toggleActive({1, Part::Extra, 1});
+    check(!witch.contains("undetermined_off") && witch["lines"] == linesOn, "switched back on, the slots give their lines again");
+
+    // The empty slot's own +6% damage.
+    nlohmann::json plain = pactHoverBuild(youga);
+    PactEditor::writeLines(plain, data.pactspirits, data.fates);
+    page.setBuild(&plain);
+    auto damageLine = [&plain] {
+        const auto& l = plain["pactspirits"][1]["lines"];
+        return std::find(l.begin(), l.end(), "+6% damage") != l.end();
+    };
+    const bool before = damageLine();
+    page.toggleActive({1, Part::Undetermined, 0});
+    check(before && !damageLine() && plain["pactspirits"][1]["undetermined_off"] == nlohmann::json::array({-1}) &&
+              !plain["pactspirits"][1].contains("active"),
+          "the empty Undetermined slot's +6% damage switches off by itself");
+    page.waitForDps();
+}
+
+// Pactspirits: older entries keep their lines, levels change only the major node, fates replace nodes,
+// the empty Undetermined slot gives +6% damage, and a Dual Kismet needs a second copy on the page.
+void checkPactspirits(const Selftest& self) {
+    const CraftData& data = self.data;
+    const tob::GameData& game = self.game;
+    const std::filesystem::path& dataDir = self.dataDir;
+    const double before = self.yougaDps;
+    nlohmann::json pactBuild = readJson(dataDir / "builds" / "youga_ultimate_one.json");
+    PactEditor pacts(data.pactspirits, data.fates);
+    pacts.setBuild(&pactBuild);
+    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, pactBuild)).dps - before) <= before * 1e-9,
+          "same DPS after the Pactspirits tab loads the build");
+    std::string dual, micro;
+    for (const auto& f : data.fates) {
+        if (dual.empty() && f.value("kind", "") == "Dual Kismet") dual = f.value("name", "");
+        if (micro.empty() && f.value("kind", "") == "Micro Fate") micro = f.value("name", "");
+    }
+    nlohmann::json page = {{"pactspirits", nlohmann::json::array()}};
+    page["pactspirits"].push_back({{"name", "Dreamweaver"}, {"kind", "pact"}, {"level", 1},
+                                   {"fates", {{"0", {{"name", micro}, {"values", nlohmann::json::array()}}},
+                                              {"6", {{"name", dual}, {"values", nlohmann::json::array()}}}}}});
+    PactEditor::writeLines(page, data.pactspirits, data.fates);
+    const auto& lines = page["pactspirits"][0]["lines"];
+    check(std::find(lines.begin(), lines.end(), "+6% damage") != lines.end() &&
+              std::find(lines.begin(), lines.end(), "+6% Minion Damage") != lines.end(),
+          "empty Undetermined slot gives +6% damage and +6% Minion Damage");
+    const auto& dw = data.pactspirits["Dreamweaver"];
+    check(lines[0] == dw["levels"]["1"][0], "level 1 major node is used");
+    const std::size_t single = lines.size();
+    check(!PactEditor::problems(page, data.fates).isEmpty(), "a lone Dual Kismet is reported");
+    page["pactspirits"].push_back({{"name", "Awooawoo - Violet"}, {"kind", "pact"}, {"level", 6},
+                                   {"fates", {{"7", {{"name", dual}, {"values", nlohmann::json::array()}}}}}});
+    nlohmann::json withoutDual = page;
+    withoutDual["pactspirits"][1]["fates"] = nlohmann::json::object();
+    PactEditor::writeLines(withoutDual, data.pactspirits, data.fates);
+    PactEditor::writeLines(page, data.pactspirits, data.fates);
+    // The pair's effect is written with its second copy (one replaced node, at least one effect line).
+    check(page["pactspirits"][0]["lines"].size() == single &&
+              page["pactspirits"][1]["lines"].size() >= withoutDual["pactspirits"][1]["lines"].size(),
+          "a paired Dual Kismet applies");
+    const auto& paired = page["pactspirits"][1]["lines"];
+    check(std::none_of(paired.begin(), paired.end(), [](const nlohmann::json& l) {
+              return l.get<std::string>().find("on the same pact page") != std::string::npos;
+          }),
+          "the Dual Kismet pairing header is not passed to the engine");
+    check(PactEditor::problems(page, data.fates).isEmpty(), "a paired Dual Kismet is not reported");
+    {   // A pair gives its effect once (owner): Mia's Preserver of Eternity has two Fish in a Cage.
+        nlohmann::json miaFirst = readJson(dataDir / "builds" / "Mia_Sage.json");
+        PactEditor::writeLines(miaFirst, data.pactspirits, data.fates);
+        int immune = 0;
+        for (const auto& p : miaFirst["pactspirits"])
+            for (const auto& l : p["lines"]) immune += l == "Immune to Elemental Ailments";
+        check(immune == 1, "a Dual Kismet pair gives its effect once");
+    }
+    {   // Kismet: Star Trail: +45% for the Micro Fates on its own branch only (Girth's page, 2026-11-01).
+        nlohmann::json trail = {{"pactspirits", nlohmann::json::array()}};
+        trail["pactspirits"].push_back({{"name", "Kitty Express"}, {"kind", "pact"}, {"level", 6},
+                                        {"fates", {{"1", {{"name", "Micro Fate: Fire Resistance"}, {"values", {6.0}}}},
+                                                   {"6", {{"name", "Kismet: Star Trail"}, {"values", nlohmann::json::array()}}}}}});
+        trail["pactspirits"].push_back({{"name", "Red Umbrella"}, {"kind", "pact"}, {"level", 1},
+                                        {"fates", {{"4", {{"name", "Micro Fate: Fire Resistance"}, {"values", {7.0}}}}}}});
+        PactEditor::writeLines(trail, data.pactspirits, data.fates);
+        auto has = [&](int i, const std::string& l) {
+            const auto& ls = trail["pactspirits"][i]["lines"];
+            return std::find(ls.begin(), ls.end(), l) != ls.end();
+        };
+        check(has(0, "+8.7% Fire Resistance") && has(1, "+7% Fire Resistance") && has(0, "+12% Attack Damage") &&
+                  !has(0, "+45% for the effects of Micro Fates in the same Pact Branch"),
+              "Star Trail boosts the Micro Fates on its own branch");
+    }
+    {   // Several Star Trails on one branch add (owner, 2026-11-01): 3 are +135%, so +6% reads +14.1%.
+        const nlohmann::json trailFate = {{"name", "Kismet: Star Trail"}, {"values", nlohmann::json::array()}};
+        nlohmann::json trail = {{"pactspirits", nlohmann::json::array()}};
+        trail["pactspirits"].push_back({{"name", "Kitty Express"}, {"kind", "pact"}, {"level", 6},
+                                        {"fates", {{"1", {{"name", "Micro Fate: Fire Resistance"}, {"values", {6.0}}}},
+                                                   {"6", trailFate}, {"7", trailFate}, {"8", trailFate}}}});
+        PactEditor::writeLines(trail, data.pactspirits, data.fates);
+        const auto& ls = trail["pactspirits"][0]["lines"];
+        check(std::find(ls.begin(), ls.end(), "+14.1% Fire Resistance") != ls.end(),
+              "three Star Trails on one branch add (x2.35)");
+    }
+    {   // The Undetermined Fate's slots are part of the branch (owner, 2026-11-01): a Star Trail there boosts the
+        // branch's Micro Fates, and a node's Star Trail boosts the slots' Micro Fates.
+        const nlohmann::json trailFate = {{"name", "Kismet: Star Trail"}, {"values", nlohmann::json::array()}};
+        const nlohmann::json fire6 = {{"name", "Micro Fate: Fire Resistance"}, {"values", {6.0}}};
+        nlohmann::json trail = {{"pactspirits", nlohmann::json::array()}};
+        trail["pactspirits"].push_back({{"name", "Kitty Express"}, {"kind", "pact"}, {"level", 6},
+                                        {"fates", {{"1", fire6}}},
+                                        {"undetermined", {{"variant", "1 Medium"}, {"slots", {trailFate}}}}});
+        trail["pactspirits"].push_back({{"name", "Red Umbrella"}, {"kind", "pact"}, {"level", 6},
+                                        {"fates", {{"6", trailFate}}},
+                                        {"undetermined", {{"variant", "1 Micro"}, {"slots", {fire6}}}}});
+        PactEditor::writeLines(trail, data.pactspirits, data.fates);
+        auto has = [&](int i, const std::string& l) {
+            const auto& ls = trail["pactspirits"][i]["lines"];
+            return std::find(ls.begin(), ls.end(), l) != ls.end();
+        };
+        check(has(0, "+8.7% Fire Resistance") && has(1, "+8.7% Fire Resistance") &&
+                  !has(0, "+45% for the effects of Micro Fates in the same Pact Branch"),
+              "the Undetermined slots are part of the Star Trail's branch");
+    }
+    std::cout << "Pact page lines: " << page["pactspirits"][0]["lines"].dump() << "\n";
+    {   // The in-game style page: clicking a node edits it beside the board.
+        PactEditor shown(data.pactspirits, data.fates);
+        shown.setBuild(&page);
+        auto box = [&](const char* name) { return shown.findChild<QComboBox*>(name); };
+        using Part = PactEditor::Part;
+        // The Fate inventory: a click on a tile puts that Fate in the slot.
+        auto* inventory = shown.findChild<QListWidget*>("fateInventory");
+        auto tile = [&](const std::string& name) -> QListWidgetItem* {
+            for (int i = 0; i < inventory->count(); ++i)
+                if (inventory->item(i)->data(Qt::UserRole).toString() == QString::fromStdString(name)) return inventory->item(i);
+            return nullptr;
+        };
+        auto shownTiles = [&] {
+            int n = 0;
+            for (int i = 0; i < inventory->count(); ++i) n += !inventory->item(i)->isHidden();
+            return n;
+        };
+        auto label = [&](const char* name) { return shown.findChild<QLabel*>(name)->text(); };
+        shown.select({0, Part::Node, 2});   // Dreamweaver's Micro node 3
+        if (const char* shot = env("TOB_FATE_SHOT")) {   // optional: the inventory as the window shows it
+            shown.show();
+            for (const int width : {1400, 1650, 1900, 2300}) {   // the rows fill the width at each
+                shown.resize(width, 900);
+                QApplication::processEvents();
+                inventory->parentWidget()->grab().save(QString(shot).replace(".png", QString("_%1.png").arg(width)));
+            }
+            shown.hide();
+        }
+        check(label("nodeText").contains("Original node"), "an empty node shows its original node");
+        check(tile(micro) && std::all_of(data.fates.begin(), data.fates.end(), [&](const nlohmann::json& f) {
+                  return (f.value("slot", "") == "micro") == (tile(f.value("name", "")) != nullptr);
+              }), "a Micro node's inventory holds every Micro Fate and nothing else");
+        const int allMicro = shownTiles();
+        shown.findChild<QLineEdit*>("fateSearch")->setText("fire res");
+        check(shownTiles() >= 1 && shownTiles() < allMicro && !tile("Micro Fate: Fire Resistance")->isHidden(),
+              "the inventory search filters the Fates");
+        shown.findChild<QLineEdit*>("fateSearch")->clear();
+        check(shownTiles() == allMicro, "clearing the search shows every Fate again");
+        emit inventory->itemClicked(tile(micro));
+        check(page["pactspirits"][0]["fates"].contains("2") && page["pactspirits"][0]["fates"]["2"]["name"] == micro,
+              "a Micro Fate put on a clicked Micro node");
+        check(label("nodeText").contains(QString::fromStdString(micro)) && !label("nodeText").contains("Original node"),
+              "a node with a Fate shows the Fate");
+        shown.findChild<QPushButton*>("fateRemove")->click();
+        check(!page["pactspirits"][0]["fates"].contains("2"), "the original node comes back");
+        shown.select({0, Part::Node, 6});   // a Medium node: the kind tabs filter
+        auto* kinds = shown.findChild<QTabBar*>("fateKinds");
+        kinds->setCurrentIndex(2);   // Kismet
+        bool onlyKismets = shownTiles() > 0;
+        for (int i = 0; i < inventory->count(); ++i)
+            if (!inventory->item(i)->isHidden()) onlyKismets = onlyKismets && inventory->item(i)->data(Qt::UserRole + 1) == "Kismet";
+        check(onlyKismets, "a Medium node's Kismet tab shows only Kismets");
+        kinds->setCurrentIndex(0);
+        shown.select({1, Part::Undetermined, 0});
+        box("undetermined")->setCurrentIndex(box("undetermined")->findData("1 Medium + 2 Micro"));
+        check(page["pactspirits"][1]["undetermined"]["variant"] == "1 Medium + 2 Micro", "an Undetermined Fate on the clicked slot");
+        std::string medium;
+        for (const auto& f : data.fates)
+            if (medium.empty() && f.value("kind", "") == "Medium Fate") medium = f.value("name", "");
+        shown.select({1, Part::Extra, 0});
+        emit inventory->itemClicked(tile(medium));
+        check(page["pactspirits"][1]["undetermined"]["slots"][0]["name"] == medium, "a Medium Fate in the extra Medium slot");
+        const auto& awoo = page["pactspirits"][1]["lines"];
+        check(std::any_of(awoo.begin(), awoo.end(), [&](const nlohmann::json& l) {
+                  return l.get<std::string>().find("+6% damage") == std::string::npos;
+              }) && std::find(awoo.begin(), awoo.end(), "+6% damage") == awoo.end(),
+              "an Undetermined Fate replaces the +6% damage");
+        shown.select({2, Part::Node, 3});   // nothing chosen there: falls back to the portrait
+        // The Pactspirit inventory: a click on a tile puts that Pactspirit on the portrait.
+        auto* pactInventory = shown.findChild<QListWidget*>("pactInventory");
+        auto pactTile = [&](const QString& name) -> QListWidgetItem* {
+            for (int i = 0; i < pactInventory->count(); ++i)
+                if (pactInventory->item(i)->data(Qt::UserRole).toString() == name) return pactInventory->item(i);
+            return nullptr;
+        };
+        check(pactInventory && pactTile("Dreamweaver") && pactInventory->count() > 50, "the Pactspirit inventory lists them");
+        shown.findChild<QLineEdit*>("pactSearch")->setText("dreamw");
+        int visible = 0;
+        for (int i = 0; i < pactInventory->count(); ++i) visible += !pactInventory->item(i)->isHidden();
+        check(visible == 1 && !pactTile("Dreamweaver")->isHidden(), "the Pactspirit search finds one by name");
+        shown.findChild<QLineEdit*>("pactSearch")->clear();
+        emit pactInventory->itemClicked(pactTile("Dreamweaver"));
+        check(page["pactspirits"][2]["name"] == "Dreamweaver" && page["pactspirits"][2]["kind"] == "pact" &&
+                  page["pactspirits"][2]["level"] == 6,
+              "a Pactspirit chosen from an empty portrait, at level 6");
+        check(!PactEditor::problems(page, data.fates).filter("equipped 2 times").isEmpty(), "the same Pactspirit twice is reported");
+        shown.findChild<QPushButton*>("level3")->click();
+        check(page["pactspirits"][2]["level"] == 3 && shown.findChild<QPushButton*>("level3")->isChecked(),
+              "the level 3 button sets level 3");
+        shown.findChild<QPushButton*>("level6")->click();
+        {   // Deactivating a node takes it and the ones after it on the chain; their lines go.
+            const auto full = page["pactspirits"][2]["lines"];
+            shown.toggleActive({2, Part::Node, 2});   // right-click Micro 3, the fourth on the chain (Micro 1, 2, Medium 1, Micro 3)
+            const auto& cut = page["pactspirits"][2]["lines"];
+            check(page["pactspirits"][2]["active"] == 3 && cut.size() < full.size() &&
+                      std::find(cut.begin(), cut.end(), "+6% damage") == cut.end(),
+                  "a deactivated node takes the rest of its chain, the Undetermined slot's +6% damage too");
+            shown.toggleActive({2, Part::Node, 7});   // right-click Medium 2 (sixth on the chain), inactive
+            check(page["pactspirits"][2]["active"] == 6, "right-clicking an inactive node activates the chain up to it");
+            shown.toggleActive({2, Part::Major, 0});
+            check(!page["pactspirits"][2].contains("active") && page["pactspirits"][2]["lines"] == full,
+                  "activating the major node activates the whole chain again");
+        }
+        if (const char* shot = env("TOB_PACT_SHOT")) {
+            emit pactInventory->itemClicked(pactTile("Kitty Express"));   // on the third portrait, still picked
+            shown.toggleActive({0, Part::Node, 4});   // the first Pactspirit's chain off from Micro 5 on, for the picture
+            shown.select({2, Part::Portrait, 0});
+            shown.resize(1500, 900);
+            shown.show();
+            for (int k = 0; k < 3; ++k) QApplication::processEvents();
+            shown.grab().save(QString(shot).replace(".png", "_portrait.png"));
+            // Hover cards: the mouse over an inventory tile, then the card window that shows saved.
+            auto hoverShot = [&](QListWidget* list, QListWidgetItem* item, const QString& suffix) {
+                if (!item) return;
+                list->scrollToItem(item);
+                QApplication::processEvents();
+                const QPointF at = list->visualItemRect(item).center();
+                QMouseEvent move(QEvent::MouseMove, at, list->viewport()->mapToGlobal(at), Qt::NoButton, Qt::NoButton,
+                                 Qt::NoModifier);
+                QApplication::sendEvent(list->viewport(), &move);
+                for (int k = 0; k < 3; ++k) QApplication::processEvents();
+                for (QWidget* w : QApplication::topLevelWidgets())
+                    if (w != &shown && w->isVisible() && (w->windowFlags() & Qt::ToolTip) == Qt::ToolTip)
+                        w->grab().save(QString(shot).replace(".png", "_card_" + suffix + ".png"));
+            };
+            hoverShot(pactInventory, pactTile("Kitty Express"), "pactspirit");
+            shown.select({1, Part::Extra, 0});
+            for (int k = 0; k < 3; ++k) QApplication::processEvents();
+            for (const auto& [kind, rarity] : {std::pair{"Kismet", "Legendary"}, {"Medium Fate", "Rare"}, {"Medium Fate", "Magic"},
+                                               {"Dual Kismet", "Legendary"}})
+                for (const auto& f : data.fates)
+                    if (f.value("kind", "") == kind && f.value("rarity", "") == rarity) {
+                        hoverShot(inventory, tile(f.value("name", "")), QString("%1_%2").arg(kind, rarity).replace(' ', '_'));
+                        break;
+                    }
+            shown.resize(1500, 900);
+            shown.show();
+            for (int k = 0; k < 3; ++k) QApplication::processEvents();   // let the side panel settle
+            shown.grab().save(shot);
+            shown.resize(1000, 620);
+            for (int k = 0; k < 3; ++k) QApplication::processEvents();
+            shown.grab().save(QString(shot).replace(".png", "_small.png"));
+        }
+    }
+}
+
+// Follower: older files keep their player lines; a letter brings its own lines, the innate skill and Origin
+// skills; lines are ticked by the allies / enemy-debuff rule and can be overridden.
+void checkFollowerTab(const Selftest& self) {
+    const CraftData& data = self.data;
+    const tob::GameData& game = self.game;
+    const std::filesystem::path& dataDir = self.dataDir;
+    const double before = self.yougaDps;
+    nlohmann::json followBuild = readJson(dataDir / "builds" / "youga_ultimate_one.json");
+    FollowerEditor follow(data.followers, game.skills);
+    follow.setBuild(&followBuild);
+    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, followBuild)).dps - before) <= before * 1e-9,
+          "same DPS after the Follower tab loads the build");
+    // Youga's follower as older files wrote it, custom lines and no letter: kept as written, same DPS.
+    nlohmann::json legacy = followBuild;
+    legacy["follower"] = {{"name", "Witch Rat"}, {"player_lines", {"+40% Projectile Speed"}},
+                          {"projectile_amplification_stacks", 40}, {"ailments", {"Trauma", "Ignite", "Wilt", "Numbed"}}};
+    follow.setBuild(&legacy);
+    check(legacy["follower"]["player_lines"] == nlohmann::json{"+40% Projectile Speed"}, "older follower lines kept");
+    check(std::abs(tob::calculateMainSkillDps(tob::loadBuild(game, legacy)).dps - before) <= before * 1e-9,
+          "an older file's follower gives the same DPS");
+    follow.setBuild(&followBuild);
+    {
+        // Change Follower, as the owner does: the follower with its Initial Skill; its hexes show.
+        const int last = static_cast<int>(data.followers["letters"].size()) - 1;
+        const std::string initial = data.followers["letters"][last]["skills"][0].get<std::string>();
+        follow.show();
+        follow.chooseFollower(last, QString::fromStdString(initial));
+        QApplication::processEvents();
+        const QStringList hexes = follow.slotSkills();
+        check(followBuild["follower"].contains("letter") && !hexes.isEmpty() && hexes.front().toStdString() == initial,
+              "Change Follower sets the follower and its Initial Skill");
+        follow.hide();
+    }
+    nlohmann::json rat ={{"follower", {{"letter", {{"title", "Robin Hood Rampaging Rat"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                        {"innate", {{"name", "Tartarus: Swift Shadow Raid III"}, {"supports", {"Additional Ignite"}}}},
+                                        {"skills", {{{"name", "Origin Tartarus: Ice Shot III"}, {"supports", {"Silence"}}, {"tempered", "Synergy Blessing"}, {"stacks", 40}}}}}}};
+    FollowerEditor::writeLines(rat, data.followers, game.skills);
+    const auto& lines = rat["follower"]["player_lines"];
+    auto has = [&](const std::string& t) { return std::find(lines.begin(), lines.end(), t) != lines.end(); };
+    check(has("+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike"),
+          "an enemy debuff on the letter reaches the player");
+    check(!has("+2 Projectile Quantity"), "the follower's own Projectile Quantity does not");
+    check(has("+6% damage for each stack of any Blessing you have"), "a tempered mod comes from the tempering pool");
+    check(rat["follower"]["ailments"] == nlohmann::json{"Ignite"}, "Additional Ignite makes the follower apply Ignite");
+    check(rat["follower"].value("projectile_amplification_stacks", 0) == 40, "Projectile Amplification stacks come from the skill");
+    check(data.followers["mods"]["Origin Tartarus: Ice Shot III"]["drop"].dump().find("Synergy Blessing") == std::string::npos,
+          "tempering mods do not drop");
+    check(has("+ 40% Projectile Speed for this unit and allies for 4s when casting this skill"), "an allies buff reaches the player");
+    rat["follower"]["line_choices"]["Robin Hood Rampaging Rat|+2 Projectile Quantity"] = true;
+    FollowerEditor::writeLines(rat, data.followers, game.skills);
+    check(has("+2 Projectile Quantity"), "a ticked line is added");
+    checkFollowerLines(data.followers, game.skills);
+    {
+        nlohmann::json shout = {{"follower", {{"letter", rat["follower"]["letter"]},
+                                              {"innate", {{"name", "Tartarus: Fearless Warcry III"}}}}}};
+        FollowerEditor::writeLines(shout, data.followers, game.skills);
+        const auto& shoutLines = shout["follower"]["player_lines"];
+        const bool scaled = std::any_of(shoutLines.begin(), shoutLines.end(), [](const nlohmann::json& l) {
+            return l.is_object() && l.value("text", "") == "+160% Attack Critical Strike Rating for allies" &&
+                   std::abs(l.value("uptime", 0.0) - 0.75) < 1e-9 && l.value("skill", "") == "Tartarus: Fearless Warcry III" && l.value("duration", 0.0) == 3.0 && l.value("cooldown", 0.0) == 4.0;
+        });
+        check(scaled, "the warcry's ally buff is written with its uptime and its skill's cycle (the Dummy's)");
+        const tob::BuildState state = tob::loadBuild(game, shout);
+        const bool counted = std::any_of(state.mods.mods().begin(), state.mods.mods().end(), [](const tob::Mod& m) {
+            return m.source.starts_with("Follower") && std::abs(m.value - 120.0) < 1e-9;
+        });
+        check(counted, "the engine counts the buff at 75%: +120% Attack Critical Strike Rating");
+    }
+    {   // Girth's Mammoth (owner, 2026-11-01): Raging Warcry (4 s cooldown, 1/3 s a cast) takes 1/12 of the time and
+        // Icy Blade and Thunder Slash take turns, each at 10 attacks a second with Instant Judgment (+100% additional):
+        // Icy Blade 4.58 attacks a second at 50% Steep Strike chance (Raging Slash), 9.17 Steep Strikes and 9.17
+        // Sweep Slashes in 4 s.
+        nlohmann::json girth = readJson(dataDir / "builds" / "Girth_Rosa.json");
+        const nlohmann::json saved = girth["follower"];
+        FollowerEditor::writeLines(girth, data.followers, game.skills);
+        const auto& f = girth["follower"];
+        const double icy = (1.0 - 1.0 / 12.0) / 0.2;
+        check(std::abs(f.value("steep_strikes_recently", 0.0) - icy * 2.0) < 1e-9 &&
+                  std::abs(f.value("sweep_slashes_recently", 0.0) - icy * 2.0) < 1e-9,
+              "the follower's Steep Strikes and Sweep Slashes in the last 4 s");
+        check(f["player_lines"] == saved["player_lines"], "Girth's follower lines are what the editor writes");
+    }
+    check(FollowerEditor::problems(rat, data.followers, game.skills).isEmpty(), "a Witch Rat Origin skill fits");
+    check(std::none_of(lines.begin(), lines.end(), [](const nlohmann::json& l) {
+              return (l.is_string() ? l.get<std::string>() : l.value("text", "")).find("for Followers while being Silenced") !=
+                     std::string::npos;
+          }),
+          "a support that only helps followers stays off");
+    rat["follower"]["skills"][0]["name"] = "Tartarus: Lightning Storm III";
+    check(FollowerEditor::problems(rat, data.followers, game.skills).isEmpty(), "a regular Tartarus skill can be equipped");
+    rat["follower"]["skills"][0]["name"] = "Origin Tartarus: Ice Shot III";
+    rat["follower"]["skills"].push_back({{"name", "Origin Tartarus: Ice Shot II"}});
+    rat["follower"]["skills"].push_back({{"name", "Origin Tartarus: Ice Shot I"}});
+    check(!FollowerEditor::problems(rat, data.followers, game.skills).isEmpty(), "too many equipped skills are reported");
+    std::cout << "Follower lines: " << lines.dump() << "\n";
+    // The game-style tab (owner, 2026-10-31): a Skill Slot's Tartarus panel greys another type's skills and a
+    // second Origin skill; equipping one and picking its support and tempered mod write the follower.
+    {
+        rat["follower"]["skills"] = nlohmann::json::array({rat["follower"]["skills"][0]});
+        FollowerEditor shown(data.followers, game.skills);
+        shown.setBuild(&rat);
+        shown.resize(1400, 900);
+        shown.show();
+        QApplication::processEvents();
+        const char* shot = env("TOB_FOLLOWER_SHOT");
+        const QString shotBase = shot ? QString(shot).chopped(4) : QString();
+        if (shot) shown.grab().save(shot);
+        shown.showSkillCard(1);
+        QApplication::processEvents();
+        const bool cardShown = shown.skillCard()->isVisible();
+        if (shot && cardShown) shown.skillCard()->grab().save(shotBase + "_card.png");
+        shown.openSlot(2);
+        QApplication::processEvents();
+        const auto choices = shown.tartarusChoices();
+        QString originWhy, otherWhy, open;
+        for (const auto& c : choices) {
+            if (c.name.startsWith("Origin") && c.why == "Max 1 Origin Tartarus Skill") originWhy = c.why;
+            if (c.why.startsWith("Not a") && otherWhy.isEmpty()) otherWhy = c.why;
+            if (!c.name.startsWith("Origin") && c.why.isEmpty() && open.isEmpty()) open = c.name;
+        }
+        shown.equip(open);
+        const std::string firstDrop = data.followers["mods"][open.toStdString()]["drop"][0].value("name", "");
+        const std::string firstTemper = data.followers["mods"][open.toStdString()]["temper"][0].value("name", "");
+        shown.pickMod(0, QString::fromStdString(firstDrop));
+        shown.pickMod(2, QString::fromStdString(firstTemper));
+        QApplication::processEvents();
+        if (shot) shown.grab().save(shotBase + "_panel.png");
+        const auto second = rat["follower"]["skills"].size() > 1 ? rat["follower"]["skills"][1] : nlohmann::json::object();
+        shown.setCategory("Fire");
+        const auto fire = shown.tartarusChoices();
+        const bool fireOnly = !fire.empty() && std::all_of(fire.begin(), fire.end(), [&](const FollowerEditor::Choice& c) {
+            const auto tags = game.skills[c.name.toStdString()]["tags"];
+            return std::find(tags.begin(), tags.end(), "Fire") != tags.end();
+        });
+        shown.setCategory("All");
+        shown.searchTartarus("Black Hole");
+        const auto found = shown.tartarusChoices();
+        const bool searched = !found.empty() && std::all_of(found.begin(), found.end(), [](const FollowerEditor::Choice& c) {
+            return c.name.contains("Black Hole");
+        });
+        shown.searchTartarus({});
+        QDialog* change = shown.changeFollowerDialog();
+        change->show();
+        QApplication::processEvents();
+        const int tiles = static_cast<int>(change->findChildren<ItemTile*>().size());
+        if (shot) change->grab().save(shotBase + "_change.png");
+        delete change;
+        std::printf("    follower tab: %d choices, origin '%s', other '%s', equipped %s + %s / %s, %d follower tiles\n",
+                    int(choices.size()), qPrintable(originWhy), qPrintable(otherWhy), qPrintable(open), firstDrop.c_str(),
+                    firstTemper.c_str(), tiles);
+        check(cardShown && originWhy == "Max 1 Origin Tartarus Skill" && otherWhy == "Not a Witch Rat skill" && !open.isEmpty() &&
+                  second.value("name", "") == open.toStdString() && second["supports"][0] == firstDrop &&
+                  second.value("tempered", "") == firstTemper && fireOnly && searched &&
+                  tiles == static_cast<int>(data.followers["letters"].size()),
+              "Follower tab: hover card, Tartarus panel with its reasons and search, equipping, supports, tempering, Change Follower");
+    }
+}
+
+} // namespace
+
+void selftestPacts(const Selftest& self) {
+    const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
+    checkPactspirits(self);
+    checkPactKeepsFates(self.data, youga);
+    checkPactNodeAlone(self.game, self.data, youga);
+    checkPactUndeterminedSwitch(self.game, self.data, youga);
+    checkPactDpsLines(self.game, self.data, youga);
+    checkPactHoverCards(self.game, self.data, youga);
+    checkFollowerTab(self);
+}

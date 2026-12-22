@@ -172,7 +172,22 @@ add_executable(tob_app_linkcheck EXCLUDE_FROM_ALL)
 target_link_libraries(tob_app_linkcheck PRIVATE tob_app_main)
 set_target_properties(tob_app_linkcheck PROPERTIES WIN32_EXECUTABLE ON)
 
-# Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir>
-qt_add_executable(tob_craft_selftest craft_selftest.cpp craft_selftest_mods.cpp)
+# Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir> [area ...], one file per
+# area (craft_selftest.h)
+qt_add_executable(tob_craft_selftest
+    craft_selftest.h
+    craft_selftest.cpp
+    craft_selftest_builds.cpp
+    craft_selftest_gear.cpp
+    craft_selftest_hero.cpp
+    craft_selftest_import.cpp
+    craft_selftest_mods.cpp
+    craft_selftest_pacts.cpp
+    craft_selftest_prices.cpp
+    craft_selftest_skills.cpp
+    craft_selftest_slates.cpp
+    craft_selftest_talents.cpp
+    craft_selftest_undo.cpp
+)
 target_link_libraries(tob_craft_selftest PRIVATE tob_app_ui)
 target_precompile_headers(tob_craft_selftest PRIVATE ${TOB_APP_PCH})
