@@ -711,7 +711,10 @@ TEST_CASE("Mana regen adds flat shield and belt sources") {
     const auto geared = withLines({"Regenerates 205 Mana per second", "Regenerates 6 Mana per second"});
     REQUIRE(geared.dps > 0.0);
     CHECK(geared.dps == Approx(plain.dps));
-    CHECK(manaRow(plain, "Flat Mana Regeneration per Second") == Approx(7.0));
+    // The rows show only when a line in use changes them.
+    CHECK_FALSE(sheetRow(plain, "Flat Mana Regeneration per Second"));
+    CHECK_FALSE(sheetRow(plain, "Mana Regeneration % per Second"));
+    CHECK_FALSE(sheetRow(geared, "Mana Regeneration % per Second"));
     CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
 }
 
@@ -736,10 +739,10 @@ TEST_CASE("Focus Blessing enables its Mana percentage regeneration") {
                          {"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)"},
                          {{"focus blessing", stacks}});
     };
-    CHECK(manaRow(run(0), "Mana Regeneration % per Second") == Approx(1.75));
+    CHECK_FALSE(sheetRow(run(0), "Mana Regeneration % per Second"));
     CHECK(manaRow(run(1), "Mana Regeneration % per Second") == Approx(2.15));
     CHECK(manaRow(run(3), "Mana Regeneration % per Second") == Approx(2.15));
-    CHECK(manaRow(run(3), "Flat Mana Regeneration per Second") == Approx(7.0));
+    CHECK_FALSE(sheetRow(run(3), "Flat Mana Regeneration per Second"));
 }
 
 TEST_CASE("Mana regeneration speed adds its bonuses and scales both regen rates") {
