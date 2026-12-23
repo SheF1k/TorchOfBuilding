@@ -260,6 +260,12 @@ TEST_CASE("Defences: Armor, Evasion, resistances and Block by the tlidb manual's
     CHECK(block.blockRatio == Approx(50));
     CHECK(run({"+50% Block Ratio"}).blockRatio == Approx(60));
     CHECK(run({"+50% Block Ratio", "+50% Block Ratio Upper Limit"}).blockRatio == Approx(80));
+    // Crosser: the chance rolled twice (owner, 2026-12-23), 30% -> 51%, the chance shown the same; not with no Tenacity Blessing.
+    const char* lucky = "Block Lucky when Tenacity Blessing is active";
+    const Defences once = run({"+30% Attack Block Chance"}), twice = run({"+30% Attack Block Chance", lucky});
+    CHECK(twice.blockLucky);
+    CHECK(twice.attackBlock == Approx(30));
+    CHECK(twice.physicalEhp.attackEhp / once.physicalEhp.attackEhp == Approx((1.0 - 0.3 * 0.3) / (1.0 - 0.51 * 0.3)));
     // Last Stand: "Block Ratio is set to 0%" whatever adds to it.
     CHECK(run({"+50% Block Ratio", "Block Ratio is set to 0%"}).blockRatio == Approx(0));
     // Combined lines.

@@ -1233,9 +1233,9 @@ TEST_CASE("Selena: Artificial Moon, Activation Medium: Terra, Crimson Tide, Omin
     CHECK(skillWith("Test Terra", {moon}).dps == Approx(perCharge * 1.32));
     CHECK(skillWith("Test Terra", {moon, "Max Terra Charge Stacks +2"}).dps == Approx(perCharge * 1.96));
     // Activation Medium: Terra recasts at full charges (no waiting out the Terra) and adds +30% additional damage:
-    // 21 charges at 0.5 s each, all consumed, where the 6 s Terra alone restores 12.
+    // 21 charges at 0.5 s each, all consumed; the 6 s Terra is gone for the rest of the 10.5 s.
     const char* medium = "The Main Terra Skill is supported by Activation Medium: Terra";
-    CHECK(skillWith("Test Terra", {medium, "Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 21) * 1.3));
+    CHECK(skillWith("Test Terra", {medium, "Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 21) * 1.3 * 6.0 / 10.5));
     // Crimson Tide is always up (the Terra follows you), so its damage taken applies; not without the Tide.
     const char* tide = "+75% additional damage taken by enemies affected by Crimson Tide";
     CHECK(skillWith("Test Terra", {tide}).dps == Approx(perCharge * 1.26));
@@ -1267,11 +1267,11 @@ TEST_CASE("Selena: The Cycle I Resist reaps on each recast; Drenched Hem; Eterna
     CHECK(reaped.reapingDps == Approx(plain.dps * 0.55 * 2));
     // The Config sets the recast interval: every 2 s, 10% of 4 s.
     CHECK(skillWith("Test Terra", {reap}, {{"terra recast interval", 2}}).reapingDps == Approx(plain.dps * 0.4 * 0.5));
-    // 25% of Crit Rating bonuses also lengthen the Terra: +100% -> 7.5 s, 15 charges restored.
+    // 25% of Crit Rating bonuses also lengthen the Terra: +100% -> 7.5 s of the 10.5 s its 21 charges take.
     const double perCharge = plain.dps / 1.26;
     CHECK(skillWith("Test Terra", {"25% of the increase/decrease on Critical Strike Rating is also applied to Terra Skill Duration",
                                    "+100% Critical Strike Rating", "Max Terra Charge Stacks +20"})
-              .dps == Approx(perCharge * (1 + 0.26 * 15)));
+              .dps == Approx(perCharge * (1 + 0.26 * 21) * 7.5 / 10.5));
 
     // Drenched Hem: the medium seals 20% Life instead of Mana; 1.8% per 3% Life sealed.
     const char* medium = "The Main Terra Skill is supported by Activation Medium: Terra";

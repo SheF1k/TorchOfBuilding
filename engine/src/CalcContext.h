@@ -300,6 +300,7 @@ struct CalcContext {
     void holyDomain();   // HolyDomain.cpp
     void channelledParts();
     void channelledSpell();
+    void galeSeconds();
 
     // --- Speed.cpp ------------------------------------------------------------------------------------------
     double loopShare = 1.0;   // the main skill's share of the time
@@ -401,6 +402,7 @@ struct CalcContext {
     void repentanceAndProfane();
     void stackBuffs();
     void leapBuff();
+    void valkyriesHymn();
     void auraBuffStacks();
     void mysticSpread();
     void skillBuffStacks();
@@ -435,6 +437,8 @@ struct CalcContext {
     double laterHit{};
     bool shotgunOn{};   // projectileCount: the skill has a Shotgun Effect (its own, a support's or Blitz Strike's)
     double blitzShare{};   // Blitz Strike: share of the time with its Shotgun Effect (projectileCount)
+    void smallFireballs();
+    void convergeExplosions();
     void splitCount();   // a Parabolic skill's Splits, before damage (Grenade reads them)
     double splitQuantity = 0.0;
     void projectileCount();
@@ -644,6 +648,9 @@ struct CalcContext {
     double splatterRate = 0.0;    // Splatter's Shadow Shots on the dummy per second
     bool swampStillWater = false;
     void terra();
+    double terraLasts = 0.0;   // terra: one Terra's time, to its end or the next cast
+    void terraExpansion();
+    double batters();   // Hail Mary: Batters a cast
     void eruptions();
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------

@@ -795,23 +795,23 @@ TEST_CASE("Forking Thunder: forked projectiles miss the dummy but feed the lines
         CHECK(l.source != "Alternate Spacetime Youga");
 }
 
-TEST_CASE("Terra: a cast consumes the charges restored during one Terra, +26% each, added together") {
+TEST_CASE("Terra: cast with every charge back, +26% each, added together (owner, 2026-12-23)") {
     // tlidb manual + owner: charges add up, the bonus lasts the whole Terra, a recast replaces the Terra.
     const SkillDpsResult plain = skillWith("Test Terra", {});
     REQUIRE(plain.dps > 0.0);
     const double perCharge = plain.dps / 1.26;   // 1 charge by default; 3 charges add up to +78%
     CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +2"}).dps == Approx(perCharge * 1.78));
-    // 21 max, but a 6 s Terra restores only 12 at 0.5 s each.
-    CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 12)));
-    // Faster restoring: 0.25 s, 24 restored, capped at 21. Longer Terra: 9 s, 18 restored.
+    // 21 charges take 10.5 s: the cast waits for them, and the 6 s Terra is gone the rest of the time.
+    CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 21) * 6.0 / 10.5));
+    // Faster restoring: 0.25 s, 24 restored, capped at 21. Longer Terra: 9 s.
     CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +20", "+100% Terra Charge Recovery Speed"}).dps ==
           Approx(perCharge * (1 + 0.26 * 21)));
     CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +20", "+50% Terra Skill Duration"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 18)));
-    // Kingly Armor sets the speed instead: 50% of default is a 1 s restore, 6 per Terra.
+          Approx(perCharge * (1 + 0.26 * 21) * 9.0 / 10.5));
+    // Kingly Armor sets the speed instead: 50% of default is a 1 s restore, 21 s for them all.
     CHECK(skillWith("Test Terra", {"Max Terra Charge Stacks +20", "+100% Terra Charge Recovery Speed",
                                    "Terra Charge's Restoration Speed is set to 50% of the default value"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 6)));
+          Approx(perCharge * (1 + 0.26 * 21) * 6.0 / 21.0));
     // The Config sets the count.
     CHECK(skillWith("Test Terra", {}, {{"terra charges consumed", 0}}).dps == Approx(perCharge));
 }
@@ -3919,6 +3919,149 @@ TEST_CASE("Howling Gale: Furious Sweep's frequency a channeled stack, Eye of the
     const char* follows = "The supported skill's Gale follows the character instead of tracking enemies. +25% additional Attack and Cast Speed and "
                           "+20% Projectile Speed when your character is within this skill's Gale";
     CHECK(quickSupport("Howling Gale", eye, 4, {follows}).dps / quickSupport("Howling Gale", eye, 4, {none}).dps == Approx(1.25));
+}
+
+TEST_CASE("Howling Gale: Rapid Sweep at its 10 stacks; Haunting Abomination: Misdeeds averages the Terra's expansion") {
+    const char* none = "+0% additional damage for the supported skill";
+    const char* sweep = "Howling Gale: Rapid Sweep (Magnificent)";
+    const char* grows = "+4% additional damage for every 1s the Gale of the skill lasts. Stacks up to 10 time(s). For every channeled stack this skill "
+                        "loses, loses 2 stacks of this buff. All stacks of this buff are lost when all channeled stacks are lost";
+    const double still = quickSupport("Howling Gale", sweep, 2, {none}).dps;
+    CHECK(quickSupport("Howling Gale", sweep, 2, {grows}).dps / still == Approx(1.4));
+    CHECK(quickSupport("Howling Gale", sweep, 2, {grows}, {}, {{"vars", {{"gale seconds", 3.0}}}}).dps / still == Approx(1.12));
+    const char* misdeeds = "Haunting Abomination: Misdeeds (Noble)";
+    const char* expands = "Additionally increases this skill's damage when the supported skill's Terra expands: +14% additional damage for every 1s the "
+                          "expansion lasts";
+    // A 6 s Terra: 0, 1, ... 5 whole seconds, 2.5 on average.
+    CHECK(quickSupport("Haunting Abomination", misdeeds, 4, {expands}).dps / quickSupport("Haunting Abomination", misdeeds, 4, {none}).dps == Approx(1.35));
+    // Recast every 3 s: 0, 1, 2 seconds.
+    const nlohmann::json quick = {{"vars", {{"terra recast interval", 3.0}}}};
+    CHECK(quickSupport("Haunting Abomination", misdeeds, 4, {expands}, {}, quick).dps /
+              quickSupport("Haunting Abomination", misdeeds, 4, {none}, {}, quick).dps == Approx(1.14));
+}
+
+TEST_CASE("Split Firebolt: Focal Point counts the small fireballs, Split adds 2") {
+    const char* none = "+0% additional damage for the supported skill";
+    const char* focal = "+10% additional Hit Damage for large fireballs for every 1 forked small fireball(s) the supported skill has";
+    const char* split = "+2 to the Quantity of forked small fireballs for the supported skill";
+    const double plain = quickSupport("Split Firebolt", "Split Firebolt: Focal Point (Noble)", 4, {none}).dps;
+    CHECK(quickSupport("Split Firebolt", "Split Firebolt: Focal Point (Noble)", 4, {focal}).dps / plain == Approx(1.3));
+    CHECK(quickSupport("Split Firebolt", "Split Firebolt: Focal Point (Noble)", 4, {focal, split}).dps / plain == Approx(1.5));
+}
+
+TEST_CASE("Fire Burst: Converge explodes the casts Violent Blast triggers 2 more times") {
+    const char* rating = "+1000 Critical Strike Rating";
+    const char* blast = "When the supported skill lands a Critical Strike, triggers the supported skill on the target once";
+    const char* converge = "When the supported skill is triggered by its own Critical Strike, explodes 2 additional time(s)";
+    const char* sup = "Fire Burst: Converge (Noble)";
+    const SkillDpsResult own = quickSupport("Fire Burst", sup, 4, {"+0% additional damage for the supported skill"}, {rating});
+    REQUIRE(own.critChance > 0.0);
+    CHECK(quickSupport("Fire Burst", sup, 4, {blast, converge}, {rating}).dps / own.dps == Approx(1.0 + 3.0 * own.critChance));
+    CHECK(quickSupport("Fire Burst", sup, 4, {converge}, {rating}).dps == Approx(own.dps));   // nothing triggers it
+}
+
+TEST_CASE("Corrosion Focus: Splash: an orb for every +2 Projectile Quantity, 2 at most, at its 55% falloff") {
+    const char* sup = "Corrosion Focus: Splash (Noble)";
+    const char* orbs = "For every +2 to Projectile Quantity, the supported skill launches 1 additional Projectile(s), up to 2 additional Projectile(s)";
+    const char* falloff = "Corrosion Orb's Shotgun Effect falloff coefficient is 55%";
+    auto hits = [&](const char* quantity) { return quickSupport("Corrosion Focus", sup, 4, {orbs, falloff}, {quantity}).hitsPerCast; };
+    CHECK(hits("+1 Projectile Quantity") == Approx(1.0));
+    CHECK(hits("+3 Projectile Quantity") == Approx(1.45));
+    CHECK(hits("+9 Projectile Quantity") == Approx(1.9));
+}
+
+TEST_CASE("Ice Focus: Shattered Ice's cost, Permafrost's quicker Spikes, Frigid Wind's stacks") {
+    auto run = [](std::vector<std::string> lines, std::vector<std::string> ring = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Fire Burst";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Fire Burst"}, {"supports", nlohmann::json::array()}}});
+        const nlohmann::json sup = {{"name", "Ice Focus: Permafrost (Magnificent)"}, {"stars", 1}, {"lines", lines}};
+        build["skills"]["passive"] = nlohmann::json::array({{{"name", "Ice Focus"}, {"level", 20}, {"supports", nlohmann::json::array({nullptr, nullptr, sup})}}});
+        ring.push_back("+400% Cast Speed");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}});
+        build["config"]["flags"] = nlohmann::json::array({"frostbitten"});
+        const BuildState b = loadBuild(gameData(), build);
+        for (const LineReport& l : b.lines)
+            if (l.source.find("Permafrost") != std::string::npos) {
+                INFO(l.line << " -> " << l.error);
+                CHECK(l.ok);
+            }
+        return calculateMainSkillDps(b).focusDps;
+    };
+    const std::string none = "+0% additional damage for the supported skill", fast = "+300% Focus Speed";
+    const double plain = run({none});   // 30 Pts every 0.4 s, 45 a Spike
+    REQUIRE(plain > 0.0);
+    CHECK(run({"+100% additional Focus Pts consumed for the supported skill"}) / plain == Approx(0.5));
+    // +200% Focus Pts: 5 Spikes' worth a second, 2 a second without Permafrost, 5 with its +150% at most.
+    const std::string frost = "The bonus and additional bonus to Cast Speed are also applied to the Interval of Glacial Spikes generated by the supported skill, up to 150%";
+    CHECK(run({none}, {fast}) / plain == Approx(2.0 / (75.0 / 45.0)));
+    CHECK(run({frost}, {fast}) / run({none}, {fast}) == Approx(2.5));
+    // Frigid Wind: 75 Pts gained, 90 spent a second: the storm lasts 6.67 s, (0+1+2+3+4+5 + 5 x 0.67) / 6.67 stacks. With more gained it never ends.
+    const std::string wind = "+25% additional Skill Area and +5% additional damage every second for the supported skill while the Ice Storm lasts. Stacks up to 5 time(s)";
+    CHECK(run({wind}) / plain == Approx(1.0 + 0.05 * (15.0 + 5.0 * (20.0 / 3.0 - 6.0)) / (20.0 / 3.0)).epsilon(0.002));
+    CHECK(run({wind}, {fast}) / run({none}, {fast}) == Approx(1.25));
+}
+
+TEST_CASE("Scorching Pulse pulses again with a Flame Core; Thornfield: Sacrifice at its 10 stacks") {
+    const nlohmann::json core = nlohmann::json::array({{{"name", "Flame Core"}, {"level", 20}}});
+    const nlohmann::json off = {{"flags_off", nlohmann::json::array({"flame core nearby"})}};
+    const double once = quickSupport("Scorching Pulse", nullptr, 0, {}).hitDps;
+    CHECK(quickSupport("Scorching Pulse", nullptr, 0, {}, {}, nlohmann::json::object(), core).hitDps / once == Approx(2.0));
+    CHECK(quickSupport("Scorching Pulse", nullptr, 0, {}, {}, off, core).hitDps / once == Approx(1.0));
+    const char* sup = "Thornfield: Sacrifice (Magnificent)";
+    auto sacrifice = [&](const nlohmann::json& config) {   // its card's own lines
+        return quickSupport("Thornfield", sup, 2, {"+0% additional damage for the supported skill"}, {}, config).dps;
+    };
+    CHECK(sacrifice(nlohmann::json::object()) / sacrifice({{"vars", {{"skill buff stacks", 0.0}}}}) == Approx(std::pow(1.02, 10.0)));
+}
+
+TEST_CASE("Valkyrie's Hymn: 4 stacks and the Pactspirit's, for the Elemental Damage of attacks (tlidb hover)") {
+    const char* gain = "Gains 1 stack of Valkyrie's Hymn for every 2% Max Mana consumed";
+    const char* cold = "Converts 100% of Physical Damage to Cold Damage";
+    auto dps = [&](const char* skill, std::initializer_list<const char*> ring, const nlohmann::json& config = nlohmann::json::object()) {
+        return quickSupport(skill, nullptr, 0, {}, ring, config).dps;
+    };
+    const double plain = dps("Moon Strike", {cold});
+    CHECK(dps("Moon Strike", {cold, gain}) / plain == Approx(std::pow(1.04, 4.0)));
+    CHECK(dps("Moon Strike", {cold, gain, "+2 Max Valkyrie's Hymn Stacks"}) / plain == Approx(std::pow(1.04, 6.0)));
+    CHECK(dps("Moon Strike", {cold, gain}, {{"vars", {{"valkyrie's hymn stacks", 1.0}}}}) / plain == Approx(1.04));
+    CHECK(dps("Moon Strike", {gain}) == Approx(dps("Moon Strike", {})));   // Physical
+    CHECK(dps("Fire Burst", {gain}) == Approx(dps("Fire Burst", {})));     // not an attack
+    CHECK(dps("Fire Burst", {gain, "+8% Elemental Damage for every stack of Valkyrie's Hymn"}) / dps("Fire Burst", {}) == Approx(1.32));
+}
+
+TEST_CASE("Hail Mary: a Batter and one more a Terra Charge each cast, cast as the charges fill (owner, 2026-12-23)") {
+    const char* sup = "Haunting Abomination: Hail Mary (Noble)";
+    const char* line = "The supported skill no longer deals damage once at intervals. Instead, it launches 1 additional high-damage Batter for every stack "
+                       "of Terra Charge consumed when cast. Batter deals +50% additional Hit Damage. Batter Interval: 0.3s";
+    const SkillDpsResult one = quickSupport("Haunting Abomination", sup, 4, {line});
+    CHECK(one.hitsPerCast == Approx(2.0));
+    CHECK(one.castsPerSecond == Approx(1.0));   // the cast itself takes 1 s, the charge 0.5 s
+    const SkillDpsResult five = quickSupport("Haunting Abomination", sup, 4, {line}, {"Max Terra Charge Stacks +4"});
+    CHECK(five.hitsPerCast == Approx(6.0));
+    CHECK(five.castsPerSecond == Approx(1.0 / 2.5));   // 5 charges at 0.5 s
+    CHECK(five.averageHit / one.averageHit == Approx((1.0 + 0.26 * 5.0) / 1.26));
+    const SkillDpsResult terra = quickSupport("Haunting Abomination", nullptr, 0, {});
+    CHECK(one.averageHit / terra.averageHit == Approx(1.5));
+}
+
+TEST_CASE("Moon Strike: Lunar Ring repeats a Steep Strike at its chance, more with Max Mana (owner, 2026-12-23)") {
+    const char* sup = "Moon Strike: Lunar Ring (Magnificent)";
+    const char* line = "When the supported skill casts a Steep Strike, there is a 36% chance to launch a circular attack. For every 150 Max Mana, +1% to the trigger "
+                       "chance of this effect, up to +36%";
+    auto steep = [&](const char* text, double mana) {
+        return componentDps(quickSupport("Moon Strike", sup, 2, {text}, {}, {{"vars", {{"max mana", mana}}}}), "steep strike");
+    };
+    const char* none = "+0% additional damage for the supported skill";
+    CHECK(steep(line, 0.0) / steep(none, 0.0) == Approx(1.36));
+    CHECK(steep(line, 1500.0) / steep(none, 1500.0) == Approx(1.46));
+    CHECK(steep(line, 60000.0) / steep(none, 60000.0) == Approx(1.72));
+}
+
+TEST_CASE("The Rat Guard's Spell Damage counts half the time (owner, 2026-12-23)") {
+    const char* guard = "+25% additional Spell Damage for allies within a certain area of the Rat Guard";
+    CHECK(quickSupport("Fire Burst", nullptr, 0, {}, {guard}).dps / quickSupport("Fire Burst", nullptr, 0, {}).dps == Approx(1.125));
+    CHECK(quickSupport("Moon Strike", nullptr, 0, {}, {guard}).dps == Approx(quickSupport("Moon Strike", nullptr, 0, {}).dps));
 }
 
 TEST_CASE("Shockwave Warcry: Combo Finishers gain its bonus for each enemy the Warcry affects") {

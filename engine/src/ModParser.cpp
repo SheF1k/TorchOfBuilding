@@ -356,6 +356,7 @@ std::string canonicalVar(std::string v) {
         R"(^enem(?:y|ies) (?:affected(?: by (?:warcry|this skill|the skill))?|the skill affects|affected by this skill|)"
         R"(within [\d.]+ ?m(?: nearby)?|in the area of effect|hit(?: with this skill| by .+)?|in the holy domain|)"
         R"(inside realm of mercury|nearby|in proximity|inside the nether terra's central area)$)");
+    if (v == "stack of valkyrie's hymn" || v == "stacks of valkyrie's hymn") return "valkyrie's hymn stacks";
     if (v == "frostbite rating the enemy has") return "frostbite rating";   // the rating on the dummy (owner, 2026-12-23)
     // Warcry counts the dummy (5) plus "+N to the minimum number of enemies affected by Warcry" (owner, 2026-10-30).
     if (v == "enemy affected by warcry" || v == "enemies affected by warcry") return "enemies affected by warcry";

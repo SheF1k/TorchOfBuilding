@@ -750,14 +750,15 @@ TEST_CASE("Legendary rulings of 2026-11-05: Arena and Laceration") {
 }
 
 TEST_CASE("Legendary rulings of 2026-11-05: Gash and Finisher Combo Points") {
-    // Crimson Gash: 21 charges at most. Each cast's Gash slows the next charges: at 7 stacks -280% is 3.8 times as long, so 3 s
-    // restores 1 charge and the last 3 s of a 6 s Terra 6: 7 charges, and 7 stacks again, up for half the Terra.
+    // Crimson Gash: 21 charges, 8 stacks at most. They slow the next charges for 3 s (-320%: 4.2 times as long, 2.1 s each), then 0.5 s
+    // each: the cast waits for all 21 (owner, 2026-12-23), the 6 s Terra being up that share of the time, Gash half the Terra.
     const char* charges = "Max Terra Charge Stacks +20";
+    const double gap = 3.0 + (21.0 - 3.0 / 2.1) * 0.5;
     const double perCharge = skillWith("Test Terra", {}, {{"terra charges consumed", 0}}).dps;
     CHECK(skillWith("Test Terra", {charges, "When consuming Terra Charge, gains 1 stack(s) of Gash for every 1 stack(s) of Terra Charge consumed"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 7) * (1 + 0.5 * (std::pow(1.12, 7) - 1))));
+          Approx(perCharge * (1 + 0.26 * 21) * (6.0 / gap) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
     CHECK(skillWith("Test Terra", {charges, "When consuming Terra Charge, gains 4 stack(s) of Gash for every 3 stack(s) of Terra Charge consumed"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 7) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
+          Approx(perCharge * (1 + 0.26 * 21) * (6.0 / gap) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
 
     // Stacks add and keep their own timers. 3 charges every 1 s: the stacks of the last 3 s, 8 at most, so 8 all the time. Every 2 s:
     // 6 for the first second, then 3 once the older ones run out. At 8 a new stack replaces the oldest.

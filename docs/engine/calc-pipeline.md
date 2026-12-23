@@ -76,6 +76,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `damageRolls` (Hit.cpp): writes conversions, duringMultistrike, trinity
 - `collectConversions` (Hit.cpp): after `damageRolls` (conversions)
 - `weaponSituation` (Context.cpp): writes Config "dual wielding", "unarmed"; built-in mods
+- `smallFireballs` (Projectiles.cpp, Split Firebolt): Config forked small fireballs (Focal Point)
 - `tangleCount` (Tangles.cpp): writes Config "activated tangles"; built-in mods; r.tangles; tangled
 - `nightFeather` (Buffs.cpp): writes Config "night feather", "night feather at max"; built-in mods. after `tangleCount` (tangled, r.tangles)
 - `blessingSources` (Blessings.cpp): writes Config "divine realm active", "hits recently", "inside divine realm", "outside divine realm"; agilityBonus, agilityToTenacity, castsPerSecond, critChance, desecrationMax, fixedMax, focusBonus, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility
@@ -84,9 +85,11 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `blessingEffects` (Blessings.cpp): writes Config "agility blessing max highest", "agility equals focus blessing", "focus blessing max highest", "highest blessing", "tenacity blessing max highest", "tenacity blessing on enemy", "total blessing"; built-in mods; r.defences; blessingsConsumed. after `blessingCounts` (agility, focus, tenacity); `blessingSources` (desecrationMax, maxAgility, maxFocus, maxTenacity); `applyElixirs` (elixirs)
 - `fervor` (Buffs.cpp): writes Config "additional beams", "fervor", "fervor rating", "metres moved recently"; built-in mods
 - `channelling` (Channelling.cpp): writes Config "additional max channeled stacks", "channeled stacks", "excess min channeled stacks", "seconds channeling"; built-in mods; barrageWaves, channelRounds, channelled, maxChannel, spendsChannel
+- `galeSeconds` (Channelling.cpp, Howling Gale): Config gale seconds, a Cold Start ramp. after `channelling`
 - `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
 - `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
 - `leapBuff` (Buffs.cpp): built-in mods (Leap Attack's buff, whole on the leap that consumes a Demolisher Charge). reads the first pass's casts a second.
+- `valkyriesHymn` (Buffs.cpp): built-in mods (Valkyrie's Hymn); Config valkyrie's hymn stacks. before the damage it scales.
 - `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "spell aggression", "torment"; built-in mods. after `movementAndStacks` (stalker, stalkerStacks); `stackBuffs` (Config "feline stimulant at max")
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods
@@ -137,6 +140,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `blessingTriggers` (Blessings.cpp): writes r.castsPerSecond; BlessingTriggerTiming, triggerInc, triggerMore, triggerTiming. after `blessingSources` (maxAgility, maxFocus, maxTenacity)
 - `skillBuffStacks` (Buffs.cpp): writes Config "skill buff stacks"; terraCastRate
 - `terra` (Terra.cpp, if): writes Config "terra charges consumed"; built-in mods. after `skillBuffStacks` (terraCastRate)
+- `terraExpansion` (Terra.cpp, Haunting Abomination): Config terra expansion seconds. after `terra` (terraLasts)
 - `eruptions` (Terra.cpp): writes r.castsPerSecond. after `blessingTriggers` (r.castsPerSecond); `castRate` (castInc, castMore)
 - `waveBursts` (SpellBurst.cpp): writes waveBurst, waveBurstPart. after `eruptions` (r.castsPerSecond); `terra` (terraCastRate)
 - `spellSentries` (Sentries.cpp): writes r.castsPerSecond. after `eruptions` (r.castsPerSecond); `castRate` (castInc, castMore); `sentryCounts` (sentries, sentry)
@@ -145,6 +149,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `skillCosts` (Context.cpp): writes Config "life consumed recently", "life points consumed recently", "mana consumed recently". after `triggeredCasts` (r.castsPerSecond); `mysticMercury` (rosaManaPerSecond)
 - `projectileCount` (Projectiles.cpp): writes Config "own projectile quantity", "unfired bolts"; r.doubleDamageChance, r.projectiles, r.quadrupleShare, r.tripleDamageChance, r.unfiredBolts; laterHit, multipleDamage, partProjectileHits, projectiles. after `triggeredCasts` (r.castsPerSecond); `tangleCount` (r.tangles); `castRate` (castInc); `escapistBombs` (throwsBombs)
 - `projectileHits` (Projectiles.cpp): writes r.hitsPerCast. after `numbed` (Config numbed); `movementAndStacks` (jumps); `projectileCount` (laterHit, projectiles)
+- `convergeExplosions` (Projectiles.cpp, if Violent Blast): r.hitsPerCast, projectiles. after `triggeredCasts` (one more cast for each that crits); `projectileHits`
 - `castWaves` (Channelling.cpp): writes built-in mods (damage increase per wave); r.barrageWaves, r.hitsPerCast; barrageWaves, projectiles (Blizzard's waves a cast, each a hit, and their timing for the Dummy). after `projectileHits` (r.hitsPerCast); `projectileCount` (projectiles); `channelling` (channelled); `castRate` (castInc, castMore)
 - `shadowAttacks` (ShadowStrike.cpp, if): writes r.hitsPerCast. after `projectileCount` (projectiles)
 - `ailmentDefs` (Ailments.cpp): writes AilmentDef, explosion, fight, kAilments

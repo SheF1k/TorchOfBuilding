@@ -230,6 +230,14 @@ const std::vector<Re>& inertPatterns() {
         // never defeated, and area does nothing on one target.
         re(R"(^((?:while mystic mercury is active, )?using non-channeled attack skills grants mercury pts|)"
            R"([+-]?[\d.]+% area for realm of mercury.*|gains \d+ mercury pts upon defeating an enemy within realm of mercury)$)"),
+        // Swiftstep Spell's loss on stopping: 3 s once, not in a fight spent moving or standing.
+        re(R"(^loses this bonus if you stand still for more than [\d.]+ ?s, and -[\d.]+% additional damage(?: for the supported skill)? for [\d.]+ ?s$)"),
+        // The Rat Guard's timing: its Spell Damage line counts half the time (ModParserWholeMinions.cpp).
+        re(R"(^every [\d.]+ ?s, if there are enemies within [\d.]+ ?m of you, places a rat guard at a random location nearby for [\d.]+ ?s$)"),
+        // Thornfield: Sacrifice's other way to gain its stacks, which are held at max.
+        re(R"(^when reaping elites inside the supported skill's terra, there's a [\d.]+% chance to grant \d+ stacks?(?:\(s\))? of buff$)"),
+        // Scorching Pulse's second pulse: read by Speed.cpp triggeredCasts.
+        re(R"(^if there's any flame core within [\d.]+ ?m when this skill is used, then this skill is triggered again after [\d.]+ ?s$)"),
         // Berserking Blade's buff (Skill Area, nothing on one target) and how it stacks; Activation Medium: Start's trigger on
         // starting to move, kept up the whole fight (owner, 2026-10-27).
         re(R"(^(grant a stack of buff when this skill defeats an enemy or hits an elite|stacks up to \d+ times?\.?|)"

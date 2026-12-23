@@ -169,6 +169,9 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // max, the player keeping it up on the dummy (owner, 2026-10-31); its damage line needs standing still.
         {re(R"(^while standing still, gains 1 stack of buff when using the supported skill\. stacks up to (\d+) times?$)"),
          "skill buff max stacks $1 gain:use"},
+        // Thornfield: Sacrifice: a stack for every 20% Max Life lost, which its own Terra takes each second, so the 5 s buff
+        // is held at max (ASSUMED: a new stack refreshes the rest).
+        {re(R"(^buff lasts 5 ?s\. stacks up to (\d+) times?$)"), "skill buff max stacks $1 gain:1"},
         // Arrow Einherjar: "Sentries placed by this skill gain 1 stack of buff every 1 s. Stacks up to 5 time(s)": at max,
         // every Sentry being up all the time (owner, 2026-10-30).
         {re(R"(^sentries placed by this skill gain 1 stack of buff every ([\d.]+) ?s\. stacks up to (\d+) times?$)"),

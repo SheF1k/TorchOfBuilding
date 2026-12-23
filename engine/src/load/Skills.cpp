@@ -2024,7 +2024,9 @@ void LoadContext::otherSkillsHits() {
         return calculateMainSkillDps(loadBuild(data, other));
     };
     const bool joy = !b.config.var("your hits per second") &&
-                     std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "MachinesJoy"; });
+                     std::ranges::any_of(b.mods.mods(), [](const Mod& m) {
+                         return m.stat == "MachinesJoy" || (m.per && m.per->var == "your hits in the last 2 s");   // Calibrate
+                     });
     double hits = 0.0;
     for (const char* kind : {"active", "passive"})
         for (const auto& slot : skills.value(kind, nlohmann::json::array())) {

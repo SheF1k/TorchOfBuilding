@@ -99,4 +99,4 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `activatedSupports` (Skills.cpp): writes Config "activated magnificent / noble support skill" (Royal Arsenal).
 - `centralizedLoading` (Skills.cpp): mods of a slotted Centralized Loading by its uptime. after `skillSlots` (skillLevels), `situationFlags` ("used mobility skill recently")
 - `naturesPartyNumbed` (Minions.cpp): externalAilments. after `mergingStream` (magi.inMap)
-- `otherSkillsHits` (Skills.cpp): Config "your hits per second" (Machine's Joy) and Bleak Grass' Erosion taken, from calculations of the other slotted skills. last: it loads the whole build again for each
+- `otherSkillsHits` (Skills.cpp): Config "your hits per second" (Machine's Joy, Calibrate) and Bleak Grass' Erosion taken, from calculations of the other slotted skills. last: it loads the whole build again for each

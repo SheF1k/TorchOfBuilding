@@ -115,6 +115,7 @@ bool isModelledStat(std::string_view stat) {
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
         "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
         "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
+        "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
         "DivineRealmMaxShareOutside", "DivineRealmMaxShareInside", "InflictDesecration", "BlessingToDesecration",
@@ -190,6 +191,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     collectConversions();   // Hit.cpp
     weaponSituation();   // Context.cpp
     splitCount();   // Projectiles.cpp
+    if (s.is("Split Firebolt")) smallFireballs();   // Projectiles.cpp
     tangleCount();   // Tangles.cpp
     nightFeather();   // Buffs.cpp
     blessingSources();   // Blessings.cpp
@@ -199,11 +201,13 @@ SkillDpsResult calc::CalcContext::runSteps() {
     repentanceAndProfane();   // Buffs.cpp
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
+    if (channelled && s.is("Howling Gale")) galeSeconds();   // Channelling.cpp
     tides();   // Tides.cpp
     holyDomain();   // HolyDomain.cpp
     blur();   // Buffs.cpp
     stackBuffs();   // Buffs.cpp
     leapBuff();   // Buffs.cpp
+    valkyriesHymn();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -249,6 +253,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     critBuffStates();   // Buffs.cpp
     mirroredShade();   // Terra.cpp
     if ((s.tags & bit(SkillTag::Terra)) && s.terra.chargeMax > 0.0) terra();   // Terra.cpp
+    if (s.is("Haunting Abomination")) terraExpansion();   // Terra.cpp
     winterBite();   // Terra.cpp
     stormCurrents();   // Terra.cpp
     eruptions();   // Terra.cpp
@@ -259,6 +264,11 @@ SkillDpsResult calc::CalcContext::runSteps() {
     skillCosts();   // Context.cpp
     projectileCount();   // Projectiles.cpp
     projectileHits();   // Projectiles.cpp
+    if (flagSet("CritRetrigger")) convergeExplosions();   // Projectiles.cpp
+    if (base("HailMaryBatter") > 0.0) {   // each Batter is a hit of its own
+        r.hitsPerCast *= batters();
+        projectiles *= batters();
+    }
     bladeStay();   // Projectiles.cpp
     stormAge();   // Projectiles.cpp
     sparkleHits();   // Projectiles.cpp
@@ -2096,6 +2106,37 @@ static SkillDpsResult mainSkillDpsRolled(const BuildState& build) {
     return out;
 }
 
+namespace {
+// Ice Focus' storm (its canvas, 2026-12-23): what its Glacial Spikes spend and how often they come. Shattered Ice: "+100%
+// additional Focus Pts consumed". Permafrost: the Cast Speed bonuses, up to +150%, shorten the time between Spikes.
+struct FocusStorm {
+    double cost = 0.0, interval = 0.0;
+};
+FocusStorm focusStorm(const BuildState::FocusStrike& f, const EvalContext& ctx) {
+    const ModDB& db = f.state->mods;
+    FocusStorm storm{f.cost, f.minInterval};
+    if (f.trigger != "storm") return storm;
+    storm.cost *= db.more({"FocusPtsConsumed"}, ctx);
+    if (const double cap = db.sum(ModType::Base, {"FocusIntervalCastSpeed"}, ctx); cap > 0.0) {
+        const double speed = (1.0 + db.sum(ModType::Increased, {"CastSpeed", "Speed"}, ctx) / 100.0) * db.more({"CastSpeed", "Speed"}, ctx);
+        storm.interval /= std::clamp(speed, 0.1, 1.0 + cap / 100.0);
+    }
+    return storm;
+}
+
+// Frigid Wind: "+5% additional damage every second while the Ice Storm lasts. Stacks up to 5": the storm starts at 100 Pts
+// and ends at 0, so with less gained than spent it lasts 100 / (spent - gained) seconds; its whole seconds, averaged over its
+// Spikes, up to `most`. ASSUMED: a storm that gains as much as it spends never ends.
+double stormSeconds(double gained, double spent, double most) {
+    if (gained >= spent - 1e-9) return most;
+    const double lasts = 100.0 / (spent - gained);
+    constexpr int kSteps = 1000;
+    double total = 0.0;
+    for (int i = 0; i < kSteps; ++i) total += std::min(most, std::floor((i + 0.5) / kSteps * lasts));
+    return total / kSteps;
+}
+} // namespace
+
 static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
     SkillDpsResult r = magusGrowthAveraged(build);
     if (build.magi.vigilantPlain && build.main.minions.troops > 1) {
@@ -2143,7 +2184,8 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
         else if (f.gain == "ignite") gains = hitsPerSecond * r.igniteChance;
         // "+30 Focus Pts required to trigger the supported skill" (owner, 2026-11-03): what a strike that spends them
         // all spends (Acuteness, Thunder, Flint's Flame Focus); Ice's and Corrosion's spends are their own.
-        double cost = f.cost;
+        const FocusStorm storm = focusStorm(f, ctx);
+        double cost = storm.cost;
         if (f.trigger == "melee hit" || f.trigger == "attack" || f.trigger == "hit")
             cost = std::max(1.0, cost + own.mods.sum(ModType::Base, {"FocusPtsRequired"}, ctx));
         auto rate = [&](double gainSpeed) {
@@ -2153,7 +2195,7 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
             else if (f.trigger == "attack")
                 strikes = (mainTags & bit(SkillTag::Attack)) && !(mainTags & bit(SkillTag::Mobility)) ? std::min(strikes, r.castsPerSecond) : 0.0;
             else if (f.trigger == "defeat") strikes = 0.0;
-            if (f.minInterval > 0.0) strikes = std::min(strikes, 1.0 / f.minInterval);
+            if (storm.interval > 0.0) strikes = std::min(strikes, 1.0 / storm.interval);
             return strikes;
         };
         const double ptsPerSecond = f.pts * gains * speed;
@@ -2171,6 +2213,12 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build) {
                 triggered.config.vars.try_emplace("recent hit with thunder focus", count * constants::kRecentlySeconds);
             triggered.config.vars.try_emplace("focus pts gained recently", gained * constants::kRecentlySeconds);
             triggered.config.vars.try_emplace("focus pts consumed", cost);
+            if (f.trigger == "storm") {
+                double most = 0.0;   // Frigid Wind's stacks
+                for (const Mod& m : own.mods.mods())
+                    if (m.per && m.per->var == "ice storm seconds") most = std::max(most, m.per->maxSteps.value_or(0.0));
+                if (most > 0.0) triggered.config.vars.try_emplace("ice storm seconds", stormSeconds(gained, cost / storm.interval, most));
+            }
             triggered.config.flags["transcendence"] = transcendent;
             return calculateMainOnly(triggered);
         };

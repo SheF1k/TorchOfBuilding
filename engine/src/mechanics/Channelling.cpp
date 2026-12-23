@@ -182,6 +182,19 @@ double CalcContext::waveGap() {
     return std::ceil(kBaseWaveGap / drop * interval * kDummyFramesPerSecond - 1e-9) / kDummyFramesPerSecond;
 }
 
+// Howling Gale: Rapid Sweep (its card): "+4.3% additional damage for every 1s the Gale of the skill lasts. Stacks up to 10",
+// lost only with channeled stacks. A Gale held at max channeled stacks on the dummy never ends, so the stacks are at their
+// most; a Cold Start builds them up. Config "gale seconds" sets the seconds.
+void CalcContext::galeSeconds() {
+    double most = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.per && m.per->var == "gale seconds" && (m.skillScope.empty() || m.skillScope == s.name)) most = std::max(most, m.per->maxSteps.value_or(0.0));
+    if (most <= 0.0) return;
+    const double held = std::clamp(cfg.vars.try_emplace("gale seconds", most).first->second, 0.0, most);
+    r.coldRamps.push_back({"gale seconds", "Rapid Sweep", held, most, 1.0, 1.0});
+    r.breakdown.add("Channelling", std::format("Rapid Sweep: {:g} of {:g} stacks", held, most));
+}
+
 // --- Channelled spells (owner, 2026-10-27) ----------------------------------------------------------
 // Rounds come at cast speed and still count as casts; some skills hit at their own rate instead:
 // - Thundercloud: one cloud, one hit per second per stack, at most 9 (owner; dummy tests: 5 hits/s at 5 stacks, 8 at

@@ -54,6 +54,12 @@ void CalcContext::projectileCount() {
         fired += std::min<double>(s.projectiles.extraCap, std::floor(base("ProjectileQuantity") / s.projectiles.extraPer));
     else if (s.projectiles.quantityApplies || s.projectiles.componentQuantity)
         fired += std::max(0.0, std::floor(base("ProjectileQuantity")));
+    // Corrosion Focus: Splash: +1 Projectile for every +2 Projectile Quantity, up to 2 more, whatever the card's own count.
+    for (const Mod& m : db.mods())
+        if (m.stat == "ProjectilePerQuantity" && db.applies(m, ctx)) {
+            const double every = std::stod(m.group), most = std::stod(m.group.substr(m.group.find('|') + 1));
+            fired += std::clamp(m.value * std::floor(std::max(0.0, base("ProjectileQuantity")) / every), 0.0, most);
+        }
     // Miraculous Gain's God of War's Blessing (owner, 2026-12-04): +2.5 Projectile Quantity while up, whole projectiles only.
     if (godOfWarUp > 0.0 && s.terra.eruptionHits <= 0.0 && s.projectiles.extraPer <= 0 &&
         (s.projectiles.quantityApplies || s.projectiles.componentQuantity)) {
@@ -520,6 +526,24 @@ double CalcContext::multipleDamageNow() {
     return triple * 3.0 + (1.0 - triple) * (1.0 + dbl * (1.0 + 2.0 * quadruple));
 }
 
+// Split Firebolt (its card): "the fireball forks into 3 small fireballs", more with Split; Focal Point counts them. On one
+// dummy only the fireball's explosion hits, the small ones fly off past it (owner's screenshot, 2026-12-23): one hit a cast.
+void CalcContext::smallFireballs() {
+    constexpr double kSmallFireballs = 3.0;
+    cfg.vars["forked small fireballs"] = kSmallFireballs + base("SmallFireballs");
+}
+
+// Fire Burst: Converge: "When the supported skill is triggered by its own Critical Strike, explodes 2 additional time(s)": the
+// casts Violent Blast triggers (Speed.cpp triggeredCasts: one for each cast that crits). ASSUMED: each explosion a full hit.
+void CalcContext::convergeExplosions() {
+    const double more = base("CritTriggerExplosions"), crit = std::clamp(cfg.varOr("crit chance", 0.0), 0.0, 1.0);
+    if (more <= 0.0 || crit <= 0.0) return;
+    const double average = (1.0 + crit * (1.0 + more)) / (1.0 + crit);   // explosions a cast, your own and the triggered
+    r.hitsPerCast *= average;
+    projectiles *= average;
+    r.breakdown.add("Speed", std::format("Converge: the triggered casts explode {:g} times, {:.3g} explosions a cast on average", 1.0 + more, average));
+}
+
 // Hammer of Ash on one enemy (owner's clips and tests, 2026-12-05). A use hits it once unless it consumes a Demolisher
 // Charge: with the pummel in range only the pummel lands, out of range one Ember (its Embers never shotgun, and the
 // pummel keeps them off the enemy it hits). A charged use's Embers deal nothing themselves; each fired Ember explodes,
@@ -528,7 +552,12 @@ double CalcContext::multipleDamageNow() {
 // dummy" sets how many explosions land (all fired by default, Quantity bonuses counted).
 TOB_NOINLINE void CalcContext::hammerOfAshHits(double fired, bool shotgun, double falloffPct) {
     const bool inRange = !cfg.flag("out of hammer of ash pummel range");
-    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", fired), 0.0, fired);
+    // Blast Quake (owner's clip, 2026-12-23_2000): the Embers fly through and explode 3 times along their way (1 + 2 more), and 2
+    // of the sets reach the dummy, from afar and next to it. More Skill Area may bring the third in (open): Config "blast quake
+    // explosion sets hitting".
+    const double sets = 1.0 + std::max(0.0, base("BlastQuakeExplosions"));
+    const double setsHitting = sets > 1.0 ? std::clamp(std::floor(cfg.varOr("blast quake explosion sets hitting", 2.0)), 0.0, sets) : 1.0;
+    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", fired), 0.0, fired) * setsHitting;
     const double later = shotgun ? (1.0 - falloffPct / 100.0) * db.more({"ShotgunSubsequent"}, ctx) : 1.0;
     pummelHits = inRange ? 1.0 : 0.0;
     explosionsLanding = landing;

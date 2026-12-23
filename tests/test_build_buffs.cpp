@@ -2235,9 +2235,17 @@ TEST_CASE("Repentance at its max, Profane up, Upheaval on the Embers' explosions
     build["config"]["vars"]["hammer of ash embers hitting the dummy"] = 1;
     const SkillDpsResult one = calculateMainSkillDps(loadBuild(gameData(), build));
     CHECK(part(one, "explosion") == Approx(part(plain, "pummel") * 0.3));
+    // Blast Quake (owner's clip, 2026-12-23): each Ember explodes on the dummy twice, 3 times at most.
+    build["config"]["vars"].erase("hammer of ash embers hitting the dummy");
+    build["items"].push_back({{"slot", "Ring 9"}, {"name", "Blast Quake"},
+                              {"lines", {"The supported skill's Projectiles always Penetrate their targets and cause 2 additional explosion(s)"}}});
+    CHECK(part(calculateMainSkillDps(loadBuild(gameData(), build)), "explosion") == Approx(part(plain, "pummel") * 4.2));
+    build["config"]["vars"]["blast quake explosion sets hitting"] = 3;
+    CHECK(part(calculateMainSkillDps(loadBuild(gameData(), build)), "explosion") == Approx(part(plain, "pummel") * 6.3));
+    build["config"]["vars"].erase("blast quake explosion sets hitting");
+    build["items"].erase(build["items"].size() - 1);
     // Without Flame Core's Sentries the charge comes every 3 s, so most throws take none: their Embers land, one a use,
     // only out of the pummel's range, without the charge's bonus.
-    build["config"]["vars"].erase("hammer of ash embers hitting the dummy");
     for (auto& skill : build["skills"]["active"])
         if (skill.is_object() && skill.value("name", "") == "Flame Core") skill = nullptr;
     const SkillDpsResult rare = calculateMainSkillDps(loadBuild(gameData(), build));

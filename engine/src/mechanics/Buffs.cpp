@@ -412,6 +412,23 @@ void CalcContext::leapBuff() {
     r.breakdown.add("Buffs", std::format("Leap Attack's buff: {:g} bonuses (+{:g}% damage) on {:.0f}% of leaps", bonuses, damage * bonuses, share * 100.0));
 }
 
+// Valkyrie's Hymn (Valkyrie's Night Patrol; tlidb hover): "+4% additional Elemental Damage to Attack Skills for each stack of
+// Valkyrie's Hymn (multiplies). Stacks up to 4 time(s). Lasts 8s", a stack for every 2% Max Mana consumed. Sustained casts keep
+// it at max (owner, 2026-12-04, for its max-stack bonus); Config "valkyrie's hymn stacks" sets the count.
+void CalcContext::valkyriesHymn() {
+    if (base("ValkyriesHymnSource") <= 0.0 && !cfg.var("valkyrie's hymn stacks")) return;
+    constexpr double kHymnMax = 4.0, kHymnDamage = 4.0;
+    const double most = kHymnMax + base("MaxValkyriesHymn");
+    const double held = std::clamp(cfg.varOr("valkyrie's hymn stacks", most), 0.0, most);
+    cfg.vars["valkyrie's hymn stacks"] = held;
+    if (held <= 0.0) return;
+    Mod m = builtin("Damage", ModType::Additional, (std::pow(1.0 + kHymnDamage / 100.0, held) - 1.0) * 100.0, "Valkyrie's Hymn");
+    m.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
+    m.requiredTags = bit(SkillTag::Attack);
+    db.add(std::move(m));
+    r.breakdown.add("Buffs", std::format("Valkyrie's Hymn: {:g} of {:g} stacks", held, most));
+}
+
 void CalcContext::stackBuffs() {
     struct StackBuff {
         const char* source;
@@ -510,7 +527,7 @@ void CalcContext::mysticSpread() {
 // Terra ends and it is always up. A cast consumes all Terra Charge stacks; each adds the card's bonus ("+26% additional
 // damage for every Terra Charge consumed", the bonuses adding up) for that Terra's whole duration. Stacks restored
 // during one Terra: a restore takes base / (1 + Terra Charge Recovery Speed bonuses) (Kingly Armor sets the speed
-// instead). ASSUMED: the player recasts when the Terra ends, not when charges are full; skills with no stated
+// instead). The Terra is recast as it ends, or once its charges are full if later (owner, 2026-12-23); skills with no stated
 // duration (eruption skills) are recast at full charges. Config "terra charges consumed" sets the count.
 //
 // Selena (owner, 2026-10-28): Activation Medium: Terra recasts the Terra as soon as the charges are full, and builds

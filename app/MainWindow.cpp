@@ -2109,7 +2109,7 @@ void MainWindow::showDefenceRows() {
     resistance("Cold", d.cold);
     resistance("Lightning", d.lightning);
     resistance("Erosion", d.erosion);
-    defRow("Block chance", QString("%1 Attack, %2 Spell").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0)));
+    defRow("Block chance", QString("%1 Attack, %2 Spell%3").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0), d.blockLucky ? ", Lucky" : ""));
     defRow("Block ratio", pct(d.blockRatio, 0));
     // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
     auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing

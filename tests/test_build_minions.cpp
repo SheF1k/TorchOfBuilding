@@ -1353,6 +1353,23 @@ TEST_CASE("Machine's Joy: your own hits raise Overload, reset by the Trait Skill
     CHECK(bird.find("(GainAs)") != std::string::npos);
 }
 
+TEST_CASE("Calibrate counts your hits of the last 2 s, up to 15; Fury Program needs a Minion on Low Life") {
+    const char* calibrate = "For each hit the summoner landed in the last 2 s, +7% additional damage for Minions summoned by the supported skill. Stacks up to 15 time(s)";
+    auto run = [&](const char* line, double hits) { return minionRun("Summon Spider Tank", {line}, {{"your hits per second", hits}}).dps; };
+    const double plain = run("+0% additional Minion Damage", 0.0);
+    CHECK(run(calibrate, 0.0) / plain == Approx(1.0));
+    CHECK(run(calibrate, 2.0) / plain == Approx(1.28));
+    CHECK(run(calibrate, 50.0) / plain == Approx(2.05));
+    // Worked out from the skills ticked for Full DPS.
+    const nlohmann::json strike = nlohmann::json::array({{{"name", "Moon Strike"}, {"level", 20}, {"full_dps", true}}});
+    CHECK(minionRun("Summon Spider Tank", {calibrate}, {}, strike).dps > plain);
+    const char* fury = "+25% additional damage when a Minion summoned by this skill is at Low Life";
+    CHECK(run(fury, 0.0) / plain == Approx(1.0));
+    const ParseResult p = parseModLine(fury);
+    REQUIRE(p.mods.size() == 1);
+    CHECK(p.mods[0].conditions.at(0).flag == "minion at low life");
+}
+
 TEST_CASE("Other slotted skills: Bleak Grass' Erosion taken reaches yours, your ticked skills' hits feed Machine's Joy (owner, 2026-12-23)") {
     const nlohmann::json erosion = nlohmann::json::array({{{"name", "Summon Erosion Magus"}, {"level", 20}}});
     const char* toErosion = "Converts 100% of Physical Damage to Erosion Damage";

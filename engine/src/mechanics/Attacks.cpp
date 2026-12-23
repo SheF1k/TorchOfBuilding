@@ -905,6 +905,11 @@ void CalcContext::attackParts() {
                                                chance * 100.0, more));
         }
     }
+    // Moon Strike: Lunar Ring (owner, 2026-12-23): a Steep Strike's chance of a circular attack with the Steep Strike's damage.
+    // ASSUMED: it reaches the dummy each time, being around you, and sets off no other.
+    const double lunarRing = 1.0 + std::clamp(base("LunarRingChance") / 100.0, 0.0, 1.0);
+    if (lunarRing > 1.0)
+        r.breakdown.add("DPS", std::format("Lunar Ring: {:.0f}% of Steep Strikes launch a circular attack too", (lunarRing - 1.0) * 100.0));
     const double steepShare = spendsChannel ? steepChance / channelRounds : steepChance;
     const double sweepShare = spendsChannel ? 1.0 : 1.0 - steepChance;
     if (slashStrike)
@@ -1012,7 +1017,7 @@ void CalcContext::attackParts() {
         if (rainfall) return name == s.projectiles.component ? charged / channelRounds : 0.0;
         if (!slashStrike) return charged;
         if (name == "sweep slash") return sweepShare * charged;
-        if (name == "steep strike" || name == "explosion") return steepShare * charged + steepTriggered;
+        if (name == "steep strike" || name == "explosion") return (steepShare * charged + steepTriggered) * lunarRing;
         return charged;
     };
     if (released)

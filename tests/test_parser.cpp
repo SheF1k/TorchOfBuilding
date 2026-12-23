@@ -2603,9 +2603,7 @@ TEST_CASE("Profane, Repentance, Hammer of Ash: Upheaval and the pummel line pars
 
 TEST_CASE("Damage lines no rule reads are reported, not passed over for a word in them") {
     for (const char* line : {"For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional "
-                             "damage, up to +25%",
-                             "For each hit the summoner landed in the last 2 s, +7% additional damage for Minions summoned by the supported "
-                             "skill. Stacks up to 15 time(s)"})
+                             "damage, up to +25%"})
         CHECK_FALSE(parseModLine(line, "test").ok);
     // Thunder Slash: Blade Cluster's extra Steep Strikes never hit the same enemy (owner, 2026-12-10).
     CHECK(parseModLine("Generates 2 additional Steep Strikes when the supported skill launches a Steep Strike", "test").inert);

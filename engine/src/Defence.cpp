@@ -271,6 +271,9 @@ Defences calculateDefences(const BuildState& build) {
     d.spellBlock = std::clamp(db.sum(ModType::Base, {"SpellBlock"}, ctx) +
                                   db.sum(ModType::Base, {"AttackBlock"}, ctx) * db.sum(ModType::Base, {"AttackBlockToSpell"}, ctx) / 100.0,
                               0.0, kBlockChanceCap);
+    // Crosser: "Block Lucky when Tenacity Blessing is active": the block chance is rolled twice (owner, 2026-12-23). ASSUMED: up,
+    // since blocking itself gives the Blessing; Config "tenacity blessing" at 0 turns it off.
+    d.blockLucky = db.sum(ModType::Base, {"BlockLucky"}, ctx) > 0.0 && config.varOr("tenacity blessing", 1.0) > 0.0;
     const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
     d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, ctx), 0.0, maxRatio);
     if (const Mod* set = db.findOverride("BlockRatio", ctx)) d.blockRatio = std::clamp(set->value, 0.0, maxRatio);   // Last Stand
@@ -349,10 +352,14 @@ Defences calculateDefences(const BuildState& build) {
             if (to[u] > 0.0) sum += to[u] * mitigated(u, hit);
         return sum;
     };
+    auto blocked = [&](double percent) {   // the chance a hit is blocked
+        const double miss = 1.0 - percent / 100.0;
+        return 1.0 - (d.blockLucky ? miss * miss : miss);
+    };
     const double attackAvoid =
-        (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - d.attackBlock / 100.0 * d.blockRatio / 100.0);
+        (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock) * d.blockRatio / 100.0);
     const double spellAvoid =
-        (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - d.spellBlock / 100.0 * d.blockRatio / 100.0);
+        (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.spellBlock) * d.blockRatio / 100.0);
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);

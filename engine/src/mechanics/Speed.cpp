@@ -319,6 +319,14 @@ void CalcContext::triggeredCasts() {
         r.breakdown.add("Speed", std::format("Violent Blast: {:.1f}% of casts crit and cast it again: {:.3g} casts a second", crit * 100.0,
                                              r.castsPerSecond));
     }
+    // Scorching Pulse (its card): "If there's any Flame Core within 15m when this skill is used, then this skill is triggered
+    // again after 1 s". ASSUMED: with Flame Core in an active slot its Sentry is in reach; the second pulse sets off no third.
+    // Config "flame core nearby" sets it.
+    if (s.is("Scorching Pulse") &&
+        cfg.flags.try_emplace("flame core nearby", std::ranges::find(build.slotNames, "Flame Core") != build.slotNames.end()).first->second) {
+        r.castsPerSecond = std::min(kMaxActionsPerSecond, r.castsPerSecond * 2.0);
+        r.breakdown.add("Speed", std::format("A Flame Core in reach: each cast pulses again, {:.3g} a second", r.castsPerSecond));
+    }
     // A skill only a trigger casts (Gemma's Cold Pulse, Build.cpp): the trigger's rate, whatever the Cast Speed.
     if (const auto rate = build.config.var("triggered casts per second")) {
         r.castsPerSecond = std::min(kMaxActionsPerSecond, *rate);

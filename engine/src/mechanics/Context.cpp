@@ -136,6 +136,7 @@ void CalcContext::varResolver() {
         if (name == "bombs before detonating") return cfg.varOr(name, db.sum(ModType::Base, {"MaxBombs"}, ctx));
         if (auto plus = name.find(" + "); plus != std::string::npos)
             return db.varValue(name.substr(0, plus), ctx) + db.varValue(name.substr(plus + 3), ctx);
+        if (name == "your hits in the last 2 s") return cfg.varOr("your hits per second", 0.0) * 2.0;   // Calibrate
         if (name == "evasion") return cfg.varOr(name, r.defences.evasion);   // Config sets it
         if (name == "projectile speed") return db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
         // "for every +1% Movement Speed" (Wild Lightning): the sheet's Movement Speed, the "+X% Movement Speed" lines added
