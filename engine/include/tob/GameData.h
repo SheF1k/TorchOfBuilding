@@ -16,6 +16,8 @@ struct GameData {
     nlohmann::json moduleAffixes;   // module_affixes.json: Synthetic Troop Module affix -> {lines, ultimate_only}
     nlohmann::json keystones;       // keystones.json: named effects (e.g. Vorax grafts "Wield My Sword") -> lines
     nlohmann::json minions;         // minions.json: Synthetic Troop minion skills and stat table (scraper "minions")
+    nlohmann::json pactspirits;     // pactspirits.json: Pactspirit levels and nodes
+    nlohmann::json fates;           // fates.json: Micro/Medium Fates, Kismets and Dual Kismets
 
     // Throws std::runtime_error if a required file is missing or malformed.
     static GameData load(const std::string& dataDir);
