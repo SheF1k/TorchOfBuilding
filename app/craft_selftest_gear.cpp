@@ -21,6 +21,7 @@
 #include <QMimeData>
 #include <QRegularExpression>
 #include <QSlider>
+#include <QTabBar>
 #include <QThread>
 
 #include <cmath>
@@ -937,6 +938,35 @@ void checkRollSlider() {
           "a roll replaced from its own slider swaps the slider after the signal");
 }
 
+// The affix tabs (Basic, Advanced, Ultimate) are drawn as soon as the Crafter opens, as after a click on a slot: they were
+// blank until then (xhongi on Discord, 2026-12-23). A new item and a saved one.
+void checkTabsOnOpen(const CraftData& data, const nlohmann::json& mia) {
+    auto shown = [] {
+        for (int i = 0; i < 10; ++i) {
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+            QThread::msleep(5);
+        }
+    };
+    auto opens = [&](const QString& slot, const nlohmann::json& item, const char* what) {
+        CraftDialog dialog(data, slot, item);
+        dialog.show();
+        shown();
+        auto* tabs = dialog.findChild<QTabBar*>();
+        const int slotShown = dialog.selectedSlot();
+        const QImage opened = tabs->grab().toImage();
+        const int height = tabs->height();
+        dialog.selectSlot(slotShown);
+        shown();
+        check(height > 0 && opened == tabs->grab().toImage(), std::string("the affix tabs show as the Crafter opens: ") + what);
+    };
+    opens("Chest", nlohmann::json::object(), "a new item");
+    for (const auto& item : mia["inventory"])
+        if (item.contains("craft") && item["craft"].value("kind", "") != "legendary") {
+            opens(QString::fromStdString(item.value("slot", "")), item, "a saved item");
+            break;
+        }
+}
+
 } // namespace
 
 void selftestGear(const Selftest& self) {
@@ -949,5 +979,6 @@ void selftestGear(const Selftest& self) {
     checkRollSlider();
     checkItemLevelBrackets(self.data);
     checkAffixTiers(self.data);
+    checkTabsOnOpen(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
     checkGearBatchDelete(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
 }

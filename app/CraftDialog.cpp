@@ -1555,6 +1555,8 @@ void CraftDialog::refreshBoard() {
                                              : QStringList{mutation ? "Corrosion Base Affix" : "Base Affix"};
         for (const QString& tab : tabs) libraryTabs_->addTab(tab);
         if (tabsKey == 4) libraryTabs_->addTab("Organ Grafts");
+        // Tabs added before the window is shown do not tell the layout: the bar opened with no height.
+        libraryTabs_->updateGeometry();
         // The tab of what the slot holds.
         int tab = mode == 0 ? std::max(0, pendingTab_) : 0;
         if (mode == 1 && tower_->currentText().startsWith("Advanced")) tab = 1;

@@ -183,6 +183,7 @@ public:
     QStringList pickerLines() const;             // the picker's rows as shown now
     void pickLine(const QString& start);         // as clicking the picker row that starts so
     void setPickerTab(int index);
+    int selectedSlot() const { return boardSlot_; }
     // A legendary's board: its lines in the game's order (the buttons' text), and picking one to edit.
     QStringList legendaryBoardLines() const;
     void selectLegendaryLine(int index);
