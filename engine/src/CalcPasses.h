@@ -28,6 +28,22 @@ constexpr double kBreezeDamage = 16.0, kMagusLifeRegen = 4.0, kReconjuringHeal =
 // additional increments.
 inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
 
+// The chance of each of the three elements where one is picked at random and the bigger share less often: Law of Trinity (shares
+// of the flat damage) and The Three Saints (of the levels). By 1 / (1 + share)^4 (the owner's formula), a third each at equal
+// amounts. ASSUMED: it fits the owner's five counted clips (2026-12-23; the lowest element 60 of 81 at levels 3/3/0, 78 of 106
+// at 7/7/0, 73 of 112 at 7/7/1; with Trinity 77 of 123 at a 10% share, and an element at 95% 4 of 113), it is not a known
+// formula. They rule out (1 - share) / 2 and powers of (1 - share).
+inline std::array<double, 3> elementPicks(const std::array<double, 3>& amounts) {
+    constexpr int kPickPower = 4;
+    const double total = amounts[0] + amounts[1] + amounts[2];
+    std::array<double, 3> picks{1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0};
+    if (total <= 0.0) return picks;
+    for (std::size_t i = 0; i < 3; ++i) picks[i] = 1.0 / std::pow(1.0 + amounts[i] / total, kPickPower);
+    const double weights = picks[0] + picks[1] + picks[2];
+    for (double& pick : picks) pick /= weights;
+    return picks;
+}
+
 inline Mod builtin(std::string stat, ModType type, double value, std::string source) {
     Mod m;
     m.stat = std::move(stat);

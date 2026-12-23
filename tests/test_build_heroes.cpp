@@ -1551,8 +1551,15 @@ TEST_CASE("Law of Trinity: one Elemental type per hit at 5x, weighted against it
     CHECK(sheetValue("Fire Damage") != "(none)");
     CHECK(sheetValue("Erosion Damage Bonus") == "(none)");
     CHECK(sheetValue("Additional Erosion Damage") == "(none)");
-    // One type alone is never picked (owner): nothing.
-    CHECK(skillWith("Test Strike", {"Adds 50 - 50 Fire Damage", "Law of Trinity"}).dps == Approx(0.0).margin(1e-6));
+    // Uneven shares, near the owner's clip (2026-12-23, 77 of 123 hits Cold): 45, 45 and 10% pick 19.9, 19.9 and 60.2%.
+    const double uneven = skillWith("Test Strike", {"Adds 45 - 45 Fire Damage", "Adds 10 - 10 Cold Damage", "Adds 45 - 45 Lightning Damage"}).dps - plain;
+    CHECK(skillWith("Test Strike", {"Adds 45 - 45 Fire Damage", "Adds 10 - 10 Cold Damage", "Adds 45 - 45 Lightning Damage",
+                                    "Law of Trinity"})
+              .dps == Approx(uneven * 5.0 * (2.0 * 0.1992 * 0.45 + 0.6015 * 0.1)).epsilon(0.01));
+    // One type alone deals next to nothing (owner): picked 1 / 33 of the time (4 of 113 at 95% in the owner's clip).
+    CHECK(skillWith("Test Strike", {"Adds 50 - 50 Fire Damage", "Law of Trinity"}).dps ==
+          Approx((skillWith("Test Strike", {"Adds 50 - 50 Fire Damage"}).dps - plain) * 5.0 / 33.0).epsilon(0.01));
+    CHECK(skillWith("Test Bolt", {"Law of Trinity"}).hitDps == Approx(skillWith("Test Bolt", {}).hitDps * 5.0 / 33.0));
     CHECK(skillWith("Test Strike", {"Law of Trinity"}).dps == Approx(0.0).margin(1e-6));
 }
 

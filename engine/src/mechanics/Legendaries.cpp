@@ -7,8 +7,8 @@ namespace tob::calc {
 
 // The Three Saints (tlidb hover; owner, 2026-11-05): each Fire, Cold and Lightning Skill Level, up to 9 each, multiplies that
 // element's Spell Hit Damage. A Spell's hit is forcibly converted to one element at random, the lower levels picked more
-// often and all equally when the levels are equal. ASSUMED: chance (1 - share) / 2 of the three levels' total, Law of
-// Trinity's weighting (the owner: it works like Trinity); levels from resistance count whole.
+// often and all equally when the levels are equal. The chances are Law of Trinity's, on the three levels
+// (elementPicks, CalcPasses.h; owner, 2026-12-23). ASSUMED: levels from resistance count whole.
 void CalcContext::saintsPicks() {
     saints = flagSet("SaintsConversion") && (s.tags & bit(SkillTag::Spell));
     saintsPick = std::array<std::pair<DamageType, double>, 3>{{{DamageType::Fire, 1.0 / 3.0}, {DamageType::Cold, 1.0 / 3.0}, {DamageType::Lightning, 1.0 / 3.0}}};
@@ -19,7 +19,7 @@ void CalcContext::threeSaints() {
     const SkillTag tags[] = {SkillTag::Fire, SkillTag::Cold, SkillTag::Lightning};
     const double effective[] = {r.defences.fire.effective, r.defences.cold.effective, r.defences.lightning.effective};
     const double step = base("SaintsLevelPerResistance");
-    double levels[3] = {}, total = 0.0;
+    double levels[3] = {};
     for (int i = 0; i < 3; ++i) {
         if (step > 0.0) levels[i] = std::floor(std::max(0.0, effective[i]) / step + 1e-9);
         for (const Mod& m : db.mods()) {
@@ -30,10 +30,10 @@ void CalcContext::threeSaints() {
             if (db.applies(m, own)) levels[i] += db.effectiveValue(m, own);
         }
         levels[i] = std::max(0.0, levels[i]);
-        total += levels[i];
     }
+    const std::array<double, 3> picks = elementPicks({levels[0], levels[1], levels[2]});
+    for (int i = 0; i < 3; ++i) saintsPick[i].second = picks[i];
     for (int i = 0; i < 3; ++i) {
-        if (total > 0.0) saintsPick[i].second = (1.0 - levels[i] / total) / 2.0;
         Mod m = builtin("HitDamage", ModType::Additional,
                         (std::pow(1.0 + base("SaintsDamage") / 100.0, std::min(levels[i], static_cast<double>(kMaxSaintsLevels))) - 1.0) * 100.0,
                         "The Three Saints");

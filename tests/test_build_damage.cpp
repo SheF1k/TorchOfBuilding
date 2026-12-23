@@ -128,6 +128,11 @@ TEST_CASE("Flat damage of any type reaches a spell's hit") {
     // Converted to the spell's own type, it takes that type's bonuses too.
     CHECK(skillWith("Test Spark", {"Adds 100 - 100 Physical Damage to Spells", "Converts 100% of Physical Damage to Lightning Damage",
                                    "+50% Lightning Damage"}).hitDps == Approx(1.5 * added));
+    // Law of Trinity: one of three equal elements a hit at 5x, as on an attack.
+    const std::string big = "Adds 100000 - 100000 ";
+    const std::string fire = big + "Fire Damage to Spells", cold = big + "Cold Damage to Spells", lightning = big + "Lightning Damage to Spells";
+    CHECK(skillWith("Test Spark", {fire.c_str(), cold.c_str(), lightning.c_str(), "Law of Trinity"}).hitDps ==
+          Approx(skillWith("Test Spark", {fire.c_str(), cold.c_str(), lightning.c_str()}).hitDps * 5.0 / 3.0).epsilon(0.01));
     // Flat damage of Attacks only does not.
     CHECK(skillWith("Test Spark", {"Adds 100 - 100 Fire Damage to Attacks"}).hitDps == Approx(plain));
 }
