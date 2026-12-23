@@ -2660,7 +2660,7 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
     card.rarity = rarityOf(*item);
     card.picture = pictureOf(*item);
     card.energy = item->value("energy", 0);
-    card.energyMax = slotCategory(qs(item->value("slot", ""))) == "chest" || isTwoHanded(*item) ? 122 : 61;
+    card.energyMax = energyCap(*item);
     return card;
 }
 
@@ -2754,6 +2754,10 @@ void GearEditor::slotMenu(const QString& slot, const QPoint& at) {
         connect(menu.addAction("Edit in Crafter..."), &QAction::triggered, this, [this, current] {
             select(current);
             editItem();
+        });
+        connect(menu.addAction("Duplicate"), &QAction::triggered, this, [this, current] {
+            select(current);
+            duplicateItem();
         });
     }
     menu.exec(at);
@@ -3001,6 +3005,19 @@ bool GearEditor::isTwoHanded(const nlohmann::json& item) const {
     return false;
 }
 
+// The most Energy an item of its kind holds (owner): the Crafter's item levels are all 82 or higher.
+int GearEditor::energyCap(const nlohmann::json& item) const {
+    return slotCategory(qs(item.value("slot", ""))) == "chest" || isTwoHanded(item) ? 122 : 61;
+}
+
+nlohmann::json GearEditor::withFullEnergy(nlohmann::json item) const {
+    const std::string category = slotCategory(qs(item.value("slot", "")));
+    const bool holds = isWeaponCategory(category) || category == "helmet" || category == "chest" || category == "gloves" || category == "boots";
+    if (holds) item["energy"] = energyCap(item);
+    else item.erase("energy");
+    return item;
+}
+
 void GearEditor::refresh() {
     if (!build_) return;
     const bool wasUpdating = updating_;
@@ -3072,8 +3089,7 @@ void GearEditor::showItem() {
     if (item)
         for (const auto& l : item->value("lines", nlohmann::json::array())) lines << qs(l.get<std::string>());
     lines_->setPlainText(lines.join('\n'));
-    const bool large = item && (slotCategory(qs(item->value("slot", ""))) == "chest" || isTwoHanded(*item));
-    energy_->setRange(0, large ? 122 : 61);
+    energy_->setRange(0, item ? energyCap(*item) : 61);
     energy_->setValue(item ? item->value("energy", 0) : 0);
     energy_->setEnabled(item != nullptr);
     name_->setEnabled(item != nullptr);
@@ -3092,11 +3108,11 @@ void GearEditor::newItem() {
     popup_->hide();
     NewItemWizard wizard(data_, [this](const nlohmann::json& item) { return cardForItem(item); }, this);
     if (wizard.exec() != QDialog::Accepted || wizard.item().is_null()) return;
-    CraftDialog dialog(data_, wizard.craftSlot(), wizard.item(), this);
+    CraftDialog dialog(data_, wizard.craftSlot(), withFullEnergy(wizard.item()), this);
     dialog.setCardMaker([this](const nlohmann::json& item) { return cardForItem(item); });
     previewDps(dialog, nextId(), dialog.item());
     if (dialog.exec() != QDialog::Accepted) return;
-    nlohmann::json item = dialog.item();
+    nlohmann::json item = withFullEnergy(dialog.item());   // again: the Crafter may have made it two-handed
     item["id"] = nextId();
     inventory().push_back(item);
     selectedId_ = item["id"].get<long long>();

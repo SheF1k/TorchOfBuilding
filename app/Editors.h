@@ -308,6 +308,8 @@ public:
     QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(empty)" first (self-test)
     QStringList inventoryLabels() const;                  // every inventory item, with where it is worn (self-test)
     ItemCard cardFor(long long id) const;                 // item `id`'s card as the game shows it (self-test)
+    // A new item's Energy at its most (a tester's request, 2026-12-23); rings, necklaces and belts have none.
+    nlohmann::json withFullEnergy(nlohmann::json item) const;
     ItemCard cardForItem(const nlohmann::json& item) const;   // any item's card (the New item wizard's bases)
     // The Summary tab (read-only): the worn slots in this tab's order, a slot's tile filled as this tab's (empty when
     // nothing is worn there), the item worn in a slot (0: none), what taking it off would change, and the Details view.
@@ -363,6 +365,7 @@ private:
     void clickTile(long long id, Qt::KeyboardModifiers mods);
     bool fits(const QString& slot, const nlohmann::json& item) const;
     bool isTwoHanded(const nlohmann::json& item) const;
+    int energyCap(const nlohmann::json& item) const;
     bool slotOpen(const QString& slot) const;   // false for the off hand under a two-handed weapon
     QString wornSlot(long long id) const;
     // Only 1 Vorax Gear can be worn (tlidb's limb pages): the slot of a worn Vorax item other than `id`, if `id` is one

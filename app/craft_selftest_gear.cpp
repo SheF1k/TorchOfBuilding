@@ -414,6 +414,36 @@ void checkInventoryMigration(const Selftest& self) {
     check(std::abs(after - before) <= before * 1e-9, "same DPS after migration");
 }
 
+// A new item starts at its most Energy (a tester's request, 2026-12-23), and the Crafter keeps it.
+void checkNewItemEnergy(const CraftData& data) {
+    GearEditor gear(data);
+    NewItemWizard wizard(data, [&](const nlohmann::json& item) { return gear.cardForItem(item); });
+    const std::map<QString, int> small = {{"Helmet", 61}, {"Chest", 122}, {"Gloves", 61}, {"Boots", 61}, {"Shield", 61}};
+    QStringList wrong;
+    int oneHanded = 0, twoHanded = 0;
+    for (const QString& slot : wizard.slotNames()) {
+        wizard.chooseSlot(slot);
+        for (const QString& type : wizard.typeNames()) {
+            wizard.chooseType(type);
+            if (type != "Vorax Limb") wizard.chooseRarity("Rare");
+            const QStringList names = wizard.itemNames();
+            if (names.isEmpty()) continue;
+            wizard.chooseItem(names.front());
+            const nlohmann::json item = CraftDialog(data, wizard.craftSlot(), gear.withFullEnergy(wizard.item())).item();
+            const int energy = item.value("energy", 0);
+            const auto known = small.find(slot);
+            if (slot == "Weapon") {
+                (energy == 122 ? twoHanded : oneHanded) += 1;
+                if (energy != 122 && energy != 61) wrong << type;
+            } else if (energy != (known == small.end() ? 0 : known->second)) {
+                wrong << slot + " " + type + " " + QString::number(energy);
+            }
+        }
+    }
+    check(wrong.isEmpty() && oneHanded > 0 && twoHanded > 0,
+          ("a new item has all its Energy: 61, 122 on chests and two-handed weapons, none on jewellery and belts " + wrong.join(", ")).toStdString());
+}
+
 // Gear tooltips: a worn item shows the DPS without it; a spare copy shows the change in each slot it fits.
 void checkGearTooltips(const Selftest& self) {
     const CraftData& data = self.data;
@@ -974,6 +1004,7 @@ void selftestGear(const Selftest& self) {
     checkMythAndMiaParts(self);
     checkCraftedItems(self);
     checkInventoryMigration(self);
+    checkNewItemEnergy(self.data);
     checkGearTooltips(self);
     checkItemCards(self);
     checkRollSlider();
