@@ -1,6 +1,29 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.14-alpha
+-------------
+Skills and supports
+- About 120 more lines of skills, supports, Kismets and legendaries count. Lines that do nothing on the dummy no longer
+  show as unread.
+- Frost Impact: a use with a Demolisher Charge drops 4 waves of Ice Spikes, 3 of which hit the dummy (Config can change
+  it), and a Frost-Seal on a Frozen enemy gives the charge back.
+- Lightning Beam: its Thunderbolts count, with Aftershock, Reverberation and Salvo.
+- Charged Pummel has one Electric Field at a time, or 3 with Electric Charge.
+- Terra skills are always cast at full charges. When the charges take longer to fill than the Terra lasts, the dummy has
+  no Terra in between, also with Activation Medium: Terra.
+- Haunting Abomination: Hail Mary and Misdeeds, Hammer of Ash: Blast Quake and Quickfire, and Moon Strike: Lunar Ring
+  and Lunar Eclipse count.
+- Rehan's Starfall Wasteland counts.
+- Fixed: Valkyrie's Hymn's stacks and Ice Shot: Ice Blast's bonus per Frostbite Rating counted as 0.
+- Still Charge counts only on the first use after you stop. Config can count it on every use.
+
+Defences
+- Block chance shows when it is Lucky (Silent Avowal's Cause Without Effect).
+
+Import from Game
+- A Hero Memory's "+2 to Hero Trait Level" is imported when the price check searched its Hero Memory Trait Level.
+
 0.12.13-alpha
 -------------
 Talents and slates
