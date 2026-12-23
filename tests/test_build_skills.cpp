@@ -4146,3 +4146,137 @@ TEST_CASE("Perched River: a Focus Blessing lost on each Spell Burst (owner, 2026
     CHECK(dps(fast, true) == Approx(dps(fast, false)));
     CHECK(dps(slow, true) / dps(slow, false) == Approx(1.0 / 1.2));   // 4 stacks of +5%
 }
+
+TEST_CASE("Frost Impact: waves of Ice Spikes, 3 more on a use that consumes a Demolisher Charge") {
+    const SkillDpsResult plain = quickSupport("Frost Impact", nullptr, 0, {});
+    REQUIRE(plain.dps > 0.0);
+    // The share of its uses with a charge, one every 3 s; 3 of their 4 waves hit the dummy (owner's clip), worth 1 + 1.3 + 1.3^2.
+    const double share = 1.0 / std::ceil(3.0 * plain.castsPerSecond - 1e-9);
+    const double three = 1.0 + 1.3 + 1.69;
+    auto each = [&](const SkillDpsResult& r) { return componentDps(r, "ice spike") / r.castsPerSecond / r.averageHit; };
+    CHECK(each(plain) == Approx(1.0));
+    auto ratio = [&](const char* support, int slot, std::initializer_list<const char*> lines) {
+        return quickSupport("Frost Impact", support, slot, lines).dps / plain.dps;
+    };
+    const double worth = 1.0 - share + share * three;
+    const char* none = "+0% additional damage for the supported skill";
+    CHECK(ratio("Frost Impact: Chilling Surge (Noble)", 4, {none}) == Approx((1.0 + 2.0 * share) / worth));
+    // Ice Cluster: its 3 waves come with a charge only and further out, and no wave gains damage.
+    CHECK(ratio("Frost Impact: Ice Cluster (Magnificent)", 2, {none}) == Approx((1.0 + 2.0 * share) / worth));
+    // Chilling Buildup's line multiplies with the card's for each wave.
+    const double b = 1.3 * 1.42;
+    CHECK(ratio("Frost Impact: Chilling Buildup (Noble)", 4, {"+42% additional Hit Damage for each wave of Ice Spikes launched by the supported skill"}) ==
+          Approx((1.0 - share + share * (1.0 + b + b * b)) / worth));
+    // Config: all 4 waves.
+    CHECK(quickSupport("Frost Impact", nullptr, 0, {}, {}, {{"vars", {{"frost impact waves hitting", 4}}}}).dps / plain.dps ==
+          Approx((1.0 - share + share * (three + 2.197)) / worth));
+    // On a Frozen enemy each Frost-Seal, every 3 s, gives the charge back: in step with its own 3 s, so it is worth more with
+    // Restoration Speed.
+    const char* faster = "+300% Attack Speed";
+    const nlohmann::json frozen = {{"flags", nlohmann::json::array({"frozen"})}};
+    CHECK(quickSupport("Frost Impact", nullptr, 0, {}, {faster}, frozen).dps >= quickSupport("Frost Impact", nullptr, 0, {}, {faster}).dps - 1e-6);
+    const char* restored = "+40% Demolisher Charge Restoration Speed";
+    CHECK(quickSupport("Frost Impact", nullptr, 0, {}, {faster, restored}, frozen).dps > 1.02 * quickSupport("Frost Impact", nullptr, 0, {}, {faster, restored}).dps);
+    // All its Physical Damage is Cold.
+    CHECK(quickSupport("Frost Impact", nullptr, 0, {}, {"+50% additional Cold Damage"}).dps / plain.dps == Approx(1.5));
+}
+
+TEST_CASE("Crescent Slash: Rising: a Finisher that hits once, with Deterioration of its own") {
+    const char* rising = "Crescent Slash: Rising (Noble)";
+    const char* none = "+0% additional damage for the supported skill";
+    const SkillDpsResult plain = quickSupport("Crescent Slash", nullptr, 0, {});
+    const SkillDpsResult once = quickSupport("Crescent Slash", rising, 4, {none});
+    // 2 points: 3 hits plain, one hit at +60% a point here; the Starters are the same.
+    CHECK(componentDps(once, "combo starter 1") == Approx(componentDps(plain, "combo starter 1")));
+    CHECK(componentDps(once, "combo finisher") / componentDps(plain, "combo finisher") == Approx((1.0 + 0.6 * 2.0) / 3.0));
+    auto deterioration = [&](std::initializer_list<const char*> ring) {
+        return quickSupport("Crescent Slash", rising, 4, {none}, ring);
+    };
+    const char* erosion = "Converts 100% of Physical Damage to Erosion Damage";
+    const char* points = "+1 Combo Points gained from Combo Starters";
+    // Under 4 points no stacks without a chance; at 4 the Finisher's 2 stacks at +65%, 60% of its hit each.
+    CHECK(deterioration({erosion}).deteriorationDps == Approx(0.0));
+    const SkillDpsResult four = deterioration({erosion, points});
+    CHECK(four.deteriorationDps == Approx(componentDps(four, "combo finisher") * 2.0 * 0.6 * 1.65));
+    // With a 100% chance every hit's stack too, the Finisher's at +65%.
+    const SkillDpsResult all = deterioration({erosion, points, "+100% Deterioration Chance"});
+    CHECK(all.deteriorationDps == Approx(0.6 * (all.hitDps + componentDps(all, "combo finisher") * (3.0 * 1.65 - 1.0))));
+}
+
+TEST_CASE("Savage Charge: Raid: the Strike at max stacks, only with a Demolisher Charge") {
+    const char* none = "+0% additional damage for the supported skill";
+    const SkillDpsResult plain = quickSupport("Savage Charge", nullptr, 0, {});
+    const SkillDpsResult raid = quickSupport("Savage Charge", "Savage Charge: Raid (Noble)", 4, {none});
+    // Every attack is a Charge: 5 of 5 instead of 5 of 6.
+    CHECK(componentDps(raid, "charge") / componentDps(plain, "charge") == Approx(6.0 / 5.0));
+    CHECK(componentDps(raid, "savage strike") > 0.0);
+    // A charge restored in no time is there at every max: a Strike each 5 attacks, not 6.
+    const char* quick = "+10000% Demolisher Charge Restoration Speed";
+    const SkillDpsResult always = quickSupport("Savage Charge", "Savage Charge: Raid (Noble)", 4, {none}, {quick});
+    const SkillDpsResult released = quickSupport("Savage Charge", nullptr, 0, {}, {quick});
+    CHECK(componentDps(always, "savage strike") / componentDps(released, "savage strike") == Approx(6.0 / 5.0));
+}
+
+TEST_CASE("Ice Focus: Solemn Chill's damage over time, Flame Focus: Blast's crits") {
+    auto focus = [](const char* skill, std::vector<nlohmann::json> supports, std::vector<std::string> ring) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Fire Burst";
+        build["skills"]["active"] = nlohmann::json::array({{{"name", "Fire Burst"}, {"supports", nlohmann::json::array()}}});
+        build["skills"]["passive"] = nlohmann::json::array({{{"name", skill}, {"level", 20}, {"supports", supports}}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}});
+        build["config"]["flags"] = nlohmann::json::array({"frostbitten"});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).focusDps;
+    };
+    const nlohmann::json chill = {{"name", "Ice Focus: Solemn Chill (Noble)"}, {"stars", 1}, {"lines", {"+28% additional Damage Over Time for the supported skill"}}};
+    // 1.25 hits a second give 37.5 Pts, 75 at +100%, against the 80 it spends: up 75/80 of the time; past 80 all of it, never more.
+    const double part = focus("Ice Focus", {nullptr, nullptr, nullptr, nullptr, chill}, {"+100% Focus Speed"});
+    const double all = focus("Ice Focus", {nullptr, nullptr, nullptr, nullptr, chill}, {"+150% Focus Speed"});
+    REQUIRE(part > 0.0);
+    CHECK(focus("Ice Focus", {nullptr, nullptr, nullptr, nullptr, chill}, {"+190% Focus Speed"}) == Approx(all));
+    CHECK(part / all == Approx(75.0 / 80.0));
+    CHECK(focus("Ice Focus", {nullptr, nullptr, nullptr, nullptr, chill}, {"+150% Focus Speed", "+50% additional Damage Over Time"}) / all == Approx(1.5));
+    CHECK(focus("Ice Focus", {nullptr, nullptr, nullptr, nullptr, chill}, {"+150% Focus Speed", "+50% additional Hit Damage"}) == Approx(all));
+    // Blast: Melting Strike's 50% crits (+5000 Rating) add 40% of the Critical Strike Damage: x1.3 at 150%, x1.5 at 250%
+    // (its small hit crits too).
+    const nlohmann::json flint = {{"name", "Flame Focus: Flint (Magnificent)"}}, blast = {{"name", "Flame Focus: Blast (Noble)"}};
+    const char* ignite = "+100% chance to Ignite targets";
+    const double blasted = focus("Flame Focus", {nullptr, nullptr, flint, nullptr, blast}, {ignite});
+    REQUIRE(blasted > 0.0);
+    CHECK(focus("Flame Focus", {nullptr, nullptr, flint, nullptr, blast}, {ignite, "+100% Critical Strike Damage"}) / blasted ==
+          Approx(1.5 / 1.3).epsilon(0.03));
+}
+
+TEST_CASE("Lightning Beam: its Thunderbolts fire the Beam at your Cast Speed (owner's clips, 2026-12-23)") {
+    auto run = [](const char* support, int slot, std::initializer_list<const char*> ring) {
+        return quickSupport("Lightning Beam", support, slot, {}, ring);
+    };
+    auto beams = [](const SkillDpsResult& r) { return r.hitDps / r.averageHit - r.castsPerSecond; };   // more than your casts, a second
+    // 2.01 casts a second: 3 up all the time, 10 Beams each 6 s, 19 frames apart; at 2.37, 16 frames apart: 11.
+    const SkillDpsResult slow = run(nullptr, 0, {"+9% Cast Speed", "+20% additional Cast Speed"});
+    REQUIRE(slow.castsPerSecond == Approx(2.0143).epsilon(0.001));
+    CHECK(breakdownHas(slow, "Speed", "a Beam every 0.633 s"));
+    const SkillDpsResult fast = run(nullptr, 0, {"+54% Cast Speed"});
+    CHECK(breakdownHas(fast, "Speed", "a Beam every 0.533 s"));
+    CHECK(beams(fast) > beams(slow));
+    CHECK(beams(slow) == Approx(3.0 * 10.0 / 6.0).epsilon(0.15));
+    // +1 Beam: one more Thunderbolt, no more Beams a cast.
+    const SkillDpsResult four = run(nullptr, 0, {"+54% Cast Speed", "+1 Beams"});
+    CHECK(beams(four) / beams(fast) == Approx(4.0 / 3.0).epsilon(0.1));
+    // Aftershock's stay within the limit; Reverberation's do not count.
+    CHECK(beams(run("Lightning Beam: Aftershock (Magnificent)", 2, {"+54% Cast Speed"})) == Approx(beams(fast)).epsilon(0.1));
+}
+
+TEST_CASE("Hammer of Ash: Quickfire: Ignite works faster on the burning Terra, 3 s from each charged use (owner, 2026-12-23)") {
+    const char* fire = "Ember Projectiles leave a burning Terra on the ground after exploding. The effective speed of Ignite increases by 50% for enemies on the burning Terra";
+    const char* none = "+0% additional damage for the supported skill";
+    auto ignite = [&](const char* line) {
+        const SkillDpsResult r = quickSupport("Hammer of Ash", "Hammer of Ash: Quickfire (Noble)", 4, {line}, {"+100% chance to Ignite targets", "Adds 10 - 30 Base Ignite Damage"});
+        for (const AilmentDps& a : r.ailments)
+            if (a.name == "ignite") return a.dps;
+        return 0.0;
+    };
+    REQUIRE(ignite(none) > 0.0);
+    const double gain = ignite(fire) / ignite(none);
+    CHECK(gain > 1.4);
+    CHECK(gain <= 1.5 + 1e-9);
+}

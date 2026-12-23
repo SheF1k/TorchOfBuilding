@@ -81,6 +81,7 @@ void LoadContext::situationFlags() {
             }
         }
     }
+    if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
     // "if you haven't used any Restoration Skills recently" holds unless the build has one (owner, 2026-11-05).
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) {

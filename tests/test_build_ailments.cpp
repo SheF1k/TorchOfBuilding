@@ -81,6 +81,11 @@ TEST_CASE("Reaping deals seconds of final DoT, limited by each source's cooldown
     CHECK(r.reapingDps == Approx(0.5 * wilt * 0.5));
     CHECK(r.dps == Approx(r.hitDps + wilt + 0.5 * wilt * 0.5));
 
+    // Dual Kismet: Plague Source: 3 s of it every 99 s, which Reaping Recovery Speed does not shorten.
+    const char* plague = "0.5s after dealing Damage Over Time, Reaps 3s of Damage Over Time. Cooldown: 99s";
+    CHECK(withLines({wiltLines[0], wiltLines[1], plague}).reapingDps == Approx(wilt * 3.0 / 99.0));
+    CHECK(withLines({wiltLines[0], wiltLines[1], plague, "+100% Reaping Recovery Speed"}).reapingDps == Approx(wilt * 3.0 / 99.0));
+
     // Blur on Reaping (owner, 2026-12-05), run on the reaps' own timing: each reap gains Blur at the chance (back to 100
     // if it is down, or through Valerie's refresh a second or more after the last), then deals its damage with it.
     // Every 2 s with the refresh: 100 -> 80 between reaps, 90 on average, 100 when each lands. Every 3 s without it:

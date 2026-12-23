@@ -1816,7 +1816,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "Affected allies take -5% additional Elemental Damage while this skill lasts",
           "Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts",
           "Blocking is not guaranteed",
-          "When they differ, the higher one gains Lucky Block",
           "After revealing a Bounty Order, gains 2 chance(s) to refresh Bounty Orders",
           "During the Surgical Preparation phase, Surgical Instrument refresh attempts +2 (takes effect immediately after entering the Surgical Preparation phase)",
           "In the Paint phase of each round, you gain 2 Brushstroke Effect refresh attempt(s). (Only takes effect if you are carrying this Pactspirit)",

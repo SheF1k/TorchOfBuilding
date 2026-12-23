@@ -66,6 +66,7 @@ struct Defences {
     double attackBlock = 0.0;   // %, at most 100
     double spellBlock = 0.0;
     bool blockLucky = false;    // Crosser: both chances rolled twice
+    bool attackBlockLucky = false, spellBlockLucky = false;   // which are (Cause Without Effect: the higher one)
     double blockRatio = 30.0;   // %
     // Regain (tlidb Regain manual): on hit, this % of missing Life / Energy Shield at once, at most 30%, once per interval
     // (base 0.5 s, each its own). Twinblade Onslaught (owner, 2026-11-08) turns a share of both into Restoration Over Time,

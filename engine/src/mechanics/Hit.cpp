@@ -550,13 +550,70 @@ void CalcContext::mainSpellRepeats() {
     r.breakdown.add("Speed", std::format("{:g}% chance to trigger the Main Spell Skill once more: {:.3g} casts a second more", chance * 100.0, extra));
 }
 
+// Lightning Beam's Thunderbolts (owner's clips, 2026-12-23_2140 and _2147): every 2 casts one appears, up to 3 at once and one more
+// a Beam, for 6 s. Each fires its first Beam 0.2 s in and then one every 1.25 cast times in whole frames, rounded up (19 at 2.01
+// casts a second, 16 at 2.37: Cast Speed reaches them), every Beam the cast's own hit. They are no casts of yours: none counts
+// towards the next Thunderbolt. ASSUMED: Skill Effect Duration lengthens them, and the 2 casts are counted on while at the limit.
+// Aftershock: one that vanishes leaves another, within the limit (owner); Reverberation: that one is not counted (10 at most) and lasts half as long.
+// Salvo: they fire one Beam each time you cast instead (one hit each: owner, likely, as it has no Shotgun Effect).
+void CalcContext::thunderbolts() {
+    const double every = base("ThunderboltEvery"), casts = castsLanding;
+    if (every <= 0.0 || casts <= 0.0 || r.castsPerSecond <= 0.0) return;
+    constexpr double kFirst = 0.2, kCastTimes = 1.25;
+    const double limit = base("MaxThunderbolts") + std::max(0.0, std::floor(base("Beams"))) * base("ThunderboltsPerBeam");
+    const double lasts = characterDuration(base("ThunderboltSeconds"));
+    const double speed = s.baseCastSpeed * (1.0 + castInc / 100.0) * castMore;
+    const double interval = std::max(1.0, std::ceil(kCastTimes / speed * constants::kFramesPerSecond - 1e-9)) / constants::kFramesPerSecond;
+    const bool again = flagSet("ThunderboltAgain"), salvo = flagSet("ThunderboltSalvo");
+    double uncounted = 0.0, shorter = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "ThunderboltsUncounted" && db.applies(m, ctx)) uncounted = m.value, shorter = std::stod(m.group) / 100.0;
+    const double secondLasts = lasts * (uncounted > 0.0 ? 1.0 - shorter : 1.0);
+    auto shots = [&](double seconds) { return salvo ? seconds * casts : seconds < kFirst ? 0.0 : std::floor((seconds - kFirst) / interval + 1e-9) + 1.0; };
+    // A long fight, chance by chance (every 2nd cast), from when the first ones have come and gone.
+    struct Bolt {
+        double ends = 0.0;
+        bool first = true;
+    };
+    std::vector<Bolt> bolts;
+    constexpr int kChances = 4000;
+    double beams = 0.0, up = 0.0;
+    const double step = every / casts;
+    for (int k = 0; k < kChances; ++k) {
+        const double now = k * step;
+        std::vector<Bolt> left;
+        for (const Bolt& bolt : bolts) {
+            if (bolt.ends > now + 1e-9) left.push_back(bolt);
+            else if (again && bolt.first) {
+                const auto seconds = std::ranges::count_if(left, [](const Bolt& b) { return !b.first; });
+                if (uncounted > 0.0 && static_cast<double>(seconds) >= uncounted) continue;
+                beams += shots(secondLasts);
+                up += secondLasts;
+                if (bolt.ends + secondLasts > now + 1e-9) left.push_back({bolt.ends + secondLasts, false});
+            }
+        }
+        bolts = std::move(left);
+        const auto counted = std::ranges::count_if(bolts, [&](const Bolt& b) { return b.first || uncounted <= 0.0; });
+        if (static_cast<double>(counted) >= limit) continue;
+        bolts.push_back({now + lasts, true});
+        beams += shots(lasts);
+        up += lasts;
+    }
+    const double seconds = kChances * step, extra = beams / seconds;
+    castsLanding += extra;
+    castDamage += extra;
+    r.spellBurstExtraPerCast += extra / r.castsPerSecond;   // the Dummy's extra casts a use
+    r.breakdown.add("Speed", std::format("Thunderbolts: {:.2f} of {:g} up, a Beam every {:.3f} s: {:.3g} Beams a second more", up / seconds, limit,
+                                         salvo ? 1.0 / casts : interval, extra));
+}
+
 void CalcContext::spellDps() {
     r.dps = r.averageHit * (firstHits * castDamage + extraDamage) * r.tangles * sentryDemolisher(r.castsPerSecond) * illusionWeight;
     r.hitDps = r.dps;
     r.actionsPerSecond = castsLanding;
     // Hits landing per second, each rolling for ailments.
     const double landingHits = castsLanding * (firstHits < r.hitsPerCast ? 1.0 : projectiles) + extraHits;
-    addDeterioration(s.damageType == DamageType::Erosion || cfg.flag("enhanced by obliterate") ? r.hitDps : 0.0, landingHits * r.tangles);
+    addDeterioration(s.damageType == DamageType::Erosion || cfg.flag("enhanced by obliterate") ? r.hitDps : 0.0, landingHits * r.tangles, {});
     // Spell Ripple (owner, 2026-10-27): each hit of the main Spell skill has a chance to spawn a Pulse of True Damage
     // equal to a share of that hit's final damage, nothing else scaling it; one 0.03 s timer limits all Pulses.
     // In a Tangle build every spell is cast by the Tangles. Each Tangle copy of a hit rolls the chance, but the copies

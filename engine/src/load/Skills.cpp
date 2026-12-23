@@ -1957,8 +1957,26 @@ void LoadContext::focusStrikeSkills() {
         b.main.dotPerSecond = 498.0;
         b.main.dotDuration = 1.0;
     }
+    // Ice Focus: Solemn Chill: the storm deals its Cold Damage a second in place of the Glacial Spikes, for as long as there are
+    // Pts to spend (each second's 80 Pts are one strike here).
+    auto solemnChill = [&](const std::string& skill) -> const Mod* {
+        for (const Mod& m : b.mods.mods())
+            if (m.stat == "SolemnChill" && m.skillScope == skill) return &m;
+        return nullptr;
+    };
+    if (const Mod* chill = solemnChill(b.main.name)) {
+        b.main.spellParts.clear();
+        b.main.baseMin = b.main.baseMax = 0.0;
+        b.main.damageType = DamageType::Cold;
+        b.main.dotPerSecond = chill->value;
+        b.main.dotDuration = 1.0;
+    }
     if (!skills.contains("real_main"))
         for (FocusPassive& fp : focusPassives) {
+            if (const Mod* chill = solemnChill(fp.strike.name)) {
+                fp.strike.cost = std::stod(chill->group);
+                fp.strike.minInterval = 1.0;
+            }
             if (fp.strike.trigger == "defeat" &&
                 std::ranges::any_of(b.mods.mods(), [&](const Mod& m) { return m.stat == "FocusOnHit" && m.skillScope == fp.strike.name; })) {
                 fp.strike.trigger = "hit";

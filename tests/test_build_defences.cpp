@@ -266,6 +266,18 @@ TEST_CASE("Defences: Armor, Evasion, resistances and Block by the tlidb manual's
     CHECK(twice.blockLucky);
     CHECK(twice.attackBlock == Approx(30));
     CHECK(twice.physicalEhp.attackEhp / once.physicalEhp.attackEhp == Approx((1.0 - 0.3 * 0.3) / (1.0 - 0.51 * 0.3)));
+    // Cause Without Effect: the Block Ratio only while the two chances are equal.
+    const char* cause = "+30% Block Ratio when Attack Block Chance equals Spell Block Chance";
+    CHECK(run({"+30% Attack Block Chance", "+30% Spell Block Chance", cause}).blockRatio == Approx(60));
+    CHECK(run({"+30% Attack Block Chance", cause}).blockRatio == Approx(30));
+    // While they differ the higher one is rolled twice, the lower one as ever.
+    const char* higher = "When they differ, the higher one gains Lucky Block";
+    const Defences differ = run({"+30% Attack Block Chance", "+20% Spell Block Chance", higher});
+    const Defences rolled = run({"+30% Attack Block Chance", "+20% Spell Block Chance"});
+    CHECK(differ.physicalEhp.attackEhp / rolled.physicalEhp.attackEhp == Approx((1.0 - 0.3 * 0.3) / (1.0 - 0.51 * 0.3)));
+    CHECK(differ.physicalEhp.spellEhp == Approx(rolled.physicalEhp.spellEhp));
+    CHECK(run({"+30% Attack Block Chance", "+30% Spell Block Chance", higher}).physicalEhp.attackEhp ==
+          Approx(run({"+30% Attack Block Chance", "+30% Spell Block Chance"}).physicalEhp.attackEhp));
     // Last Stand: "Block Ratio is set to 0%" whatever adds to it.
     CHECK(run({"+50% Block Ratio", "Block Ratio is set to 0%"}).blockRatio == Approx(0));
     // Combined lines.

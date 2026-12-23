@@ -2887,3 +2887,41 @@ TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage
     INFO(mixed);
     CHECK(mixed.find("11.48 s draining 8.71 Pts/s: Realm up 85%") != std::string::npos);
 }
+
+TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile Skills, which give Rage") {
+    GameData data = seethingSilhouetteData();
+    data.skills["Test Strike"]["tags"] = {"Attack", "Ranged", "Projectile", "Physical"};
+    auto rehan = [&](std::vector<std::string> lines, bool always) {
+        nlohmann::json build = attackBuild(false, false);
+        build["traits"] = {{"tree", "Seething_Silhouette"},
+                           {"nodes", {{{"name", "Seething Silhouette"}, {"level", 1}}, {{"name", "Fury's Onslaught"}, {"level", 1}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (always) build["config"]["flags"] = {"always berserk"};
+        return calculateMainSkillDps(loadBuild(data, build));
+    };
+    const std::string uses = "[Starfall Wasteland] Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)";
+    const std::string rage = "Generates 15 Rage when using a Ranged Skill";
+    const std::string more = "+1 to Projectile Quantity, +1 Horizontal Projectile Jump(s), +1 Horizontal Projectile Penetration(s), +11% Projectile Size for Ranged Skills cast by Seething Spirit";
+    const std::string back = "33% chance for Ranged Skills cast by Seething Spirit to return after reaching their max range";
+    CHECK(!rehan({}, true).seethingSpirit);
+    const SkillDpsResult spirit = rehan({uses}, true);
+    REQUIRE(spirit.seethingSpirit);
+    CHECK(spirit.seethingSpiritDps > 0.0);
+    // The Spirit's own lines leave your skill alone; a third of its projectiles hit again on the way back.
+    const SkillDpsResult returned = rehan({uses, back}, true);
+    CHECK(returned.seethingSpiritDps / spirit.seethingSpiritDps == Approx(1.33));
+    CHECK(returned.dps - returned.seethingSpiritDps == Approx(spirit.dps - spirit.seethingSpiritDps));
+    const ParseResult parts = parseModLine(more);
+    REQUIRE(parts.mods.size() == 3);
+    for (const Mod& m : parts.mods) {
+        CHECK(std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "seething spirit" && !c.negate; }));
+        CHECK(m.requiredTags & bit(SkillTag::Ranged));
+    }
+    const char* shotgun = "Has Shotgun Effect";
+    const SkillDpsResult one = rehan({uses, shotgun}, true), two = rehan({uses, shotgun, more}, true);
+    CHECK(two.seethingSpiritDps > one.seethingSpiritDps);
+    CHECK(two.dps - two.seethingSpiritDps == Approx(one.dps - one.seethingSpiritDps));
+    // Without Rage from Ranged uses there is no Berserk.
+    CHECK(rehan({uses}, false).seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false).seethingSpiritDps > 0.0);
+}

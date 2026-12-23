@@ -119,6 +119,7 @@ const Row kRows[] = {
     {"projectiles hitting the dummy", "Projectiles hitting the enemy", G::Enemy, K::Count},
     {"icy blades hitting the dummy", "Icy Blades hitting the enemy", G::Enemy, K::Count},
     {"out of hammer of ash pummel range", "Out of Hammer of Ash pummel range", G::Enemy, K::Flag},
+    {"frost impact waves hitting", "Frost Impact waves hitting the dummy on a use with a Demolisher Charge", G::Enemy, K::Count},
     {"blast quake explosion sets hitting", "Blast Quake explosion sets hitting the dummy (up to 3)", G::Enemy, K::Count},
     {"hammer of ash embers hitting the dummy", "Number of Hammer of Ash Explosions Hitting Dummy", G::Enemy, K::Count},
     {"bomb projectiles hitting the dummy", "Bomb Projectiles hitting the enemy", G::Enemy, K::Count},

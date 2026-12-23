@@ -201,6 +201,7 @@ struct CalcContext {
     void spellCrit();
     void spellDps();
     void mainSpellRepeats();
+    void thunderbolts();
     double enemyArmor(const ModDB& d, DamageType t, const EvalContext& c);
     double enemyRes(const ModDB& d, const EvalContext& c);
     DamageType mitigatedAs(DamageType t);
@@ -362,7 +363,11 @@ struct CalcContext {
     double ailmentRollFactor(const std::string& ailment, double hitCritChance);
     double rampAverage(double rampTime);
     void addAilments(double hitsPerSec, double flatAddedAvg, double shotgunShare = 1.0);
-    void addDeterioration(double erosionHitDps, double hitRate);
+    struct FinisherDeterioration {   // a Combo Finisher's own (Crescent Slash: Rising)
+        double damageShare = 0.0, hitShare = 0.0, extraStacks = 0.0, damageScale = 1.0;
+    };
+    void addDeterioration(double erosionHitDps, double hitRate, const FinisherDeterioration& finisher);
+    FinisherDeterioration finisherDeterioration(const std::vector<double>& stageDamage, const std::vector<double>& stageHits);
 
     // --- Legendaries.cpp ------------------------------------------------------------------------------------
     bool saints{};
@@ -431,6 +436,7 @@ struct CalcContext {
     double steepFlameHits = 1.0;   // Flame Slash: a Steep Strike's fire torrents on the dummy, later ones at the falloff
     void fireTorrents();
     double explosionsLanding = 0.0;                 // Hammer of Ash: whole explosions on the dummy a charged use
+    double chargedUseEvery = 0.0;                   // seconds between the uses that consume one (0: none)
     double chargedUseShare = 0.0;                   // the share of uses that consume a Demolisher Charge (Attacks.cpp)
     void hammerOfAshHits(double fired, bool shotgun, double falloffPct);
     double multipleDamage{};
@@ -580,6 +586,10 @@ struct CalcContext {
     void attackStrike();
     void multistrike();
     SkillDpsResult comboAttack();
+    struct IceSpikes {   // Frost Impact: waves a use, each one's average worth
+        double waves = 1.0, scale = 1.0;
+    };
+    IceSpikes iceSpikes(double demoShare, double demoScale);
     void attackRate();
     void attackParts();
     void attackResults();

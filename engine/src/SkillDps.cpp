@@ -115,6 +115,10 @@ bool isModelledStat(std::string_view stat) {
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
         "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
         "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
+        "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikeWaves", "FinisherHitsOnce", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
+        "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
+        "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
+        "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -300,6 +304,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     if (bursts) burstCasts();   // SpellBurst.cpp
     machineHits();   // Escapist.cpp
     mainSpellRepeats();   // Hit.cpp
+    thunderbolts();   // Hit.cpp
     channelledParts();   // Channelling.cpp
     if (channelled && (s.tags & bit(SkillTag::Spell))) channelledSpell();   // Channelling.cpp
     shadowSwampHits();   // Terra.cpp
@@ -1583,7 +1588,11 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     // Rage comes from the Melee Attack that gains the most a second, the main skill or one ticked for Full DPS (owner,
     // 2026-11-09: you use one skill at a time, so uses are never summed); its uses while Berserk are the ones that cost.
     const SkillDpsResult building = mainSkillDpsOnce(withRage(build, maxRage / 2.0, false));
+    const double rangedRage = db.sum(ModType::Base, {"RagePerRangedUse"}, character);
+    bool ranged = rangedRage > 0.0 && (build.main.tags & bit(SkillTag::Ranged));   // the skill the Rage comes from
     auto rageFrom = [&](const BuildState& s, const SkillDpsResult& res) {
+        // Starfall Wasteland: "Generates 15 Rage when using a Ranged Skill".
+        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond;
         if (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack))) return 0.0;
         double perUse = db.sum(ModType::Base, {"RagePerMeleeUse"}, character);
         if (s.main.tags & bit(SkillTag::Channeled))
@@ -1598,6 +1607,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         if (const double v = rageFrom(s, mainSkillDpsOnce(s)); v > perSecond) {
             perSecond = v;
             rageSkill = s.main.name;
+            ranged = rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged));
             berserkUses = othersBerserk[i].castsPerSecond;
         }
     }
@@ -1657,7 +1667,10 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     double drain = db.flag("BerserkNoDrain", berserkCtx) ? 0.0 : db.sum(ModType::Base, {"BerserkDrain"}, berserkCtx);
     if (const double gain = db.sum(ModType::Base, {"BerserkRageGain"}, berserkCtx); gain > 0.0)
         drain = db.sum(ModType::Base, {"BurstRageCost"}, berserkCtx) * bursts - gain;
-    const double useCost = db.sum(ModType::Base, {"BerserkRagePerUse"}, berserkCtx) * db.more({"BerserkRagePerUse"}, berserkCtx);
+    // Starfall Wasteland's Rage has no "when not in the Berserk state", so your Ranged uses go on giving it then; only Melee
+    // Attack skills cost Rage while Berserk. ASSUMED: the Seething Spirit's own uses give none.
+    const double useCost = ranged ? 0.0 : db.sum(ModType::Base, {"BerserkRagePerUse"}, berserkCtx) * db.more({"BerserkRagePerUse"}, berserkCtx);
+    if (ranged) drain -= rangedRage * rageMult * berserkUses;
     drain += useCost * berserkUses;
     if (burst)
         for (const Mod& m : db.mods())

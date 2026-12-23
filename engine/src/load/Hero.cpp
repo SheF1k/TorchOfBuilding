@@ -331,10 +331,15 @@ void LoadContext::rehansAnger() {
 void LoadContext::seethingSpirit() {
     const EvalContext character{0, 0, &b.config, "", nullptr};
     if (!b.mods.flag("SeethingSpirit", character)) return;
+    const bool ranged = b.mods.flag("SpiritUsesRanged", character);
     auto qualifies = [&](const std::string& name) {
         const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
         if (!card || name == "Gale Slash") return false;
         const TagMask tags = cardTags(*card);
+        // Starfall Wasteland: "Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)".
+        if (ranged)
+            return (tags & bit(SkillTag::Ranged)) && (tags & bit(SkillTag::Attack)) && (tags & bit(SkillTag::Projectile)) &&
+                   !(tags & bit(SkillTag::Channeled)) && !(tags & bit(SkillTag::Parabolic));
         return (tags & bit(SkillTag::Melee)) && (tags & bit(SkillTag::Attack)) && !(tags & bit(SkillTag::Mobility)) &&
                !(tags & bit(SkillTag::Channeled));
     };

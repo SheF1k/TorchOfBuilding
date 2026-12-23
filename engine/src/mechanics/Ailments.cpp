@@ -768,6 +768,8 @@ void CalcContext::trueFlame() {
 // shotgunShare: the average damage of a landing hit after the Shotgun falloff (in-game tooltip: it applies to ailment
 // damage too). Only Wilt's independent stacks keep each hit's own value; Ignite and Trauma keep their strongest
 // instance, the first full-damage one (owner).
+constexpr double kBurningTerraSeconds = 3.0;   // Hammer of Ash: Quickfire
+
 TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAvg, double shotgunShare) {
     // Affliction: +1% additional damage over time taken per point, max 100, scaled by Affliction Effect.
     double affliction = 0.0;
@@ -833,6 +835,14 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             else durationInc += db.effectiveValue(m, ctx) / 100.0;
         }
         durationInc *= durationMore;
+        // Hammer of Ash: Quickfire: the Embers' explosions (the uses with a Demolisher Charge) leave a burning Terra for 3 s
+        // (owner, 2026-12-23), on which Ignite takes effect faster (tlidb's Chinese card). ASSUMED: its damage comes that much
+        // quicker over that much less time, and one Terra counts.
+        double quicker = 1.0;
+        if (const double faster = base("IgniteSpeedOnTerra"); faster > 0.0 && std::string_view(a.name) == "ignite" && chargedUseEvery > 0.0) {
+            quicker += faster / 100.0 * std::min(1.0, kBurningTerraSeconds / chargedUseEvery);
+            durationInc /= quicker;
+        }
         const double maxStacks = a.maxStacks + groupSum("AilmentLimit", a.name);
         const double perApplication = 1.0 + groupSum("AilmentExtraStacks", a.name);
         const double applied = hitsPerSec * chance * perApplication * a.duration * durationInc;
@@ -874,7 +884,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         const double more = db.more({"Damage", "DotDamage", "AilmentDamage", a.damageStat}, dotCtx);
         cfg.flags.erase("ailment damage");
         double v = ailmentBaseAvg * stacks * skillFactor * (1.0 + ailmentIncreased / 100.0) * more * db.more({"DamageTaken", "DotDamageTaken"}, dotCtx) *
-                   afflictionFactor * (std::string_view(a.name) == "wilt" ? shotgunShare : 1.0) * ailmentRollFactor(a.name, r.critChance);
+                   afflictionFactor * (std::string_view(a.name) == "wilt" ? shotgunShare : 1.0) * ailmentRollFactor(a.name, r.critChance) * quicker;
         if (a.type != DamageType::Physical)
             v *= 1.0 - (enemyRes(db, dotCtx)) / 100.0;
         const double toSteady = maxStacks > 1.0 && applied > 0.0 ? a.duration * durationInc * std::min(1.0, maxStacks / applied) : 0.0;
@@ -907,6 +917,13 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         }
         // Damage over time that lasts a while after each cast (Melting Strike's 1 s): up that share of the time.
         if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration);
+        // Flame Focus: Blast: a Critical Strike's damage over time is additionally increased by 40% of Critical Strike Damage.
+        // ASSUMED: all of it (150% base gives +60%), each strike's crit for its own second.
+        if (const double share = base("SkillDotFromCrit") / 100.0; share > 0.0) {
+            const double boost = 1.0 + r.critChance * share * r.critMultiplier;
+            v *= boost;
+            r.breakdown.add("Damage over time", std::format("Blast: {:.0f}% crits at +{:.0f}%: x{:.3f}", r.critChance * 100.0, share * r.critMultiplier * 100.0, boost));
+        }
         // Voltaic Ripple: Afterwave (owner, 2026-12-08): a cast consuming N+ Terra Charges makes a second ring, whose
         // Voltage is a stack of its own with its own duration. It overlaps the first only as far as the ring's movement
         // lets it: the owner's clips (2026-12-08_2244 plain, _2254 Afterwave) read ~1.1x with the card's -34%, so the
@@ -1082,9 +1099,9 @@ void CalcContext::followerReaps(double dotDps) {
 // --- Deterioration: True Damage equal to 60% of each hit's erosion damage, 1 s later -----------
 // Confirmed: base chance 0%; uses the hit's erosion damage after mitigation and all multipliers;
 // only Deterioration-specific mods scale it; each stack (up to 99) is independent.
-TOB_NOINLINE void CalcContext::addDeterioration(double erosionHitDps, double hitRate) {
+TOB_NOINLINE void CalcContext::addDeterioration(double erosionHitDps, double hitRate, const FinisherDeterioration& finisher) {
     const double chance = std::clamp(base("DeteriorationChance") / 100.0, 0.0, 1.0);
-    if (erosionHitDps <= 0.0 || chance <= 0.0) return;
+    if (erosionHitDps <= 0.0 || (chance <= 0.0 && finisher.extraStacks <= 0.0)) return;
     // Ruinous Star: "Skills not enhanced by Obliterate cannot inflict Deterioration". This pass is blended by the share of
     // casts enhanced, so the stacks on the enemy come from that share of the hits.
     if (flagSet("DeteriorationNeedsObliterate") && !cfg.flag("enhanced by obliterate")) return;
@@ -1101,13 +1118,18 @@ TOB_NOINLINE void CalcContext::addDeterioration(double erosionHitDps, double hit
                             *cfg.var("wilt stacks recently"), 0.0, hitRate, wiltChance, wiltStacks, kRecentlySeconds, 0.0, false, "hit"});
     }
     const double stacksPerHit = chance * (1.0 + base("DeteriorationExtraStacks"));
-    r.deteriorationStacksPerSecond = hitRate * stacksPerHit;
+    // A Combo Finisher's own stacks and Deterioration Damage (Crescent Slash: Rising): by its share of the hits for the
+    // stacks on the enemy, by its share of the damage for what they pay out.
+    const double stacksAHit = stacksPerHit + finisher.hitShare * finisher.extraStacks;
+    const double paidStacks = stacksPerHit * (1.0 + finisher.damageShare * (finisher.damageScale - 1.0)) +
+                              finisher.damageShare * finisher.extraStacks * finisher.damageScale;
+    r.deteriorationStacksPerSecond = hitRate * stacksAHit;
     // "Additional" Deterioration Duration lines add into one multiplier (owner's Rosa2 clips, 2026-12-05: Ruinous Star's
     // 16% and the tree's 5% read 74-75 frames, with a +28% ring 90-91, i.e. 1 + 0.16 + 0.05 + 0.28 = 1.49 s, not
     // 1.16 x 1.05 x 1.28 = 1.56 s).
     const double duration = 1.0 * (1.0 + db.sum(ModType::Increased, {"DeteriorationDuration"}, ctx) / 100.0) *
                             std::max(0.0, 1.0 + db.sum(ModType::Additional, {"DeteriorationDuration"}, ctx) / 100.0);
-    const double active = hitRate * stacksPerHit * duration * enhanced;
+    const double active = hitRate * stacksAHit * duration * enhanced;
     // Ruinous Star (owner, 2026-11-05): instead of paying out at the end, a stack deals its 60% once per tick while it lasts,
     // each tick's increment adding: 1, 1.3, 1.6, 1.9 and 2.2 times at +30%. 1 s is 3 ticks; Duration lines reach the rest.
     // It keeps ticking until it expires; the increment grows 5 times, then holds (owner, 2026-12-05: +45%, +90%, +135%,
@@ -1137,13 +1159,13 @@ TOB_NOINLINE void CalcContext::addDeterioration(double erosionHitDps, double hit
                          db.more({"DeteriorationDamage"}, ctx);
     // Each stack pays out when it expires, so a timed fight loses its first `duration` seconds.
     const double delayFactor = fight > 0.0 ? std::max(0.0, fight - duration) / fight : 1.0;
-    r.deteriorationDps = erosionHitDps * stacksPerHit * capFactor * 0.6 * scale * delayFactor * ticks;
+    r.deteriorationDps = erosionHitDps * paidStacks * capFactor * 0.6 * scale * delayFactor * ticks;
     r.dps += r.deteriorationDps;
     r.breakdown.add("Deterioration", std::format("{:.4g} erosion hit DPS x {:.3f} stacks/hit x 60% x {:.3f} = {:.4g} DPS ({:.1f} active stacks)",
-                                                 erosionHitDps, stacksPerHit * capFactor, scale, r.deteriorationDps,
+                                                 erosionHitDps, paidStacks * capFactor, scale, r.deteriorationDps,
                                                  std::min(active, 99.0)));
     r.breakdown.add("Deterioration", std::format("each stack lasts {:.3f} s, {:.0f}% chance and {:.3g} stacks a hit, {:.3g} hits a second{}",
-                                                 duration, chance * 100.0, stacksPerHit, hitRate,
+                                                 duration, chance * 100.0, stacksAHit, hitRate,
                                                  tickCount > 0 ? std::format(", {} ticks worth x{:.3g}", tickCount, ticks) : std::string()));
 }
 

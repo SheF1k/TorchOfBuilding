@@ -274,8 +274,15 @@ Defences calculateDefences(const BuildState& build) {
     // Crosser: "Block Lucky when Tenacity Blessing is active": the block chance is rolled twice (owner, 2026-12-23). ASSUMED: up,
     // since blocking itself gives the Blessing; Config "tenacity blessing" at 0 turns it off.
     d.blockLucky = db.sum(ModType::Base, {"BlockLucky"}, ctx) > 0.0 && config.varOr("tenacity blessing", 1.0) > 0.0;
+    // Cause Without Effect: the higher of the two chances is Lucky while they differ; +30% Block Ratio while they are equal.
+    const bool equalBlock = std::abs(d.attackBlock - d.spellBlock) < 1e-9;
+    const bool higherLucky = !equalBlock && db.sum(ModType::Base, {"HigherBlockLucky"}, ctx) > 0.0;
+    d.attackBlockLucky = d.blockLucky || (higherLucky && d.attackBlock > d.spellBlock);
+    d.spellBlockLucky = d.blockLucky || (higherLucky && d.spellBlock > d.attackBlock);
     const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
-    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, ctx), 0.0, maxRatio);
+    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, ctx) +
+                                  (equalBlock ? db.sum(ModType::Base, {"BlockRatioWhenEqual"}, ctx) : 0.0),
+                              0.0, maxRatio);
     if (const Mod* set = db.findOverride("BlockRatio", ctx)) d.blockRatio = std::clamp(set->value, 0.0, maxRatio);   // Last Stand
 
     // EHP. Lines that read the character's defences ("when having at least 50000 Armor") see the values above.
@@ -352,14 +359,14 @@ Defences calculateDefences(const BuildState& build) {
             if (to[u] > 0.0) sum += to[u] * mitigated(u, hit);
         return sum;
     };
-    auto blocked = [&](double percent) {   // the chance a hit is blocked
+    auto blocked = [](double percent, bool lucky) {   // the chance a hit is blocked
         const double miss = 1.0 - percent / 100.0;
-        return 1.0 - (d.blockLucky ? miss * miss : miss);
+        return 1.0 - (lucky ? miss * miss : miss);
     };
     const double attackAvoid =
-        (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock) * d.blockRatio / 100.0);
+        (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * d.blockRatio / 100.0);
     const double spellAvoid =
-        (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.spellBlock) * d.blockRatio / 100.0);
+        (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * d.blockRatio / 100.0);
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);

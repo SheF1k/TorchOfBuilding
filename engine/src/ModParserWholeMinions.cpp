@@ -1717,6 +1717,137 @@ static void addCoverageRules8(std::vector<Rule>& r) {
 }
 
 // The third coverage pass of 2026-12-23, read from the cards and tlidb's hovers.
+static void addCoverageRules10(std::vector<Rule>& r) {
+    auto flag = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod(stat, out); }});
+    };
+    // Frost Impact (Attacks.cpp iceSpikes). tlidb runs the charge's interval and the conversion together.
+    r.push_back(Rule{re(R"(^every ([\d.]+) ?s\.? ?(converts 100% of the skill's physical damage to cold damage)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         ParseResult converted = parseModLine(m[2].str(), "");
+                         if (!converted.ok) return false;
+                         out.push_back(make("DemolisherInterval", ModType::Base, std::stod(m[1].str())));
+                         for (Mod& mod : converted.mods) out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional hit damage(?: \(multiplies\))? for each wave of ice spikes(?: launched(?: by the supported skill)?)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IceSpikeWaveDamage", ModType::Additional, std::stod(m[1].str())));
+                         return true;
+                     }});
+    flag(R"(^each wave(?:'s| of the supported skill's) ice spikes no longer additionally increases damage$)", "IceSpikeWavesFlat");
+    r.push_back(Rule{re(R"(^(?:the supported skill )?generates (\d+) additional waves? of ice spikes, but each wave of ice spikes no longer additionally increases damage$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IceSpikeWaves", ModType::Base, std::stod(m[1].str())));
+                         return flagMod("IceSpikeWavesFlat", out);
+                     }});
+    // Crescent Slash: Rising (Attacks.cpp comboAttack).
+    flag(R"(^changes the combo finisher(?: of the supported skill)? to a massive sword slash that only deals damage once$)", "FinisherHitsOnce");
+    r.push_back(Rule{re(R"(^when (?:the supported skill )?casts? a combo finisher, if it consumes at least (\d+) combo points?(?:\(s\))?, that finisher has a 100% chance to additionally inflict (\d+) stacks? of deterioration$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FinisherDeterioration", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str();   // the Combo Points it needs
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Savage Charge: Raid (Attacks.cpp attackParts).
+    flag(R"(^triggers demolisher and removes all channeled stacks if you have demolisher charge when (?:the supported skill )?is at max channeled stacks\. otherwise, removes all channeled stacks$)",
+         "ChargeRaid");
+    // Ice Focus: Solemn Chill (load/Skills.cpp focusStrikeSkills): group = the Pts it consumes a second.
+    r.push_back(Rule{re(R"(^ice storm generated(?: by the supported skill)? now consumes a total of ([\d.]+) focus pts per second to deal ([\d.]+) cold damage over time per second when there are enemies inside the storm instead of generating glacial spikes$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SolemnChill", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Flame Focus: Blast (Ailments.cpp).
+    r.push_back(Rule{re(R"(^when the melting strike generated(?: by the supported skill)? lands a critical strike, additionally increases the damage over time dealt by ([\d.]+)% of critical strike damage$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SkillDotFromCrit", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Dual Kismet: Plague Source. ASSUMED: its Cooldown is not a Recovery Time, so Reaping Recovery Speed leaves it ("=").
+    r.push_back(Rule{re(R"(^[\d.]+ ?s after dealing damage over time, reaps ([\d.]+) ?s of damage over time\. cooldown: ?([\d.]+) ?s$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ReapSource", ModType::Base, std::stod(m[1].str()));
+                         mod.group = "dot|=" + m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Berserker Rehan's revival affix Starfall Wasteland (load/Hero.cpp seethingSpirit; the Rage in SkillDps.cpp).
+    flag(R"(^seething spirit now only uses ranged attack projectile skills(?: ?\(except channeled and parabolic skills\))?$)", "SpiritUsesRanged");
+    r.push_back(Rule{re(R"(^generates ([\d.]+) rage when using a ranged skill$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("RagePerRangedUse", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    auto spirits = [](Mod mod) {
+        mod.conditions.push_back({"seething spirit"});
+        mod.requiredTags |= bit(SkillTag::Ranged);
+        return mod;
+    };
+    r.push_back(Rule{re(R"(^([\d.]+)% chance for ranged skills cast by seething spirit to return after reaching their max range$)"),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(spirits(make("ReturnChance", ModType::Base, std::stod(m[1].str()))));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(\+?\d+ to projectile quantity), (\+?\d+ horizontal projectile jumps?(?:\(s\))?), (\+?\d+ horizontal projectile penetrations?(?:\(s\))?), (\+?[\d.]+% projectile size) for ranged skills cast by seething spirit$)"),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (int i = 1; i <= 4; ++i) {
+                             ParseResult part = parseModLine(m[i].str(), "");
+                             if (!part.ok && !part.inert) return false;
+                             for (Mod& mod : part.mods) out.push_back(spirits(std::move(mod)));
+                         }
+                         return true;
+                     }});
+    // Silent Avowal's Cause Without Effect (Defence.cpp).
+    r.push_back(Rule{re(R"(^when they differ, the higher one gains lucky block$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("HigherBlockLucky", ModType::Base, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% block ratio when attack block chance equals spell block chance$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BlockRatioWhenEqual", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
+// The owner's rulings of 2026-12-23 on the fourth set, from clips.
+static void addCoverageRules11(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat, ModType type = ModType::Base) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             out.push_back(make(stat, type, std::stod(m[1].str())));
+                             return true;
+                         }});
+    };
+    auto flag = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod(stat, out); }});
+    };
+    // Frost Impact: a Frost-Seal on the Frozen enemy gives the charge back (Attacks.cpp attackParts).
+    flag(R"(^in any situation, when inflicting freeze, if this skill doesn't have demolisher charge, it immediately gains demolisher charge(?:\. interval: ?[\d.]+ ?s)?$)",
+         "DemolisherOnFreeze");
+    value(R"(^\+?(\d+) max electric field quantity$)", "MaxElectricFields");
+    // Hammer of Ash: Quickfire (Ailments.cpp addAilments).
+    value(R"(^ember projectiles leave a burning terra on the ground after exploding\. the effective speed of ignite increases by ([\d.]+)% for enemies on the burning terra$)",
+          "IgniteSpeedOnTerra");
+    // Lightning Beam's Thunderbolts (Hit.cpp thunderbolts).
+    value(R"(^every (\d+) times?(?:\(s\))? this skill is cast, generates a thunderbolt around the caster that follows the caster$)", "ThunderboltEvery");
+    value(R"(^this skill generates up to (\d+) thunderbolts?(?:\(s\))?$)", "MaxThunderbolts");
+    value(R"(^the thunderbolts last for ([\d.]+) ?s$)", "ThunderboltSeconds");
+    value(R"(^for every \+?1 beams?(?:\(s\))?, increases this skill's thunderbolt generation upper limit by \+?(\d+)$)", "ThunderboltsPerBeam");
+    flag(R"(^another thunderbolt will be generated after the thunderbolt generated(?: by the supported skill)? vanishes\. the thunderbolt generated by this effect will not generate any more thunderbolts$)",
+         "ThunderboltAgain");
+    r.push_back(Rule{re(R"(^thunderbolts generated after (?:the supported skill's )?initial thunderbolts vanish do not count toward the base max thunderbolt quantity\. this effect can only generate up to (\d+) thunderbolts, and additionally -([\d.]+)% to their duration$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ThunderboltsUncounted", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();   // the Duration they lose, in %
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    flag(R"(^(?:the supported skill's )?thunderbolts follow the character and do not actively attack\. when you use the supported skill, the supported skill's thunderbolt launches a lightning beam at the target for 1 ?s$)",
+         "ThunderboltSalvo");
+}
+
 static void addCoverageRules9(std::vector<Rule>& r) {
     auto value = [&](const char* pattern, const char* stat, ModType type, std::vector<Condition> conditions = {}, TagMask tags = 0) {
         r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -1817,6 +1948,8 @@ static void addCoverageRules9(std::vector<Rule>& r) {
 }
 
 void addMinionLineRules(std::vector<Rule>& r) {
+    addCoverageRules11(r);
+    addCoverageRules10(r);
     addCoverageRules9(r);
     addCoverageRules8(r);
     addCoverageRules7(r);
