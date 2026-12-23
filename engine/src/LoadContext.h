@@ -164,6 +164,9 @@ struct LoadContext {
     void fullBurstTrigger();
     void spellBurstSkillUses();
     void fullDpsNumbed();
+    void otherSkillsHits();
+    void activatedSupports();
+    void centralizedLoading();
     void lockOn();
     void frostTerraSources();
     void shadowSwampSources();
@@ -206,6 +209,8 @@ struct LoadContext {
     void syntheticTroops();
     void mergingStream();
     void spiritMagusTypes();   // Config "spirit magus types": the kinds of Spirit Magus summoned
+    void naturesPartyNumbed();
+    void magiOnTheMap();
     int troops(const nlohmann::json& card, int count);
 };
 

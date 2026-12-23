@@ -1055,7 +1055,9 @@ void CalcContext::attackParts() {
     for (const auto& part : parts) {
         const bool included = !cfg.flag("exclude " + part.name);
         // Thunder Focus: Overflow (owner, 2026-12-08): each Thunderstrike hits the dummy again 0.3 s later, in full.
-        const double again = part.name == "thunderstrike" && flagSet("ThunderstrikeHitsAgain") ? 2.0 : 1.0;
+        // Blazing Bullet: Dual Resonance: the explosion's chance of a secondary one, the same damage, one per explosion.
+        const double again = part.name == "thunderstrike" && flagSet("ThunderstrikeHitsAgain") ? 2.0
+                             : part.name == "blazing explosion" ? 1.0 + std::clamp(base("SecondaryExplosionChance") / 100.0, 0.0, 1.0) : 1.0;
         const double share = partShare(part.name) * part.hits * partHits(part.name) * again;
         const double scale = partScale(part.name);
         const double dps = dpsAt100 * part.weaponDamagePct / 100.0 * share * scale;

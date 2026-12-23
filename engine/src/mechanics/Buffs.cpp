@@ -386,6 +386,32 @@ void CalcContext::ferocity() {
 // Feline Stimulant's (owner, 2026-12-05: 0 for a build with no way to trigger its main skill, as GRosa2_Mana).
 // Escapist's Firepower Coverage throws bombs on its own: those throws trigger the Main Skill for Kitty Express (owner,
 // 2026-12-05, FUNKIE's Hammer of Ash), so its stacks stay at max.
+// Leap Attack (owner, 2026-12-23): the leap that consumes a Demolisher Charge gains its buff once for each enemy hit, 5 for an
+// Elite, and takes it itself; the leaps of the next 2 s have it too. ASSUMED: leaps inside the buff add no bonuses of their
+// own, and the 2 s take your Skill Effect Duration. The bonuses are increased, so the average over the leaps is exact; the
+// consuming leap always has them whole. The rate is the first pass's (until then every leap has them).
+void CalcContext::leapBuff() {
+    constexpr double kLeapBuffSeconds = 2.0;
+    const double damage = base("LeapBuffDamage"), area = base("LeapBuffArea"), interval = base("DemolisherInterval");
+    if (damage <= 0.0 || interval <= 0.0) return;
+    const double bonuses = std::min(base("LeapBuffMax"), cfg.varOr("enemy count", kEliteEnemyCount));
+    double share = 1.0;
+    if (castsPerSecond && *castsPerSecond > 0.0) {
+        const double consuming = demolisherShare(interval / demolisherSpeed(), 1.0 / *castsPerSecond, false, 0.0);
+        share = std::min(1.0, consuming * (1.0 + std::floor(characterDuration(kLeapBuffSeconds) * *castsPerSecond + 1e-9)));
+    }
+    auto give = [&](const char* stat, double value, bool consuming) {
+        Mod m = builtin(stat, ModType::Increased, value, "Leap Attack's buff");
+        m.skillScope = s.name;
+        if (consuming) m.conditions.push_back({"consuming demolisher charge"});
+        db.add(std::move(m));
+    };
+    give("Damage", damage * bonuses * share, false);
+    give("Damage", damage * bonuses * (1.0 - share), true);
+    give("SkillArea", area * bonuses * share, false);
+    r.breakdown.add("Buffs", std::format("Leap Attack's buff: {:g} bonuses (+{:g}% damage) on {:.0f}% of leaps", bonuses, damage * bonuses, share * 100.0));
+}
+
 void CalcContext::stackBuffs() {
     struct StackBuff {
         const char* source;

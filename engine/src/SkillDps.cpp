@@ -113,7 +113,9 @@ bool isModelledStat(std::string_view stat) {
         "AgilityBlessingSourceNonCrit", "TenacityBlessingSourceNonCrit", "AdditionalFocusBlessing",
         "AdditionalAgilityBlessing", "AdditionalTenacityBlessing", "TenacityMaxBonusToFocus", "BiggestMaxBonusToFocus",
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
-        "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
+        "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
+        "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
+        "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
         "DivineRealmMaxShareOutside", "DivineRealmMaxShareInside", "InflictDesecration", "BlessingToDesecration",
         "ExtremeDesecration", "BlessingTrigger",
@@ -201,6 +203,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     holyDomain();   // HolyDomain.cpp
     blur();   // Buffs.cpp
     stackBuffs();   // Buffs.cpp
+    leapBuff();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -225,6 +228,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     infiltrationTypes();   // EnemyDebuffs.cpp
     sagesInsight();   // Legendaries.cpp
     infiltrationEffects();   // EnemyDebuffs.cpp
+    allInfiltrations();   // EnemyDebuffs.cpp
     auraBuffStacks();   // Buffs.cpp
     if (flagSet("MysticMercurySource")) mysticMercury();   // Rosa.cpp
     lowestAttributeDirge();   // Dirges.cpp
@@ -927,7 +931,7 @@ SkillDpsResult calculateFiring(const BuildState& build) {
                      (m.stat == "NumbedOwnStacks" && m.group.starts_with("true body|")) ||   // True Body lands on uses
                      m.stat == "NumbedFromAgility" || m.stat.ends_with("BlessingSourceNonCrit") ||
                      m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "DevourBlessings" || m.stat == "GodsBoon" ||
-                     m.stat == "BlessingConsumePerCast" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
+                     m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
@@ -961,6 +965,7 @@ SkillDpsResult calculateFiring(const BuildState& build) {
         again.config.vars["hits per second"] = hits;
         again.config.vars["crit rolls per second"] = critRollsPerSecond(prev);
         again.config.vars["casts per second"] = prev.castsPerSecond;
+        again.config.vars.try_emplace("spell bursts per second", prev.spellBurstsPerSecond);
         again.config.vars.try_emplace("mana consumed per second", prev.manaConsumedPerSecond);
         for (const std::string& a : prev.enemyAilments) {   // Blessing sources on an Ignited / Numbed / Frostbitten enemy
             const std::string flag = a == "Ignite" ? "ignited" : a == "Numbed" ? "numbed" : a == "Frostbite" ? "frostbitten" : "";
@@ -2032,7 +2037,36 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     return out;
 }
 
+static SkillDpsResult mainSkillDpsRolled(const BuildState& build);
+
+// Centralized Loading (owner, 2026-12-23): a chance of +2 Projectile Quantity for a cast, never a part of a projectile: the
+// skill worked out with and without them, averaged by the chance. The Dummy rolls it on each use. Config "centralized loading
+// projectiles" (1 / 0) holds one of the two.
 static SkillDpsResult mainSkillDpsOnce(const BuildState& build) {
+    constexpr const char* kVar = "centralized loading projectiles";
+    const TagMask tags = build.main.tags;
+    const double chance = build.config.var(kVar) || !(tags & bit(SkillTag::Projectile))
+                              ? 0.0
+                              : std::clamp(build.mods.sum(ModType::Base, {"CentralizedLoadingChance"},
+                                                          EvalContext{tags, 0, &build.config, build.main.name, nullptr}) / 100.0, 0.0, 1.0);
+    if (chance <= 0.0) return mainSkillDpsRolled(build);
+    BuildState at = build;
+    at.config.vars[kVar] = 0.0;
+    const SkillDpsResult without = mainSkillDpsRolled(at);
+    at.config.vars[kVar] = 1.0;
+    const SkillDpsResult with = mainSkillDpsRolled(at);
+    SkillDpsResult out = mixResults({{1.0 - chance, 1.0, &without}, {chance, 1.0, &with}});
+    out.cappedWindows = (1.0 - chance) * without.cappedWindows + chance * with.cappedWindows;
+    out.breakdown.add("Projectiles", std::format("Centralized Loading: +2 Projectile Quantity on {:.1f}% of casts: {:.4g} DPS with them, {:.4g} without",
+                                                 chance * 100.0, with.dps, without.dps));
+    // A roll on one use holds for the next (the Dummy counts a success from the next use): 1.5 uses reaches that one alone.
+    if (out.castsPerSecond > 0.0)
+        out.chanceStates.push_back({kVar, "Centralized Loading: +2 Projectiles", "Buffs", "", chance, 0.0, out.castsPerSecond, chance, 1.0,
+                                    1.5 / out.castsPerSecond, 0.0, true, "use"});
+    return out;
+}
+
+static SkillDpsResult mainSkillDpsRolled(const BuildState& build) {
     if (isSpellCombo(build) && !build.config.flag("combo starter") && !build.config.flag("combo finisher")) return spellCombo(build);
     SkillDpsResult r = mainSkillDpsAt(build);
     if (r.numbedCycle.steps.empty()) return r;

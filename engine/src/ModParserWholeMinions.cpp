@@ -1588,7 +1588,137 @@ static void addCoverageRules6(std::vector<Rule>& r) {
                      }});
 }
 
+// The second coverage pass of 2026-12-23, read from the cards.
+static void addCoverageRules7(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat, ModType type, std::vector<Condition> conditions = {}) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, type, std::stod(m[1].str()));
+                             mod.conditions = conditions;
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    // Source Code: Condensation and the follower's Piercing Cold.
+    value(R"(^\+?(\d+) max frostbite rating$)", "FrostbiteRating", ModType::Base);
+    // Prism Butterfly Distillate: every Infiltration while the Elixir is up (a percent of the time, Elixirs.cpp).
+    r.push_back(Rule{re(R"(^inflicts all infiltration effects when a spell skill deals damage(?:\. interval on each enemy: [\d.]+ ?s)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("InflictAllInfiltrations", ModType::Base, 100.0);
+                         mod.requiredTags = bit(SkillTag::Spell);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Radical Evolution Theory (revived memories). ASSUMED: "the final bonus" is all of Origin Effect, additional lines
+    // included, and it adds to that aura's Aura Effect.
+    r.push_back(Rule{re(R"(^([\d.]+)% of the final bonus applied to origin of spirit magus effect is also applied to ([a-z ]+)'s aura effect bonus$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("AuraEffectFor:" + m[2].str(), ModType::Increased, std::stod(m[1].str()) / 100.0);
+                         mod.per = PerStat{.var = "origin effect bonus", .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?(\d+) to max stacks of all blessings while outside the divine realm$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"MaxFocusBlessing", "MaxAgilityBlessing", "MaxTenacityBlessing"}) {
+                             Mod mod = make(stat, ModType::Base, std::stod(m[1].str()));
+                             mod.conditions.push_back({"outside divine realm"});
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    value(R"(^\+?([\d.]+)% additional damage when the target(?: of the supported skill)? are affected by 3 or more crowd control effects$)", "Damage",
+          ModType::Additional, {{{}, false, "crowd control types", 3.0}});
+    // Corrosion Focus: Clustering: the Projectile is at the dummy, 6 m is Nearby.
+    value(R"(^if the character is within 6 ?m of a projectile launched by the supported skill, \+?([\d.]+)% additional damage for the projectile$)", "Damage",
+          ModType::Additional, {{kNotNearby, true}});
+    value(R"(^when an explosion(?: of the supported skill)? hits, there is a \+?([\d.]+)% chance to generate a smaller secondary explosion at the enemy's location, which deals the same damage as the original explosion$)",
+          "SecondaryExplosionChance", ModType::Base);
+    value(R"(^\+?([\d.]+)% additional attack frequency(?: for this skill)?'s gale for each channeled stack instead of increasing the skill area of this skill's gale$)",
+          "GaleFrequencyPerStack", ModType::Base);
+    // Eye of the Gale: the Gale follows you, so you are always in it.
+    r.push_back(Rule{re(R"(^the supported skill's gale follows the character instead of tracking enemies\. \+?([\d.]+)% additional attack and cast speed and \+?([\d.]+)% projectile speed when your character is within this skill's gale$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"AttackSpeed", "CastSpeed"}) out.push_back(make(stat, ModType::Additional, std::stod(m[1].str())));
+                         out.push_back(make("ProjectileSpeed", ModType::Increased, std::stod(m[2].str())));
+                         return true;
+                     }});
+    // Machine Guard: Dead Silence. The dummy is at the center unless the Config says not.
+    value(R"(^\+?([\d.]+)% additional damage dealt to enemies in the center of self-destruct protocol activated by minions summoned by the supported skill$)",
+          "SelfDestructDamage", ModType::Additional, {{"enemy not at the center", true}});
+    // One named skill of the troop's (load/Minions.cpp puts it on that skill): Grim Phantom's Spur and Glare.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage for the destructive light cannon cast by minions summoned by the supported skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("NamedMinionSkillDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.group = "destructive light cannon";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage for the destructive light cannon cast by minions summoned by the supported skill when having at least (\d+) command$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("NamedMinionSkillDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.group = "destructive light cannon";
+                         mod.conditions.push_back({{}, false, "command", std::stod(m[2].str())});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Glare: every 4th cast of High Energy Beam, so a quarter of it on average.
+    r.push_back(Rule{re(R"(^for every (\d+) times?(?:\(s\))? a minion summoned by the supported skill casts high energy beam, \+?([\d.]+)% additional damage for that cast for every 1 command the character has, stacking up to (\d+) times?(?:\(s\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("NamedMinionSkillDamage", ModType::Additional, std::stod(m[2].str()) / std::stod(m[1].str()));
+                         mod.group = "high energy beam";
+                         mod.per = PerStat{.var = "command", .maxSteps = std::stod(m[3].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
+// The owner's rulings of 2026-12-23 on the coverage pass' questions.
+static void addCoverageRules8(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat, ModType type, TagMask tags = 0) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, type, std::stod(m[1].str()));
+                             mod.requiredTags = tags;
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    constexpr TagMask kMagi = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+    // Nourishing Spring Rain: only the Spirit Magi have Growth.
+    r.push_back(Rule{re(R"(^nourishment (can) be applied to synthetic troop minions$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("NourishTroops", ModType::Base, 1.0);
+                         mod.requiredTags = kMagi;
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    value(R"(^when spirit magi are present, -([\d.]+)% chance for synthetic troop minions to lose nourishment for every 1% chance to use enhanced skills$)",
+          "NourishTroopsLessLoss", ModType::Base, kMagi);
+    r.push_back(Rule{re(R"(^when spirit magi are present, \+?([\d.]+)% additional damage for synthetic troop minions for every (\d+) growth, up to \+?([\d.]+)%$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop);
+                         mod.per = PerStat{.var = "spirit magi growth", .per = std::stod(m[2].str()), .limit = std::stod(m[3].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Dual Kismet: Perched River (tlidb runs the words together).
+    r.push_back(Rule{re(R"(^loses (\d+) stacks? of (focus|agility|tenacity) blessing ?when consuming spell burst$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingLostPerBurst", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         mod.group[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(mod.group[0])));
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Leap Attack's buff on consuming a Demolisher Charge (Buffs.cpp leapBuff).
+    value(R"(^this skill grants the following buff upon consuming demolisher charge: gains a buff once for each enemy hit, up to (\d+) times?$)", "LeapBuffMax", ModType::Base);
+    value(R"(^\+?([\d.]+)% damage to the skill per bonus gained$)", "LeapBuffDamage", ModType::Base);
+    value(R"(^\+?([\d.]+)% skill area to the skill per bonus gained$)", "LeapBuffArea", ModType::Base);
+}
+
 void addMinionLineRules(std::vector<Rule>& r) {
+    addCoverageRules8(r);
+    addCoverageRules7(r);
     addCoverageRules5(r);
     addCoverageRules6(r);
     addMagusTriggerRules(r);

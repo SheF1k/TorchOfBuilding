@@ -3833,3 +3833,173 @@ TEST_CASE("Circle of Life: your Growth is 80% of the Spirit Magus', +1% addition
     CHECK(ratio(100.0) == Approx(1.08));
     CHECK(ratio(310.0) == Approx(1.24));   // 248: 24 whole steps
 }
+
+// The second coverage pass of 2026-12-23.
+TEST_CASE("Kismet: Ice Soul's Frostbite, and Max Frostbite Rating from a Module or a follower") {
+    const char* soul = "Inflicts Frostbite on nearby enemies";
+    CHECK(quickSupport("Corrosion Focus", nullptr, 0, {}).frostbiteRating == Approx(0.0));
+    const double base = quickSupport("Corrosion Focus", nullptr, 0, {}, {soul}).frostbiteRating;
+    REQUIRE(base > 0.0);
+    const char* wide = "Frostbite Rating can exceed its upper limit, up to 200";
+    CHECK(quickSupport("Corrosion Focus", nullptr, 0, {}, {soul, wide, "Minions summoned by this skill grant +30 Max Frostbite Rating to the summoner"}).frostbiteRating ==
+          Approx(base + 30.0));
+    CHECK(quickSupport("Corrosion Focus", nullptr, 0, {}, {soul, wide, "Piercing Cold : +20 Max Frostbite Rating for this unit and allies for 4s when this skill hits an enemy"})
+              .frostbiteRating == Approx(base + 20.0));
+}
+
+TEST_CASE("Prism Butterfly Distillate: every Infiltration for Spells while its Elixir is up") {
+    const nlohmann::json elixir = nlohmann::json::array({{{"name", "Prism Butterfly Distillate"}, {"level", 20}}});
+    const char* charge = "Elixir Skills gain 15 Charging Progress every second";
+    const char* res = "+100% Elemental Resistance Penetration";   // hides nothing: both runs have it
+    const SkillDpsResult without = quickSupport("Fire Burst", nullptr, 0, {}, {charge, res});
+    const SkillDpsResult with = quickSupport("Fire Burst", nullptr, 0, {}, {charge, res}, nlohmann::json::object(), elixir);
+    INFO(with.dps / without.dps);
+    CHECK(breakdownHas(with, "Buffs", "Prism Butterfly Distillate"));
+    auto row = [](const SkillDpsResult& r, const char* name) {
+        return std::ranges::any_of(r.coldRamps, [&](const ColdRamp& c) { return c.label == name; });
+    };
+    for (const char* name : {"Fire Infiltration", "Cold Infiltration", "Lightning Infiltration"}) {
+        CHECK(row(with, name));
+        CHECK_FALSE(row(without, name));
+    }
+}
+
+TEST_CASE("Radical Evolution Theory: 40% of the final Origin of Spirit Magus Effect bonus is that aura's Aura Effect") {
+    const char* line = "[Radical Evolution Theory: Spell Amplification] 40% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Spell Amplification's Aura Effect bonus";
+    auto dps = [](std::initializer_list<const char*> ring) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Path of Flames";
+        build["skills"]["active"] = {{{"name", "Path of Flames"}}};
+        build["skills"]["passive"] = {{{"name", "Spell Amplification"}, {"level", 20}}};
+        nlohmann::json lines = nlohmann::json::array();
+        for (const char* l : ring) lines.push_back(l);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* origin = "+50% Origin of Spirit Magus Effect";
+    const char* more = "+20% additional Origin of Spirit Magus Effect";
+    REQUIRE(dps({"+32% Spell Amplification Aura Effect"}) > dps({}));
+    CHECK(dps({line, origin, more}) == Approx(dps({"+32% Spell Amplification Aura Effect"})));   // 1.5 x 1.2 = +80%, 40% of it
+    CHECK(dps({line}) == Approx(dps({})));
+}
+
+TEST_CASE("Mind Control: Befuddle needs 3 Crowd Control effects; Corrosion Focus: Clustering needs you within 6 m") {
+    const char* fuddle = "+40% additional damage when the target of the supported skill are affected by 3 or more crowd control effects";
+    const char* none = "+0% additional damage for the supported skill";
+    auto befuddle = [&](double types) {
+        return canvasRun("Mind Control", "Mind Control: Befuddle (Magnificent)", {fuddle}, {{"crowd control types", types}}).dps /
+               canvasRun("Mind Control", "Mind Control: Befuddle (Magnificent)", {none}, {{"crowd control types", types}}).dps;
+    };
+    CHECK(befuddle(2.0) == Approx(1.0));
+    CHECK(befuddle(3.0) == Approx(1.4));
+    const char* near = "If the character is within 6 m of a Projectile launched by the supported skill, +50% additional damage for the Projectile";
+    const char* sup = "Corrosion Focus: Clustering (Magnificent)";
+    auto ratio = [&](const nlohmann::json& config) {
+        return quickSupport("Corrosion Focus", sup, 2, {near}, {}, config).dps / quickSupport("Corrosion Focus", sup, 2, {none}, {}, config).dps;
+    };
+    CHECK(ratio(nlohmann::json::object()) == Approx(1.5));
+    CHECK(ratio({{"flags", nlohmann::json::array({"not nearby the enemy"})}}) == Approx(1.0));
+}
+
+TEST_CASE("Blazing Bullet: Dual Resonance: a 60% chance of a second explosion of the same damage") {
+    const char* sup = "Blazing Bullet: Dual Resonance (Noble)";
+    const char* line = "When an explosion of the supported skill hits, there is a 60% chance to generate a smaller secondary explosion at the enemy's "
+                       "location, which deals the same damage as the original explosion";
+    const SkillDpsResult with = quickSupport("Blazing Bullet", sup, 4, {line}), without = quickSupport("Blazing Bullet", sup, 4, {"+0% additional damage for the supported skill"});
+    CHECK(componentDps(with, "blazing explosion") / componentDps(without, "blazing explosion") == Approx(1.6));
+    CHECK(with.hitDps / without.hitDps == Approx(2.6 / 2.0));
+}
+
+TEST_CASE("Howling Gale: Furious Sweep's frequency a channeled stack, Eye of the Gale's speed") {
+    const char* none = "+0% additional damage for the supported skill";
+    const char* sweep = "Howling Gale: Furious Sweep (Noble)";
+    const char* line = "+8% additional Attack Frequency for this skill's Gale for each channeled stack instead of increasing the Skill Area of this skill's Gale";
+    CHECK(quickSupport("Howling Gale", sweep, 4, {line}).dps / quickSupport("Howling Gale", sweep, 4, {none}).dps == Approx(1.4));   // 5 stacks
+    const char* eye = "Howling Gale: Eye of the Gale (Noble)";
+    const char* follows = "The supported skill's Gale follows the character instead of tracking enemies. +25% additional Attack and Cast Speed and "
+                          "+20% Projectile Speed when your character is within this skill's Gale";
+    CHECK(quickSupport("Howling Gale", eye, 4, {follows}).dps / quickSupport("Howling Gale", eye, 4, {none}).dps == Approx(1.25));
+}
+
+TEST_CASE("Shockwave Warcry: Combo Finishers gain its bonus for each enemy the Warcry affects") {
+    const ParseResult p = parseModLine("5.95% additional damage and Ailment Damage for Combo Finishers for each enemy affected, stacking up to 8 time(s)");
+    REQUIRE(p.ok);
+    REQUIRE(p.mods.size() == 1);
+    CHECK(p.mods[0].type == ModType::Additional);
+    CHECK(p.mods[0].value == Approx(5.95));
+    REQUIRE(p.mods[0].per);
+    CHECK(p.mods[0].per->var == "enemies affected by warcry");
+    CHECK(p.mods[0].per->maxSteps == 8.0);
+    const nlohmann::json warcry = nlohmann::json::array({{{"name", "Shockwave Warcry"}, {"level", 20}}});
+    CHECK(quickSupport("Crescent Slash", nullptr, 0, {}, {}, nlohmann::json::object(), warcry).dps > quickSupport("Crescent Slash", nullptr, 0, {}).dps);
+}
+
+TEST_CASE("Crossing the Divine Threshold: +1 max of every Blessing outside the Divine Realm") {
+    const ParseResult p = parseModLine("+1 to max stacks of all Blessings while outside the Divine Realm");
+    REQUIRE(p.ok);
+    REQUIRE(p.mods.size() == 3);
+    for (const Mod& m : p.mods) CHECK(m.conditions.at(0).flag == "outside divine realm");
+}
+
+// The owner's rulings of 2026-12-23.
+TEST_CASE("Leap Attack's buff on a Demolisher Charge: 5 bonuses on an Elite, the consuming leap has them (owner, 2026-12-23)") {
+    const char* inc = "+100% damage";
+    auto leap = [&](double enemies) { return quickSupport("Leap Attack", nullptr, 0, {}, {inc}, {{"vars", {{"enemy count", enemies}}}}); };
+    CHECK(quickSupport("Leap Attack", nullptr, 0, {}, {inc}).dps == Approx(leap(5.0).dps));
+    // Increased damage: each bonus adds the same share of +20% on top of 1 + 100%.
+    const double none = leap(0.0).dps, one = leap(1.0).dps, five = leap(5.0).dps;
+    CHECK((five - none) / (one - none) == Approx(5.0));
+    CHECK(one / none > 1.03);
+    CHECK(one / none < 1.1 + 1e-9);
+    CHECK(breakdownHas(leap(5.0), "Buffs", "Leap Attack's buff: 5 bonuses (+100% damage)"));
+}
+
+TEST_CASE("Royal Arsenal counts the Magnificent and Noble supports equipped (owner, 2026-12-23)") {
+    const char* magnificent = "[Royal Arsenal] For every activated Magnificent Support Skill, +50% Projectile Speed, up to 150%";
+    const char* noble = "For every activated Noble Support Skill, +10% additional Projectile Damage, up to 30%";
+    for (const char* l : {magnificent, noble}) CHECK(parseModLine(l).ok);
+    auto dps = [&](int nobles, bool line) {
+        nlohmann::json others = nlohmann::json::array();
+        for (int i = 0; i < nobles; ++i)
+            others.push_back({{"name", i == 0 ? "Mind Control" : i == 1 ? "Corrosion Focus" : i == 2 ? "Howling Gale" : "Moon Strike"},
+                              {"supports", nlohmann::json::array({{{"name", "Test Support (Noble)"}, {"lines", nlohmann::json::array()}}})}});
+        return line ? quickSupport("Ice Shot", nullptr, 0, {}, {noble}, nlohmann::json::object(), others).dps
+                    : quickSupport("Ice Shot", nullptr, 0, {}, {}, nlohmann::json::object(), others).dps;
+    };
+    CHECK(dps(0, true) == Approx(dps(0, false)));
+    CHECK(dps(2, true) / dps(2, false) == Approx(1.2));
+    CHECK(dps(4, true) / dps(4, false) == Approx(1.3));
+}
+
+TEST_CASE("Centralized Loading: +2 projectiles on a rolled share of casts, never a part of one (owner, 2026-12-23)") {
+    const nlohmann::json loading = nlohmann::json::array({{{"name", "Centralized Loading"}, {"level", 20}}});
+    auto run = [&](const nlohmann::json& vars, const nlohmann::json& others) {
+        return quickSupport("Corrosive Throw", nullptr, 0, {}, {"Has Shotgun Effect"}, {{"vars", vars}}, others);
+    };
+    const SkillDpsResult with = run({{"centralized loading projectiles", 1}, {"centralized loading uptime", 1}}, loading);
+    const SkillDpsResult without = run({{"centralized loading projectiles", 0}, {"centralized loading uptime", 1}}, loading);
+    const SkillDpsResult both = run({{"centralized loading uptime", 1}}, loading);
+    REQUIRE(with.dps > without.dps);
+    CHECK(both.dps == Approx(0.7 * without.dps + 0.3 * with.dps));
+    const auto state = std::ranges::find(both.chanceStates, "centralized loading projectiles", &ChanceState::var);
+    REQUIRE(state != both.chanceStates.end());
+    CHECK(state->chance == Approx(0.3));
+    CHECK(state->event == "use");
+    // By hand, its 1 s of every 4 s.
+    const double none = run({{"centralized loading uptime", 0}}, loading).dps;
+    CHECK(run(nlohmann::json::object(), loading).dps > none);
+    CHECK(run(nlohmann::json::object(), loading).dps < both.dps);
+}
+
+TEST_CASE("Perched River: a Focus Blessing lost on each Spell Burst (owner, 2026-12-23)") {
+    const char* loses = "Loses 1 stack of Focus Blessingwhen consuming Spell Burst";
+    const char* burst = "+4 Max Spell Burst";
+    auto dps = [&](const char* source, bool line) {
+        return line ? quickSupport("Fire Burst", nullptr, 0, {}, {burst, source, loses}).dps : quickSupport("Fire Burst", nullptr, 0, {}, {burst, source}).dps;
+    };
+    // A gain on every hit keeps up with the bursts; one on 5% of them does not, and no stack is left.
+    const char* fast = "+100% chance to gain 1 stack of Focus Blessing on hit";
+    const char* slow = "+5% chance to gain 1 stack of Focus Blessing on hit";
+    CHECK(dps(fast, true) == Approx(dps(fast, false)));
+    CHECK(dps(slow, true) / dps(slow, false) == Approx(1.0 / 1.2));   // 4 stacks of +5%
+}

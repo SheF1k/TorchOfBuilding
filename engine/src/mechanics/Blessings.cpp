@@ -275,6 +275,16 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         r.breakdown.add("Buffs", std::format("{} Blessing spent on each cast: {:.2f} stacks/s gained against {:.2f} "
                                              "spent, {:.2f} held", t, rate, demand, regular));
     }
+    // Perched River (owner, 2026-12-23): a stack lost on each Spell Burst, which comes as soon as it is charged (the first
+    // pass's bursts a second). As above: with the gain keeping up the stacks stay; otherwise each gained one goes at once.
+    double lostPerBurst = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "BlessingLostPerBurst" && m.group == t && db.applies(m, ctx)) lostPerBurst += m.value;
+    if (const double lost = lostPerBurst * cfg.varOr("spell bursts per second", 0.0); lost > 0.0 && !configured) {
+        if (rate < lost) regular = 0.0;
+        r.breakdown.add("Buffs", std::format("{} Blessing lost on each Spell Burst: {:.2f} stacks/s gained against {:.2f} lost, {:.2f} held",
+                                             t, rate, lost, regular));
+    }
     veryLuckySpend(t, rate, regular, configured.has_value());
     // "for each time <Type> Blessing was consumed recently" (owner, 2026-11-10): the stacks spent in the last 4 s.
     {

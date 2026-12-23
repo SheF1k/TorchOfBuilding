@@ -2009,6 +2009,105 @@ void LoadContext::fullDpsNumbed() {
     }
 }
 
+// What other slotted skills bring that takes a calculation of their own (owner, 2026-12-23): your hits a second for Machine's Joy
+// (the skills ticked for Full DPS that are not minions'), and Bleak Grass' "enemies take +4% additional Erosion Damage" from a
+// slotted Summon Erosion Magus, for whatever skill is worked out. Not in those passes themselves.
+void LoadContext::otherSkillsHits() {
+    if (skills.value("debuffs_only", false) || skills.value("uses_only", false)) return;
+    const std::string buildMain = realMain.empty() ? b.main.name : realMain;
+    auto workOut = [&](const std::string& name) {
+        nlohmann::json other = build;
+        other["skills"] = skills;
+        other["skills"]["main"] = name;
+        other["skills"]["real_main"] = buildMain;
+        other["skills"]["debuffs_only"] = true;
+        return calculateMainSkillDps(loadBuild(data, other));
+    };
+    const bool joy = !b.config.var("your hits per second") &&
+                     std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "MachinesJoy"; });
+    double hits = 0.0;
+    for (const char* kind : {"active", "passive"})
+        for (const auto& slot : skills.value(kind, nlohmann::json::array())) {
+            const std::string name = slot.is_object() && slot.value("enabled", true) ? slot.value("name", "") : "";
+            const nlohmann::json* card = name.empty() || name == b.main.name ? nullptr : data.skill(name);
+            if (!card) continue;
+            if (joy && slot.value("full_dps", false) && !(cardTags(*card) & bit(SkillTag::Summon))) {
+                const SkillDpsResult r = workOut(name);
+                hits += r.castsPerSecond * r.hitsPerCast;
+            }
+            if (baseSkillName(name) == "Summon Erosion Magus")
+                if (const double taken = workOut(name).erosionTakenFromMinions; taken > 0.0) {
+                    Mod m;
+                    m.stat = "DamageTaken";
+                    m.type = ModType::Additional;
+                    m.value = taken;
+                    m.damageTypes = bit(DamageType::Erosion);
+                    m.source = "Bleak Grass";
+                    b.mods.add(std::move(m));
+                }
+        }
+    if (joy) b.config.vars["your hits per second"] = hits;
+}
+
+// Royal Arsenal (owner, 2026-12-23): a Magnificent or Noble Support Skill is activated when it is equipped and supports a
+// skill; Ranger of Glory's Special Ammo slots count too, those the picked traits open.
+void LoadContext::activatedSupports() {
+    double magnificent = 0.0, noble = 0.0;
+    auto count = [&](const nlohmann::json& support) {
+        const std::string name = support.is_string() ? support.get<std::string>() : support.is_object() ? support.value("name", "") : "";
+        if (name.ends_with("(Magnificent)")) magnificent += 1.0;
+        if (name.ends_with("(Noble)")) noble += 1.0;
+    };
+    for (const char* kind : {"active", "passive"})
+        for (const auto& slot : skills.value(kind, nlohmann::json::array()))
+            if (slot.is_object() && !slot.value("name", "").empty() && slot.value("enabled", true))
+                for (const auto& s : slot.value("supports", nlohmann::json::array())) count(s);
+    if (build.contains("traits") && build["traits"].is_object() && build["traits"].value("tree", "") == "Ranger_of_Glory") {
+        std::set<std::string> picked;
+        for (const auto& n : build["traits"].value("nodes", nlohmann::json::array()))
+            if (n.is_object()) picked.insert(n.value("name", ""));
+        int i = 0;
+        for (const auto& slot : build["traits"].value("special_ammo", nlohmann::json::array()))
+            if (picked.contains(i++ < 2 ? "Ammo Expert" : "Well Prepared")) count(slot);
+    }
+    b.config.vars.try_emplace("activated magnificent support skill", magnificent);
+    b.config.vars.try_emplace("activated noble support skill", noble);
+}
+
+// Centralized Loading's buff (owner, 2026-12-23): +35% Projectile Damage for 1 s of each cast, and the casts' chance of +2
+// Projectile Quantity (mainSkillDpsOnce). Up its 1 s, with Skill Effect Duration, of every 4 s, as the Mobility skill you cast
+// (Speed.cpp); of its cooldown on an Activation Medium. Config "centralized loading uptime" sets the share.
+void LoadContext::centralizedLoading() {
+    for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+        const std::string name = slot.is_object() ? slot.value("name", "") : "";
+        if (baseSkillName(name) != "Centralized Loading" || name == b.main.name) continue;
+        const nlohmann::json* card = data.skill(name);
+        const bool medium = !mediumOf(slot.value("supports", nlohmann::json::array())).empty();
+        if (!card || (!medium && !slot.value("hand_cast", true)) || (!medium && !b.config.flag("used mobility skill recently"))) return;
+        const EvalContext ctx{cardTags(*card), 0, &b.config, name, nullptr};
+        const double lasts = (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) * b.mods.more({"SkillEffectDuration"}, ctx);
+        const double recovery = (1.0 + b.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) * b.mods.more({"CooldownRecoverySpeed"}, ctx);
+        const double every = medium ? 1.0 / std::max(0.01, recovery) : constants::kRecentlySeconds;
+        const double up = std::clamp(b.config.varOr("centralized loading uptime", lasts / every), 0.0, 1.0);
+        static const std::regex kDamage(R"(^\+?([\d.]+)% projectile damage$)");
+        static const std::regex kChance(R"(^when casting a horizontal projectile skill, \+?([\d.]+)% chance to \+2 projectile quantity for the skill$)");
+        for (const auto& l : levelText(*card, b.skillLevels.contains(name) ? b.skillLevels[name] : kBaseSkillLevel)) {
+            const std::string line = l.is_string() ? normalizeText(l.get<std::string>()) : "";
+            std::smatch m;
+            const bool damage = std::regex_match(line, m, kDamage);
+            if (!damage && !std::regex_match(line, m, kChance)) continue;
+            Mod mod;
+            mod.stat = damage ? "Damage" : "CentralizedLoadingChance";
+            mod.type = damage ? ModType::Increased : ModType::Base;
+            mod.value = std::stod(m[1].str()) * up;
+            mod.requiredTags = bit(SkillTag::Projectile) | (damage ? TagMask{0} : bit(SkillTag::Horizontal));
+            mod.source = name;
+            b.mods.add(std::move(mod));
+        }
+        return;
+    }
+}
+
 // Another skill's Sentries (owner, 2026-12-05: FUNKIE's Flame Core, cast all the time by Activation Medium: Motionless,
 // beside Hammer of Ash): your casts of it are uses of a Sentry Skill (Formation Breaker's Demolisher Charges for the main
 // skill) and the Sentries stand by the dummy ("enemies in proximity to Sentries"). Each used Sentry skill (ticked for

@@ -162,6 +162,9 @@ const Row kRows[] = {
     {"always berserk", "Always in Berserk", G::Skills, K::Flag},
     {"inside divine realm", "Standing in the Divine Realm", G::Skills, K::Flag},
     {"eternal sleep", "Eternal Sleep", G::Skills, K::Flag},
+    {"your hits per second", "Your own hits per second (Machine's Joy)", G::Values, K::Number, true, 0.1},
+    {"activated magnificent support skill", "Activated Magnificent Support Skills", G::Skills, K::Count},
+    {"activated noble support skill", "Activated Noble Support Skills", G::Skills, K::Count},
     {"still charge", "Still Charge on every use (not only the first after stopping)", G::Skills, K::Flag},
     {"ill omen", "Ill Omen in the DPS", G::Skills, K::Flag},
     {"onset of depravity", "Onset of Depravity in the DPS", G::Skills, K::Flag},
@@ -281,7 +284,7 @@ const std::set<std::string, std::less<>> kInternalFlags = {
     "berserk", "burst skill", "seething spirit", "disarmed",
 };
 const std::set<std::string, std::less<>> kInternalVars = {
-    "sealed mana points", "total skill area bonus", "frostbite rating above 100",
+    "spirit magi growth", "sealed mana points", "total skill area bonus", "frostbite rating above 100",
     "stacks", "activated tangles", "ailment types", "ailment types without freeze", "projectile speed", "attack or spell block chance",
     "cooldown recovery speed", "skill effect duration", "sealed mana compensation", "skill effect duration scale",
     "knockback distance", "additional max channeled stacks", "seconds channeling", "excess min channeled stacks", "explosions recently",

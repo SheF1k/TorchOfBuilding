@@ -524,6 +524,34 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     return std::nullopt;
 }
 
+// Nature's Party, a line for each Magus (Magi.cpp naturesParty); Machine's Joy (Troops.cpp). Whole: preprocess() cuts a line at
+// "Interval".
+bool naturesPartyLine(const std::string& whole, std::smatch& nm, const std::string& source, ParseResult& result) {
+    static const Re kFrost = re(R"(^frost magus: restores [\d.]+% of missing life and energy shield to you on hit\. interval: [\d.]+ ?s\. \+?([\d.]+) max frostbite rating per nourishment stack$)");
+    static const Re kThunder = re(R"(^thunder magus: inflicts numbed on hit\. interval: [\d.]+ ?s\. \+?([\d.]+)% additional lightning damage dealt to numbed enemies per nourishment stack$)");
+    static const Re kFire = re(R"(^fire magus: \+?([\d.]+)% additional critical strike damage and (-?[\d.]+)% critical strike rating per nourishment stack$)");
+    static const Re kRock = re(R"(^rock magus: transfers [\d.]+% of damage taken to this minion, and adds physical damage equal to ([\d.]+)% of armor per nourishment stack, up to ([\d.]+) physical damage per stack$)");
+    static const Re kErosion = re(R"(^erosion magus: inflicts deterioration on hit$)");
+    static const Re kJoy = re(R"(^(?:\[machine's joy\] )?\+?([\d.]+)% additional overload effect on hit\. stacks up to (\d+) times?(?:\(s\))? \(multiplies\)\. removes all stacks when casting a trait skill$)");
+    std::vector<std::pair<const char*, double>> found;
+    bool joy = false;
+    if (rxMatch(whole, nm, kFrost)) found = {{"NourishFrostbite", std::stod(nm[1].str())}};
+    else if (rxMatch(whole, nm, kThunder)) found = {{"NourishLightning", std::stod(nm[1].str())}};
+    else if (rxMatch(whole, nm, kFire)) found = {{"NourishCritDamage", std::stod(nm[1].str())}, {"NourishCritRating", std::stod(nm[2].str())}};
+    else if (rxMatch(whole, nm, kRock)) found = {{"NourishArmor", std::stod(nm[1].str())}, {"NourishArmorCap", std::stod(nm[2].str())}};
+    else if (rxMatch(whole, nm, kErosion)) found = {{"NourishDeterioration", 1.0}};
+    else if ((joy = rxMatch(whole, nm, kJoy))) found = {{"MachinesJoy", std::stod(nm[1].str())}, {"MachinesJoyStacks", std::stod(nm[2].str())}};
+    else return false;
+    for (const auto& [stat, amount] : found) {
+        Mod mod = make(stat, ModType::Base, amount);
+        if (!joy) mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+        mod.source = source;
+        result.mods.push_back(std::move(mod));
+    }
+    result.ok = true;
+    return true;
+}
+
 // Legendary gear ruled on 2026-11-05 (Golden Touch to Contained Mind), and Iris's Nourishment.
 TOB_NOINLINE std::optional<ParseResult> rawLegendaryLines(const std::string& whole, std::smatch& nm, const std::string& source, ParseResult& result) {
     // Golden Touch (owner, 2026-11-05): the Elixir still needs its charges, this only automates it, and the engine already
@@ -744,6 +772,7 @@ TOB_NOINLINE std::optional<ParseResult> rawLegendaryLines(const std::string& who
         result.ok = true;
         return result;
     }
+    if (naturesPartyLine(whole, nm, source, result)) return result;
     const bool gain = rxMatch(whole, nm, kGain);
     if (gain || rxMatch(whole, nm, kDamage)) {
         for (int i = 1; i <= 2; ++i) {

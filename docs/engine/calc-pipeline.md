@@ -86,6 +86,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `channelling` (Channelling.cpp): writes Config "additional max channeled stacks", "channeled stacks", "excess min channeled stacks", "seconds channeling"; built-in mods; barrageWaves, channelRounds, channelled, maxChannel, spendsChannel
 - `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
 - `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
+- `leapBuff` (Buffs.cpp): built-in mods (Leap Attack's buff, whole on the leap that consumes a Demolisher Charge). reads the first pass's casts a second.
 - `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "spell aggression", "torment"; built-in mods. after `movementAndStacks` (stalker, stalkerStacks); `stackBuffs` (Config "feline stimulant at max")
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods
@@ -108,6 +109,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `infiltrationTypes` (EnemyDebuffs.cpp): writes Config "dealt a critical strike recently". after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
 - `sagesInsight` (Legendaries.cpp): writes Config "cursed by biting cold"; built-in mods. after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
 - `infiltrationEffects` (EnemyDebuffs.cpp): writes Config "infiltration effects", "intimidated"; built-in mods; infiltrations, infiltrationsSet. after `collectConversions` (conversions); `damageRolls` (duringMultistrike); `saintsPicks` (saints); `threeSaints` (saintsPick)
+- `allInfiltrations` (EnemyDebuffs.cpp, if Prism Butterfly Distillate): writes Config "infiltration effects"; built-in mods; infiltrations (the Elixir's uptime). after `infiltrationEffects` (infiltrations, infiltrationsSet)
 - `mysticMercury` (Rosa.cpp, if): writes Config "infiltration effects", "realm of mercury uptime"; built-in mods; r.realmUptime, r.manaCycle; rosaManaPerSecond (the Mana cycle's Mana consumed a second, read by `skillCosts`). after `blessingEffects` (r.defences); `infiltrationEffects` (infiltrations, infiltrationsSet); `damageRolls` (trinity)
 - `lowestAttributeDirge` (Dirges.cpp): writes built-in mods
 - `mysticSpread` (Buffs.cpp): writes built-in mods

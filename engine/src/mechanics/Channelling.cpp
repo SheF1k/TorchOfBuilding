@@ -213,7 +213,9 @@ void CalcContext::channelledSpell() {
         rate = blades * perBlade;
         r.breakdown.add("Channelling", std::format("Ring of Blades: {:.2f} blades x {:.2f} hits/s", blades, perBlade));
     } else if (s.is("Howling Gale")) {
-        rate = kHowlingGaleFrequency * (s.baseCastSpeed > 0.0 ? r.castsPerSecond / s.baseCastSpeed : 1.0);
+        // Furious Sweep: "+8% additional Attack Frequency ... for each channeled stack", the stacks added up.
+        const double perStack = 1.0 + base("GaleFrequencyPerStack") / 100.0 * stacks;
+        rate = kHowlingGaleFrequency * (s.baseCastSpeed > 0.0 ? r.castsPerSecond / s.baseCastSpeed : 1.0) * perStack;
         r.breakdown.add("Channelling", std::format("Howling Gale: {:.2f} attacks/s (1.5 x Cast Speed bonuses)", rate));
     }
     if (rate >= 0.0) {

@@ -153,6 +153,11 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
                                                           mod.stat == "CritRating" || mod.stat == "CritDamage"))
                             m.buffs.push_back(mod);
                 }
+                // Firebird: a stack a cast on the dummy (owner, 2026-12-23).
+                static const std::regex kFirebird(R"(^for every enemy hit by the projectiles fired by this skill, gains 1 stack of a buff: (adds [\d.]+% of \w+ damage as \w+ damage)\. stacks up to (\d+) times?(?:\(s\))?\. lasts (?:for )?([\d.]+) ?s$)");
+                if (std::regex_match(normalized, dm, kFirebird))
+                    for (const Mod& mod : parseModLine(dm[1].str(), "Minion skill: " + name).mods)
+                        m.hitStacks.push_back({MainSkill::MinionSkill::HitStacks::By::Cast, mod, std::stod(dm[3].str()), std::stod(dm[2].str())});
                 // Its own lines: "+100% Wilt Chance for this skill and adds 5 - 5 Base Wilt Damage" is two.
                 static const std::regex kAndAdds(R"( and (adds .+)$)");
                 if (!normalized.ends_with(":") && !normalized.starts_with("gains a buff") && !std::regex_search(text, kDeals)) {
@@ -182,6 +187,15 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
         if (m.baseDamagePct > 0.0 && !(m.cooldown > 0.0 && m.cooldown < kGapCloserCooldown)) s.minions.skills.push_back(m);
     }
     loadMinionSupports(b, data);
+    // "+95% additional damage for the Destructive Light Cannon cast by Minions summoned by the supported skill": that skill only.
+    for (MainSkill::MinionSkill& m : s.minions.skills)
+        for (const Mod& mod : b.mods.mods())
+            if (mod.stat == "NamedMinionSkillDamage" && mod.skillScope == s.name && mod.group == normalizeText(m.name)) {
+                Mod own = mod;
+                own.stat = "Damage";
+                own.group.clear();
+                m.own.push_back(std::move(own));
+            }
     // Moto's Charge Calling (owner, 2026-11-10; docs/review/moto-charge-calling-questions.md 1-8): held up all fight; its
     // troops never use their skills, each explodes once within 1 s of its summon: Self-Destruct, a skill every troop
     // gains, one Physical hit of 115% of Base Damage (tlidb: Attack, Melee, Physical, Area; Strength, Dexterity,
@@ -216,10 +230,31 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
 // most 2 in a map; Empower Effect scales the Growth, as the Euphoria's other lines; the Ultimate stays out until Iris's
 // Full Bloom is modelled. An Enhanced proc lands its hits across one use's time (dummy clips, 2026-11-04, ASSUMED): twice
 // the card's hits, three for Thunderlight Arrow; SkillDps takes off the use that back-to-back procs share. Left out until
-// ruled: Savage Growth's buff, Permafrost Cast's Frostbite, Frost Release's Stage 4 trigger, Blazing Spin's Crit Damage stacks, Gold Rush's boss bonus, Withering Payback's triggers, Permafrost
-// Cast's Frostbite Rating bonus, Bleak Grass's Erosion taken, Thunderlight Arrow's Projectile Quantity bonus.
+// ruled: Savage Growth's buff, Frost Release's Stage 4 trigger, Gold Rush's boss bonus, Withering Payback's triggers,
+// Thunderlight Arrow's Projectile Quantity bonus. Owner, 2026-12-23: Rock Blast counts the dummy as 5 enemies; Permafrost Cast's
+// +1% per 3 Frostbite Rating reads the rating on the dummy; Blazing Spin's and Bleak Grass' stacks come from the hit rate.
+// Permafrost Cast's own Frostbite is on the dummy from Stage 2 (the owner's clip: x1.10, the base rating of 10; ASSUMED: all the time).
 constexpr double kBaseMagusGrowth = 100.0, kMaxMagusGrowth = 1000.0;
 constexpr int kMaxSpiritMagiInMap = 2;
+// "Blazing Spin: hitting an enemy ... grants a stack", "Each stack of the buff +14% Critical Strike Damage for 2 s, stacking up
+// to 15", Bleak Grass' "+4% additional Erosion Damage (multiplies) for 2 s ... Stacks up to 4". True when the line was one.
+bool magusHitStacks(MainSkill::MinionSkill& m, const std::string& n, double duration) {
+    using By = MainSkill::MinionSkill::HitStacks::By;
+    static const std::regex kBuff(R"(^each stack of the buff \+?([\d.]+)% critical strike damage for ([\d.]+) ?s, stacking up to (\d+) times?(?:\(s\))?$)");
+    static const std::regex kTaken(R"(^enemies take \+?([\d.]+)% additional erosion damage \(multiplies\) for ([\d.]+) ?s after being hit by the skill\. stacks up to (\d+) times?(?:\(s\))?$)");
+    std::smatch sm;
+    const bool buff = std::regex_match(n, sm, kBuff);
+    if (!buff && !std::regex_match(n, sm, kTaken)) return false;
+    Mod mod;
+    mod.stat = buff ? "CritDamage" : "DamageTaken";
+    mod.type = buff ? ModType::Base : ModType::Additional;
+    mod.value = std::stod(sm[1].str());
+    if (!buff) mod.damageTypes = bit(DamageType::Erosion);
+    mod.source = "Minion skill: " + m.name;
+    m.hitStacks.push_back({buff ? By::AnyHitWhileUp : By::OwnHitOnEnemy, std::move(mod), std::stod(sm[2].str()), std::stod(sm[3].str()), duration});
+    return true;
+}
+
 // How many Magi a summon skill can have out: 1, +1 per "Max Summonable" line (Socialite, its own Elemental Duo).
 int magusSummonable(const BuildState& b, const std::string& skill) {
     const EvalContext ctx{bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus), 0, &b.config, skill, nullptr};
@@ -373,6 +408,7 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             for (std::size_t i = 1; i < skill->value("description", nlohmann::json::array()).size(); ++i)
                 for (const auto& l : (*skill)["description"][i]) text.push_back(l);
         double count = 1.0, falloff = -1.0, duration = 0.0;
+        bool empty = false;   // Blazing Spin below Stage 4: no stacks
         bool repeats = false;   // Thunderlight Arrow: "The Projectiles fired by this skill can hit the same enemy."
         std::vector<Mod> lines;
         for (const auto& l : text) {
@@ -408,9 +444,15 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             if (n.find("can hit the same enemy") != std::string::npos) repeats = true;
             if (std::regex_search(n, sm, kFalloff)) falloff = std::stod(sm[1].str());
             if (std::regex_match(n, sm, kStage)) {
-                if (s.minions.magusStage < std::stoi(sm[1].str())) continue;
+                if (s.minions.magusStage < std::stoi(sm[1].str())) {
+                    empty = n.find("grants a stack of buff") != std::string::npos;   // Blazing Spin's stacks, from the same Stage
+                    continue;
+                }
                 n = sm[2].str();
             }
+            if (!empty && magusHitStacks(m, n, duration)) continue;
+            if (n == "inflicts frostbite when this skill deals hit cold damage" && s.minions.magusStage >= 2)
+                b.externalAilments.push_back("Frostbite");
             if (std::regex_match(n, sm, kBaseProjectile)) count += std::stod(sm[1].str());
             if (n.starts_with("each stack of the buff")) continue;
             // Gold Rush: "+6% additional damage for each enemy affected. Stacks up to 10 time(s)": the Elite dummy counts as
@@ -429,7 +471,14 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
                 const double enemies = b.config.varOr("enemy count", b.config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount);
                 n = std::format("+{:g}% additional damage", std::stod(sm[1].str()) * std::min(enemies, std::stod(sm[2].str())));
             }
-            if (std::regex_match(n, sm, kPerEnemy)) n = "+" + sm[1].str() + "% additional damage";   // one dummy
+            if (std::regex_match(n, sm, kPerEnemy)) {   // Rock Blast: the dummy counts as 5 (owner, 2026-12-23)
+                static const std::regex kMost(R"(stacks up to (\d+))");
+                std::smatch most;
+                const double cap = std::regex_search(n, most, kMost) ? std::stod(most[1].str()) : constants::kEliteEnemyCount;
+                const double enemies = b.config.varOr("enemy count", b.config.flag("not fighting an elite") ? 1.0 : constants::kEliteEnemyCount);
+                n = std::format("+{:g}% additional damage", std::stod(sm[1].str()) * std::min(enemies, cap));
+            }
+            if (n.starts_with("the skill deals ")) n.erase(0, 16);   // Permafrost Cast
             static const std::regex kLasting(R"( while the skill lasts$)");
             static const std::regex kThisSkill(R"( for this skill$)");
             n = std::regex_replace(std::regex_replace(n, kLasting, ""), kThisSkill, "");
@@ -437,7 +486,8 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
                 // Towering Mountains' "0.2% additional damage for this skill for every +1% Attack Speed" (owner, 2026-11-07): SkillDps
                 // counts the Magus' Attack Speed.
                 const bool perSpeed = mod.per && mod.per->var == "attack speed";
-                const bool damage = (mod.stat == "Damage" || mod.stat == "HitDamage") && (!mod.per || perSpeed) && mod.conditions.empty();
+                const bool perFrostbite = mod.per && mod.per->var == "frostbite rating";
+                const bool damage = (mod.stat == "Damage" || mod.stat == "HitDamage") && (!mod.per || perSpeed || perFrostbite) && mod.conditions.empty();
                 const bool buff = mod.stat == "CritRating" || mod.stat == "AttackSpeed" || mod.stat == "CastSpeed" ||
                                   mod.stat == "Speed" || mod.stat == "Penetration";
                 if (damage || (empower && buff)) lines.push_back(mod);
@@ -513,6 +563,14 @@ int LoadContext::troops(const nlohmann::json& card, int count) {
     if (const double fixed = b.mods.sum(ModType::Base, {"SyntheticTroopsFixed"}, character); fixed > 0.0)
         return static_cast<int>(fixed);
     return std::max(1, count + static_cast<int>(b.mods.sum(ModType::Base, {"MaxSyntheticTroops"}, character)));
+}
+
+// Nature's Party: a Thunder Magus that is out Numbs the dummy with its hits. ASSUMED: it always has Nourishment.
+void LoadContext::naturesPartyNumbed() {
+    const bool out = b.main.name == "Summon Thunder Magus" ||
+                     std::ranges::any_of(b.magi.inMap, [](const auto& m) { return m.first == "Summon Thunder Magus" && m.second > 0; });
+    if (out && std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "NourishLightning"; }))
+        b.externalAilments.push_back("Numbed");
 }
 
 // Boss's "Can obtain Bond": Bond is up on the dummy (owner, 2026-11-04).
@@ -617,6 +675,27 @@ void LoadContext::spiritMagusTypes() {
     if (!kinds.empty()) b.config.vars.try_emplace("spirit magus types", static_cast<double>(kinds.size()));
 }
 
+// Spirit Magi in the map (owner, 2026-11-07): one cap across the summon skills; each has the count you chose, else
+// all it can summon, in Skill Slot order until the cap is reached.
+// Another main skill's build has them out too (Nourishing Spring Rain, Circle of Life, Nature's Party).
+void LoadContext::magiOnTheMap() {
+    b.magi.cap = magiMapCap(b);
+    int used = 0;
+    for (const char* kind : {"active", "passive"})
+        for (const auto& slot : skills.value(kind, nlohmann::json::array())) {
+            const std::string name = slot.is_object() ? slot.value("name", "") : "";
+            const nlohmann::json* other = name.empty() ? nullptr : data.skill(name);
+            if (!other || !(cardTags(*other) & bit(SkillTag::SpiritMagus)) || !(cardTags(*other) & bit(SkillTag::Summon))) continue;
+            if (std::string_view(kind) == "passive" && !slot.value("enabled", true)) continue;
+            if (std::ranges::find(b.magi.inMap, name, &std::pair<std::string, int>::first) != b.magi.inMap.end()) continue;
+            int n = magusSummonable(b, name);
+            if (slot.contains("magi_out") && slot["magi_out"].is_number()) n = std::clamp(slot["magi_out"].get<int>(), 0, n);
+            n = std::clamp(n, 0, b.magi.cap - used);
+            used += n;
+            b.magi.inMap.emplace_back(name, n);
+        }
+}
+
 // Merging Stream (Vigilant Breeze, owner 2026-11-07): the basic Origin effects go to every Spirit Magus and not to Iris, at
 // the Magus' Origin Effect (its "for every 2 Growth" line too). The main skill's own card lines ("Skill: ") are not its Origin.
 void LoadContext::mergingStream() {
@@ -624,27 +703,12 @@ void LoadContext::mergingStream() {
         for (Mod& m : b.mods.mutableMods())
             if (m.effectStat == "OriginEffect" && !m.source.starts_with("Skill: ")) m.requiredTags |= bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
 
+    if (!(b.main.tags & bit(SkillTag::SpiritMagus))) magiOnTheMap();
     if ((b.main.tags & bit(SkillTag::SpiritMagus)) && (b.main.tags & bit(SkillTag::Summon)) && data.minions.is_object())
         if (const nlohmann::json* card = data.skill(b.main.name)) {
             const bool empowerDown = skills.value("magus_empower_down", false);
             const bool growthSet = b.config.var("spirit magus growth").has_value();
-            // Spirit Magi in the map (owner, 2026-11-07): one cap across the summon skills; each has the count you chose, else
-            // all it can summon, in Skill Slot order until the cap is reached.
-            b.magi.cap = magiMapCap(b);
-            int used = 0;
-            for (const char* kind : {"active", "passive"})
-                for (const auto& slot : skills.value(kind, nlohmann::json::array())) {
-                    const std::string name = slot.is_object() ? slot.value("name", "") : "";
-                    const nlohmann::json* other = name.empty() ? nullptr : data.skill(name);
-                    if (!other || !(cardTags(*other) & bit(SkillTag::SpiritMagus)) || !(cardTags(*other) & bit(SkillTag::Summon))) continue;
-                    if (std::string_view(kind) == "passive" && !slot.value("enabled", true)) continue;
-                    if (std::ranges::find(b.magi.inMap, name, &std::pair<std::string, int>::first) != b.magi.inMap.end()) continue;
-                    int n = magusSummonable(b, name);
-                    if (slot.contains("magi_out") && slot["magi_out"].is_number()) n = std::clamp(slot["magi_out"].get<int>(), 0, n);
-                    n = std::clamp(n, 0, b.magi.cap - used);
-                    used += n;
-                    b.magi.inMap.emplace_back(name, n);
-                }
+            magiOnTheMap();
             // The Magus you are Merged with (owner, 2026-11-07): your choice, else the first in Skill Slot order with one out.
             for (const auto& [name, n] : b.magi.inMap)
                 if (n > 0 && (b.magi.merged.empty() || name == skills.value("merged", ""))) b.magi.merged = name;

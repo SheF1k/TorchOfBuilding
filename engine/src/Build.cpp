@@ -311,6 +311,10 @@ void load::LoadContext::run() {
     dualWielding();   // Config.cpp
     lifeAndManaStates();   // Config.cpp
     supportSlotEnergy();   // Config.cpp
+    activatedSupports();   // Skills.cpp
+    centralizedLoading();   // Skills.cpp
+    naturesPartyNumbed();   // Minions.cpp
+    otherSkillsHits();   // Skills.cpp
 }
 
 // Skill levels are read at load, but Sealed Life is known only once the seals are worked out (Defence.cpp). A Skill Level

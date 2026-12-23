@@ -149,14 +149,18 @@ void CalcContext::varResolver() {
         // Ignition Point's "the bonus and additional bonus to Skill Area". ASSUMED: taken together, as they widen the area.
         if (name == "total skill area bonus")
             return ((1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx) - 1.0) * 100.0;
+        // Radical Evolution Theory: your Origin of Spirit Magus Effect, additional lines included, in percent.
+        if (name == "origin effect bonus") {
+            const EvalContext you{0, 0, &cfg, "", nullptr};
+            return ((1.0 + db.sum(ModType::Increased, {"OriginEffect"}, you) / 100.0) * db.more({"OriginEffect"}, you) - 1.0) * 100.0;
+        }
         // Circle of Life: "Gains Growth equal to 80% of the nearest Spirit Magus every 1s" (owner, 2026-12-23: held at that share).
         // The main Magus' Growth; another skill's Magi count their initial Growth (ASSUMED).
         if (name == "your growth") {
             if (const auto set = cfg.var(name)) return *set;
-            const EvalContext magus{bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus), 0, &cfg, "", nullptr};
-            const double other = build.magi.inMap.empty() ? 0.0 : 100.0 + db.sum(ModType::Base, {"MagusGrowth"}, magus);
-            return db.sum(ModType::Base, {"OwnGrowthShare"}, EvalContext{0, 0, &cfg, "", nullptr}) / 100.0 * cfg.varOr("spirit magus growth", other);
+            return db.sum(ModType::Base, {"OwnGrowthShare"}, EvalContext{0, 0, &cfg, "", nullptr}) / 100.0 * magiGrowth();
         }
+        if (name == "spirit magi growth") return magiGrowth();   // Nourishing Spring Rain: only the Magi have Growth (owner, 2026-12-23)
         // Frostbloom: the enemy's Frostbite Rating past 100 (Config "frostbite rating" sets the rating).
         if (name == "frostbite rating above 100")
             return cfg.flag("frostbitten") ? std::max(0.0, cfg.varOr("frostbite rating", r.frostbiteRating) - 100.0) : 0.0;

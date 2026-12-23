@@ -1621,3 +1621,26 @@ TEST_CASE("Dummy: Returns and Recalls keep the first crit roll; Moon's Dawn's fo
     r.forks.average = 36.0 / 7.0;
     CHECK(simulateDummy({&r}, s).span.mean == Approx(2000.0).epsilon(0.02));
 }
+
+TEST_CASE("Dummy: Centralized Loading's +2 projectiles are rolled use by use (owner, 2026-12-23)") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Corrosive Throw";
+    build["skills"]["active"] = nlohmann::json::array({{{"name", "Corrosive Throw"}, {"level", 20}}, {{"name", "Centralized Loading"}, {"level", 20}}});
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Has Shotgun Effect"}}});
+    build["config"]["vars"]["centralized loading uptime"] = 1.0;
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+    const ChanceState* c = chanceOf(r, "centralized loading projectiles");
+    REQUIRE(c);
+    DummyPlan pre = preBuffedPlan({r});
+    addChanceStates(pre, gameData(), build);
+    DummySettings s;
+    s.seconds = 60.0;
+    s.runs = 80;
+    s.seed = 3;
+    CHECK(simulateDummy(pre, s).span.mean == Approx(r.dps).epsilon(0.015));
+    const DummyTrack* row = nullptr;
+    const DummyRun run = simulateDummyRun(pre, s, 0);
+    row = rowOf(run, "Centralized Loading: +2 Projectiles");
+    REQUIRE(row);
+    CHECK(row->steps.size() > 5);   // it comes and goes
+}

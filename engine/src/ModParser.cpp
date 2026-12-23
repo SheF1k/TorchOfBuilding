@@ -169,6 +169,7 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         // Belt, Captain Kitty of the Furious Sea (owner, 2026-12-04): a Warcry takes no cast animation.
         {"warcry is cast immediately", "WarcryInstant"},
         {"immediately casts warcry", "WarcryInstant"},
+        {"inflicts frostbite on nearby enemies", "InflictFrostbite"},   // Kismet: Ice Soul
         {"inflicts frostbite", "InflictFrostbite"},   // Prophet's Dirge: "Upon inflicting damage, inflicts Frostbite"
         {"inflicts frostbite when this skill deals hit cold damage", "InflictFrostbite"},
         {"inflicts frostbite when the supported skill deals hit cold damage", "InflictFrostbite"},
@@ -355,6 +356,7 @@ std::string canonicalVar(std::string v) {
         R"(^enem(?:y|ies) (?:affected(?: by (?:warcry|this skill|the skill))?|the skill affects|affected by this skill|)"
         R"(within [\d.]+ ?m(?: nearby)?|in the area of effect|hit(?: with this skill| by .+)?|in the holy domain|)"
         R"(inside realm of mercury|nearby|in proximity|inside the nether terra's central area)$)");
+    if (v == "frostbite rating the enemy has") return "frostbite rating";   // the rating on the dummy (owner, 2026-12-23)
     // Warcry counts the dummy (5) plus "+N to the minimum number of enemies affected by Warcry" (owner, 2026-10-30).
     if (v == "enemy affected by warcry" || v == "enemies affected by warcry") return "enemies affected by warcry";
     // Divineshot's Heat Up (SkillDps sets the stacks in each pass of its cycle).
@@ -613,7 +615,7 @@ ParseResult parseModLine(std::string_view line, const std::string& source) {
         // every +40% spell burst charge speed, up to +180%"; a cap that repeats the stat ("up to +16% additional Spell
         // Damage") keeps its number.
         static const Re kForEveryFirst =
-            re(R"(^for every ([^,]+?) ?, ([+-]?[\d.]+% [^,]+?)(?: ?, up to ([+-]?[\d.]+%)(?: [a-z ]+)?)?\.?$)");
+            re(R"(^(?:\[[^\]]+\] )?for every ([^,]+?) ?, ([+-]?[\d.]+% [^,]+?)(?: ?, up to ([+-]?[\d.]+%)(?: [a-z ]+)?)?\.?$)");
         const std::string text = normalizeText(key);
         // "+50% Critical Strike Rating and Critical Strike Damage if ...": one line, two stats, the same qualifiers.
         if (const auto both = text.find("critical strike rating and critical strike damage");

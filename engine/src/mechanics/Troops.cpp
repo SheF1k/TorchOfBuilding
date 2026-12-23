@@ -44,6 +44,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     fullBloom();   // Magi.cpp
     euphoria();   // Magi.cpp
     magusTriggers();   // Magi.cpp
+    minionHitStacks();   // Magi.cpp
     troopHits();   // Troops.cpp
     troopAilments();   // Troops.cpp
     troopSheet();   // Troops.cpp
@@ -57,7 +58,7 @@ void CalcContext::troopMods() {
     // ASSUMED: Synthetic Troops of other skills are not counted (only this skill's own troops).
     {
         double have = 0.0;
-        for (const auto& [name, count] : build.magi.inMap) have += count;
+        if (magus) for (const auto& [name, count] : build.magi.inMap) have += count;
         cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
     }
     for (const Mod& m : db.mods())
@@ -216,6 +217,25 @@ EvalContext CalcContext::skillCtx(const MainSkill::MinionSkill& ms) {
     return EvalContext{ms.tags | troopTags, 0, &cfg, s.name, &resolver};
 }
 
+// Machine's Joy (owner, 2026-12-23): +3% additional Overload Effect, multiplying, for each hit of yours, up to 30 stacks, all
+// lost when the Trait Skill is cast, which comes on its cooldown. Minions' hits do not count: the hits a second of the skills
+// ticked for Full DPS (LoadContext::yourHits) or Config "your hits per second". The average over an Overload, which starts with
+// the Trait Skill's cast. ASSUMED: a running Overload grows with each new stack.
+double CalcContext::machinesJoy(double cooldown, double lasts) {
+    const double each = base("MachinesJoy"), hits = cfg.varOr("your hits per second", 0.0);
+    if (each <= 0.0 || hits <= 0.0 || cooldown <= 0.0) return 1.0;
+    const double most = base("MachinesJoyStacks"), span = std::min(cooldown, lasts);
+    constexpr int kSteps = 400;
+    double total = 0.0, stacks = 0.0;
+    for (int i = 0; i < kSteps; ++i) {
+        const double held = std::min(most, std::floor((i + 0.5) / kSteps * span * hits));
+        total += std::pow(1.0 + each / 100.0, held) / kSteps;
+        stacks += held / kSteps;
+    }
+    r.breakdown.add("Troops", std::format("Machine's Joy: {:.3g} hits of yours a second, {:.1f} stacks on average: x{:.3f} Overload Effect", hits, stacks, total));
+    return total;
+}
+
 // Moto's Overload (owner, 2026-11-04): a buff on all your minions, 4 s at base with Skill Effect Duration
 // bonuses, whose "+60% additional damage" takes Overload Effect and Empower Effect bonuses (tlidb hover). Order
 // Calling gives it when you cast any minion (Summon) skill, at most once per its 12 s cooldown: the troop skill's
@@ -299,7 +319,7 @@ void CalcContext::troopOverload() {
             r.overload = OverloadCycle{cycles, names, cooldown, kOverloadSeconds * durationScale, false};
         }
         const double effect = grants * (1.0 + db.sum(ModType::Increased, {"OverloadEffect", "EmpowerEffect"}, ctx) / 100.0) *
-                              db.more({"OverloadEffect", "EmpowerEffect"}, ctx);
+                              db.more({"OverloadEffect", "EmpowerEffect"}, ctx) * machinesJoy(cooldown, kOverloadSeconds * durationScale);
         const double firstEffect = effect * db.more({"OverloadFirstEffect"}, ctx);
         if (r.overload) r.overload->firstDiffers = std::abs(firstEffect - effect) > 1e-9;
         const double withOverload = db.more({"OverloadDamage"}, ctx);
@@ -791,6 +811,17 @@ void CalcContext::troopHits() {
                                                   triple ? "Triple" : "Double"));
     }
     r.hitDps = r.dps = perTroop * s.minions.troops * alive;
+    // Nature's Party: an Erosion Magus' hits inflict Deterioration while it has Nourishment: 60% of the hit's Erosion Damage
+    // when the stack expires, with the Magi's own Deterioration Damage lines. ASSUMED: the Magus deals Erosion only.
+    if (deteriorating > 0.0) {
+        const double scale = (1.0 + troopDb.sum(ModType::Increased, {"DeteriorationDamage"}, magusCtx) / 100.0) * troopDb.more({"DeteriorationDamage"}, magusCtx);
+        double persistent = 0.0;
+        for (std::size_t i = 0; i < n; ++i)
+            if (s.minions.skills[i].persistent && perSecond[i] > 0.0) persistent += sheetHit[i];
+        r.deteriorationDps = (perTroop - persistent) * s.minions.troops * alive * deteriorating * 0.6 * scale;
+        r.dps += r.deteriorationDps;
+        r.breakdown.add("Troops", std::format("Nature's Party: Deterioration on {:.0f}% of uses: {:.4g} DPS", deteriorating * 100.0, r.deteriorationDps));
+    }
 }
 
 // Your main stats reach the skill's damage (owner, 2026-11-04): one sum, +0.5% additional a point, as your own

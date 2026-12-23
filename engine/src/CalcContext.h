@@ -376,6 +376,7 @@ struct CalcContext {
     void frail();
     void infiltrationTypes();
     void infiltrationEffects();
+    void allInfiltrations();
     void crowdControl();
     void illWill();
     void condensedFrost();
@@ -399,6 +400,7 @@ struct CalcContext {
     void ferocity();
     void repentanceAndProfane();
     void stackBuffs();
+    void leapBuff();
     void auraBuffStacks();
     void mysticSpread();
     void skillBuffStacks();
@@ -498,6 +500,7 @@ struct CalcContext {
     void troopUses();
     void recentlySummoned();
     void troopOverload();
+    double machinesJoy(double cooldown, double lasts);
     void troopRotation();
     void troopSkillMods();
     void troopHits();
@@ -535,11 +538,15 @@ struct CalcContext {
     void fullBloom();
     void euphoria();
     void magusTriggers();
+    void minionHitStacks();
+    void naturesParty(double held, double share, double effect, bool onlyUltimates);
+    double deteriorating = 0.0;   // Nature's Party: the share of the Erosion Magus' uses that inflict Deterioration
     std::vector<double> magusTriggered;      // each skill's triggered uses a second (Frequent Quake, Malignant)
     std::vector<double> magusTriggerHits;    // their hits a use
     std::vector<double> magusTriggerBoost;   // the Empower buffs' full value over their averaged value
     double magusStat(const char* stat);
     double nourishInterval();
+    double magiGrowth();
 
     // --- Attacks.cpp ----------------------------------------------------------------------------------------
     std::vector<WeaponStats> weapons;

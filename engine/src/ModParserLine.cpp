@@ -552,6 +552,22 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(when a projectile(?: of the supported skill)? hits, for every 1 frostbite rating the enemy has, [\d.]+% base radius for the generated explosion\b.*|)"
         R"(when at stage \d+ or higher, [+-]?[\d.]+% base radius for the skill|)"
         R"([+-]?[\d.]+% (?:jump radius and tracking radius|mechanical part pick-up radius|turmoil radius|spread radius)\b.*|max stacks: 6|)"
+        // Read off the card by load/Minions.cpp (a Spirit Magus' and a troop's skills) and centralizedLoading (Skills.cpp).
+        R"(each strike deals attack physical damage equal to [\d.]+% of base damage|)"
+        R"(each stack of the buff \+?[\d.]+% critical strike damage for [\d.]+ ?s, stacking up to \d+ times?|)"
+        R"(when at stage \d or higher, (?:while the skill lasts, hitting an enemy affected by this skill grants a stack of buff|)"
+        R"(enemies take \+?[\d.]+% additional erosion damage(?: \(multiplies\))? for [\d.]+ ?s after being hit by the skill\. stacks up to \d+ times?|)"
+        R"(for each enemy within [\d.]+ ?m, [\d.]+% additional damage and \+?[\d.]+% skill area(?: for this skill)?\. stacks up to \d+ times?|)"
+        R"(the skill deals \+?[\d.]+% additional damage for every \d+ frostbite rating the enemy has|)"
+        R"(\+?[\d.]+% travel speed for the spikes launched by the skill)|)"
+        R"(for every enemy hit by the projectiles fired by this skill, gains \d+ stacks? of a buff: adds [\d.]+% of cold damage as fire damage\. stacks up to \d+ times?\. lasts for [\d.]+ ?s|)"
+        R"(when casting a horizontal projectile skill, \+?[\d.]+% chance to \+\d+ projectile quantity for the skill|)"
+        // Machine Guards only use Overpower on the dummy, never Onslaught Punch (owner, 2026-11-03), so Iron Fist's, Crushing
+        // Blow's and Pummel's lines (a buff from casting it) do nothing.
+        R"(\+?[\d.]+% additional damage for the (?:onslaught punch cast by|overpower of) minions summoned by the supported skill|)"
+        R"(when casting dark gate, minions summoned by the supported skill gain a buff: \+?[\d.]+% additional damage for the next onslaught punch|)"
+        // Dual Resonance: one explosion on the dummy, so one secondary at most.
+        R"(multiple secondary explosions can hit the same enemy, and the shotgun effect falloff coefficient is [\d.]+%|)"
         // Still Charge's Still Momentum: Movement Speed while moving.
         R"(after standing still, gains still momentum when casting the supported skill|loses still momentum upon moving if active\b.*|)"
         R"(this effect lasts until the supported skill's demolisher charge is fully restored|)"

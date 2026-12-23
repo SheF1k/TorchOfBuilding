@@ -232,6 +232,15 @@ struct MainSkill {
         double euphoriaPct = 0.0;
         double euphoriaStep = 0.0;
         double euphoriaSeconds = 0.0;
+        // A bonus a stack (its value one stack's), a stack for each hit or cast, each `seconds` long, at most `max` (Magi.cpp
+        // minionHitStacks): Blazing Spin's Crit Damage, Bleak Grass' Erosion taken, Firebird's Cold as Fire.
+        struct HitStacks {
+            enum class By { AnyHitWhileUp, OwnHitOnEnemy, Cast } by;
+            Mod mod;
+            double seconds = 0.0, max = 0.0;
+            double whileSeconds = 0.0;   // AnyHitWhileUp: how long the skill lasts
+        };
+        std::vector<HitStacks> hitStacks;
     };
     struct Minions {
         std::vector<MinionSkill> skills;

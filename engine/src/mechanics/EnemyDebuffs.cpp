@@ -105,6 +105,23 @@ void CalcContext::infiltrationEffects() {
     }
 }
 
+// Prism Butterfly Distillate: all three Infiltrations while its Elixir is up, for that share of the time where the build has
+// no steadier source. ASSUMED: none outlasts the Elixir.
+void CalcContext::allInfiltrations() {
+    const double share = std::clamp(base("InflictAllInfiltrations") / 100.0, 0.0, 1.0);
+    if (share <= 0.0) return;
+    for (const auto& [type, name] : {std::pair{DamageType::Fire, "Fire"}, {DamageType::Cold, "Cold"}, {DamageType::Lightning, "Lightning"}}) {
+        const double had = infiltrations.contains(type) ? infiltrations.at(type) : 0.0;
+        if (had >= share) continue;
+        hasInfiltration(type, share);
+        Mod m = builtin("DamageTaken", ModType::Additional, 13.0 * (share - had), std::string(name) + " Infiltration");
+        m.damageTypes = bit(type);
+        m.effectStat = std::string(name) + "InfiltrationEffect";
+        db.add(std::move(m));
+        if (had <= 0.0) debuffRow(std::string(name) + " Infiltration");
+    }
+}
+
 void CalcContext::hasInfiltration(DamageType type, double up) {
     infiltrations[type] = std::max(infiltrations[type], up);
     if (infiltrationsSet) return;

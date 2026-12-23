@@ -265,6 +265,7 @@ struct SkillDpsResult {
     double tripleDamageChance = 0.0;     // rolled before Double Damage (owner, 2026-11-03)
     double quadrupleShare = 0.0;         // of the Double Damage hits, the share that deal Quadruple instead
     double deteriorationStacksPerSecond = 0.0;
+    double erosionTakenFromMinions = 0.0;   // Bleak Grass' stacks on the enemy: % additional Erosion Damage taken, on average
     double cappedWindows = 0.0;     // share of 0.2 s windows over the damage cap (Config "damage cap per window")
     // A Combo skill's hits in their order (comboAttack), so the window cap plays a Starter and a Finisher at their own
     // sizes. Each stage's `damage` is one attack's average (crit and Double Damage in); chains of `chains` attacks walk

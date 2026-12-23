@@ -42,6 +42,8 @@ double CalcContext::fixedProjectiles(double fired) {
 }
 
 void CalcContext::projectileCount() {
+    if (cfg.varOr("centralized loading projectiles", 0.0) > 0.0)   // Centralized Loading's lucky casts (SkillDps.cpp)
+        db.add(builtin("ProjectileQuantity", ModType::Base, 2.0, "Centralized Loading"));
     double fired = s.projectiles.base;
     // Eruption skills: the hits of one eruption ("Each wave rains down 3 Comet(s)"). Fallen Star's Comets fall anywhere in
     // the Terra, so 1-3 land on the dummy (owner's clip); Config "projectiles hitting the dummy" lowers it.
