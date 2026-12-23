@@ -112,6 +112,21 @@ void CalcContext::attackSpeedFalloff() {
                                          (increasedAttackSpeed(bonus) / weaponsSpeed() - 1.0) * 100.0));
 }
 
+// The bonuses Divineshot's reload, Special Ammo chance and Magic Shot run on, read once the steps are done: the build's
+// own lines miss the Blessings, Hasten and lines counted from a worked-out value (Fleeting Sky's Attack and Cast Speed
+// for every 1% Lightning Resistance, issue #48).
+void CalcContext::ammoBonuses(SkillDpsResult& out) {
+    if (!(s.tags & bit(SkillTag::Projectile)) || !flagSet("ConsumesAmmo")) return;
+    EvalContext attack = ctx, spell = ctx;
+    attack.skillTags |= bit(SkillTag::Attack);
+    spell.skillTags |= bit(SkillTag::Spell);
+    out.ammoSpeedBonus = std::max(db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, attack),
+                                  db.sum(ModType::Increased, {"CastSpeed", "Speed"}, spell));
+    out.ammoProjectileSpeed = db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
+    out.magicShotDuration = (1.0 + db.sum(ModType::Increased, {"SkillEffectDuration", "MagicShotDuration"}, ctx) / 100.0) *
+                            db.more({"SkillEffectDuration", "MagicShotDuration"}, ctx);
+}
+
 // Gale Slash's Wind Wake: a stack for every Combo Point a Starter gains, kept between combos, up to 20 (owner,
 // 2026-11-20), so a settled fight holds 20; each is "1.5% additional Critical Strike Rating for this skill" (the card).
 // Config "wind wake stacks" sets the stacks.

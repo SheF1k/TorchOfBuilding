@@ -198,6 +198,23 @@ TEST_CASE("Divineshot: the magazine is emptied, then reloaded (owner, 2026-11-08
                    "For every +1 Projectile Quantity or +1 Split Quantity, +3 Magazine Capacity (excludes the Projectile Quantity and "
                    "Split Quantity provided by the skill itself and linked Support Skills)"})
               .castsPerSecond == Approx(1.8 * 12.0 / (12.0 + 1.8 * 0.8)));
+    // Splits count the same (issue #47): +2 Projectiles and +1 Split are 6 + 3 x 3 = 15 ammo.
+    CHECK(fireAll({"Projectile Skills consume ammo", "+6 initial Magazine Capacity", "Base reloading time is 0.8 s", "Projectile Quantity +2",
+                   "+1 to Parabolic Projectile Splits quantity",
+                   "For every +1 Projectile Quantity or +1 Split Quantity, +3 Magazine Capacity (excludes the Projectile Quantity and "
+                   "Split Quantity provided by the skill itself and linked Support Skills)"})
+              .castsPerSecond == Approx(1.8 * 15.0 / (15.0 + 1.8 * 0.8)));
+    // Attack Speed counted from a worked-out value speeds up the reload as plain Attack Speed does (issue #48, Fleeting Sky).
+    CHECK(fireAll(with(ranger, {"+40% Lightning Resistance", "For every 1% Lightning Resistance, +1% Attack and Cast Speed, up to +275%"})).castsPerSecond ==
+          Approx(fireAll(with(ranger, {"+40% Attack Speed"})).castsPerSecond));
+    // So does Agility Blessing's (4% a stack), which the calculation adds itself.
+    nlohmann::json blessed = attackBuild(false, false);
+    blessed["skills"]["main"] = "Test Arrows";
+    blessed["skills"]["active"][0]["name"] = "Test Arrows";
+    blessed["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::vector<std::string>(ranger.begin(), ranger.end())}});
+    blessed["config"]["vars"]["agility blessing"] = 4;
+    CHECK(calculateMainSkillDps(loadBuild(attackData(), blessed)).castsPerSecond ==
+          Approx(1.8 * 1.16 * 6.0 / (6.0 + 1.8 * 1.16 * 0.6 / (1.0 + 1.5 * 0.16))));
     // A melee attack fires no ammo.
     CHECK(fireAll(ranger, "Test Strike").dps == Approx(fire({}, "Test Strike").dps));
 }
@@ -1066,6 +1083,11 @@ TEST_CASE("Divineshot: Special Ammo and Magic Shot (owner, 2026-11-08)") {
     CHECK(fire({reload30}, {"Test Power", "Test Edge"}, false, {"Ranger of Glory", "Well Prepared"}).dps == Approx(base));
     // Crushing Gale: 15% of +40% Attack Speed adds 6% (the shots and reload speed up too; the ratio is the ammo's).
     CHECK(fire({reload30, "+40% Attack Speed", "15% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo"},
+               {"Test Power"})
+              .dps == Approx(fire({"+40% Attack Speed"}, nlohmann::json::array()).dps * (0.64 + 0.36 * 1.5)));
+    // The same from Fleeting Sky's line, counted from the Lightning Resistance the calculation works out (issue #48).
+    CHECK(fire({reload30, "+40% Lightning Resistance", "For every 1% Lightning Resistance, +1% Attack and Cast Speed, up to +275%",
+                "15% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo"},
                {"Test Power"})
               .dps == Approx(fire({"+40% Attack Speed"}, nlohmann::json::array()).dps * (0.64 + 0.36 * 1.5)));
 

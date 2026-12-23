@@ -156,6 +156,7 @@ SkillDpsResult calc::CalcContext::run() {
     SkillDpsResult out = runSteps();
     recentRamps(out);   // Context.cpp
     heldTraitStats(out);   // HeroTraits.cpp
+    ammoBonuses(out);   // Speed.cpp
     return out;
 }
 

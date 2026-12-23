@@ -2113,6 +2113,30 @@ TEST_CASE("Main Skill levels for every share of Life Sealed at Full Mana") {
     CHECK(unnamed.main.level == plain + static_cast<int>(calculateDefences(unnamed).sealedLifePercent / 16.0));
 }
 
+// Fire Lord's Pyric Stride (issue #49): Terra Skill Levels for every 20% Fire Resistance, whole levels of the uncapped
+// total, up to its cap. The loaded build keeps no resistance in its Config: the calculation works out its own.
+TEST_CASE("Terra Skill levels for every 20% Fire Resistance") {
+    auto load = [](const char* skill, std::initializer_list<const char*> lines, std::optional<double> set = std::nullopt) {
+        nlohmann::json b = attackBuild(false, false);
+        b["skills"]["main"] = skill;
+        b["skills"]["active"][0]["name"] = skill;
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        b["items"].push_back(ring);
+        if (set) b["config"]["vars"]["fire resistance"] = *set;
+        return loadBuild(attackData(), b);
+    };
+    const char* stride = "+1 to Terra Skill Level for every +20% Fire Resistance, up to +5";
+    const int plain = load("Test Terra", {"+68% Fire Resistance"}).main.level;
+    const BuildState worn = load("Test Terra", {"+68% Fire Resistance", stride});
+    CHECK(worn.main.level == plain + 3);
+    CHECK_FALSE(worn.config.var("fire resistance").has_value());
+    CHECK(load("Test Terra", {"+19% Fire Resistance", stride}).main.level == plain);
+    CHECK(load("Test Terra", {"+300% Fire Resistance", stride}).main.level == plain + 5);
+    CHECK(load("Test Terra", {stride}, 45.0).main.level == plain + 2);   // Config sets it
+    CHECK(load("Test Spark", {"+68% Fire Resistance", stride}).main.level == load("Test Spark", {}).main.level);
+}
+
 // Keen Intellect: "For every Active Defensive Skill equipped, +13% additional Max Mana (multiplies)" counts the enabled
 // active skills tagged Defensive (GRosa2_Mana's three Energy Shield Media skills: the game's 168% Additional Max Mana).
 TEST_CASE("Keen Intellect counts the active skills of each kind") {

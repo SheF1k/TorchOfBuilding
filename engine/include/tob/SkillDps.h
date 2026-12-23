@@ -217,6 +217,10 @@ struct SkillDpsResult {
     double magusEnhancedPerSecond = 0.0;   // a Spirit Magus' Enhanced Skill uses a second (each Magus)
     double magusUltimatePerSecond = 0.0;   // its Ultimates a second
     double magusUsesPerSecond = 0.0;       // all its skill uses a second (Savage Growth counts them)
+    // Divineshot's magazine reads these with every buff and value the calculation works out in (skills that consume ammo
+    // only): the larger of the increased Attack and Cast Speed (%), the increased Projectile Speed (%), and what
+    // multiplies Magic Shot's duration.
+    double ammoSpeedBonus = 0.0, ammoProjectileSpeed = 0.0, magicShotDuration = 1.0;
     double hitsPerCast = 0.0;       // after shotgun falloff
     double tangles = 1.0;
     double projectiles = 1.0;       // whole projectiles per cast or attack

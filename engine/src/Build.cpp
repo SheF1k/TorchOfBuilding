@@ -320,6 +320,9 @@ void load::LoadContext::run() {
 // The Life and Mana states (Full Mana, Low Life...) are also worked out from the seals, after skill levels are read, so
 // a Skill Level line that needs one (Phantom's "when at Full Mana") gets the first load's states too, unless the
 // Config names that flag (tester's report, 2026-12-07: Frost Spike loaded at level 27 instead of 33).
+// Resistances the same (Fire Lord's Pyric Stride: "+1 to Terra Skill Level for every +20% Fire Resistance", issue #49):
+// the uncapped total, as every "for every X% Resistance" line (owner, 2026-11-02). They are taken off the Config again
+// after the load: the calculation works out its own.
 BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
     nlohmann::json picksOff;
     nlohmann::json copiesNamed;   // the same active skill in two slots: each copy under its own name
@@ -328,6 +331,8 @@ BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
     load::LoadContext(data, build, b).run();
     static constexpr std::array<std::string_view, 6> kStates{"full life", "low life", "full mana", "low mana", "full energy shield",
                                                              "low energy shield"};
+    static constexpr std::array<std::string_view, 4> kResistances{"fire resistance", "cold resistance", "lightning resistance",
+                                                                  "erosion resistance"};
     const nlohmann::json config = build.value("config", nlohmann::json::object());
     auto named = [&](std::string_view flag) {
         for (const char* list : {"flags", "flags_off"})
@@ -337,18 +342,27 @@ BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
         return false;
     };
     bool readsSealedLife = false;
+    std::set<std::string> resistances;
     std::set<std::string> states;
     for (const Mod& m : b.mods.mods()) {
         if (m.stat != "SkillLevel") continue;
         if (m.per && m.per->var == "life sealed" && !b.config.var("life sealed")) readsSealedLife = true;
+        if (m.per && std::ranges::find(kResistances, m.per->var) != kResistances.end() && !b.config.var(m.per->var)) resistances.insert(m.per->var);
         for (const Condition& c : m.conditions)
             if (std::ranges::find(kStates, c.flag) != kStates.end() && !named(c.flag)) states.insert(c.flag);
     }
-    if (!readsSealedLife && states.empty()) return b;
+    if (!readsSealedLife && resistances.empty() && states.empty()) return b;
     BuildState again;
-    if (readsSealedLife) again.config.vars["life sealed"] = calculateDefences(b).sealedLifePercent;
+    if (readsSealedLife || !resistances.empty()) {
+        const Defences d = calculateDefences(b);
+        if (readsSealedLife) again.config.vars["life sealed"] = d.sealedLifePercent;
+        const double totals[] = {d.fire.total, d.cold.total, d.lightning.total, d.erosion.total};
+        for (std::size_t i = 0; i < kResistances.size(); ++i)
+            if (resistances.contains(std::string(kResistances[i]))) again.config.vars[std::string(kResistances[i])] = totals[i];
+    }
     for (const std::string& s : states) again.config.flags[s] = b.config.flag(s);
     load::LoadContext(data, build, again).run();
+    for (const std::string& r : resistances) again.config.vars.erase(r);
     return again;
 }
 

@@ -8,7 +8,7 @@ namespace tob::calc {
 // Divineshot's magazine (owner, 2026-11-08; docs/review/divineshot-questions.md 1-5). With "Projectile Skills consume
 // ammo", every Projectile Skill use takes one ammo, the main skill's and those triggered (Spell Burst casts too). No
 // reload is clicked early: the magazine (C, its "initial magazine capacity" lines, plus Zealot of War's 3 for each
-// Projectile Quantity from outside the skill and its supports) is emptied at U uses a second, then reloaded in T, so
+// Projectile Quantity and Split Quantity from outside the skill and its supports) is emptied at U uses a second, then reloaded in T, so
 // the skill fires C / (C + U x T) of the time, and every DPS figure takes that share.
 //   T: the base reloading time / (1 + Reload Speed). Ranger of Glory: 150% of the larger of the increased Attack Speed
 //   and Cast Speed (the owner's clips, 2026-11-08: additional Attack Speed does not count). Lethal Flash reloads its
@@ -50,18 +50,14 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
     const ModDB& db = build.mods;
     const EvalContext ctx{build.main.tags, 0, &build.config, build.main.name, nullptr};
     if (!db.flag("ConsumesAmmo", ctx)) return r;
-    double outside = 0.0;   // Projectile Quantity from outside the skill and its linked supports
-    for (const auto& c : db.contributions(ModType::Base, {"ProjectileQuantity"}, ctx))
+    double outside = 0.0;   // Projectile and Split Quantity from outside the skill and its linked supports
+    for (const auto& c : db.contributions(ModType::Base, {"ProjectileQuantity", "SplitQuantity"}, ctx))
         if (c.mod->skillScope.empty()) outside += c.value;
     const double perQuantity = db.sum(ModType::Base, {"MagazinePerQuantity"}, ctx);
     const double capacity = db.sum(ModType::Base, {"MagazineCapacity"}, ctx) + perQuantity * std::max(0.0, outside);
     const double baseTime = db.sum(ModType::Base, {"ReloadTime"}, ctx);
     if (capacity <= 0.0 || baseTime <= 0.0) return r;
-    const EvalContext attackCtx{build.main.tags | bit(SkillTag::Attack), 0, &build.config, build.main.name, nullptr};
-    const EvalContext spellCtx{build.main.tags | bit(SkillTag::Spell), 0, &build.config, build.main.name, nullptr};
-    const double speedBonus = std::max(db.sum(ModType::Increased, {"AttackSpeed", "Speed"}, attackCtx),
-                                       db.sum(ModType::Increased, {"CastSpeed", "Speed"}, spellCtx));
-    const double projectileSpeed = db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
+    const double speedBonus = r.ammoSpeedBonus, projectileSpeed = r.ammoProjectileSpeed;   // CalcContext::ammoBonuses
     const double reloadSpeed = db.sum(ModType::Base, {"ReloadSpeedFromSpeed"}, ctx) / 100.0 * std::max(0.0, speedBonus) +
                                db.sum(ModType::Base, {"ReloadSpeedPerProjectileSpeed"}, ctx) * std::max(0.0, projectileSpeed);
     const double stepTime = baseTime / std::max(0.01, 1.0 + reloadSpeed / 100.0);
@@ -217,9 +213,7 @@ SkillDpsResult calculateMagazine(const BuildState& build) {
             for (const auto& [set, ps] : slotSets(j)) parts.push_back({pj * ps, landslideFactor(j), &carried[supportMask(set)]});
         }
         const SkillDpsResult magic = mixResults(parts);
-        const double baseDuration = duration *
-                                    (1.0 + db.sum(ModType::Increased, {"SkillEffectDuration", "MagicShotDuration"}, ctx) / 100.0) *
-                                    db.more({"SkillEffectDuration", "MagicShotDuration"}, ctx);
+        const double baseDuration = duration * r.magicShotDuration;
         const double extension = db.sum(ModType::Base, {"MagicShotExtension"}, ctx);
         const double specialsInside = usesOf(magic) * perShot * chance;   // a second, while it is up
         const double specialsOutside = usesOf(normal) * chance;
