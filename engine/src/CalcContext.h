@@ -110,6 +110,7 @@ struct CalcContext {
     void squidnovaSource();
     void squidnovaBuff();
     void burstCritRating();
+    void turmoil();
     void burstCasts();
     double otherUses();
     double waveBurstFor(std::string part);
@@ -199,6 +200,7 @@ struct CalcContext {
     void hitPortions();
     void spellCrit();
     void spellDps();
+    void mainSpellRepeats();
     double enemyArmor(const ModDB& d, DamageType t, const EvalContext& c);
     double enemyRes(const ModDB& d, const EvalContext& c);
     DamageType mitigatedAs(DamageType t);
@@ -332,6 +334,7 @@ struct CalcContext {
     void frostbite();
     void iceCage();
     void ignite();
+    void ablaze();
     void ailmentsOnEnemy();
     bool skillNumbs{};             // a skill of yours Numbs the dummy (ailmentsOnEnemy)
     bool ownHitNumbs{};            // this skill's own hits Numb (ailmentsOnEnemy)
@@ -493,6 +496,7 @@ struct CalcContext {
     void troopMods();
     void commandSteps();
     void troopUses();
+    void recentlySummoned();
     void troopOverload();
     void troopRotation();
     void troopSkillMods();

@@ -536,6 +536,20 @@ void CalcContext::spellCrit() {
     castDamage = r.castsPerSecond;     // the same, weighted by burst-only hit damage
 }
 
+// A Cane's "+8% chance to trigger the Main Spell Skill 1 additional time when using it" (owner, 2026-12-23): on average that
+// many casts more per use, and none of them activates Spell Burst. ASSUMED: only skills you cast yourself, one use at a time:
+// not channelled, Terra, Tangled, summoned or Sentry skills, nor those an Activation Medium casts.
+void CalcContext::mainSpellRepeats() {
+    const double chance = std::clamp(base("MainSpellRepeatChance") / 100.0, 0.0, 1.0);
+    const TagMask none = bit(SkillTag::Channeled) | bit(SkillTag::Terra) | bit(SkillTag::Summon) | bit(SkillTag::Sentry);
+    if (chance <= 0.0 || !isMain || !(s.tags & bit(SkillTag::Spell)) || (s.tags & none) || tangled || s.autoCast) return;
+    const double extra = chance * r.castsPerSecond;
+    castsLanding += extra;
+    castDamage += extra;
+    r.spellBurstExtraPerCast += chance;   // the Dummy's extra casts a use
+    r.breakdown.add("Speed", std::format("{:g}% chance to trigger the Main Spell Skill once more: {:.3g} casts a second more", chance * 100.0, extra));
+}
+
 void CalcContext::spellDps() {
     r.dps = r.averageHit * (firstHits * castDamage + extraDamage) * r.tangles * sentryDemolisher(r.castsPerSecond) * illusionWeight;
     r.hitDps = r.dps;

@@ -121,6 +121,20 @@ void CalcContext::ignite() {
     r.igniteChance = std::clamp(groupSum("AilmentChance", "ignite") / 100.0, 0.0, 1.0);
 }
 
+// Blazing Scorch: enemies the supported skill Ignites gain Ablaze, "+15% additional Fire Damage taken from the supported
+// skill" (tlidb hover), scaled by Ablaze Effect. Its lines are scoped to that skill, so no other skill gains from it.
+// ASSUMED: its Ignite's own damage is Fire Damage taken from it too; with any chance to Ignite it is up the whole fight.
+void CalcContext::ablaze() {
+    constexpr double kAblaze = 15.0;
+    if (!cfg.flag("ignited") || r.igniteChance <= 0.0) return;
+    Mod m = builtin("DamageTaken", ModType::Additional, kAblaze * db.more({"AblazeEffect"}, ctx), "Ablaze");
+    m.damageTypes = bit(DamageType::Fire);
+    const double value = m.value;
+    db.add(std::move(m));
+    debuffRow("Ablaze");
+    r.breakdown.add("Enemy damage taken", std::format("Ablaze: +{:.4g}% additional Fire Damage taken from this skill", value));
+}
+
 // Crossbow: "+12% chance to deal double Trauma Damage": that ailment's damage x(1 + chance), its own roll, capped at
 // double. "+12% additional Trauma Damage dealt by Critical Strikes": only the ailment inflicted by critical hits, so
 // averaged over the crit chance (owner, 2026-12-04).

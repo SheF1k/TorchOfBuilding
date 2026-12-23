@@ -232,6 +232,20 @@ void CalcContext::burstCritRating() {
                                    std::atof(m.per->var.substr(std::string("spell burst charges consumed in ").size()).c_str());
 }
 
+// Turmoil Burst: its hits cast by Spell Burst inflict Turmoil, "+17% additional damage taken from the supported skill for
+// 6s" (tlidb hover), scaled by Turmoil Effect (a step per charge consumed in the last 4 s, burstCritRating's count).
+// ASSUMED: up 6 s from each burst, on average, so the skill's casts between bursts gain from it too.
+void CalcContext::turmoil() {
+    constexpr double kTurmoil = 17.0, kTurmoilSeconds = 6.0;
+    const double uptime = std::min(1.0, kTurmoilSeconds * r.spellBurstsPerSecond);
+    const double value = kTurmoil * (1.0 + db.sum(ModType::Increased, {"TurmoilEffect"}, ctx) / 100.0);
+    if (uptime <= 0.0) return;
+    db.add(builtin("DamageTaken", ModType::Additional, value * uptime, "Turmoil"));
+    debuffRow("Turmoil");
+    r.breakdown.add("Spell Burst", std::format("Turmoil: +{:.4g}% additional damage taken from this skill, up {:.0f}% of the time",
+                                               value, uptime * 100.0));
+}
+
 void CalcContext::burstCasts() {
     Config burstCfg = cfg;
     burstCfg.flags["cast by spell burst"] = true;

@@ -161,6 +161,11 @@ void CalcContext::crowdControl() {
     // Valerie's Night Stroll: "Weaken Nearby enemies when Blur is removed": Blur ends or is refreshed every cycle.
     if ((enemyGets("InflictWeaken") || (flagSet("WeakenOnBlurEnd") && cfg.flag("blur"))) && !cfg.flags.contains("weakened"))
         cfg.flags["weakened"] = true;
+    // "Blinds enemies within 15 m when casting Dazzling Bloom" (a prism). ASSUMED: while the skill is in use, Blind stays up
+    // from cast to cast.
+    if (!cfg.flags.contains("dazzling bloom cast"))
+        cfg.flags["dazzling bloom cast"] =
+            std::ranges::any_of(build.buffUptimes, [](const BuildState::BuffUptime& u) { return u.name == "Dazzling Bloom"; });
     // Slow and Blind (Crowd Control Effects with no damage effect of their own; Warlock's chances on hit).
     if (enemyGets("InflictSlow") && !cfg.flags.contains("slowed")) cfg.flags["slowed"] = true;
     if (enemyGets("InflictBlind") && !cfg.flags.contains("blinded")) cfg.flags["blinded"] = true;

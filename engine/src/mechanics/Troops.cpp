@@ -36,6 +36,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopMods();   // Troops.cpp
     magusTraits();   // Magi.cpp
     troopUses();   // Troops.cpp
+    recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
     magusNourishment();   // Magi.cpp
@@ -179,6 +180,26 @@ void CalcContext::troopUses() {
     // "For every Spider Tank summoned by this skill", Machine Army's "For each Minion on the field": the troops up.
     cfg.vars.try_emplace("troops summoned", s.minions.troops * alive);
     cfg.vars.try_emplace("minions on the field", s.minions.troops * alive);
+}
+
+// "+30% additional damage for recently summoned Minions" (Whisperwind Leaves; owner, 2026-12-23): for 4 s after each summon,
+// so all the time for troops you keep resummoning and for Charge Calling's, which explode within 1 s; none for those that
+// stay out (Spirit Magi, troops never recast).
+void CalcContext::recentlySummoned() {
+    const bool explodes = std::ranges::any_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) { return ms.selfDestruct; });
+    const double share = magus ? 0.0 : explodes ? 1.0 : life > 0.0 ? std::min(1.0, kRecentlySeconds / life) : 0.0;
+    if (share <= 0.0) return;
+    bool any = false;
+    for (const Mod& m : db.mods()) {
+        const bool damage = m.stat == "RecentlySummonedDamage";
+        if (!damage && m.stat != "RecentlySummonedCritRating") continue;
+        Mod own = m;
+        own.stat = damage ? "Damage" : "CritRating";
+        own.value = m.value * share;
+        troopDb.add(std::move(own));
+        any = true;
+    }
+    if (any) r.breakdown.add("Troops", std::format("Recently summoned (4 s): {:.0f}% of each troop's time", share * 100.0));
 }
 
 // Back-to-back Enhanced procs share a use (dummy clips, 2026-11-04): k in a row land the hits of k + 1 uses, so a proc

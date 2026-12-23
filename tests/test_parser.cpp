@@ -2604,7 +2604,6 @@ TEST_CASE("Profane, Repentance, Hammer of Ash: Upheaval and the pummel line pars
 TEST_CASE("Damage lines no rule reads are reported, not passed over for a word in them") {
     for (const char* line : {"For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional "
                              "damage, up to +25%",
-                             "For every 100 Mana sealed, +1% additional damage for the supported skill, up to +53% additional damage",
                              "+48% additional damage dealt to enemies in the center of Self-Destruct Protocol activated by Minions summoned "
                              "by the supported skill"})
         CHECK_FALSE(parseModLine(line, "test").ok);

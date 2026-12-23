@@ -46,7 +46,8 @@ void CalcContext::situationDefaults() {
     for (const auto& [var, value] : {std::pair{"max life", r.defences.maxLife}, {"max mana", r.defences.maxMana},
                                      {"max energy shield", r.defences.maxEnergyShield},
                                      {"life sealed", r.defences.sealedLifePercent},
-                                     {"mana sealed", r.defences.sealedManaPercent}})
+                                     {"mana sealed", r.defences.sealedManaPercent},
+                                     {"sealed mana points", r.defences.sealedMana}})   // Lunar Eclipse's "every 100 Mana sealed"
         if (!cfg.var(var)) cfg.vars[var] = value;
     // "For every 1% Fire Resistance, ...": the uncapped total (owner, 2026-11-02).
     for (const auto& [var, res] : {std::pair{"fire resistance", &r.defences.fire}, {"cold resistance", &r.defences.cold},
@@ -145,6 +146,20 @@ void CalcContext::varResolver() {
         if (name == "skill area")
             return db.sum(ModType::Increased, {"SkillArea"}, ctx) +
                    db.sum(ModType::Base, {"BeamLengthToArea"}, ctx) / 100.0 * db.sum(ModType::Increased, {"BeamLength"}, ctx);
+        // Ignition Point's "the bonus and additional bonus to Skill Area". ASSUMED: taken together, as they widen the area.
+        if (name == "total skill area bonus")
+            return ((1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx) - 1.0) * 100.0;
+        // Circle of Life: "Gains Growth equal to 80% of the nearest Spirit Magus every 1s" (owner, 2026-12-23: held at that share).
+        // The main Magus' Growth; another skill's Magi count their initial Growth (ASSUMED).
+        if (name == "your growth") {
+            if (const auto set = cfg.var(name)) return *set;
+            const EvalContext magus{bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus), 0, &cfg, "", nullptr};
+            const double other = build.magi.inMap.empty() ? 0.0 : 100.0 + db.sum(ModType::Base, {"MagusGrowth"}, magus);
+            return db.sum(ModType::Base, {"OwnGrowthShare"}, EvalContext{0, 0, &cfg, "", nullptr}) / 100.0 * cfg.varOr("spirit magus growth", other);
+        }
+        // Frostbloom: the enemy's Frostbite Rating past 100 (Config "frostbite rating" sets the rating).
+        if (name == "frostbite rating above 100")
+            return cfg.flag("frostbitten") ? std::max(0.0, cfg.varOr("frostbite rating", r.frostbiteRating) - 100.0) : 0.0;
         // Crosser / Last Stand's "for every +3% Attack or Spell Block Chance": the two added together (owner, 2026-11-01).
         if (name == "attack or spell block chance") return db.sum(ModType::Base, {"AttackBlock", "SpellBlock"}, ctx);
         if (name == "attack block chance") return db.sum(ModType::Base, {"AttackBlock"}, ctx);

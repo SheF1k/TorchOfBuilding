@@ -1169,3 +1169,29 @@ TEST_CASE("Summon Erosion Magus: Wicked (owner, 2026-12-07)") {
     CHECK(run("Summon Fire Magus", slot(nullptr), {erosionLine}).dps == Approx(run("Summon Fire Magus", slot(nullptr)).dps));
     CHECK(run("Summon Fire Magus", slot(wicked(none)), {erosionLine}).dps > fire.dps * 1.2);
 }
+
+TEST_CASE("Whisperwind Leaves: \"recently summoned Minions\" for 4 s after each summon (owner, 2026-12-23)") {
+    const char* damage = "+30% additional damage for recently summoned Minions";
+    auto dps = [](std::initializer_list<const char*> lines, double casts) {
+        nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        const nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}},
+                                      {"items", {ring}}, {"config", {{"vars", {{"troop skill casts per second", casts}}}}}};
+        const BuildState b = loadBuild(gameData(), build);
+        return std::pair{calculateMainSkillDps(b).dps, static_cast<double>(b.main.minions.troops)};
+    };
+    // Never resummoned: nothing. Resummoned within 4 s: all the time. Every 8 s: half of it.
+    CHECK(dps({damage}, 0.0).first == Approx(dps({}, 0.0).first));
+    const double troops = dps({}, 0.0).second;
+    REQUIRE(troops >= 1.0);
+    CHECK(dps({damage}, 5.0 * troops).first / dps({}, 5.0 * troops).first == Approx(1.3));
+    CHECK(dps({damage}, troops / 8.0).first / dps({}, troops / 8.0).first == Approx(1.15));
+    CHECK(dps({"+500 Critical Strike Rating for recently summoned Minions"}, 5.0 * troops).first > dps({}, 5.0 * troops).first);
+    // Charge Calling's troops explode within 1 s of each summon.
+    const char* calling = "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s";
+    const char* atATime = "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will "
+                          "activate Self-Destruct Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding "
+                          "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area";
+    CHECK(dps({calling, atATime, damage}, 0.25).first / dps({calling, atATime}, 0.25).first == Approx(1.3));
+}

@@ -65,6 +65,8 @@ const Row kRows[] = {
     {"fervor rating", "Fervor Rating", G::Combat, K::Count},
     {"blur rating", "Blur Rating", G::Combat, K::Count},
     {"hasten", "Hasten", G::Combat, K::Flag},
+    {"at least 3 stacks of deflection", "At least 3 stacks of Deflection", G::Combat, K::Flag},
+    {"unique kismets installed", "Unique Kismets installed", G::Combat, K::Count, true},
     {"attack aggression", "Attack Aggression", G::Combat, K::Flag},
     {"has minions", "You have Minions", G::Combat, K::Flag},
     {"sealed mana and life", "Mana and Life sealed", G::Combat, K::Flag},
@@ -160,6 +162,7 @@ const Row kRows[] = {
     {"always berserk", "Always in Berserk", G::Skills, K::Flag},
     {"inside divine realm", "Standing in the Divine Realm", G::Skills, K::Flag},
     {"eternal sleep", "Eternal Sleep", G::Skills, K::Flag},
+    {"still charge", "Still Charge on every use (not only the first after stopping)", G::Skills, K::Flag},
     {"ill omen", "Ill Omen in the DPS", G::Skills, K::Flag},
     {"onset of depravity", "Onset of Depravity in the DPS", G::Skills, K::Flag},
     {"sacrificial pawn", "Sacrificial Pawn", G::Skills, K::Flag},
@@ -184,6 +187,7 @@ const Row kRows[] = {
     {"max mercury pts", "Base Max Mercury Pts", G::Skills, K::Count},
     {"mercury pts", "Mercury Pts", G::Skills, K::Count, true},
     {"spirit magus growth", "Spirit Magus Growth", G::Skills, K::Count},
+    {"your growth", "Your own Growth (Circle of Life)", G::Skills, K::Count},
     {"spirit magus types", "Kinds of Spirit Magus summoned", G::Skills, K::Count},
     {"extra magus growth", "Extra Spirit Magus Growth", G::Skills, K::Count},
     {"merged magus life regeneration", "Merged Magus extra Regeneration (% a second)", G::Skills, K::Number},
@@ -264,6 +268,7 @@ const Row kRows[] = {
 
 // Situational state the engine works out itself (each pass, each hit, a cycle's parts): editing it would do nothing.
 const std::set<std::string, std::less<>> kInternalFlags = {
+    "dazzling bloom cast",
     "frostbitten", "frozen", "focus blessing active", "tenacity blessing active", "night feather", "blur", "spell aggression",
     "affected by ailments", "cast by spell burst", "consuming demolisher charge", "agility blessing active", "focus blessing at max",
     "agility blessing at max", "tenacity blessing at max", "focus blessing max highest", "agility blessing max highest",
@@ -276,6 +281,7 @@ const std::set<std::string, std::less<>> kInternalFlags = {
     "berserk", "burst skill", "seething spirit", "disarmed",
 };
 const std::set<std::string, std::less<>> kInternalVars = {
+    "sealed mana points", "total skill area bonus", "frostbite rating above 100",
     "stacks", "activated tangles", "ailment types", "ailment types without freeze", "projectile speed", "attack or spell block chance",
     "cooldown recovery speed", "skill effect duration", "sealed mana compensation", "skill effect duration scale",
     "knockback distance", "additional max channeled stacks", "seconds channeling", "excess min channeled stacks", "explosions recently",

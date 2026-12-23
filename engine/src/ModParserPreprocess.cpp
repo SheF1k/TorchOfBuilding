@@ -386,6 +386,14 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         // Twisted Branch.
         {re(R"(^([\d.]+)% of the increase/decrease on skill area is also applied to projectile speed$)"), "+$1% projectile speed for every +100% skill area"},
         // Troublemaker: the plural of "Spirit Magus Critical Strike Rating".
+        // The Rod's Command affix, and Dazzling Bloom's prism line, in the wording the damage rules read.
+        {re(R"(^([+-]?[\d.]+% additional) damage for synthetic troop minions( when having at least \d+ command)?$)"),
+         "$1 synthetic troop minion damage$2"},
+        {re(R"(^([+-]?[\d.]+% additional) damage for spirit magi against blinded enemies$)"),
+         "$1 spirit magus damage against blinded enemies"},
+        // Moon Strike: Lunar Eclipse: an amount of Mana ("mana sealed" alone is the percent sealed).
+        {re(R"(^for every ([\d.]+) mana sealed, (.+), up to (\+?[\d.]+%) additional damage$)"),
+         "$2 for every $1 sealed mana points, up to $3"},
         {re(R"(^([+-]?[\d.]+) spirit magi critical strike rating$)"), "$1 spirit magus critical strike rating"},
         // "120% of the increase/decrease on Knockback distance is also applied to damage bonuses, up to +100% damage".
         {re(R"(^120% of the increase/decrease on knockback distance is also applied to damage bonuses, up to \+?([\d.]+)% damage$)"),

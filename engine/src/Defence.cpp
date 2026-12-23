@@ -188,6 +188,13 @@ Defences calculateDefences(const BuildState& build) {
             d.seals.push_back({c.mod->source, c.value, life});
             (life ? d.sealedLifePercent : d.sealedManaPercent) += c.value;
         }
+    // A support's seal (Moon Strike: Lunar Eclipse), scoped to its skill but sealing the character's Mana. ASSUMED: as a
+    // gear seal, Sealed Mana Compensation does not lower it.
+    for (const Mod& m : db.mods())
+        if (m.stat == "SupportSealsMana") {
+            d.seals.push_back({m.source, m.value, false});
+            d.sealedManaPercent += m.value;
+        }
     d.manaSealNeeded = d.sealedManaPercent;
     d.lifeSealNeeded = d.sealedLifePercent;
     d.sealedManaPercent = std::min(d.sealedManaPercent, 100.0);

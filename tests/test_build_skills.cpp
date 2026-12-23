@@ -3656,3 +3656,180 @@ TEST_CASE("A Numb and Tremble Thunder Spike beside a damage one works as two dif
     CHECK(state.fullDpsNumbed[0].perStack > 5.0);
     CHECK_FALSE(state.skillLevels.contains("Thunder Spike (2)|Test Hundred"));
 }
+
+// The coverage pass of 2026-12-23: meanings from the cards and tlidb's hovers.
+TEST_CASE("Turmoil Burst: +17% additional damage taken from the skill, more per Spell Burst charge consumed recently") {
+    auto run = [](const char* support, std::initializer_list<const char*> ring) { return quickSupport("Chain Lightning", support, 0, {}, ring); };
+    const char* fast = "+300% Spell Burst Charge Speed";
+    const SkillDpsResult plain = run(nullptr, {"+4 Max Spell Burst", fast}), burst = run("Turmoil Burst", {"+4 Max Spell Burst", fast});
+    describe(burst);
+    REQUIRE(plain.spellBurstsPerSecond > 1.0 / 6.0);
+    REQUIRE(plain.spellBurstsPerSecond * 4.0 * 4.0 > 6.0);   // the 6-stack cap
+    CHECK(burst.spellBurstsPerSecond == Approx(plain.spellBurstsPerSecond));
+    CHECK(burst.dps / plain.dps == Approx(1.0 + 0.17 * 1.6));
+    // Fewer charges than the cap: the average count, fractions and all.
+    const SkillDpsResult one = run(nullptr, {"+1 Max Spell Burst"}), oneUp = run("Turmoil Burst", {"+1 Max Spell Burst"});
+    const double stacks = std::min(6.0, one.spellBurstsPerSecond * 4.0), up = std::min(1.0, 6.0 * one.spellBurstsPerSecond);
+    CHECK(oneUp.dps / one.dps == Approx(1.0 + 0.17 * (1.0 + 0.1 * stacks) * up));
+    // Nothing without Spell Burst.
+    CHECK(run("Turmoil Burst", {}).dps == Approx(run(nullptr, {}).dps));
+}
+
+TEST_CASE("Blazing Scorch: Ablaze is +15% additional Fire Damage taken from the skill that Ignites, x1.16 on one enemy") {
+    auto run = [](const char* support, std::initializer_list<const char*> ring) { return quickSupport("Fire Burst", support, 0, {}, ring); };
+    const char* ignites = "+100% Ignite chance";
+    const char* base = "Adds 10 - 10 Base Ignite Damage";
+    CHECK(run("Blazing Scorch", {ignites, base}).hitDps / run(nullptr, {ignites, base}).hitDps == Approx(1.0 + 0.15 * 1.16));
+    CHECK(run("Blazing Scorch", {}).hitDps == Approx(run(nullptr, {}).hitDps));
+}
+
+TEST_CASE("Frostbloom: +10% Critical Strike Rating per point of the enemy's Frostbite Rating past 100, up to +100%") {
+    auto crit = [](const char* support, double rating) {
+        return quickSupport("Ice Shot", support, 0, {}, {"Inflicts Frostbite when dealing Cold Damage"},
+                            {{"flags", nlohmann::json::array({"frostbitten"})}, {"flags_off", nlohmann::json::array({"frozen"})},
+                             {"vars", {{"frostbite rating", rating}}}}).critChance;
+    };
+    const double none = crit(nullptr, 120.0);
+    REQUIRE(none > 0.0);
+    CHECK(crit("Frostbloom", 100.0) == Approx(none));
+    CHECK(crit("Frostbloom", 105.0) / none == Approx(1.5));
+    CHECK(crit("Frostbloom", 110.0) / none == Approx(2.0));
+    CHECK(crit("Frostbloom", 120.0) / none == Approx(2.0));
+}
+
+TEST_CASE("Blazing Bullet: +7% additional damage per Penetration, Ignition Point past +120% Skill Area") {
+    // The card's own +2 Penetrations are in both: (1 + 7% x 5) / (1 + 7% x 2).
+    const double plain = canvasRun("Blazing Bullet", nullptr, {}).dps;
+    CHECK(quickSupport("Blazing Bullet", nullptr, 0, {}, {"+3 Projectile Penetration(s)"}).dps / plain == Approx(1.35 / 1.14));
+    const char* sup = "Blazing Bullet: Ignition Point (Noble)";
+    const char* line = "+50% additional damage for the supported skill when the bonus and additional bonus to Skill Area reach at least 120%";
+    const char* none = "+0% additional damage for the supported skill";
+    auto ratio = [&](std::initializer_list<const char*> ring) {
+        return quickSupport("Blazing Bullet", sup, 4, {line}, ring).dps / quickSupport("Blazing Bullet", sup, 4, {none}, ring).dps;
+    };
+    CHECK(ratio({"+119% Skill Area"}) == Approx(1.0));
+    CHECK(ratio({"+120% Skill Area"}) == Approx(1.5));
+    CHECK(ratio({"+60% Skill Area", "+40% additional Skill Area"}) == Approx(1.5));   // 1.6 x 1.4 = +124%
+}
+
+TEST_CASE("Moon Strike: Lunar Eclipse: +1% additional damage per 100 Mana sealed, up to its cap") {
+    const char* sup = "Moon Strike: Lunar Eclipse (Noble)";
+    const char* seal = "When the supported skill is installed, seal 10% Max Mana";
+    const char* line = "For every 100 Mana sealed, +1% additional damage for the supported skill, up to +60% additional damage";
+    auto ratio = [&](const char* mana) {
+        const SkillDpsResult with = quickSupport("Moon Strike", sup, 4, {seal, line}, {mana});
+        const double sealed = with.defences.sealedMana;
+        INFO("sealed " << sealed);
+        REQUIRE(sealed == Approx(with.defences.maxMana * 0.1));
+        CHECK(with.dps / quickSupport("Moon Strike", sup, 4, {seal}, {mana}).dps ==
+              Approx(1.0 + std::min(60.0, std::floor(sealed / 100.0 + 1e-9)) / 100.0));
+        return sealed;
+    };
+    CHECK(ratio("+20000 Max Mana") < 6000.0);
+    CHECK(ratio("+90000 Max Mana") > 6000.0);
+}
+
+TEST_CASE("Blind sources put Blind on the dummy: Blinding Bracers, Kismet: Hawk") {
+    auto dps = [](const char* skill, std::initializer_list<const char*> ring) { return quickSupport(skill, nullptr, 0, {}, ring).dps; };
+    const char* more = "+20% additional damage to Blinded enemies";
+    const char* hawk = "Blinds nearby enemies when using an Attack Projectile Skill";
+    CHECK(dps("Ice Shot", {hawk, more}) / dps("Ice Shot", {hawk}) == Approx(1.2));
+    CHECK(dps("Fire Burst", {hawk, more}) / dps("Fire Burst", {hawk}) == Approx(1.0));
+    const char* bracers = "Blinds Ignited enemies on hit";
+    const char* ignites = "+100% Ignite chance";
+    const char* base = "Adds 10 - 10 Base Ignite Damage";
+    CHECK(dps("Fire Burst", {bracers, ignites, base, more}) / dps("Fire Burst", {bracers, ignites, base}) == Approx(1.2));
+    CHECK(dps("Fire Burst", {bracers, more}) / dps("Fire Burst", {bracers}) == Approx(1.0));
+}
+
+TEST_CASE("Synthetic Troop and Spirit Magus damage lines written \"for\" the minions") {
+    for (const auto& [line, same] : {std::pair{"+59% additional damage for Synthetic Troop Minions when having at least 40 Command",
+                                               "+59% additional Synthetic Troop Minion Damage when having at least 40 Command"},
+                                     {"+12% additional damage for Spirit Magi against Blinded enemies",
+                                      "+12% additional Spirit Magus damage against Blinded enemies"}}) {
+        const ParseResult a = parseModLine(line), b = parseModLine(same);
+        INFO(line << " -> " << a.error);
+        REQUIRE(a.ok);
+        REQUIRE(a.mods.size() == 1);
+        REQUIRE(b.mods.size() == 1);
+        CHECK(a.mods[0].stat == b.mods[0].stat);
+        CHECK(a.mods[0].type == ModType::Additional);
+        CHECK(a.mods[0].value == Approx(b.mods[0].value));
+        CHECK(a.mods[0].requiredTags == b.mods[0].requiredTags);
+        CHECK(a.mods[0].requiredTags != 0);
+        CHECK(a.mods[0].conditions.size() == 1);
+    }
+}
+
+TEST_CASE("Dazzling Bloom's prism lines: Blind while it is in use, +12% additional damage for the Spirit Magi") {
+    auto dps = [](std::initializer_list<const char*> ring, bool bloom) {
+        nlohmann::json others = nlohmann::json::array();
+        if (bloom) others.push_back({{"name", "Dazzling Bloom"}, {"level", 20}});
+        return quickSupport("Summon Fire Magus", nullptr, 0, {}, ring, nlohmann::json::object(), others).dps;
+    };
+    const char* blinds = "Blinds enemies within 15 m when casting Dazzling Bloom";
+    const char* more = "+12% additional damage for Spirit Magi against Blinded enemies";
+    REQUIRE(dps({blinds}, true) > 0.0);
+    CHECK(dps({blinds, more}, true) / dps({blinds}, true) == Approx(1.12));
+    CHECK(dps({blinds, more}, false) / dps({blinds}, false) == Approx(1.0));
+}
+
+// The owner's rulings of 2026-12-23.
+TEST_CASE("Still Charge: only the first use after stopping, so none by default; Config \"still charge\" counts every use") {
+    // Its other card lines have no effect on damage, so the switch is the whole difference.
+    auto run = [](const nlohmann::json& config) { return quickSupport("Leap Attack", "Still Charge", 0, {}, {}, config).dps; };
+    const double off = run({{"flags", nlohmann::json::array()}}), on = run({{"flags", nlohmann::json::array({"still charge"})}});
+    REQUIRE(off > 0.0);
+    CHECK(quickSupport("Leap Attack", nullptr, 0, {}).dps == Approx(off));
+    const double bonus = on / off - 1.0;
+    CHECK(bonus >= 0.225);
+    CHECK(bonus <= 0.40);
+}
+
+TEST_CASE("A Cane's chance to trigger the Main Spell Skill once more: plain casts, no Spell Burst of their own") {
+    const char* line = "+8% chance to trigger the Main Spell Skill 1 additional time when using it";
+    auto run = [](const char* skill, std::initializer_list<const char*> ring) { return quickSupport(skill, nullptr, 0, {}, ring); };
+    const SkillDpsResult plain = run("Chain Lightning", {}), more = run("Chain Lightning", {line});
+    CHECK(more.dps / plain.dps == Approx(1.08));
+    const char* burst = "+4 Max Spell Burst";
+    const SkillDpsResult b = run("Chain Lightning", {burst}), bMore = run("Chain Lightning", {burst, line});
+    CHECK(bMore.spellBurstsPerSecond == Approx(b.spellBurstsPerSecond));
+    CHECK(bMore.actionsPerSecond - b.actionsPerSecond == Approx(0.08 * b.castsPerSecond));
+    CHECK(run("Ice Shot", {line}).dps == Approx(run("Ice Shot", {}).dps));   // an Attack
+}
+
+TEST_CASE("Great Library counts each installed Kismet once; Hanging Bird's Lucky Damage is a Config switch") {
+    const char* line = "Additionally increases damage by 2% (stacks) for every unique Kismet installed";
+    auto run = [&](std::vector<const char*> names, bool with, const nlohmann::json& config = nlohmann::json::object(), const char* extra = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Fire Burst";
+        build["skills"]["active"] = {{{"name", "Fire Burst"}, {"supports", nlohmann::json::array()}}};
+        nlohmann::json fates = nlohmann::json::object();
+        for (std::size_t i = 0; i < names.size(); ++i) fates[std::to_string(i)] = {{"name", names[i]}, {"values", nlohmann::json::array()}};
+        nlohmann::json lines = nlohmann::json::array();
+        if (with) lines.push_back(line);
+        if (extra) lines.push_back(extra);
+        build["pactspirits"] = {{{"kind", "pact"}, {"name", "Test"}, {"fates", fates}, {"lines", lines}}};
+        if (!config.empty()) build["config"] = config;
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const std::vector<const char*> page = {"Dual Kismet: Great Library", "Dual Kismet: Great Library", "Kismet: Hawk", "Kismet: Creek",
+                                           "Micro Fate: Fire Resistance"};
+    CHECK(run(page, true) / run(page, false) == Approx(1.06));   // three names, added up
+    const char* lucky = "When having at least 3 stacks of Deflection, Damage gains Lucky";
+    CHECK(run({}, false, nlohmann::json::object(), lucky) == Approx(run({}, false)));
+    CHECK(run({}, false, {{"flags", nlohmann::json::array({"at least 3 stacks of deflection"})}}, lucky) ==
+          Approx(run({}, false, nlohmann::json::object(), "Lucky Damage")));
+}
+
+TEST_CASE("Circle of Life: your Growth is 80% of the Spirit Magus', +1% additional Magus damage a whole 10") {
+    const char* share = "Gains Growth equal to 80% of the nearest Spirit Magus every 1s, and Growth gains Return Speed equal to Command";
+    const char* line = "For every 10 Growth, +1% additional damage for Spirit Magi, 0.1% additional Physique and 0.5% Skill Area for yourself";
+    auto ratio = [&](double growth) {
+        const nlohmann::json config = {{"vars", {{"spirit magus growth", growth}}}};
+        return quickSupport("Summon Fire Magus", nullptr, 0, {}, {share, line}, config).dps /
+               quickSupport("Summon Fire Magus", nullptr, 0, {}, {share}, config).dps;
+    };
+    CHECK(ratio(100.0) == Approx(1.08));
+    CHECK(ratio(310.0) == Approx(1.24));   // 248: 24 whole steps
+}

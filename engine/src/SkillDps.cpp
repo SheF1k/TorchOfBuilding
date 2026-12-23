@@ -113,7 +113,7 @@ bool isModelledStat(std::string_view stat) {
         "AgilityBlessingSourceNonCrit", "TenacityBlessingSourceNonCrit", "AdditionalFocusBlessing",
         "AdditionalAgilityBlessing", "AdditionalTenacityBlessing", "TenacityMaxBonusToFocus", "BiggestMaxBonusToFocus",
         "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
-        "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
+        "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
         "DivineRealmMaxShareOutside", "DivineRealmMaxShareInside", "InflictDesecration", "BlessingToDesecration",
         "ExtremeDesecration", "BlessingTrigger",
@@ -221,6 +221,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     frail();   // EnemyDebuffs.cpp
     whimsySignal();   // Escapist.cpp
     ignite();   // Ailments.cpp
+    if (flagSet("Ablaze")) ablaze();   // Ailments.cpp
     infiltrationTypes();   // EnemyDebuffs.cpp
     sagesInsight();   // Legendaries.cpp
     infiltrationEffects();   // EnemyDebuffs.cpp
@@ -275,6 +276,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     if (bursts) squidnovaBuff();   // SpellBurst.cpp
     contingencyMachines();   // Escapist.cpp
     burstCritRating();   // SpellBurst.cpp
+    if (bursts && flagSet("Turmoil")) turmoil();   // SpellBurst.cpp
     forkingThunder();   // Projectiles.cpp
     castsRecently();   // Projectiles.cpp
     mainHandForSpells();   // Hit.cpp
@@ -283,6 +285,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     spellCrit();   // Hit.cpp
     if (bursts) burstCasts();   // SpellBurst.cpp
     machineHits();   // Escapist.cpp
+    mainSpellRepeats();   // Hit.cpp
     channelledParts();   // Channelling.cpp
     if (channelled && (s.tags & bit(SkillTag::Spell))) channelledSpell();   // Channelling.cpp
     shadowSwampHits();   // Terra.cpp
