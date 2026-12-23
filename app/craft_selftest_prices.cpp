@@ -227,6 +227,39 @@ void checkVoraxAemberChecks(const CraftData& data, const std::vector<gamelog::Pr
           "price check: a memory's Revived Affix: Artificial Moon by its id, others by their stat (TLI Companion) or their numbers");
 }
 
+// "+2 to Hero Trait Level" comes only as the panel's Trait Level (FL4K's report, 2026-12-23: ">=4"): the owner's revived
+// Epic Memory of Origin at 40 (Trait Level 2) with one Fixed Affix taken out and the row two higher, as worn on the Hero tab.
+void checkTraitLevelAffix(const CraftData& data, const gamelog::PriceCheck& epic) {
+    gamelog::PriceCheck c = epic;
+    for (auto l = c.lines.begin(); l != c.lines.end(); ++l)
+        if (l->part == 32) {
+            c.lines.erase(l);
+            break;
+        }
+    auto traitRows = [&](int traitLevel, std::size_t& notes) {
+        c.traitLevel = traitLevel;
+        std::vector<std::string> n;
+        const nlohmann::json m = gamelog::importMemoryCheck(c, data, n);
+        notes = n.size();
+        int rows = 0;
+        for (const auto& r : m["memory"]["fixed"])
+            if (r.value("family", "").find("to Hero Trait Level") != std::string::npos && r.value("tier", "") == "1") ++rows;
+        return rows;
+    };
+    std::size_t plain = 0, plus = 0, unsaid = 0;
+    const int without = traitRows(2, plain), with = traitRows(4, plus), none = traitRows(0, unsaid);
+    check(epic.traitLevel == 2 && epic.enhancement == 40 && without == 0 && with == 1 && none == 0 && plus == plain + 1 && unsaid == plain + 1,
+          "price check: a memory's +2 to Hero Trait Level affix from its Trait Level row, and a note when that row is not searched");
+    // The affix is one the Hero tab offers: its pool holds the same family at T1.
+    std::vector<std::string> n;
+    c.traitLevel = 4;
+    const nlohmann::json row = gamelog::importMemoryCheck(c, data, n)["memory"]["fixed"].back();
+    bool offered = false;
+    for (const auto& r : data.crafting["hero_memories"]["Memory of Origin"]["Fixed Affix"])
+        offered |= r.value("tier", "") == row.value("tier", "") && familyKey(QString::fromStdString(r.value("text", ""))).toStdString() == row.value("family", "");
+    check(offered, "price check: the +2 to Hero Trait Level row is one of the memory's Fixed Affixes");
+}
+
 // Dev: TOB_PRICE_DUMP=<log> prints what each price check in that log makes, with its notes.
 void dumpPriceChecks(const CraftData& data, const char* path) {
     std::ifstream in(path, std::ios::binary);
@@ -287,6 +320,7 @@ void checkPriceChecks(const Selftest& self) {
     }
     checkPricelessChecks(data, checks);
     checkVoraxAemberChecks(data, checks);
+    checkTraitLevelAffix(data, checks[40]);
     {   // The owner's Magic Girdle (2026-12-06): its Blending Ritual Bunch by the core talent's id, and six crafted lines.
         const gamelog::Imported belt = gamelog::importPriceCheck(checks[19], data);
         for (const auto& n : belt.notes) std::cout << "    belt note: " << n << "\n";

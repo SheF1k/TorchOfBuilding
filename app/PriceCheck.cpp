@@ -752,6 +752,25 @@ nlohmann::json memoryRevival(const PriceCheck& check, const CraftData& data, std
     return nullptr;
 }
 
+// A memory's own Trait Level: +1 at levels 1, 30 and 50 (the Hero tab's rule).
+int ownTraitLevel(int level) { return 1 + (level >= 30 ? 1 : 0) + (level >= 50 ? 1 : 0); }
+
+// The "+2 to Hero Trait Level" Fixed Affix, whose stat no table of ours names: the panel's "Hero Memory Trait Level" row
+// (key 43) counts it (FL4K's search showed >=4 on a memory with it, 2026-12-23; a memory's own levels end at 3). Its T0
+// also gives +6% additional damage, which that row does not tell.
+void addTraitLevelAffix(const PriceCheck& check, nlohmann::json& memory, std::vector<std::string>& notes) {
+    static constexpr std::size_t kFixedCount[] = {0, 1, 1, 2, 2};   // by rarity, as the Hero tab's
+    nlohmann::json& fixed = memory["fixed"];
+    if (fixed.size() >= kFixedCount[std::clamp(memory["rarity"].get<int>(), 0, 4)]) return;
+    if (!check.traitLevel) {
+        notes.push_back("its Hero Memory Trait Level was not searched (tick it in the price check): a +2 to Hero Trait Level affix is only read from it");
+        return;
+    }
+    if (check.traitLevel <= ownTraitLevel(memory["level"].get<int>())) return;
+    fixed.push_back({{"family", familyKey("+2 to Hero Trait Level").toStdString()}, {"tier", "1"}, {"values", nlohmann::json::array()}});
+    notes.push_back("its +2 to Hero Trait Level affix was read from its Trait Level, as T1; if its card also says +6% additional damage, set it to T0 on the Hero tab");
+}
+
 }  // namespace
 
 nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data, std::vector<std::string>& notes) {
@@ -813,9 +832,9 @@ nlohmann::json importMemoryCheck(const PriceCheck& check, const CraftData& data,
     if (check.revived && revival.is_null())
         notes.push_back("it is revived, but its Revived Affix was not read (tick it in the price check): set it on the Hero tab");
     if (!based) notes.push_back("its base stat was not searched (tick it in the price check); set it by hand");
-    const int level = memory["level"].get<int>();
+    addTraitLevelAffix(check, memory, notes);
     nlohmann::json entry = {{"name", name}, {"lines", nlohmann::json::array()},
-                            {"trait_level_bonus", 1 + (level >= 30 ? 1 : 0) + (level >= 50 ? 1 : 0)}, {"memory", memory}};
+                            {"trait_level_bonus", ownTraitLevel(memory["level"].get<int>())}, {"memory", memory}};
     if (!revival.is_null()) entry["revival"] = revival;
     return entry;
 }
