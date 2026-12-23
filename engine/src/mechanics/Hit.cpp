@@ -14,19 +14,18 @@ double skillLevelDamage(const MainSkill& s) {
 // Law of Trinity (Trinity chest; tlidb hover, owner 2026-10-31): a hit with Elemental Damage deals only one Elemental type,
 // picked at random, at `mult` (5x; Edict of Trinity 6x); no other type deals damage and nothing converts. Fire, Cold and
 // Lightning are always the candidates, even a type the hit does not have (owner: one type alone deals next to nothing),
-// weighted against their share of the flat damage: chance (1 - share) / 2, a third each at equal shares. ASSUMED: that
-// weighting, which fits both of the owner's examples.
+// weighted against their share of the flat damage (elementPicks, CalcPasses.h): a third each at equal shares.
 std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<double, kDamageTypeCount>& typeHit,
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult) {
     constexpr DamageType kElements[] = {DamageType::Fire, DamageType::Cold, DamageType::Lightning};
-    double flat = 0.0;
-    for (DamageType t : kElements) flat += (raw[index(t)].min + raw[index(t)].max) / 2.0;
-    if (flat <= 0.0) return {0.0, 0.0};
+    std::array<double, 3> flat{};
+    for (std::size_t i = 0; i < 3; ++i) flat[i] = (raw[index(kElements[i])].min + raw[index(kElements[i])].max) / 2.0;
+    if (flat[0] + flat[1] + flat[2] <= 0.0) return {0.0, 0.0};
+    const std::array<double, 3> picks = elementPicks(flat);
     double hit = 0.0, crit = 0.0;
-    for (DamageType t : kElements) {
-        const double chance = (1.0 - (raw[index(t)].min + raw[index(t)].max) / 2.0 / flat) / 2.0;
-        hit += chance * typeHit[index(t)];
-        crit += chance * typeCrit[index(t)];
+    for (std::size_t i = 0; i < 3; ++i) {
+        hit += picks[i] * typeHit[index(kElements[i])];
+        crit += picks[i] * typeCrit[index(kElements[i])];
     }
     return {mult * hit, mult * crit};
 }
@@ -400,9 +399,11 @@ void CalcContext::hitPortions() {
             hitShares.emplace_back(part, bit(element));
         }
     } else if (trinity > 0.0) {
-        // Law of Trinity on a spell: its damage is one type, so its own type is never picked (chance 0) and the other two
-        // have nothing to deal (trinityHit; owner: one type alone deals next to nothing).
-        hitShares.emplace_back(0.0, bit(s.damageType));
+        // Law of Trinity on a spell: its damage is one type, so its own type is seldom picked and the other two have nothing to
+        // deal (trinityHit; owner: one type alone deals next to nothing).
+        const bool elemental = (bit(s.damageType) & kElementalMask) != 0;
+        total = elemental ? trinity * elementPicks({1.0, 0.0, 0.0})[0] * typeFactor(s.damageType, bit(s.damageType)) : 0.0;
+        hitShares.emplace_back(total, bit(s.damageType));
     } else
     for (const DamagePortion& p : portions) {
         const double part = p.damage.min * typeFactor(p.type, p.history);
@@ -411,6 +412,7 @@ void CalcContext::hitPortions() {
     }
     const double own = typeFactor(s.damageType, bit(s.damageType));
     if (saints) factor("The Three Saints: forced conversion", own > 0.0 ? total / own : 0.0);
+    else if (trinity > 0.0) factor("Law of Trinity: one Elemental type a hit", own > 0.0 ? total / own : 0.0);
     else if (portions.size() > 1 || portions.empty() || portions[0].type != s.damageType)
         factor(conversions.empty() ? "Damage gained as other types" : "Conversion and damage gained as other types",
                own > 0.0 ? total / own : 0.0);

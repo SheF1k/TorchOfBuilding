@@ -516,26 +516,41 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     // The Three Saints: equal levels pick each element a third of the time.
     const char* oracle = "Oracle of the Saints";
     CHECK(bolt({oracle}) == Approx(plain));
-    // Levels multiply their element's hit, the lower levels are picked more: 1, 2 and 0 levels pick 1/3, 1/6 and 1/2.
+    // Levels multiply their element's hit, the lower levels are picked more, by 1 / (1 + share)^4 (the owner's formula
+    // and clips, 2026-12-23).
+    auto picked = [](double perLevel, std::initializer_list<double> levels) {
+        double total = 0.0, weights = 0.0, sum = 0.0;
+        for (double l : levels) total += l;
+        for (double l : levels) {
+            const double weight = 1.0 / std::pow(1.0 + l / total, 4.0);
+            weights += weight;
+            sum += weight * std::pow(perLevel, l);
+        }
+        return sum / weights;
+    };
     CHECK(bolt({oracle, "+1 Fire Skill Level", "+2 Cold Skill Level"}) ==
-          Approx(plain * (1.39 / 3.0 + 1.39 * 1.39 / 6.0 + 0.5)));
+          Approx(plain * picked(1.39, {1, 2, 0})));
     CHECK(bolt({"Mantra of the Saints", "+1 Fire Skill Level", "+2 Cold Skill Level"}) ==
-          Approx(plain * (1.36 / 3.0 + 1.36 * 1.36 / 6.0 + 0.5)));
-    // They no longer raise the skill's level: Test Bolt's own +2 Cold is the one element never picked.
+          Approx(plain * picked(1.36, {1, 2, 0})));
+    // The owner's third clip (2026-12-23): at 7, 7 and 1 levels the lowest is picked 64.1% of the time (73 of 112 seen).
+    CHECK(bolt({"Mantra of the Saints", "+7 Fire Skill Level", "+1 Cold Skill Level", "+7 Lightning Skill Level"}) ==
+          Approx(plain * (0.3588 * std::pow(1.36, 7) + 0.6412 * 1.36)).epsilon(0.002));
+    // They no longer raise the skill's level: Test Bolt's own +2 Cold is the one element seldom picked.
     CHECK(bolt({"+2 Cold Skill Level"}) > plain);
-    CHECK(bolt({oracle, "+2 Cold Skill Level"}) == Approx(plain));
+    CHECK(bolt({oracle, "+2 Cold Skill Level"}) == Approx(plain * picked(1.39, {2, 0, 0})));
     // Up to 9 levels each.
     CHECK(bolt({oracle, "+12 Fire Skill Level", "+12 Cold Skill Level", "+12 Lightning Skill Level"}) == Approx(plain * std::pow(1.39, 9)));
     // Forced conversion: only the element picked gets its bonuses, whatever the skill's type; conversions are ignored.
     CHECK(bolt({oracle, "+50% Fire Damage"}) == Approx(plain * (1.5 / 3.0 + 2.0 / 3.0)));
     CHECK(bolt({oracle, "+50% Cold Damage"}) == Approx(plain * (1.5 / 3.0 + 2.0 / 3.0)));
     CHECK(bolt({oracle, "Converts 100% of Cold Damage to Fire Damage"}) == Approx(plain));
-    // Levels from resistance: 60% is 3 steps of 20% and 50% is 2, in whole levels. 3 and 1 levels pick 1/8, 3/8 and 1/2.
+    // Levels from resistance: 60% is 3 steps of 20% and 50% is 2, in whole levels. 3, 1 and 0 levels, then 2, 1
+    // and 0.
     const char* perResistance = "+1 to corresponding Elemental Skill Level for every 20% Effective Elemental Resistance you have";
     CHECK(bolt({oracle, perResistance, "+60% Fire Resistance", "+1 Cold Skill Level"}) ==
-          Approx(plain * (std::pow(1.39, 3) / 8.0 + 1.39 * 3.0 / 8.0 + 0.5)));
+          Approx(plain * picked(1.39, {3, 1, 0})));
     CHECK(bolt({oracle, perResistance, "+50% Fire Resistance", "+1 Cold Skill Level"}) ==
-          Approx(plain * (1.39 * 1.39 / 6.0 + 1.39 / 3.0 + 0.5)));
+          Approx(plain * picked(1.39, {2, 1, 0})));
     // Attacks are not converted.
     CHECK(run("Test Strike", {oracle}).hitDps == Approx(run("Test Strike", {}).hitDps));
     // Typed in the Config tab's Extra modifiers box, a named effect stands for its lines as on gear (owner, 2026-12-05).
