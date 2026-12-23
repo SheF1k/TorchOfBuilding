@@ -2348,9 +2348,11 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
                                   "Set the character level (Talents tab) and each item's Energy (Gear tab).</span>").arg(checkcolour::name()));
 
     // The hero trait's own figures (a tester's request; owner, 2026-12-23), as the Sheet's Hero Trait Effects lists them.
-    if (!shown.traitStats.empty()) {
-        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, kHeroTraitGroup));
-        for (const SheetStat& s : shown.traitStats) row(html(s.name), html(s.value));
+    // The Three Saints' levels come before them the same way (a tester's request, 2026-12-23).
+    for (const auto* stats : {&shown.gearStats, &shown.traitStats}) {
+        if (stats->empty()) continue;
+        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, html(stats->front().group)));
+        for (const SheetStat& s : *stats) row(html(s.name), html(s.value));
     }
     if (shown.components.size() > 1) {
         dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));

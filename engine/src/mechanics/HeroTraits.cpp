@@ -65,6 +65,7 @@ void finishTraitStats(SkillDpsResult& r) {
         traitStat(r, "Breeze stacks (average)", std::format("{:.1f}", r.vigilant->held), {{"While not Reconjuring", ""}});
         if (frames.size() > from) traitStat(r, "Reconjuring", traitPercent(away / static_cast<double>(frames.size() - from)), {{"Share of the time", ""}});
     }
+    r.sheet.insert(r.sheet.end(), r.gearStats.begin(), r.gearStats.end());
     r.sheet.insert(r.sheet.end(), r.traitStats.begin(), r.traitStats.end());
 }
 

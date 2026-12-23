@@ -2,6 +2,9 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "DpsOnly.h"
+
+#include <format>
 
 namespace tob::calc {
 
@@ -20,19 +23,31 @@ void CalcContext::threeSaints() {
     const double effective[] = {r.defences.fire.effective, r.defences.cold.effective, r.defences.lightning.effective};
     const double step = base("SaintsLevelPerResistance");
     double levels[3] = {};
+    std::vector<SheetSource> sources[3];
     for (int i = 0; i < 3; ++i) {
         if (step > 0.0) levels[i] = std::floor(std::max(0.0, effective[i]) / step + 1e-9);
+        if (levels[i] > 0.0)
+            sources[i].push_back({std::format("{:.4g}% Effective Resistance, 1 for every {:g}%", effective[i], step), std::format("{:+g}", levels[i])});
         for (const Mod& m : db.mods()) {
             if (m.stat != "SkillLevel" || m.type != ModType::Base || !((m.requiredTags | m.anyTags) & bit(tags[i]))) continue;
             EvalContext own = ctx;
             own.skillTags = m.requiredTags | m.anyTags;
             own.skillName = m.skillScope;
-            if (db.applies(m, own)) levels[i] += db.effectiveValue(m, own);
+            if (!db.applies(m, own)) continue;
+            const double value = db.effectiveValue(m, own);
+            levels[i] += value;
+            if (!tDpsOnly) sources[i].push_back({m.source, std::format("{:+.4g}", value)});
         }
         levels[i] = std::max(0.0, levels[i]);
     }
     const std::array<double, 3> picks = elementPicks({levels[0], levels[1], levels[2]});
-    for (int i = 0; i < 3; ++i) saintsPick[i].second = picks[i];
+    r.gearStats.clear();
+    for (int i = 0; i < 3; ++i) {
+        saintsPick[i].second = picks[i];
+        if (!tDpsOnly)
+            r.gearStats.push_back({kSaintsGroup, std::format("{} Skill Levels", toString(saintsPick[i].first)),
+                                   std::format("{:g} / {}, picked {:.1f}%", levels[i], kMaxSaintsLevels, picks[i] * 100.0), std::move(sources[i])});
+    }
     for (int i = 0; i < 3; ++i) {
         Mod m = builtin("HitDamage", ModType::Additional,
                         (std::pow(1.0 + base("SaintsDamage") / 100.0, std::min(levels[i], static_cast<double>(kMaxSaintsLevels))) - 1.0) * 100.0,

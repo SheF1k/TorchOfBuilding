@@ -535,6 +535,18 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     // The owner's third clip (2026-12-23): at 7, 7 and 1 levels the lowest is picked 64.1% of the time (73 of 112 seen).
     CHECK(bolt({"Mantra of the Saints", "+7 Fire Skill Level", "+1 Cold Skill Level", "+7 Lightning Skill Level"}) ==
           Approx(plain * (0.3588 * std::pow(1.36, 7) + 0.6412 * 1.36)).epsilon(0.002));
+    {   // The levels and picks are shown (a tester's request, 2026-12-23), at the Sheet's end too, with what gives them.
+        const auto shown = run("Test Bolt", {"Mantra of the Saints", "+7 Fire Skill Level", "+1 Cold Skill Level", "+11 Lightning Skill Level"});
+        REQUIRE(shown.gearStats.size() == 3);
+        CHECK(shown.gearStats[0].name == "Fire Skill Levels");
+        CHECK(shown.gearStats[0].value.starts_with("7 / 9, picked "));
+        CHECK(shown.gearStats[1].value.starts_with("1 / 9, picked "));
+        CHECK(shown.gearStats[2].value.starts_with("11 / 9, picked "));
+        REQUIRE(shown.gearStats[0].sources.size() == 1);
+        CHECK(shown.gearStats[0].sources[0].value == "+7");
+        CHECK(std::ranges::count(shown.sheet, std::string(kSaintsGroup), &SheetStat::group) == 3);
+        CHECK(run("Test Bolt", {}).gearStats.empty());
+    }
     // They no longer raise the skill's level: Test Bolt's own +2 Cold is the one element seldom picked.
     CHECK(bolt({"+2 Cold Skill Level"}) > plain);
     CHECK(bolt({oracle, "+2 Cold Skill Level"}) == Approx(plain * picked(1.39, {2, 0, 0})));

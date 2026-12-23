@@ -47,6 +47,8 @@ struct SheetStat {
 
 // The Sheet section of the hero trait's own figures (Special Ammo chance, Rampage uptime, ...).
 inline constexpr const char* kHeroTraitGroup = "Hero Trait Effects";
+// And of The Three Saints' (a tester's request, 2026-12-23): each element's levels and how often it is picked.
+inline constexpr const char* kSaintsGroup = "The Three Saints";
 
 struct BerserkParts;
 
@@ -133,6 +135,7 @@ struct LifeLoad;
 struct SkillDpsResult {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
+    std::vector<SheetStat> gearStats;    // a worn legendary's own figures, shown the same way (kSaintsGroup)
     std::vector<SheetStat> traitStats;   // the hero trait's own figures, for the results panel; the sheet ends with them too
     DamageByType sheetRanges{};     // attacks: the main hand's hit per type at 100% weapon damage, before crit and the enemy
     std::vector<AilmentDps> ailments;
