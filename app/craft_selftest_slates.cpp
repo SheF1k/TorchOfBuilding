@@ -929,6 +929,17 @@ void checkCopyingSlates(const Selftest& self) {
     }
     check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.9% damage"},
           "Prairie copying the +10% Effect Increase Multiplier adds 7% more: +59% (owner's test)");
+    {
+        nlohmann::json speed = judgment;   // the Brand beside the Prairie is +6% Cast Speed
+        speed["slates"][0]["branded"][2] = "+6% Cast Speed";
+        SlateEditor editor(data.slates);
+        editor.setBuild(&speed);
+        const auto has = [](const nlohmann::json& slate, const char* line) {
+            return std::find(slate["lines"].begin(), slate["lines"].end(), line) != slate["lines"].end();
+        };
+        check(has(speed["slates"][0], "+4.2% Cast Speed") && has(speed["slates"][3], "+6% Cast Speed"),
+              "Judgment's own Brand is at -30%, Prairie's copy of it at full effect (owner's sheet)");
+    }
     check(std::ranges::any_of(js[3]["lines"], [](const auto& l) { return l.template get<std::string>().find("+10% Effect Increase") != std::string::npos; }),
           "Prairie's copy still reads +10%, as in game");
     check(js[2].value("effective_lines", nlohmann::json()) == nlohmann::json{"+2 Max Focus Blessing Stacks"},

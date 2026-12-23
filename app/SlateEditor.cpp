@@ -1038,9 +1038,9 @@ NetherKingState netherKingState(const nlohmann::json& list, std::size_t k, bool 
 
 // A copying slate's copied talents ({text, nk: the Nether King it came from}) as they apply, into `lines` (and
 // `inactive`); each entry gets "lines", what it gave (and "shown", those lines as the card shows them). One copied
-// from the Nether King is applied as that Nether King applies its own (applyNetherKingTalent), at full effect, which is
-// what the copier's card shows in game. ASSUMED: it acts at full effect too, except a copied Effect Increase Multiplier,
-// which counts at Judgment's -30% (owner's test, 2026-12-23; updateNetherKing).
+// from the Nether King is applied as that Nether King applies its own (applyNetherKingTalent), at full effect
+// (owner's sheet, 2026-12-23: +6% Cast Speed from the Prairie's copy, 4.2% from Judgment's own Brand), except a copied
+// Effect Increase Multiplier, which counts at Judgment's -30% though its card reads the full value (updateNetherKing).
 void applyCopies(const nlohmann::json& list, nlohmann::json& entries, nlohmann::json& lines, nlohmann::json& inactive) {
     int first = -1;
     for (std::size_t k = 0; k < list.size() && first < 0; ++k)
