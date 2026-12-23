@@ -41,6 +41,11 @@ void checkJudgmentScaling(const nlohmann::json& js) {
           "Judgment boosts Fallen Starlight's restore on Block");
     check(scaleLine("+1 Mana per 6 Intelligence(Max Active Divinity: 1)", 1.47) == "+1.47 Mana per 6 Intelligence(Max Active Divinity: 1)",
           "Judgment keeps a rate's fraction (GRosa2_Mana's sheet: 161 Mana from 1.47 per 6 Intelligence)");
+    check(scaleLine("Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)", 1.52) ==
+                  "Regenerates 0.608% Mana per second while Focus Blessing is active(Max Active Divinity: 1)" &&
+              scaleLine("Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)", 1.59) ==
+                  "Regenerates 0.636% Mana per second while Focus Blessing is active(Max Active Divinity: 1)",
+          "Judgment boosts regeneration, to three decimals (owner's screenshots at +52% and +59%)");
     check(scaleLine("+1 Max Focus Blessing Stacks", 1.47) == "+1 Max Focus Blessing Stacks", "a count still rounds");
     check(scaleLine("0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)", 1.4) ==
               "0.42% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)",
@@ -914,7 +919,18 @@ void checkCopyingSlates(const Selftest& self) {
     SlateEditor judge(data.slates);
     judge.setBuild(&judgment);
     const auto& js = judgment["slates"];
-    check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"}, "Judgment: +52% on a slate on its line");
+    {
+        nlohmann::json alone = judgment;   // without the Prairie copying the +10% Brand
+        alone["slates"].erase(3);
+        SlateEditor editor(data.slates);
+        editor.setBuild(&alone);
+        check(alone["slates"][1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"},
+              "Judgment: +52% on a slate on its line");
+    }
+    check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.9% damage"},
+          "Prairie copying the +10% Effect Increase Multiplier adds 7% more: +59% (owner's test)");
+    check(std::ranges::any_of(js[3]["lines"], [](const auto& l) { return l.template get<std::string>().find("+10% Effect Increase") != std::string::npos; }),
+          "Prairie's copy still reads +10%, as in game");
     check(js[2].value("effective_lines", nlohmann::json()) == nlohmann::json{"+2 Max Focus Blessing Stacks"},
           "Judgment: a whole number rounds half up (1.52 -> 2)");
     checkJudgmentScaling(js);

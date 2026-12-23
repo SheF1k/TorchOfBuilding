@@ -881,12 +881,14 @@ std::string requiredDivinity(const std::string& text) {
 
 // A talent line with its values times `factor`, as Judgment's boost, its -30% on its own Brands and
 // Contamination's projections change them. Scaled: signed values ("+9%", "-20 ..."), a value opening the line
-// ("14% chance ..."), both values of "Adds A - B ...", and the share after "Consumes" or "Restores" (Fallen Starlight's
+// ("14% chance ..."), both values of "Adds A - B ...", the amount after "Regenerates", and the share after "Consumes" or
+// "Restores" (Fallen Starlight's
 // "Consumes 4% of current Mana ..." and "Restores 1% Missing Life ...", owner 2026-12-05: Judgment boosts both); not counts after "every" or "up to", nor an Interval. Rounding
 // (owner): % values keep one decimal as the game shows them ("+12.6% Melee Damage"), whole numbers round
 // half up (+1 Max Focus Blessing Stack x1.52 -> +2), except a rate ("+1 Mana per 6 Intelligence", "0.3% Attack Speed
 // for every 1% of Life lost"), which keeps two decimals: GRosa2_Mana's sheet gives the Goddess of Knowledge slate's line
 // at +47% 161 Mana (1.47 per 6), and A Corner of Divinity's at +40% fits its Attack Speed only as 0.42 (2026-12-05).
+// A "Regenerates 0.4% Mana per second" keeps three: 0.608 at +52%, 0.636 at +59% (owner's screenshots, 2026-12-23).
 QString scaleLine(const QString& line, double factor) {
     if (factor == 1.0) return line;
     static const QRegularExpression number(QStringLiteral("([+-]?)(\\d+(?:\\.\\d+)?)"));
@@ -900,8 +902,9 @@ QString scaleLine(const QString& line, double factor) {
         if (at > 0 && (line[at - 1].isLetterOrNumber() || line[at - 1] == '.')) continue;   // part of a word
         const QString before = line.left(at);
         const bool signedValue = !m.captured(1).isEmpty();
+        const bool regenerates = before.endsWith("Regenerates ") || before.endsWith("Regenerate ");
         bool scale = (signedValue || at == 0 || (adds && seen < 2) || before.endsWith("Consumes ") ||
-                      before.endsWith("Restores ")) &&
+                      before.endsWith("Restores ") || regenerates) &&
                      !before.endsWith("every ") && !before.endsWith("up to ");
         ++seen;
         if (!scale) continue;
@@ -909,7 +912,9 @@ QString scaleLine(const QString& line, double factor) {
         const bool percent = line.mid(m.capturedEnd(), 1) == "%";
         static const QRegularExpression rate(QStringLiteral("^%? [A-Za-z ]+ (?:per|for every) [0-9]"));
         const bool perStat = rate.match(line.mid(m.capturedEnd())).hasMatch();
-        const double rounded = perStat ? std::round(v * 100.0) / 100.0 : percent ? std::round(v * 10.0) / 10.0 : std::floor(v + 0.5);
+        const double rounded = regenerates && percent ? std::round(v * 1000.0) / 1000.0
+                               : perStat              ? std::round(v * 100.0) / 100.0
+                               : percent              ? std::round(v * 10.0) / 10.0 : std::floor(v + 0.5);
         out += line.mid(last, at - last) + m.captured(1) + QString::number(rounded, 'g', 12);
         last = m.capturedEnd();
     }
@@ -1033,8 +1038,9 @@ NetherKingState netherKingState(const nlohmann::json& list, std::size_t k, bool 
 
 // A copying slate's copied talents ({text, nk: the Nether King it came from}) as they apply, into `lines` (and
 // `inactive`); each entry gets "lines", what it gave (and "shown", those lines as the card shows them). One copied
-// from the Nether King is applied as that Nether King applies its own (applyNetherKingTalent), at full effect
-// (Judgment's -30% is on the Nether King's own Brands).
+// from the Nether King is applied as that Nether King applies its own (applyNetherKingTalent), at full effect, which is
+// what the copier's card shows in game. ASSUMED: it acts at full effect too, except a copied Effect Increase Multiplier,
+// which counts at Judgment's -30% (owner's test, 2026-12-23; updateNetherKing).
 void applyCopies(const nlohmann::json& list, nlohmann::json& entries, nlohmann::json& lines, nlohmann::json& inactive) {
     int first = -1;
     for (std::size_t k = 0; k < list.size() && first < 0; ++k)
@@ -1599,8 +1605,17 @@ void SlateEditor::updateNetherKing() {
         } else if (!board.placed) {
             status = "Nether King's Authority: inactive until every cell is on the board.";
         } else if (divinity == "Judgment") {
-            // Each slate on a line: +40% plus the Effect Increase Multipliers that apply to its type.
-            const auto eim = bonuses(QStringLiteral("\\+(\\d+(?:\\.\\d+)?)% Effect Increase Multiplier for (.+?) along the connecting line"));
+            // Each slate on a line: +40% plus the Effect Increase Multipliers that apply to its type. A copy of one (Sparks,
+            // Prairie, ...) adds to it again, at the Brands' -30% though its card reads the full value: the owner's slate went
+            // from +52% to +59% with a Prairie copying "+10% ... for Non-Legendary Divinity Slate" (2026-12-23).
+            const QString multiplier = QStringLiteral("\\+(\\d+(?:\\.\\d+)?)% Effect Increase Multiplier for (.+?) along the connecting line");
+            auto eim = bonuses(multiplier);
+            for (const auto& t : list) {
+                if (t.value("kind", "") != "sparks" || cellsOf(t).empty()) continue;
+                for (const auto& l : t.value("lines", nlohmann::json::array()))
+                    if (const auto m = QRegularExpression(multiplier).match(qs(l.get<std::string>())); m.hasMatch())
+                        eim[m.captured(2)] += m.captured(1).toDouble() * brandEffect;
+            }
             auto value = [&](const char* key) { return eim.contains(key) ? eim.at(key) : 0.0; };
             QStringList boosted;
             for (int i : board.onLine) {
