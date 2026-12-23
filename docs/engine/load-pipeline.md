@@ -61,7 +61,8 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `heroTraits` (Hero.cpp): writes mods (lines)
 - `wornGear` (Gear.cpp): writes mods (lines); b.auraExtras, b.characterLevel, b.lines; energy, wornItems; reads mods (every line-adding step before it)
 - `divinitySlates` (Slates.cpp): writes mods (lines); b.lines; reads mods (every line-adding step before it)
-- `pactspiritLines` (Pactspirits.cpp): writes mods (lines)
+- `pactspiritLines` (Pactspirits.cpp): writes mods using saved lines or resolves missing lines from the game data,
+  with Dual Kismet pairs counted across the page.
 - `heroMemories` (Hero.cpp): writes mods (lines)
 - `followerLines` (Follower.cpp): writes Config "follower max spell burst", "follower steep strikes recently", "follower sweep slashes recently", "projectile amplification"; mods (lines); b.externalAilments
 - `extraLines` (Config.cpp): writes mods (lines)

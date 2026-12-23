@@ -1,9 +1,49 @@
-// Build tests: talents, slates, prisms, Activation Mediums, hero traits and memories.
+// Build tests: talents, slates, prisms, Activation Mediums, hero traits, memories and Pactspirits.
 #include "build_fixtures.h"
 
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
+
+TEST_CASE("Pactspirit lines resolve Star Trail on its host when omitted") {
+    const GameData& data = gameData();
+    const auto listed = [](const BuildState& state) {
+        nlohmann::json lines = nlohmann::json::array();
+        for (const LineReport& line : state.lines)
+            if (line.source.starts_with("Pactspirit: ")) lines.push_back(line.line);
+        return lines;
+    };
+    struct Host {
+        const char* name;
+        nlohmann::json microFate;
+        nlohmann::json expected;
+    };
+    for (const Host& host : {
+             Host{"Fog Scorpion", {{"name", "Micro Fate: Attack Damage"}, {"values", {16}}},
+                  {"Attack Skills: a +2% chance to deal Double Damage", "+23.2% Attack Damage"}},
+             Host{"Azure Gunslinger", {{"name", "Micro Fate: Attack Cast Speed"}, {"values", {5}}},
+                  {"+12% Attack Damage", "+7.25% Attack and Cast Speed", "+8.7% Minion Attack and Cast Speed"}},
+         }) {
+        CAPTURE(host.name);
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}}}};
+        build["pactspirits"] = {{{"kind", "pact"}, {"name", host.name}, {"active", 3},
+                                {"fates", {{"1", host.microFate}, {"6", {{"name", "Kismet: Star Trail"}}}}}}};
+        const auto raw = loadBuild(data, build);
+        CHECK(listed(raw) == host.expected);
+
+        auto& spirit = build["pactspirits"][0];
+        spirit["lines"] = host.expected;
+        const double dps = calculateMainSkillDps(raw).dps;
+        CHECK(dps == Approx(calculateMainSkillDps(loadBuild(data, build)).dps));
+        spirit["lines"] = {"+60% damage"};
+        const auto saved = loadBuild(data, build);
+        CHECK(listed(saved) == spirit["lines"]);
+        CHECK(dps < calculateMainSkillDps(saved).dps);
+        spirit["lines"] = nlohmann::json::array();
+        CHECK(listed(loadBuild(data, build)).empty());
+    }
+}
 
 TEST_CASE("Prism areas are centred on the prism; even sizes extend right and down") {
     CHECK(prismAreaCells({5, 2}, "3x3").size() == 9);

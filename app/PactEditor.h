@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "DpsAsk.h"
+#include "tob/Pactspirits.h"
 
 class QButtonGroup;
 class QComboBox;
@@ -60,7 +61,7 @@ public:
 
     // Resolves every Pactspirit's "lines" (Dual Kismets need the whole page) and lists rule breaks. With groups,
     // also each Pactspirit's lines by where they come from: {"Major node", lines}, {"Medium nodes", ...}, ...
-    using Groups = std::vector<std::pair<QString, QStringList>>;
+    using Groups = tob::pact::Groups;
     static void writeLines(nlohmann::json& build, const nlohmann::json& pactspirits, const nlohmann::json& fates,
                            std::vector<Groups>* groups = nullptr);
     static QStringList problems(const nlohmann::json& build, const nlohmann::json& fates);

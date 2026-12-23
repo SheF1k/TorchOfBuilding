@@ -124,6 +124,8 @@ GameData GameData::load(const std::string& dataDir) {
     d.keystones = readJson(dir + "keystones.json", false);
     d.moduleAffixes = readJson(dir + "module_affixes.json", false);
     d.minions = readJson(dir + "minions.json", false);
+    d.pactspirits = readJson(dir + "pactspirits.json", false);
+    d.fates = readJson(dir + "fates.json", false);
     d.newGodCores = newGodTalents(readJson(dir + "slates.json", false));
     const nlohmann::json supportRules = readJson(dir + "support_rules.json", false);
     d.skills = skills.get();

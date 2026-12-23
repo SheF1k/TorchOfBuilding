@@ -34,6 +34,7 @@ add_library(tob_engine_objects OBJECT
     src/DummyChance.cpp
     src/Upgrades.cpp
     src/Loadouts.cpp
+    src/Pactspirits.cpp
     src/SkillCopies.cpp
     src/mechanics/Ailments.cpp
     src/mechanics/Anger.cpp

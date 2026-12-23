@@ -40,72 +40,27 @@ namespace {
 
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
-// Undetermined Fate variants: extra Medium and Micro Fate slots (owner).
-struct Variant {
-    const char* name;
-    int medium;
-    int micro;
-};
-constexpr Variant kVariants[] = {{"1 Micro", 0, 1},  {"2 Micro", 0, 2},           {"3 Micro", 0, 3},  {"4 Micro", 0, 4},
-                                 {"5 Micro", 0, 5},  {"1 Medium", 1, 0},          {"1 Medium + 1 Micro", 1, 1},
-                                 {"2 Medium", 2, 0}, {"3 Medium", 3, 0},          {"1 Medium + 2 Micro", 1, 2}};
-// The slot's effect without an Undetermined Fate: one game stat with both lines (owner, 2026-12-03, from tli-dps-calc's
-// Pactspirit table, every Pactspirit with the slot: +6% damage and +6% Minion Damage; tlidb's template has both).
-const QStringList& defaultUndetermined() {
-    static const QStringList lines{"+6% damage", "+6% Minion Damage"};
-    return lines;
-}
+using tob::pact::Variant;
+using tob::pact::activeSteps;
+using tob::pact::branchNodes;
+using tob::pact::chainStep;
+using tob::pact::fateNamed;
+using tob::pact::kChainSteps;
+using tob::pact::kMajorStep;
+using tob::pact::kPathOrder;
+using tob::pact::kVariants;
+using tob::pact::majorActive;
+using tob::pact::nodeActive;
+using tob::pact::undeterminedActive;
+using tob::pact::undeterminedOff;
+using tob::pact::variantNamed;
 
-const Variant* variantNamed(const std::string& name) {
-    for (const Variant& v : kVariants)
-        if (name == v.name) return &v;
-    return nullptr;
-}
-
-// tlidb joins some node effects with "; ": one line each for the engine.
-void addLines(QStringList& out, const nlohmann::json& lines) {
-    for (const auto& l : lines)
-        for (const QString& part : qs(l.get<std::string>()).split("; "))
-            if (!part.trimmed().isEmpty()) out << part.trimmed();
-}
-
-const nlohmann::json* fateNamed(const nlohmann::json& fates, const std::string& name) {
-    for (const auto& f : fates)
-        if (f.value("name", "") == name) return &f;
-    return nullptr;
-}
-
-// The 9 branch nodes in tlidb order: 6 Micro (inner ring), then 3 Medium (mid ring).
-std::vector<const nlohmann::json*> branchNodes(const nlohmann::json& pact) {
-    std::vector<const nlohmann::json*> out;
-    for (const char* ring : {"Inner ring", "Mid ring"})
-        for (const auto& n : pact["nodes"])
-            if (n.value("ring", "") == ring) out.push_back(&n);
+QStringList qtLines(const tob::pact::Lines& lines) {
+    QStringList out;
+    for (const auto& line : lines) out << qs(line);
     return out;
 }
 
-// The chain: the branch nodes (tlidb index) in the game's order from the portrait, then the major node (step 9).
-constexpr int kPathOrder[9] = {0, 1, 6, 2, 3, 7, 4, 5, 8};
-constexpr int kChainSteps = 10;
-constexpr int kMajorStep = 9;
-int chainStep(int node) { return static_cast<int>(std::find(kPathOrder, kPathOrder + 9, node) - kPathOrder); }
-// How many nodes along the chain are active (the first ones; owner, 2026-11-07, from the game's page).
-int activeSteps(const nlohmann::json& p) { return std::clamp(p.value("active", kChainSteps), 0, kChainSteps); }
-// "alone_step" (the hover's variants only, never in a saved build): one step switched by itself, so a hover can show
-// what that node alone gives (owner, 2026-12-02: each node's own DPS, not the chain's).
-int aloneStep(const nlohmann::json& p) { return p.value("alone_step", -1); }
-bool nodeActive(const nlohmann::json& p, int node) { return (chainStep(node) < activeSteps(p)) != (aloneStep(p) == chainStep(node)); }
-// The Undetermined slot hangs off the major node: off with it.
-bool majorActive(const nlohmann::json& p) { return kMajorStep < activeSteps(p); }
-// The Undetermined Fate's nodes switched off by themselves while the major node is on (owner, 2026-12-02):
-// "undetermined_off" holds 0-4 for an extra Fate slot and -1 for the empty slot's own effect (+6% damage). An
-// Undetermined Fate itself has no effect of its own (it opens the slots), so only its slots switch.
-bool undeterminedOff(const nlohmann::json& p, int node) {
-    for (const auto& n : p.value("undetermined_off", nlohmann::json::array()))
-        if (n.is_number_integer() && n.get<int>() == node) return true;
-    return false;
-}
-bool undeterminedActive(const nlohmann::json& p, int node) { return majorActive(p) && !undeterminedOff(p, node); }
 void switchUndetermined(nlohmann::json& p, int node) {
     nlohmann::json off = nlohmann::json::array();
     for (const auto& n : p.value("undetermined_off", nlohmann::json::array()))
@@ -167,60 +122,6 @@ QStringList consolidated(const QStringList& lines) {
     return out;
 }
 
-// A fate's lines with its chosen rolls.
-QStringList fateLines(const nlohmann::json& fates, const nlohmann::json& chosen) {
-    const nlohmann::json* f = fateNamed(fates, chosen.value("name", ""));
-    if (!f) return {};
-    RollEditor roll;
-    QStringList texts;
-    for (const auto& l : (*f)["lines"]) texts << qs(l.get<std::string>());
-    std::vector<double> values;
-    for (const auto& v : chosen.value("values", nlohmann::json::array())) values.push_back(v.get<double>());
-    roll.setText(texts.join(" | "), values);
-    QStringList out;
-    // A Dual Kismet's "when there are 2 of this Kismet on the same pact page" header is checked by the editor.
-    for (const QString& l : roll.resolved().split(" | "))
-        if (!l.trimmed().isEmpty() && !l.contains("of this Kismet on the same pact page")) out << l.trimmed();
-    return out;
-}
-
-// Kismet: Star Trail (tlidb: "+45% for the effects of Micro Fates in the same Pact Branch"): the Micro Fates on its
-// Pactspirit's branch nodes and Undetermined slots take every number x (1 + 45%). Several on one branch add, and
-// the Undetermined slots are on the branch (owner, 2026-11-01: 3 are x2.35). ASSUMED: not rounded.
-const QRegularExpression& microFateBoostPattern() {
-    static const QRegularExpression re(R"(^\+?(\d+(?:\.\d+)?)% for the effects of Micro Fates in the same Pact Branch$)");
-    return re;
-}
-QString scaleNumbers(const QString& line, double factor) {
-    static const QRegularExpression number(R"(\d+(?:\.\d+)?)");
-    QString out;
-    qsizetype last = 0;
-    auto it = number.globalMatch(line);
-    while (it.hasNext()) {
-        const auto m = it.next();
-        out += line.mid(last, m.capturedStart() - last);
-        out += QString::number(std::round(m.captured(0).toDouble() * factor * 1e4) / 1e4, 'g', 10);
-        last = m.capturedEnd();
-    }
-    return out + line.mid(last);
-}
-
-// Every fate placed on the page (branch nodes and Undetermined slots), by name.
-std::map<std::string, int> fateCounts(const nlohmann::json& build) {
-    std::map<std::string, int> counts;
-    for (const auto& p : build.value("pactspirits", nlohmann::json::array())) {
-        if (p.value("kind", "") != "pact") continue;
-        // Fates on deactivated nodes give nothing, so they do not pair a Dual Kismet either. ASSUMED.
-        const nlohmann::json fates = p.value("fates", nlohmann::json::object());   // items() needs a living object
-        for (const auto& [k, f] : fates.items())
-            if (nodeActive(p, std::stoi(k))) ++counts[f.value("name", "")];
-        const nlohmann::json openSlots = p.value("undetermined", nlohmann::json::object()).value("slots", nlohmann::json::array());
-        for (std::size_t e = 0; e < openSlots.size(); ++e)
-            if (openSlots[e].is_object() && undeterminedActive(p, static_cast<int>(e))) ++counts[openSlots[e].value("name", "")];
-    }
-    return counts;
-}
-
 // Fates installed in branch nodes, as the game's Installation Limit counts them: {Micro, Medium}. The extra
 // slots an Undetermined Fate opens do not count (owner).
 std::pair<int, int> installed(const nlohmann::json& build, const nlohmann::json& fates) {
@@ -240,81 +141,7 @@ constexpr int kMicroLimit = 9, kMediumLimit = 4;
 
 void PactEditor::writeLines(nlohmann::json& build, const nlohmann::json& pacts, const nlohmann::json& fates,
                             std::vector<Groups>* groups) {
-    const auto counts = fateCounts(build);
-    std::map<std::string, int> seen;
-    auto active = [&](const nlohmann::json& chosen) {
-        const std::string name = chosen.value("name", "");
-        const nlohmann::json* f = fateNamed(fates, name);
-        // A Dual Kismet needs a second copy on the page, and a pair gives its effect once (owner): it is written
-        // with the second copy of each pair.
-        return f && (f->value("kind", "") != "Dual Kismet" ||
-                     (counts.count(name) && counts.at(name) >= 2 && ++seen[name] % 2 == 0));
-    };
-    if (groups) groups->clear();
-    for (auto& p : build["pactspirits"]) {
-        Groups parts = {{"Major node", {}}, {"Medium nodes", {}}, {"Micro nodes", {}}, {"Undetermined slot", {}}};
-        auto& [majorName, major] = parts[0];
-        auto& [mediumName, medium] = parts[1];
-        auto& [microName, micro] = parts[2];
-        auto& [undName, undLines] = parts[3];
-        if (p.value("kind", "") != "pact" || !pacts.contains(p.value("name", ""))) {
-            if (groups) groups->push_back({});
-            continue;
-        }
-        const auto& pact = pacts[p.value("name", "")];
-        // Major node at the Pactspirit's level.
-        const std::string level = std::to_string(std::clamp(p.value("level", 6), 1, 6));
-        if (majorActive(p) != (aloneStep(p) == kMajorStep)) addLines(major, pact["levels"].value(level, nlohmann::json::array()));
-        const auto nodes = branchNodes(pact);
-        const auto chosen = p.value("fates", nlohmann::json::object());
-        // The Undetermined Fate's slots are part of the branch (owner, 2026-11-01), and off with the major node.
-        const auto und = p.value("undetermined", nlohmann::json::object());
-        const bool undetermined = majorActive(p) && variantNamed(und.value("variant", "")) != nullptr;
-        std::vector<nlohmann::json> branchFates;
-        for (const auto& [k, f] : chosen.items())
-            if (nodeActive(p, std::stoi(k))) branchFates.push_back(f);
-        const nlohmann::json openSlots = und.value("slots", nlohmann::json::array());
-        if (undetermined)
-            for (std::size_t e = 0; e < openSlots.size(); ++e)
-                if (openSlots[e].is_object() && undeterminedActive(p, static_cast<int>(e))) branchFates.push_back(openSlots[e]);
-        double microBoost = 0.0;
-        for (const auto& f : branchFates)
-            for (const QString& l : fateLines(fates, f))
-                if (const auto m = microFateBoostPattern().match(l); m.hasMatch()) microBoost += m.captured(1).toDouble();
-        auto addFate = [&](const nlohmann::json& f, QStringList& to) {
-            if (!active(f)) return;
-            const nlohmann::json* fate = fateNamed(fates, f.value("name", ""));
-            const bool isMicro = fate && fate->value("slot", "") == "micro";
-            for (const QString& l : fateLines(fates, f)) {
-                if (microFateBoostPattern().match(l).hasMatch()) continue;   // applied to the Micro Fates
-                to << (isMicro && microBoost > 0.0 ? scaleNumbers(l, 1.0 + microBoost / 100.0) : l);
-            }
-        };
-        std::vector<QStringList> nodeLines(nodes.size());   // each once: a Dual Kismet's pair is counted as it is read
-        for (std::size_t i = 0; i < nodes.size(); ++i) {
-            if (!nodeActive(p, static_cast<int>(i))) continue;
-            const std::string key = std::to_string(i);
-            if (chosen.contains(key)) addFate(chosen[key], nodeLines[i]);
-            else addLines(nodeLines[i], (*nodes[i])["lines"]);
-            (i >= 6 ? medium : micro) << nodeLines[i];
-        }
-        if (majorActive(p)) {
-            if (!undetermined) {
-                if (undeterminedActive(p, -1)) undLines << defaultUndetermined();
-            } else {
-                for (std::size_t e = 0; e < openSlots.size(); ++e)
-                    if (openSlots[e].is_object() && undeterminedActive(p, static_cast<int>(e))) addFate(openSlots[e], undLines);
-            }
-        }
-        // The engine's order, as before: major node, the branch in tlidb order, the Undetermined slot.
-        QStringList lines = major;
-        for (const QStringList& l : nodeLines) lines << l;
-        lines << undLines;
-        nlohmann::json out = nlohmann::json::array();
-        for (const QString& l : lines) out.push_back(l.toStdString());
-        p["lines"] = out;
-        if (groups) groups->push_back(parts);
-    }
+    tob::pact::writeLines(build["pactspirits"], pacts, fates, groups);
 }
 
 QStringList PactEditor::problems(const nlohmann::json& build, const nlohmann::json& fates) {
@@ -327,7 +154,7 @@ QStringList PactEditor::problems(const nlohmann::json& build, const nlohmann::js
     if (medium > kMediumLimit) out << QString("%1 Medium Destinies installed (%2 allowed)").arg(medium).arg(kMediumLimit);
     for (const auto& [name, count] : names)
         if (count > 1) out << QString("%1 is equipped %2 times").arg(qs(name)).arg(count);
-    for (const auto& [name, count] : fateCounts(build))
+    for (const auto& [name, count] : tob::pact::fateCounts(build.value("pactspirits", nlohmann::json::array())))
         if (const nlohmann::json* f = fateNamed(fates, name); f && f->value("kind", "") == "Dual Kismet" && count < 2)
             out << QString("%1 needs a second copy on the pact page to work").arg(qs(name));
     return out;
@@ -849,7 +676,7 @@ static QPixmap greyed(const QPixmap& picture) {
 std::vector<NodeView> PactBoard::views() const {
     std::vector<NodeView> out;
     if (!editor_->build_) return out;
-    const auto counts = fateCounts(*editor_->build_);
+    const auto counts = tob::pact::fateCounts(editor_->build_->value("pactspirits", nlohmann::json::array()));
     // A Fate in a slot: its kind's colour, gold-ringed; a lone Dual Kismet is dashed.
     auto withFate = [&](NodeView& v, const nlohmann::json& chosen, const QString& slotName) {
         const std::string name = chosen.value("name", "");
@@ -859,7 +686,8 @@ std::vector<NodeView> PactBoard::views() const {
         v.picture = fateImage(name);
         v.ring = v.picture.isNull() ? QColor(240, 214, 140) : fateColour(kind).lighter(130);   // the picture hides the fill
         v.dashed = kind == "Dual Kismet" && counts.count(name) && counts.at(name) < 2;
-        v.card = {qs(name), slotName, f ? qs(f->value("rarity", "")) : QString(), v.picture, fateLines(editor_->fates_, chosen), true};
+        v.card = {qs(name), slotName, f ? qs(f->value("rarity", "")) : QString(), v.picture,
+                  qtLines(tob::pact::fateLines(editor_->fates_, chosen)), true};
         if (v.dashed) v.card.notes.push_back({"Needs a second copy on the pact page", kNoteWarn});
     };
     // A deactivated node: grey, its picture too, and said so on its card.
@@ -909,9 +737,9 @@ std::vector<NodeView> PactBoard::views() const {
             if (const std::string key = std::to_string(n); fates.contains(key)) withFate(v, fates[key], slotName);
             else {   // the node's own picture, as in game
                 v.picture = pactNodeImage(name, nodes[n]->value("order", n + 1));
-                QStringList lines;
-                addLines(lines, (*nodes[n])["lines"]);
-                v.card = {qs(nodes[n]->value("name", "")), slotName, {}, v.picture, lines};
+                tob::pact::Lines original;
+                tob::pact::addLines(original, (*nodes[n])["lines"]);
+                v.card = {qs(nodes[n]->value("name", "")), slotName, {}, v.picture, qtLines(original)};
             }
             v.card.notes.push_back(
                 {QString("Right-click: ") + (nodeActive(p, n) ? "deactivate it and the nodes after it" : "activate the chain up to it"),
@@ -931,7 +759,7 @@ std::vector<NodeView> PactBoard::views() const {
             const QPixmap fatePicture = fateImage("Undetermined Fate");
             slot.card = {"Undetermined Fate", "Undetermined slot", "Ultimate", fatePicture.isNull() ? slot.picture : fatePicture, adds, true};
         } else {
-            slot.card = {"Undetermined slot", "Empty: its own effect", {}, slot.picture, defaultUndetermined()};
+            slot.card = {"Undetermined slot", "Empty: its own effect", {}, slot.picture, qtLines(tob::pact::defaultUndetermined())};
             if (majorActive(p))
                 slot.card.notes.push_back({QString("Right-click: ") + (undeterminedOff(p, -1) ? "activate it" : "deactivate it"), kNoteHint});
         }
@@ -1373,7 +1201,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     undLayout->setContentsMargins(0, 0, 0, 0);
     undetermined_ = new QComboBox;
     undetermined_->setObjectName("undetermined");
-    undetermined_->addItem(QString("(none: %1)").arg(defaultUndetermined().join(", ")), QString());
+    undetermined_->addItem(QString("(none: %1)").arg(qtLines(tob::pact::defaultUndetermined()).join(", ")), QString());
     for (const Variant& var : kVariants) undetermined_->addItem(QString("Undetermined Fate: %1").arg(var.name), var.name);
     auto* undHint = new QLabel("An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not "
                                "count toward the 9 Micro and 4 Medium Fates.");
@@ -1679,7 +1507,7 @@ void PactEditor::showDetails() {
                 consolidated(lines).join("\n").toHtmlEscaped().replace("\n", "<br>");
     };
     if (pick_.pact < static_cast<int>(groups_.size()) && !groups_[pick_.pact].empty()) {
-        for (const auto& [head, lines] : groups_[pick_.pact]) section(head, lines);
+        for (const auto& [head, lines] : groups_[pick_.pact]) section(qs(head), qtLines(lines));
     } else {
         section("Affixes from this Pactspirit", jsonLines(p.value("lines", nlohmann::json::array())));
     }
@@ -2071,7 +1899,7 @@ void PactEditor::variantCard(const QModelIndex& item, Card& card) {
     if (v && v->medium) adds << QString("Adds %1 Medium Destiny Slot(s)").arg(v->medium);
     if (v && v->micro) adds << QString("Adds %1 Micro Destiny Slot(s)").arg(v->micro);
     card = v ? Card{"Undetermined Fate", qs(v->name), "Ultimate", fateImage("Undetermined Fate"), adds, true}
-             : Card{"Undetermined slot", "Empty: its own effect", {}, {}, defaultUndetermined()};
+             : Card{"Undetermined slot", "Empty: its own effect", {}, {}, qtLines(tob::pact::defaultUndetermined())};
     addDps(card, QString("variant:%1:%2").arg(pick_.pact).arg(variant), [this, variant] { return variantAsk(variant); });
 }
 
