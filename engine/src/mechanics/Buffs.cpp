@@ -75,19 +75,18 @@ void CalcContext::fervor() {
     // (owner, 2026-11-02; Girth's Rosa seals 80% of Life, Low Life, and his dummy run matches with its 130 Fervor).
     if ((flagSet("FervorSource") || cfg.flag("fervor")) && (fixedFervor || !flagSet("LosesFervor"))) {
         // A fixed rating holds whatever the Config says, past the usual max of 100 (owner, 2026-10-31: Unmatched Valor's 130).
-        const double rating = fixedFervor ? *fixedFervor : std::clamp(cfg.varOr("fervor rating", 100.0), 0.0, 100.0);
+        double rating = fixedFervor ? *fixedFervor : std::clamp(cfg.varOr("fervor rating", 100.0), 0.0, 100.0);
+        double perHit = 0.0;
+        for (const Mod& m : db.mods())
+            if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
+        const double gained = perHit * cfg.varOr("hits per second", 0.0);
+        rating = devourFervor(rating, gained, fixedFervor.has_value());   // NewGod.cpp
         cfg.vars["fervor rating"] = rating;
         cfg.flags["fervor"] = rating > 0;
         // Cold Start (owner, 2026-11-09): Fervor builds up from 0 in combat to the rating held, at "Gains N Fervor Rating
         // when ... hits" for each hit, unless a fixed rating holds it. ASSUMED: each source's hits are the main skill's
         // (the first pass's hits a second); a source with no number in it gives the rating at the first hit.
-        if (!fixedFervor) {
-            double perHit = 0.0;
-            for (const Mod& m : db.mods())
-                if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
-            const double hits = cfg.varOr("hits per second", 0.0);
-            r.coldRamps.push_back({"fervor rating", "Fervor Rating", rating, 100.0, perHit * hits, 10.0});
-        }
+        if (!fixedFervor) r.coldRamps.push_back({"fervor rating", "Fervor Rating", rating, 100.0, gained, 10.0});
         tranquility();
         fervorDistance(true);
         Mod m = builtin("CritRating", ModType::Increased, 2.0, "Fervor");
@@ -154,7 +153,10 @@ void CalcContext::blur() {
         if (m.stat == "BlurRefreshInterval" && db.applies(m, ctx)) refresh = std::min(refresh, m.value);
     // Rating gained every second offsets the decay; at the decay rate or more Blur never ends (owner, 2026-11-01).
     const double decay = std::max(0.0, kBlurDecayPerSecond - base("BlurRatingPerSecond"));
-    const double lasts = decay > 0.0 ? kMaxBlurRating / decay : std::numeric_limits<double>::infinity();
+    double lasts = decay > 0.0 ? kMaxBlurRating / decay : std::numeric_limits<double>::infinity();
+    // The New God devours Blur every 4 s (NewGod.cpp), a loss like its end: a source that keeps firing gives it back at once.
+    const double devoured = steady || !cfg.var("reaps per second") ? devourPeriod() : 0.0;
+    if (devoured > 0.0) lasts = std::min(lasts, devoured);
     double average = 0.0, cycle = 0.0;   // cycle: seconds between Blur ending (or being refreshed)
     bool refreshed = false;
     if (source && !std::isfinite(lasts)) {
@@ -167,7 +169,11 @@ void CalcContext::blur() {
         average = 0.0;   // nothing gives Blur
     } else if (source || std::isfinite(regainAfter)) {
         cycle = lasts + (source ? 0.0 : regainAfter);
-        average = kMaxBlurRating / 2.0 * lasts / cycle;
+        if (devoured > 0.0 && !source) {   // back N s after a devouring, until the next one
+            cycle = devoured * (std::floor(regainAfter / devoured) + 1.0);
+            lasts = cycle - regainAfter;
+        }
+        average = (kMaxBlurRating - (std::isfinite(lasts) ? decay * lasts / 2.0 : 0.0)) * lasts / cycle;
     }
     // Reaping alone gains Blur now and then (owner, 2026-12-05: Fire Swordsman's reaps alone let Blur drop): reaps a second
     // (the first pass's) x the chance. A gain while Blur is up refreshes it to 100 through Valerie's Night Stroll once its
@@ -211,7 +217,9 @@ void CalcContext::blur() {
     r.blurRefreshed = rating > 0 && refreshed;
     // The Dummy steps the rating along its cycle (Config "blur rating" at each moment) unless the Config sets it.
     // Random gains have no fixed cycle to step: the Dummy holds the average.
-    r.blurDecay = !configured && !random && rating > 0 && cycle > 0.0 ? decay : 0.0;
+    // The Dummy also holds it with a gap after each devouring (its cycle steps a Blur that runs out).
+    const bool gap = devoured > 0.0 && !source;
+    r.blurDecay = !configured && !random && !gap && rating > 0 && cycle > 0.0 ? decay : 0.0;
     // Lich's Stab In The Back (owner, 2026-11-03: it depends on how Blur comes back): a Main Skill cast while Blur is
     // active spends it for +30% additional damage. A source on hit, on damage over time or always ("Has Blur") gives
     // it back at once, so every cast has it. ASSUMED: so do the other sources (a Terra cast, Reaping, moving, a fixed

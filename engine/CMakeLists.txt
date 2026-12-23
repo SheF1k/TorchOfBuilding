@@ -39,6 +39,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Anger.cpp
     src/mechanics/Attacks.cpp
     src/mechanics/Blessings.cpp
+    src/mechanics/NewGod.cpp
     src/mechanics/Chains.cpp
     src/mechanics/BonusShares.cpp
     src/mechanics/Buffs.cpp

@@ -112,7 +112,8 @@ bool isModelledStat(std::string_view stat) {
         "AgilityBlessingSourceCurse", "TenacityBlessingSourceCurse", "FocusBlessingSourceNonCrit",
         "AgilityBlessingSourceNonCrit", "TenacityBlessingSourceNonCrit", "AdditionalFocusBlessing",
         "AdditionalAgilityBlessing", "AdditionalTenacityBlessing", "TenacityMaxBonusToFocus", "BiggestMaxBonusToFocus",
-        "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
+        "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
+        "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
         "DivineRealmMaxShareOutside", "DivineRealmMaxShareInside", "InflictDesecration", "BlessingToDesecration",
         "ExtremeDesecration", "BlessingTrigger",
@@ -922,7 +923,7 @@ SkillDpsResult calculateFiring(const BuildState& build) {
         numbOnCrit = numbOnCrit || m.stat == "InflictNumbedOnCrit" || m.stat == "ShadowNumbChance" ||
                      (m.stat == "NumbedOwnStacks" && m.group.starts_with("true body|")) ||   // True Body lands on uses
                      m.stat == "NumbedFromAgility" || m.stat.ends_with("BlessingSourceNonCrit") ||
-                     m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "GodsBoon" ||
+                     m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "DevourBlessings" || m.stat == "GodsBoon" ||
                      m.stat == "BlessingConsumePerCast" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||

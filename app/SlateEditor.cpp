@@ -3071,6 +3071,12 @@ std::vector<SlateEditor::CraftOption> SlateEditor::coreTalentOptions() const {
                         CraftOption o{name, tree == g.name ? qs(tree) : QString("%1 / %2").arg(qs(g.name), qs(tree)), name, {}, "core", "core", name};
                         out.push_back(o);
                     }
+    // The New God's (owner's screenshots, 2026-12-23): those that devour; its Realms, Order and Chaos, are gone from the game.
+    for (const auto& e : data_["pools"].value("New God", nlohmann::json::array()))
+        if (e.value("kind", "") == "core" && e.value("text", "").find("devouring Six Gods") != std::string::npos) {
+            const QString name = qs(e.value("name", ""));
+            out.push_back({name, "New God", name, {}, "core", "core", name});
+        }
     return out;
 }
 

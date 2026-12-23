@@ -375,6 +375,12 @@ void checkSlateHoverCards(const Selftest& self) {
           "an Offspring cell's card shows its own Brand with Judgment's -30%");
     check(texts(pedigreeCard).contains("Last Stand") && texts(pedigreeCard).contains("(Max Active Divinity Slate: 1)"),
           "Pedigree of Gods' card lists its core talent and its cap");
+    cards.selectSlateForTest(pedigree);
+    cards.openCrafter();
+    cards.craftSelectForTest(0);
+    const QStringList coreOptions = cards.craftOptionsForTest();
+    check(coreOptions.contains("Dying Dragon") && coreOptions.contains("Last Stand") && !coreOptions.contains("Peaceful Realm"),
+          "Pedigree of Gods offers the New God's core talents, without its Realms");
     nlohmann::json mia = readJson(dataDir / "builds" / "Mia_Sage_2.json");
     SlateEditor miaCards(data.slates);
     miaCards.setBuild(&mia);
