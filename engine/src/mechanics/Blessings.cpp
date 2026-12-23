@@ -294,12 +294,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     for (const Mod& m : db.mods()) {
         if (m.stat != "BlessingPeriodicConsume" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
         const double period = std::stod(m.group.substr(t.size() + 1));
-        const double taken = configured ? regular : std::min(regular, rate * period);
+        const double taken = takeEvery(period, rate, configured.has_value(), regular);   // NewGod.cpp
         added.push_back(builtin("Damage", ModType::Additional, m.value * taken, m.source));
-        if (!configured && regular > 0.0) {
-            const double fill = regular / rate;   // 0 when the rate is unbounded
-            regular = fill < period ? regular * (1.0 - fill / (2.0 * period)) : rate * period / 2.0;
-        }
         r.breakdown.add("Buffs", std::format("{} Blessing taken every {:g} s: {:.2f} stacks ({:.2f}/s gained), "
                                              "{:.2f} held on average", t, period, taken, rate, regular));
     }
@@ -343,6 +339,7 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         r.breakdown.add("Buffs", std::format("Banquet: {:g} Agility stacks lost at max, back at {:.2f}/s, up {:.0f}% of the time",
                                              lost, rate, uptime * 100.0));
     }
+    devourBlessing(t, rate, configured.has_value(), regular);   // NewGod.cpp
     // Cold Start (owner, 2026-11-09): the regular stacks build up from 0 at the gain a second (each source's interval
     // counted), the permanent ones held from town. Without the rates (no first pass) they come at the first hit.
     if (source && regular > 0.0)

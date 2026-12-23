@@ -517,6 +517,10 @@ struct CalcContext {
     double magusCastings = 1.0;   // the Fire Magus' castings an Enhanced cast makes, on average (Double/Triple Casting)
     void sweepingFury();
     void starfall();   // Projectiles.cpp: Fallen Star: Starfall's giant Comets
+    double devourPeriod();   // NewGod.cpp: seconds between two devourings (0: none)
+    double takeEvery(double period, double rate, bool configured, double& held);   // NewGod.cpp
+    void devourBlessing(const std::string& t, double rate, bool configured, double& regular);   // NewGod.cpp
+    double devourFervor(double rating, double perSecond, bool fixed);   // NewGod.cpp
     double miraculousGains();   // Blessings.cpp: Miraculous Gain's triggers a second
     void miraculousSkills();   // Blessings.cpp: its Empower and Defensive skills' lines, by the Gains a second
     void miraculousStates(double gains);   // Blessings.cpp: its picks, rolled per Gain in the Dummy

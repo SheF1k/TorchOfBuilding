@@ -21,7 +21,9 @@ struct GameData {
     static GameData load(const std::string& dataDir);
 
     const nlohmann::json* board(const std::string& slug) const;
-    // Core talents can appear outside their board (slates, blends), so search every board.
+    nlohmann::json newGodCores;     // slates.json's New God cores that devour (Pedigree of Gods): {name, mods}
+
+    // Core talents can appear outside their board (slates, blends), so search every board, then the New God's.
     const nlohmann::json* coreTalent(const std::string& name) const;
     // Name match ignoring case and punctuation ("Precise Spell Amplification" == "Precise: Spell Amplification").
     const nlohmann::json* skill(const std::string& name) const;

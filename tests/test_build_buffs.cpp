@@ -1326,6 +1326,66 @@ TEST_CASE("Blessing consumption against generation (owner): spent per cast, take
           Approx(skillWith("Test Bolt", {onHit, "+20% additional damage"}, {{"agility blessing", 4.0 * (1.0 - refill / 16.0)}}).hitDps));
 }
 
+TEST_CASE("The New God devours the Six Gods' Blessings every 4 s (owner's hovers, 2026-12-23)") {
+    const char* devour = "The new god is devouring Six Gods' blessings";
+    const char* dragon = "+60% Skill Area and +30% additional damage for the next several Main Attack Skills after the Tenacity "
+                         "Blessing is devoured. +1 to the number of Main Attack Skill buffed for every 1 stack(s) of Tenacity Blessing "
+                         "devoured.";
+    const char* dream = "+100% chance to deal Double Damage for the next several Main Spell Skills after the Focus Blessing is "
+                        "devoured. +1 to the number of Main Spell Skill buffed for every stack of Focus Blessing devoured.";
+    const char* war = "After Fervor is devoured, -25% additional Critical Strike Rating for the next 4s. +1% additional damage on "
+                      "Critical Strike for every 1 Fervor Rating devoured";
+    // One Focus stack every 2 s: 2 devoured each time, 1 held on average, 2 uses in 4 s of casts buffed.
+    const char* every2 = "Gains a stack of Focus Blessing per 2 s while standing still";
+    const SkillDpsResult held = skillWith("Test Bolt", {every2, devour});
+    CHECK(held.hitDps == Approx(skillWith("Test Bolt", {every2}, {{"focus blessing", 1.0}}).hitDps));
+    const double share = std::min(1.0, 2.0 / (4.0 * held.castsPerSecond));
+    REQUIRE(share < 1.0);
+    CHECK(skillWith("Test Bolt", {every2, devour, dream}).hitDps == Approx(held.hitDps * (1.0 + share)));
+    // The build's own chance: a buffed cast has 100%, not more.
+    CHECK(skillWith("Test Bolt", {every2, devour, dream, "+50% chance to deal Double Damage"}).hitDps ==
+          Approx(held.hitDps * (1.5 + 0.5 * share)));
+    // Every stack back on the next hit: the max is devoured; the Config's stacks stay.
+    CHECK(skillWith("Test Bolt", {every2, devour}, {{"focus blessing", 3.0}}).hitDps ==
+          Approx(skillWith("Test Bolt", {every2}, {{"focus blessing", 3.0}}).hitDps));
+    // Dying Dragon buffs Attacks only.
+    const char* tenacity = "Gains a stack of Tenacity Blessing per 2 s while standing still";
+    CHECK(skillWith("Test Bolt", {tenacity, devour, dragon}).hitDps == Approx(skillWith("Test Bolt", {tenacity}).hitDps));
+    const SkillDpsResult strike = skillWith("Test Strike", {tenacity, devour});
+    REQUIRE(strike.hitDps > 0.0);
+    const double struck = std::min(1.0, 2.0 / (4.0 * strike.castsPerSecond));
+    CHECK(skillWith("Test Strike", {tenacity, devour, dragon}).hitDps == Approx(strike.hitDps * (1.0 + 0.3 * struck)));
+    // End of War: 100 Fervor devoured is +100% additional damage on crits, at 25% less Critical Strike Rating.
+    const SkillDpsResult fervor = skillWith("Test Bolt", {"Have Fervor", devour, war});
+    const SkillDpsResult same = skillWith("Test Bolt", {"Have Fervor", "-25% additional Critical Strike Rating",
+                                                        "+100% additional damage on Critical Strike"});
+    CHECK(fervor.critChance == Approx(same.critChance));
+    CHECK(fervor.hitDps == Approx(same.hitDps));
+    // A fixed rating and permanent stacks are not devoured and give no bonus (owner, 2026-12-23: Dawnbreak with End of War).
+    const char* fixed = "Has 80 point(s) of fixed Fervor Rating";
+    const SkillDpsResult kept = skillWith("Test Bolt", {"Have Fervor", fixed, devour, war});
+    CHECK(kept.critChance == Approx(skillWith("Test Bolt", {"Have Fervor", fixed}).critChance));
+    CHECK(kept.hitDps == Approx(skillWith("Test Bolt", {"Have Fervor", fixed}).hitDps));
+    const char* permanent = "Own 1 additional stack(s) of Focus Blessing";
+    CHECK(skillWith("Test Bolt", {permanent, devour, dream}).hitDps == Approx(skillWith("Test Bolt", {permanent}).hitDps));
+    CHECK(skillWith("Test Bolt", {permanent}).hitDps > skillWith("Test Bolt", {}).hitDps);
+    // Blur from a source that keeps firing starts again at each devouring: 100 down to 60.
+    CHECK(skillWith("Test Bolt", {"Has Blur"}).blurRating == Approx(50.0));
+    CHECK(skillWith("Test Bolt", {"Has Blur", devour}).blurRating == Approx(80.0));
+}
+
+TEST_CASE("The New God's core talents are found by name, without the Realms (owner, 2026-12-23)") {
+    const GameData data = GameData::load(TOB_DATA_DIR);
+    for (const char* name : {"Dying Dragon", "Falling Stars", "Broken Dream", "End of War", "Revealed Truth", "Ruined City"}) {
+        INFO(name);
+        const nlohmann::json* core = data.coreTalent(name);
+        REQUIRE(core);
+        REQUIRE((*core)["mods"].size() == 2);
+        for (const auto& line : (*core)["mods"]) CHECK(parseModLine(line.get<std::string>()).ok);
+    }
+    for (const char* name : {"Peaceful Realm", "Chaotic Realm", "Silent Realm"}) CHECK(!data.coreTalent(name));
+}
+
 TEST_CASE("Elixir skills: charges, uptime, Elixir Skill Effect, Ingredients and Pungent Stimulant Salt (owner)") {
     const nlohmann::json none = nlohmann::json::array();
     const double bolt = skillWith("Test Bolt", {}).hitDps;

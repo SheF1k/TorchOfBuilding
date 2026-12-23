@@ -31,6 +31,47 @@ Mod blessingSource(const std::string& stat, const std::string& trigger = {}, dou
     return mod;
 }
 
+// The New God's core talents (owner's hovers, 2026-12-23; mechanics/NewGod.cpp). Falling Stars, Revealed Truth and Ruined
+// City are defensive: inert.
+TOB_NOINLINE void addNewGodRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re(R"(^the new god is devouring six gods' blessings\.?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("DevourBlessings", ModType::Flag, 1.0);
+                         mod.group = "4";   // s, from the hover
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    static const std::string kNext = R"( for the next several main (attack|spell) skills after the (tenacity|focus) blessing is devoured\. ?)"
+                                     R"(\+?1 to the number of main (?:attack|spell) skills? buffed for every (?:1 )?stacks?(?:\(s\))? of (?:tenacity|focus) blessing devoured\.?$)";
+    auto next = [](const std::smatch& m, std::size_t kindAt, const char* stat, double value) {
+        Mod mod = make("DevourNextSkills", ModType::Base, value);
+        mod.group = capitalised(m[kindAt + 1].str()) + "|" + stat;
+        mod.requiredTags = bit(SkillTag::Main) | bit(m[kindAt].str() == "attack" ? SkillTag::Attack : SkillTag::Spell);
+        return mod;
+    };
+    // Dying Dragon.
+    r.push_back(Rule{re(std::string("^") + kNum + "% skill area and " + kNum + "% additional damage" + kNext),
+                     [next](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(next(m, 3, "SkillArea", std::stod(m[1].str())));
+                         out.push_back(next(m, 3, "HitDamage", std::stod(m[2].str())));
+                         return true;
+                     }});
+    // Broken Dream.
+    r.push_back(Rule{re(std::string("^") + kNum + "% chance to deal double damage" + kNext),
+                     [next](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(next(m, 2, "DoubleDamageChance", std::stod(m[1].str())));
+                         return true;
+                     }});
+    // End of War.
+    r.push_back(Rule{re(std::string("^after fervor is devoured, ") + kNum + R"(% additional critical strike rating for the next [\d.]+ ?s\. )" +
+                        std::string(kNum) + "% additional damage on critical strike for every (?:1 )?(?:point of )?fervor rating devoured$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("DevourFervorCritRating", ModType::Base, std::stod(m[1].str())));
+                         out.push_back(make("DevourFervorCritDamage", ModType::Base, std::stod(m[2].str())));
+                         return true;
+                     }});
+}
+
 // Prophecy of Revelation's Blessing talents (owner, 2026-11-10; docs/review/thea-prophecy-of-revelation-questions.md 8):
 // spends take one stack each, back as fast as the build's gains bring them (Blessings.cpp blessingStacks).
 TOB_NOINLINE void addBlessingSpendRules(std::vector<Rule>& r) {
@@ -1448,6 +1489,7 @@ TOB_NOINLINE void addSteepStrikeRules(std::vector<Rule>& r) {
 
 void addBlessingLineRules(std::vector<Rule>& r) {
     addNumbedAndBlessingRules(r);
+    addNewGodRules(r);
     addFlameSlashAndMeteorRules(r);
     addHoundsFangsRules(r);
     addIceLancesRules(r);
