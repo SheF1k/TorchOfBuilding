@@ -695,6 +695,24 @@ void checkSlateIcons(const Selftest& self) {
     }
 }
 
+// Duplicate (a tester's request, 2026-12-23): the same slate in the inventory, off the board, with no loadout id yet.
+void checkSlateDuplicate(const CraftData& data) {
+    nlohmann::json bag = {{"slates", nlohmann::json::array()}};
+    SlateEditor editor(data.slates);
+    editor.setBuild(&bag);
+    editor.addSlate(editor.newSlate("god", "Goddess of Knowledge", "Z"));
+    editor.placeSlate(0, {2, 2}, std::pair{0, 0});
+    bag["slates"][0]["uid"] = 7;
+    const nlohmann::json before = bag["slates"][0];
+    const bool done = editor.slateAction(0, "Duplicate") && bag["slates"].size() == 2;
+    nlohmann::json bare = before;
+    bare.erase("cell");
+    bare.erase("uid");
+    check(done && before.contains("cell") && bag["slates"][0] == before && bag["slates"][1] == bare,
+          "Duplicate puts a copy of a slate on the board into the inventory and leaves the slate as it is");
+    check(done && editor.slateAction(1, "Shape: L") && bag["slates"][0] == before, "editing the copy leaves the first slate alone");
+}
+
 // The Slate Inventory (owner, 2026-11-02): Add Slate crafts into it, a drop places a slate, one that does not
 // fit (or is over its kind's cap) lands but is not counted until moved to a free spot; right-click actions.
 void checkSlateInventory(const Selftest& self) {
@@ -1121,6 +1139,7 @@ void checkCopyingSlates(const Selftest& self) {
 } // namespace
 
 void selftestSlates(const Selftest& self) {
+    checkSlateDuplicate(self.data);
     checkPicture(!slateImage("", "Goddess of Knowledge", "S", false).isNull() && !slateImage("Pedigree of Gods", "", "", false).isNull(),
                  "god and named slates have their pictures");
     checkSlateDpsSearch(self);

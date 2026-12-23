@@ -2737,7 +2737,7 @@ QStringList SlateEditor::slateActionsForTest(int index) {
     if (type == "Sparks of Moth Fire")
         for (const char* side : {"Up", "Down", "Left", "Right"}) out << QString("Side: %1").arg(side);
     if (type == "Space Rift") out << "Side: Left" << "Side: Right";
-    out << "Delete";
+    out << "Duplicate" << "Delete";
     return out;
 }
 
@@ -2770,6 +2770,12 @@ bool SlateEditor::slateAction(int index, const QString& action) {
                 if (onBoard({c, r}) && dropAt(index, {c, r}, std::nullopt).second) return placeSlate(index, {c, r});
         notify("no free spot on the board fits it");
         return false;
+    }
+    if (action == "Duplicate") {   // a tester's request, 2026-12-23: the copy goes to the inventory
+        nlohmann::json copy = slates()[index];
+        for (const char* own : {"cell", "unsettled", "uid"}) copy.erase(own);   // its place and its loadout id are its own
+        addSlate(std::move(copy));
+        return true;
     }
     // Delete.
     slates().erase(slates().begin() + index);
@@ -2831,6 +2837,7 @@ void SlateEditor::slateMenu(int index, const QPoint& global) {
     menu.addSeparator();
     add(&menu, "Take off the board", "Take off the board", false, QKeySequence(Qt::Key_Delete));
     add(&menu, "Place on the board", "Place on the board");
+    add(&menu, "Duplicate", "Duplicate");
     connect(menu.addAction("Rename..."), &QAction::triggered, this, [this, index] {
         bool ok = false;
         const QString name = QInputDialog::getText(this, "Rename slate", "Name", QLineEdit::Normal,
