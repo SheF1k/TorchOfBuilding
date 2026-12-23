@@ -1,6 +1,32 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.13-alpha
+-------------
+Talents and slates
+- Pedigree of Gods offers the New God's six core talents, which devour the Six Gods' Blessings. The Realms of Order
+  and Chaos, which are gone from the game, are removed.
+- Judgment: a copied Effect Increase Multiplier counts again for the slates on its line, and "Regenerates X% Mana per
+  second" scales on a boosted slate.
+- R or a right-click turns Judgment and Banishment on the board.
+- A slate's right-click menu has Duplicate.
+
+Gear
+- New items start at full Energy.
+- A worn slot's right-click menu has Duplicate too.
+- The Crafter shows its Basic, Advanced and Ultimate Affix tabs as soon as it opens.
+
+Calculation
+- A Spell's hit takes flat damage of every type, not only its own.
+- Law of Trinity and The Three Saints pick the element with the smallest share more often than before. With a Spell as
+  the main skill, the Main tab and the Sheet show The Three Saints' levels and how often each element is picked.
+- Skill Levels that count a Resistance (Fire Lord's Pyric Stride) count.
+- Thunderbolt Overload splits at most 3 times, and deals 30% additional damage for each Split past 3.
+- Divineshot's Reload Speed, Special Ammo chance and Magic Shot duration count every bonus, such as Fleeting Sky's,
+  Blessings and Hasten.
+- Zealot of War's Magazine Capacity counts Split Quantity from the whole build.
+- "Defense gained from Chest Armor" (also Helmet and Shield) counts.
+
 0.12.12-alpha
 -------------
 Speed
