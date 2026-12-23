@@ -17,16 +17,19 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
     const double lo = s.baseMin * perHitBase + addedMin, hi = s.baseMax * perHitBase + addedMax;
     const double common = skillLevelDamageMultiplier(s.level) * (1.0 + mainStatPerPoint * mainStat / 100.0);
     DamageByType unit{};
-    unit[index(s.damageType)] = {1.0, 1.0};
+    unit[index(s.damageType)] = {lo, hi};
+    for (DamageType t : kAllDamageTypeList)
+        if (t != s.damageType) unit[index(t)] = addedTo(t);   // flat damage of the other types
     for (const DamagePortion& p : withGained(applyConversions(unit, conversions))) {
-        EvalContext hc = ctx;
+        EvalContext hc = ctx, oc = ctx;
         hc.damageTypes = p.history;
-        const double scale = p.damage.min * common * (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
+        oc.damageTypes = bit(p.origin);
+        const double scale = common * (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
                              db.more({"Damage", "HitDamage"}, hc);
-        const double pLo = lo * scale * db.more({"MinDamage"}, hitCtx);
+        const double pLo = p.damage.min * scale * db.more({"MinDamage"}, oc);
         DamageRange& d = r.sheetRanges[index(p.type)];
         d.min += pLo;
-        d.max += std::max(pLo, hi * scale * db.more({"MaxDamage"}, hitCtx));
+        d.max += std::max(pLo, p.damage.max * scale * db.more({"MaxDamage"}, oc));
     }
 }
 

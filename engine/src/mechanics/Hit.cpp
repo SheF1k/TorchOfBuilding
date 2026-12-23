@@ -284,8 +284,18 @@ void CalcContext::spellHit() {
     perHitBase = s.damagePerBlessingConsumed ? blessingsConsumed : 1.0;
     baseAvg = baseAverage(hitCtx);
     {   // the hit's range, for the Dummy simulator
-        const double lo = (s.baseMin * perHitBase + addedMin) * db.more({"MinDamage"}, hitCtx);
-        const double hi = std::max(lo, (s.baseMax * perHitBase + addedMax) * db.more({"MaxDamage"}, hitCtx));
+        double lo = (s.baseMin * perHitBase + addedMin) * db.more({"MinDamage"}, hitCtx);
+        double hi = std::max(lo, (s.baseMax * perHitBase + addedMax) * db.more({"MaxDamage"}, hitCtx));
+        // Flat damage of the other types widens or narrows it (each type's own multipliers left apart).
+        for (DamageType t : kAllDamageTypeList) {
+            if (t == s.damageType) continue;
+            EvalContext tc = ctx;
+            tc.damageTypes = bit(t);
+            const DamageRange added = addedTo(t);
+            const double least = added.min * db.more({"MinDamage"}, tc);
+            lo += least;
+            hi += std::max(least, added.max * db.more({"MaxDamage"}, tc));
+        }
         r.hitSpread = hi + lo > 0.0 ? (hi - lo) / (hi + lo) : 0.0;
         r.hitRollShare = rollShare(hitCtx, true);
         r.hitExtremes = db.flag("Extremity", hitCtx);
@@ -369,6 +379,25 @@ double CalcContext::baseAverage(const EvalContext& c) {
     return avg;
 }
 
+// How many hits baseAverage counts (the main one and those landing with it).
+double CalcContext::hitsOfBase() {
+    double hits = waveBurstFor(s.spellParts.empty() ? std::string("hit") : s.spellParts.front().name);
+    for (const MainSkill::ExtraHit& e : s.extraHits)
+        if (e.minTargets <= 0.0 || cfg.varOr("currents targets", 0.0) >= e.minTargets)
+            hits += (e.name == "Ash explosion" ? ashExplosionsPerHit()
+                                               : e.count + (e.name == "Fire Bomb" ? std::max(0.0, base("EruptedFireBombs")) : 0.0)) *
+                    waveBurstFor(e.name);
+    return hits;
+}
+
+// The flat damage of a type "Adds X - Y <type> Damage to Spells" lines give one hit.
+DamageRange CalcContext::addedTo(DamageType t) {
+    EvalContext tc = ctx;
+    tc.damageTypes = bit(t);
+    return {db.sum(ModType::Base, {"AddedDamageMin"}, tc) * s.addedDamageEffectiveness,
+            db.sum(ModType::Base, {"AddedDamageMax"}, tc) * s.addedDamageEffectiveness};
+}
+
 void CalcContext::hitPortions() {
     auto typeFactor = [&](DamageType own, DamageTypeMask history) {
         const DamageType t = mitigatedAs(own);
@@ -387,7 +416,23 @@ void CalcContext::hitPortions() {
     };
     DamageByType unit{};
     unit[index(s.damageType)] = {1.0, 1.0};
-    const auto portions = withGained(applyConversions(unit, saints ? std::vector<Conversion>{} : conversions));
+    // Flat damage of every type reaches the hit, as an attack's (issue #50): each type's average over the hit's own damage.
+    // Every type is converted, gained as others and scaled as itself.
+    const double hits = hitsOfBase();
+    std::string flatText;
+    if (baseAvg > 0.0)
+        for (DamageType t : kAllDamageTypeList) {
+            if (t == s.damageType) continue;
+            const DamageRange added = addedTo(t);
+            EvalContext tc = ctx;
+            tc.damageTypes = bit(t);
+            const double avg = rollAverage(added.min, added.max, tc) * hits;
+            if (avg <= 0.0) continue;
+            unit[index(t)] = {avg / baseAvg, avg / baseAvg};
+            flatText += std::format("{}{:.0f} {}", flatText.empty() ? "" : ", ", avg, toString(t));
+        }
+    if (!flatText.empty()) r.breakdown.add("Hit", "Flat damage of other types in the hit: " + flatText);
+    const auto portions = withGained(applyConversions(unit, saints || trinity > 0.0 ? std::vector<Conversion>{} : conversions));
     double total = 0.0;
     if (saints) {
         // Forced conversion (tlidb "Compulsory Damage Type Conversion"): all of it becomes the element picked, conventional
@@ -400,9 +445,18 @@ void CalcContext::hitPortions() {
             hitShares.emplace_back(part, bit(element));
         }
     } else if (trinity > 0.0) {
-        // Law of Trinity on a spell: its damage is one type, so its own type is never picked (chance 0) and the other two
-        // have nothing to deal (trinityHit; owner: one type alone deals next to nothing).
-        hitShares.emplace_back(0.0, bit(s.damageType));
+        // Law of Trinity on a spell, as on an attack: one element a hit, by its share of the flat damage (trinityHit). A spell
+        // with no flat damage of another element is never picked for its own and has nothing else to deal (owner: one type
+        // alone deals next to nothing).
+        std::array<double, kDamageTypeCount> typeHit{};
+        for (const DamagePortion& p : portions) typeHit[index(p.type)] += p.damage.min * typeFactor(p.type, p.history);
+        for (DamageType t : {DamageType::Fire, DamageType::Cold, DamageType::Lightning}) {
+            std::array<double, kDamageTypeCount> only{};
+            only[index(t)] = typeHit[index(t)];
+            const double part = trinityHit(unit, only, {}, trinity).first;
+            total += part;
+            hitShares.emplace_back(part, bit(t));
+        }
     } else
     for (const DamagePortion& p : portions) {
         const double part = p.damage.min * typeFactor(p.type, p.history);
@@ -412,8 +466,24 @@ void CalcContext::hitPortions() {
     const double own = typeFactor(s.damageType, bit(s.damageType));
     if (saints) factor("The Three Saints: forced conversion", own > 0.0 ? total / own : 0.0);
     else if (portions.size() > 1 || portions.empty() || portions[0].type != s.damageType)
-        factor(conversions.empty() ? "Damage gained as other types" : "Conversion and damage gained as other types",
+        factor(!flatText.empty()     ? "Flat damage of other types, conversion and gains"
+               : conversions.empty() ? "Damage gained as other types"
+                                     : "Conversion and damage gained as other types",
                own > 0.0 ? total / own : 0.0);
+    // What the other types' flat damage is worth, for the parts and extra hits measured against this one (overBase).
+    if (!flatText.empty() && trinity <= 0.0 && total > 0.0) {
+        double alone = 0.0;
+        DamageByType one{};
+        one[index(s.damageType)] = {1.0, 1.0};
+        const auto amount = [&](const std::vector<DamagePortion>& of) {
+            double sum = 0.0;
+            for (const DamagePortion& p : of) sum += saints ? p.damage.min : p.damage.min * typeFactor(p.type, p.history);
+            return sum;
+        };
+        alone = amount(withGained(applyConversions(one, saints ? std::vector<Conversion>{} : conversions)));
+        if (alone > 0.0) otherFlatAll = baseAvg * (amount(portions) / alone - 1.0);
+        otherFlat = hits > 0.0 ? otherFlatAll / hits : 0.0;
+    }
 }
 
 void CalcContext::spellCrit() {

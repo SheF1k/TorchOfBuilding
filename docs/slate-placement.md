@@ -81,9 +81,10 @@ cover 3.
 | Banishment | (1,−1), (2,−2): up-right twice | (3,5) | (3,5) (0,3) (2,0) (5,2) |
 | Contamination | (0,1), (0,−1): below, then above | none | always this vertical strip |
 
-- **Turning:** it is never flipped and never turned by hand. A Source placed on one of its 4 anchor cells takes
+- **Turning:** it is never flipped, and turns only through its anchors. A Source placed on one of its 4 anchor cells takes
   that anchor's turn. The anchors are the turn-0 anchor rotated about the board centre, `(c, r) → (5 − r, c)`
   per turn, and `rotation` is that turn count. A Source anywhere else keeps its previous `rotation`.
+  In the app, R turns the slate about the board centre: from anchor to anchor.
 - **Offspring cells:** rotate each offset clockwise `rotation` times with `(c, r) → (−r, c)`, then add the Source.
 
 Example: a Judgment Source at (4,4) is anchor turn 3, so its cells are (4,4), (1,4) and (1,1).

@@ -114,6 +114,24 @@ TEST_CASE("Damage gained from Physical reads it before conversion") {
     CHECK(skillWith("Test Bolt", {"Adds 50% of Cold Damage as Fire Damage"}).hitDps == Approx(bolt * 1.5));
 }
 
+// Issue #50: a spell's hit takes flat damage of every type, each with its own type's bonuses.
+TEST_CASE("Flat damage of any type reaches a spell's hit") {
+    const char* flat = "Adds 100 - 100 Fire Damage to Attacks and Spells";
+    const double plain = skillWith("Test Spark", {}).hitDps, added = skillWith("Test Spark", {flat}).hitDps;
+    REQUIRE(added > plain);
+    // The dummy resists each element alike: as much as the spell's own type (Lightning).
+    CHECK(added == Approx(skillWith("Test Spark", {"Adds 100 - 100 Lightning Damage to Attacks and Spells"}).hitDps));
+    // Two types add up, and Fire Damage scales only the Fire part.
+    CHECK(skillWith("Test Spark", {flat, "Adds 100 - 100 Cold Damage to Spells"}).hitDps == Approx(plain + 2.0 * (added - plain)));
+    CHECK(skillWith("Test Spark", {flat, "+50% Fire Damage"}).hitDps == Approx(added + 0.5 * (added - plain)));
+    CHECK(skillWith("Test Spark", {flat, "+50% Lightning Damage"}).hitDps == Approx(added + 0.5 * plain));
+    // Converted to the spell's own type, it takes that type's bonuses too.
+    CHECK(skillWith("Test Spark", {"Adds 100 - 100 Physical Damage to Spells", "Converts 100% of Physical Damage to Lightning Damage",
+                                   "+50% Lightning Damage"}).hitDps == Approx(1.5 * added));
+    // Flat damage of Attacks only does not.
+    CHECK(skillWith("Test Spark", {"Adds 100 - 100 Fire Damage to Attacks"}).hitDps == Approx(plain));
+}
+
 TEST_CASE("Conversions from gear and talents apply to attacks and spells") {
     // Physical attack converted to cold: resistance and non-physical armor (0.7 x 0.7) instead of 50% armor.
     const double plain = withLines({}).hitDps;

@@ -1473,6 +1473,20 @@ TEST_CASE("Bombard: every shell lands, each a shell and its explosion, one crit 
     const auto grenade2 = calculateMainSkillDps(loadBuild(gameData(), split));
     CHECK(grenade2.projectiles == Approx(4.0 * (1.0 + 2.0 * 0.5)));
     CHECK(grenade.dps / grenade2.dps == Approx((1.0 + 3.0 * 0.5) / (1.0 + 2.0 * 0.5) * 1.54 / 1.36));   // and +18% for the third Split
+    // Thunderbolt Overload: at most 3 Splits, and +30% additional damage for each past 3.
+    nlohmann::json overload = attackBuild(false, false);
+    overload["skills"]["main"] = "Thunderbolt Overload";
+    overload["skills"]["active"] = {{{"name", "Thunderbolt Overload"}, {"supports", nlohmann::json::array()}}};
+    auto splits = [&](const char* line) {
+        nlohmann::json b = overload;
+        b["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {line}}});
+        return calculateMainSkillDps(loadBuild(gameData(), b));
+    };
+    const auto two = splits("+2 to Parabolic Projectile Splits quantity"), three = splits("+3 to Parabolic Projectile Splits quantity"),
+               five = splits("+5 to Parabolic Projectile Splits quantity");
+    CHECK(three.projectiles / two.projectiles == Approx(4.0 / 3.0));
+    CHECK(five.projectiles == Approx(three.projectiles));
+    CHECK(five.hitDps == Approx(three.hitDps * 1.6));
     // Fission: every 1.5 s one use's Splits double (2 -> 4).
     split["skills"]["active"][0]["supports"][4] = {{"name", "Bombard: Fission (Noble)"}, {"stars", 1}, {"lines", nlohmann::json::array()}};
     const auto fission = calculateMainSkillDps(loadBuild(gameData(), split));

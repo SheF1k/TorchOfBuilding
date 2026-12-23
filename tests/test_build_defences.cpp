@@ -366,6 +366,15 @@ TEST_CASE("A gear slot's Defense scales that item's own Energy Shield, Armor and
     const Defences headless = run({"-50% Helmet Defense", "+100% Chest Armor Defense"});
     CHECK(headless.maxEnergyShield == Approx((556 * 1.0 + 587 + 300 * 2 + 100) * 1.1));
     CHECK(headless.armor == Approx(plain.armor + 1000));
+    // Slates and talents (issue #51): added to the item's own % (owner, 2026-12-23), two lines adding up.
+    const Defences chest = run({"+40% Defense gained from Chest Armor", "+56% Defense gained from Chest Armor"});
+    CHECK(chest.maxEnergyShield == Approx((556 * 1.5 + 587 + 300 * 1.96 + 100) * 1.1));
+    CHECK(chest.armor == Approx(plain.armor + 960));
+    CHECK(run({"+100% Defense gained from Helmet"}).maxEnergyShield == Approx((556 * 2.5 + 587 + 300 + 100) * 1.1));
+    // One defence only.
+    const Defences helmet = run({"+50% Evasion gained from Boots", "+50% Evasion gained from Helmet"});
+    CHECK(helmet.evasion == Approx(plain.evasion + 1615 * 0.5));
+    CHECK(helmet.maxEnergyShield == Approx(plain.maxEnergyShield));
 }
 
 TEST_CASE("Lone Walker's Aura Effect per Sealed Mana Compensation scales an aura's Energy Shield too") {

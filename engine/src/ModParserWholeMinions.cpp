@@ -1030,8 +1030,17 @@ TOB_NOINLINE void addSplitRules(std::vector<Rule>& r) {
     };
     value(R"(^\+?(\d+) (?:to )?(?:parabolic projectile )?splits? quantity$)", "SplitQuantity");
     value(R"(^\+?(\d+) split quantity for the supported skill$)", "SplitQuantity");
-    // Grenade: "The max Split Quantity of the supported skill is 3".
-    value(R"(^the max split quantity(?: of the supported skill)? is (\d+)$)", "SplitQuantityMax");
+    // Grenade: "The max Split Quantity of the supported skill is 3"; Thunderbolt Overload: "This skill's Max Split Quantity is 3".
+    value(R"(^(?:the|this skill's) max split quantity(?: of the supported skill)? is (\d+)$)", "SplitQuantityMax");
+    // Thunderbolt Overload: "When this skill's Split Quantity exceed 3 , +30% additional damage for each additional Split
+    // (this effect does not include Split Quantity provided by the Support Skill)" (CalcContext::splitCount).
+    r.push_back(Rule{re(R"(^when this skill's split quantity exceeds? (\d+) ?, ?\+?([\d.]+)% additional damage for each additional split(?: \(this effect does not include split quantity provided by the support skill\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SplitExcessDamage", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Projectile Split: "+50% chance to +2 Split Quantity for that cast": on average the chance x the Splits (ASSUMED).
     r.push_back(Rule{re(R"(^when casting the supported skill, \+?([\d.]+)% chance to \+(\d+) split quantity for that cast$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

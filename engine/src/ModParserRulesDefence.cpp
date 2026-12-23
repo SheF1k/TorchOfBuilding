@@ -35,6 +35,25 @@ void addDefenceRules(std::vector<Rule>& r) {
                          }
                          return true;
                      }});
+    // "+40% Defense gained from Chest Armor", "+50% Evasion gained from Helmet", "+15% Energy Shield gained from Shield",
+    // "+30% additional Defense gained from Shield": the same, for one slot and for all its defences or one of them.
+    r.push_back(Rule{re(std::string("^") + kNum +
+                        R"(% (additional )?(defense|armor|evasion|energy shield) gained from (helmet|chest armor|gloves?|boots?|shield)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const std::string of = m[3].str(), s = m[4].str();
+                         const char* slot = s == "helmet"        ? "Helmet"
+                                            : s == "chest armor" ? "Chest"
+                                            : s == "shield"      ? "Off Hand"
+                                            : s[0] == 'g'        ? "Gloves"
+                                                                 : "Boots";
+                         const char* stat = of == "armor"           ? "GearArmorFor:"
+                                            : of == "evasion"       ? "GearEvasionFor:"
+                                            : of == "energy shield" ? "GearShieldFor:"
+                                                                    : "GearDefenseFor:";
+                         out.push_back(make(std::string(stat) + slot, m[2].matched ? ModType::Additional : ModType::Increased,
+                                            std::stod(m[1].str())));
+                         return true;
+                     }});
     // "+5% Max Life and Max Energy Shield", "+3% Max Life, Max Mana, and Max Energy Shield".
     r.push_back(Rule{re(std::string("^") + kNum + R"(% max life,? (?:max mana,? )?and max energy shield$|^)" + kNum +
                         R"(% max life, max mana,? and max energy shield$)"),

@@ -100,12 +100,12 @@ void CalcContext::shadowSwampHits() {
     }
     if (splatterRate > 0.0 && s.shadowShotMax > 0.0 && baseAvg > 0.0) {
         const double share = std::max(0.0, 1.0 + base("SplatterDamage") / 100.0);
-        const double shot = rollAverage(s.shadowShotMin + addedMin, s.shadowShotMax + addedMax, hitCtx) * share;
-        extraDamage += splatterRate * shot / baseAvg / tangles;
+        const double shot = overBase(rollAverage(s.shadowShotMin + addedMin, s.shadowShotMax + addedMax, hitCtx)) * share;   // over the explosion
+        extraDamage += splatterRate * shot / tangles;
         extraHits += splatterRate / tangles;
         extraAilmentHits += splatterRate * share / tangles;
         r.breakdown.add("DPS", std::format("Splatter: {:.3g} Shadow Shots per second, {:.3g}x the explosion each",
-                                           splatterRate, shot / baseAvg));
+                                           splatterRate, shot));
     }
 }
 

@@ -248,7 +248,7 @@ void CalcContext::channelledSpell() {
         const double bladeHits = 1.0 + (blades - 1.0) * laterHit + large * largeShare * laterHit;
         for (std::size_t i = 1; i < s.spellParts.size(); ++i) {
             const auto& p = s.spellParts[i];
-            const double ratio = baseAvg > 0.0 ? rollAverage(p.min + addedMin, p.max + addedMax, hitCtx) / baseAvg : 0.0;
+            const double ratio = overBase(rollAverage(p.min + addedMin, p.max + addedMax, hitCtx));
             const double hits = projectileParts ? bladeHits : 1.0;
             extraDamage += trips * ratio * hits;
             extraHits += trips * (blades + large);

@@ -738,9 +738,9 @@ void checkSlateInventory(const Selftest& self) {
     }
     inventory.addSlate(inventory.newSlate("Nether King's Divinity", {}, {}, "Banishment"));
     const QStringList kingActions = inventory.slateActionsForTest(4), godActions = inventory.slateActionsForTest(0);
-    check(bag["slates"][4].value("divinity", "") == "Banishment" && !kingActions.contains("Rotate") && !kingActions.contains("Flip") &&
+    check(bag["slates"][4].value("divinity", "") == "Banishment" && kingActions.contains("Rotate") && !kingActions.contains("Flip") &&
               godActions.contains("Rotate") && godActions.contains("Shape: Z"),
-          "a Nether King slate never turns by hand; a god slate turns, flips and reshapes");
+          "a Nether King slate turns and never flips; a god slate turns, flips and reshapes");
     {   // Keys for the selected slate: R turns, F flips, Delete takes it off the board.
         auto press = [&](Qt::Key k) {
             for (QShortcut* shortcut : inventory.findChildren<QShortcut*>())
@@ -785,6 +785,52 @@ void checkSlateInventory(const Selftest& self) {
             look->close();
         }
     }
+}
+
+// R on a Nether King slate (issue #52): about the board centre, so from anchor to anchor, and while dragged.
+void checkNetherKingTurns(const CraftData& data) {
+    auto king = [](const char* divinity, int col, int row) {
+        return nlohmann::json{{"name", "Nether King's Divinity"}, {"kind", "netherking"}, {"slate", "Nether King's Divinity"},
+                              {"shape", "Nether King"}, {"divinity", divinity}, {"rotation", 0}, {"cell", {col, row}},
+                              {"fixed", nlohmann::json::array()}, {"branded", {"+18% damage", "+9% damage", "+9% damage"}}};
+    };
+    auto at = [](const nlohmann::json& s, int col, int row, int turns) {
+        return s["cell"] == nlohmann::json{col, row} && s.value("rotation", 0) == turns && !s.contains("unsettled");
+    };
+    nlohmann::json build = {{"slates", {king("Judgment", 1, 4)}}};
+    SlateEditor editor(data.slates);
+    editor.setBuild(&build);
+    const nlohmann::json& s = build["slates"][0];
+    bool round = editor.slateAction(0, "Rotate") && at(s, 1, 1, 1);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 4, 1, 2);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 4, 4, 3);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 1, 4, 0);
+    check(round, "Judgment turns from anchor to anchor and back, always on the board");
+    build = {{"slates", {king("Judgment", 2, 5)}}};
+    editor.setBuild(&build);
+    check(editor.slateAction(0, "Rotate") && at(build["slates"][0], 0, 2, 1), "Judgment off its anchors turns about the board centre");
+    // Dragged from off the board: R turns it on the way; an anchor cell still gives its own turn.
+    auto drop = [&](int col, int row) {
+        build = {{"slates", {king("Judgment", 2, 5)}}};
+        editor.setBuild(&build);
+        editor.resize(1300, 820);
+        editor.show();
+        QApplication::processEvents();
+        editor.dragStartForTest(0, editor.boardCellCentreForTest({2, 5}), std::pair{0, 0});
+        editor.dragTurnForTest(false);
+        editor.dragMoveForTest(editor.boardCellCentreForTest({col, row}));
+        editor.dragEndForTest(true);
+        QApplication::processEvents();
+        editor.hide();
+        return build["slates"][0];
+    };
+    const nlohmann::json off = drop(2, 2), anchored = drop(4, 1);
+    check(off["cell"] == nlohmann::json{2, 2} && off.value("rotation", 0) == 1 && anchored["cell"] == nlohmann::json{4, 1} &&
+              anchored.value("rotation", 0) == 2,
+          "R turns a dragged Judgment; an anchor cell gives its own turn");
+    build = {{"slates", {king("Contamination", 2, 2)}}};
+    editor.setBuild(&build);
+    check(!editor.slateAction(0, "Rotate") && !editor.slateAction(0, "Flip"), "Contamination neither turns nor flips");
 }
 
 // Sparks (up) copies the bottom mod of the slate above; Prairie copies every neighbour; no core talents.
@@ -1050,6 +1096,7 @@ void selftestSlates(const Selftest& self) {
     checkSlateBoard(self);
     checkSlateIcons(self);
     checkSlateInventory(self);
+    checkNetherKingTurns(self.data);
     checkCopyingSlates(self);
     checkSlateBatchDelete(self.data);
     checkSparksCopiesNetherKing(self.data);

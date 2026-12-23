@@ -346,16 +346,19 @@ void LoadContext::fixedWeaponStats() {
 // "+30% additional Helmet, Glove, and Boot Defense", "-50% Helmet Defense" (Dual Kismet: Heartless, Headless): the Energy
 // Shield, Armor and Evasion of the item in that slot ("Chest Armor" is the Chest). An item's gear Energy Shield is its sum
 // x (1 + its own "+X% gear Energy Shield" + the slot's increased Defense) x each additional one (in game, Heartless on a
-// Rosa build: +30% of the helmet's and gloves' gear Energy Shield, 120 base lines included, 2026-12-05). ASSUMED: a
-// slot's increased Defense adds to the item's own %; gear Armor and Evasion have no local % lines.
+// Rosa build: +30% of the helmet's and gloves' gear Energy Shield, 120 base lines included, 2026-12-05). A slot's
+// increased Defense adds to the item's own % (owner, 2026-12-23: "+40% Defense gained from Chest Armor", issue #51).
+// "Evasion gained from Helmet" and the like count for that defence only. ASSUMED: gear Armor and Evasion have no local %
+// lines; a shield's lines go by the Off Hand.
 void LoadContext::gearSlotDefence() {
     const EvalContext ctx{0, 0, &b.config, "", nullptr};
     for (const auto& [slot, own] : gearDefence) {
-        const std::string stat = "GearDefenseFor:" + slot;
-        const double increased = b.mods.sum(ModType::Increased, {stat}, ctx);
-        const double more = b.mods.more({stat}, ctx);
-        if (increased == 0.0 && more == 1.0) continue;
-        const double scale = (1.0 + increased / 100.0) * more;
+        // What the slot's lines add to one of its defences, `flat` its sum of base lines and `pct` its own %.
+        auto gained = [&](const char* one, double flat, double pct) {
+            const std::string all = "GearDefenseFor:" + slot, only = one + slot;
+            const double increased = b.mods.sum(ModType::Increased, {all, only}, ctx);
+            return flat * ((1.0 + (pct + increased) / 100.0) * b.mods.more({all, only}, ctx) - (1.0 + pct / 100.0));
+        };
         auto add = [&](const char* to, double value) {
             if (value == 0.0) return;
             Mod m{};
@@ -365,10 +368,9 @@ void LoadContext::gearSlotDefence() {
             m.source = own.source + " (" + slot + " Defense)";
             b.mods.add(m);
         };
-        add("MaxEnergyShield", own.energyShield * ((1.0 + (own.energyShieldPct + increased) / 100.0) * more -
-                                                   (1.0 + own.energyShieldPct / 100.0)));
-        add("Armor", own.armor * (scale - 1.0));
-        add("Evasion", own.evasion * (scale - 1.0));
+        add("MaxEnergyShield", gained("GearShieldFor:", own.energyShield, own.energyShieldPct));
+        add("Armor", gained("GearArmorFor:", own.armor, 0.0));
+        add("Evasion", gained("GearEvasionFor:", own.evasion, 0.0));
     }
 }
 

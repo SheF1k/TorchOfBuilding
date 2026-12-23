@@ -91,7 +91,7 @@ bool symmetric(const std::string& shape) {
            shape == "Nether King";
 }
 
-// Shapes turned by hand: not 1x1, a Nether King slate (turned only through its anchor cells) or Space Rift,
+// Shapes turned by hand: not 1x1, a Nether King slate (netherKingTurns) or Space Rift,
 // which cannot be rotated (owner).
 bool turnable(const std::string& shape) { return shape != "1x1" && shape != "Nether King" && shape != "Space Rift"; }
 
@@ -652,8 +652,9 @@ namespace {
 
 // Nether King's Divinity (owner): a Source cell, then one Offspring per further Brand. Brand 1 sits on the
 // Source, brand 2 on Offspring 1, brand 3 on Offspring 2; the Divinity is active once all three are inscribed.
-// The slate is never turned by hand. Each kind has 4 anchor cells, quarter turns of each other about the
-// board centre; putting the Source on one turns the shape to match, anywhere else it keeps its last turn.
+// Each kind has 4 anchor cells, quarter turns of each other about the board centre; putting the Source on one turns the
+// shape to match, anywhere else it keeps its last turn. It is never flipped. In the app R turns it too (issue #52), about the
+// board centre, so from anchor to anchor (turned in place it would hang off the board).
 // Turn 0 (the default): Judgment from (1,4), 3 up then 3 right; Banishment from (3,5), 1 up-right twice;
 // Contamination a vertical strip, 1 below then 1 above the Source. Anchors from the owner's screenshots:
 // Banishment (3,5), (0,3), (2,0), (5,2); Judgment (1,4), (1,1), (4,1), (4,4). Contamination has no anchors
@@ -705,6 +706,20 @@ void applyAnchor(nlohmann::json& slate) {
 }
 
 bool isNetherKing(const nlohmann::json& slate) { return slate.value("kind", "") == "netherking"; }
+
+// Judgment and Banishment turn; Contamination is always the vertical strip.
+bool netherKingTurns(const nlohmann::json& slate) {
+    return isNetherKing(slate) && divinityShape(slate.value("divinity", "Judgment")).anchor.has_value();
+}
+
+// A quarter turn clockwise about the board centre.
+void turnNetherKing(nlohmann::json& slate) {
+    slate["rotation"] = (slate.value("rotation", 0) + 1) % 4;
+    const auto cell = slate.value("cell", std::vector<int>{});
+    if (cell.size() != 2) return;
+    const Cell next = turnCell({cell[0], cell[1]}, 1);
+    slate["cell"] = {next.first, next.second};
+}
 
 // Every cell the slate covers where it lies, counted or not (the board draws it there).
 std::vector<Cell> drawnCells(const nlohmann::json& slate) {
@@ -2169,10 +2184,8 @@ bool SlateEditor::eventFilter(QObject* watched, QEvent* event) {
 nlohmann::json SlateEditor::dragged() const {
     nlohmann::json s = (*build_)["slates"][drag_.index];
     s.erase("unsettled");
-    if (!isNetherKing(s)) {   // a Nether King slate turns only through its anchor cells
-        s["rotation"] = drag_.rotation;
-        s["flip"] = drag_.flip;
-    }
+    s["rotation"] = drag_.rotation;   // a Nether King slate dropped on an anchor cell takes the anchor's turn (dropAt)
+    if (!isNetherKing(s)) s["flip"] = drag_.flip;
     return s;
 }
 
@@ -2322,12 +2335,12 @@ void SlateEditor::turnDrag(bool flip) {
     if (drag_.index < 0) return;
     const nlohmann::json& s = slates()[drag_.index];
     const std::string shape = s.value("shape", "");
-    if (isNetherKing(s)) return;   // turned only by its anchor cells
+    if (isNetherKing(s) && (flip || !netherKingTurns(s))) return;
     if (flip) {
         if (symmetric(shape)) return;
         drag_.flip = !drag_.flip;
     } else {
-        if (!turnable(shape)) return;
+        if (!turnable(shape) && !netherKingTurns(s)) return;
         drag_.rotation = (drag_.rotation + 1) % 4;
     }
     moveDrag(drag_.at);   // the held cell stays under the pointer
@@ -2358,7 +2371,7 @@ void SlateEditor::endDrag(bool drop) {
         QTimer::singleShot(0, this, [this, index, s] {
             if (index >= static_cast<int>(slates().size())) return;
             slates()[index]["rotation"] = s.value("rotation", 0);
-            slates()[index]["flip"] = s.value("flip", false);
+            if (!isNetherKing(s)) slates()[index]["flip"] = s.value("flip", false);
             takeOffBoard(index);
         });
     }
@@ -2701,7 +2714,7 @@ QStringList SlateEditor::slateActionsForTest(int index) {
     const bool king = isNetherKing(s);
     if (s.contains("cell")) out << "Take off the board";
     else if (!shape.empty()) out << "Place on the board";
-    if (!king && !shape.empty() && turnable(shape)) out << "Rotate";
+    if (king ? netherKingTurns(s) : !shape.empty() && turnable(shape)) out << "Rotate";
     if (!king && !shape.empty() && !symmetric(shape)) out << "Flip";
     if (kind == "god" || (kind == "custom" && !fixedShape(s)))
         for (const auto& [value, label] : kGodShapes) out << QString("Shape: %1").arg(value);
@@ -2715,7 +2728,11 @@ QStringList SlateEditor::slateActionsForTest(int index) {
 
 bool SlateEditor::slateAction(int index, const QString& action) {
     if (!slateActionsForTest(index).contains(action)) return false;
-    if (action == "Rotate") return editSlate(index, [](nlohmann::json& t) { t["rotation"] = (t.value("rotation", 0) + 1) % 4; }, true);
+    if (action == "Rotate")
+        return editSlate(index, [](nlohmann::json& t) {
+            if (isNetherKing(t)) turnNetherKing(t);
+            else t["rotation"] = (t.value("rotation", 0) + 1) % 4;
+        }, true);
     if (action == "Flip") return editSlate(index, [](nlohmann::json& t) { t["flip"] = !t.value("flip", false); }, true);
     if (action.startsWith("Shape: ")) {
         const std::string shape = action.mid(7).toStdString();

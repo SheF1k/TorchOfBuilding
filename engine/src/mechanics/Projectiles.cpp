@@ -14,6 +14,17 @@ namespace tob::calc {
 void CalcContext::splitCount() {
     if (!(s.tags & bit(SkillTag::Parabolic))) return;
     splitQuantity = flagSet("CannotSplit") ? 0.0 : std::max(0.0, base("SplitQuantity"));
+    // Thunderbolt Overload: +30% additional damage for each Split past its max, those of its supports left out. ASSUMED: the
+    // Splits' shares add up (3 past it: +90%).
+    if (const double each = base("SplitExcessDamage"); each > 0.0 && splitQuantity > 0.0) {
+        double allowed = 0.0, own = 0.0;
+        for (const Mod& m : db.mods())
+            if (m.stat == "SplitExcessDamage" && db.applies(m, ctx)) allowed = std::max(allowed, std::stod(m.group));
+        for (const auto& c : db.contributions(ModType::Base, {"SplitQuantity"}, ctx))
+            if (!c.mod->source.starts_with("Support:")) own += c.value;
+        if (own > allowed)
+            db.add(builtin("Damage", ModType::Additional, each * (own - allowed), std::format("{:g} Splits past {:g}", own - allowed, allowed)));
+    }
     if (const double cap = base("SplitQuantityMax"); cap > 0.0) splitQuantity = std::min(splitQuantity, cap);
     cfg.vars.try_emplace("split quantity", splitQuantity);
 }

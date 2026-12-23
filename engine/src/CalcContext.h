@@ -180,6 +180,9 @@ struct CalcContext {
     double addedMax{};
     double perHitBase{};
     double baseAvg{};
+    // Flat added damage of the types other than the spell's own, as much of the own type as it is worth after every factor
+    // (hitPortions): for one hit, and for all the hits of baseAvg.
+    double otherFlat = 0.0, otherFlatAll = 0.0;
     double mainStat = 0.0;
     double inc{};
     std::vector<std::pair<double, DamageTypeMask>> hitShares;
@@ -208,6 +211,10 @@ struct CalcContext {
     DamageType baptismInfiltrationType();         // Rosa.cpp
     void factor(std::string name, double v);
     double baseAverage(const EvalContext& c);
+    double hitsOfBase();
+    DamageRange addedTo(DamageType t);
+    // A part's or an extra hit's damage (its own type's average `avg`) over the hit's, their flat damage of other types in.
+    double overBase(double avg) const { return baseAvg > 0.0 ? (avg + otherFlat) / (baseAvg + otherFlatAll) : 0.0; }
 
     // --- Sentries.cpp ---------------------------------------------------------------------------------------
     bool sentry{};
