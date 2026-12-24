@@ -1416,7 +1416,7 @@ void FollowerEditor::showSkillCardFor(const nlohmann::json& entry, const QString
         label->setWordWrap(true);
         card_->layout()->addWidget(label);
     }
-    card_->adjustSize();
+    fitHoverCard(card_);
 }
 
 // A Tartarus skill's card as the game's (owner's screenshots, 2026-10-31): its name (red for an Origin Tartarus skill),
@@ -1490,7 +1490,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
         restriction->setWordWrap(true);
         v->addWidget(restriction);
     }
-    card_->adjustSize();
+    fitHoverCard(card_);
     // Beside the hex, kept on its screen.
     QPoint at = anchor.topRight() + QPoint(10, 0);
     if (const QScreen* screen = QGuiApplication::screenAt(anchor.center())) {

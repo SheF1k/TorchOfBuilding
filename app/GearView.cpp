@@ -725,7 +725,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         v->addWidget(notes);
     }
 
-    adjustSize();
+    fitHoverCard(this);
     // Beside the tile, on whichever side has room.
     const QRect screen = (QGuiApplication::screenAt(tileGlobal.center()) ? QGuiApplication::screenAt(tileGlobal.center())
                                                                          : QGuiApplication::primaryScreen())

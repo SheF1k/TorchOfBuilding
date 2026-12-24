@@ -3,6 +3,7 @@
 
 #include "Editors.h"
 #include "MainWindow.h"
+#include "SlateEditor.h"
 #include "SummaryPage.h"
 
 #include <QAbstractButton>
@@ -15,10 +16,12 @@
 #include <QEnterEvent>
 #include <QFrame>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPlainTextEdit>
+#include <QScreen>
 #include <QSettings>
 #include <QTabWidget>
 #include <QTextEdit>
@@ -74,6 +77,51 @@ static void checkSummaryHovers(QWidget& w, SummaryPage* page, const std::functio
     page->waitForDps();
     check(missing.isEmpty(), "hovering the Summary's pictures shows their tabs' cards" +
                                  (missing.isEmpty() ? QString() : " (none for " + missing.join(", ") + ")"));
+}
+
+// An item card stays wholly on the screen, also beside a tile low on it (owner, 2026-12-24: a slate's card ran off the
+// bottom). Every slate's and worn item's card, in both views, with the DPS lines' place.
+static void checkCardsOnScreen(QWidget& w, SummaryPage* page, const std::function<void(bool, const QString&)>& check, QStringList& lines) {
+    auto* popup = page->findChild<ItemCardPopup*>("summaryItemCard");
+    auto* slates = w.findChild<SlateEditor*>();
+    auto* gear = w.findChild<GearEditor*>();
+    if (!popup || !slates || !gear) return check(false, "the Summary has its item card");
+    const QRect area = w.screen()->availableGeometry();
+    const QRect low(area.center().x(), area.bottom() - 40, 34, 34);
+    std::vector<ItemCard> cards;
+    for (int r = 0; r < 6; ++r)
+        for (int c = 0; c < 6; ++c)
+            if (const int i = slates->slateAtCell(c, r); i >= 0) cards.push_back(slates->slateCard(i, {c, r}));
+    for (const QString& slot : GearEditor::wornSlots())
+        if (const long long id = gear->wornId(slot)) cards.push_back(gear->cardFor(id));
+    // Short and long cards in turn: the pointer slides from slate to slate with the card up, or finds it hidden.
+    ItemCard tall = cards.empty() ? ItemCard{} : cards.front();
+    tall.name = "A long card";
+    for (int i = 0; i < 6; ++i) tall.rows.push_back({.text = "+15% additional damage taken by enemies in proximity, a line long enough to wrap"});
+    std::vector<ItemCard> turns;
+    for (const ItemCard& card : cards) {
+        turns.push_back(card);
+        turns.push_back(tall);
+    }
+    QStringList off;
+    const bool details = popup->details();
+    for (const bool hidden : {true, false})
+        for (const bool detailed : {false, true})
+            for (const ItemCard& card : turns) {
+                popup->setDetails(detailed);
+                if (hidden) popup->hide();
+                popup->showCard(card, low);
+                const int first = popup->height();
+                QApplication::processEvents();
+                const int needs = popup->layout()->totalHeightForWidth(popup->width());
+                if (!area.contains(popup->frameGeometry()) || popup->height() != first || popup->height() < needs)
+                    off << QString("%1 (%2): %3 px high, then %4, needs %5, bottom %6 of %7").arg(card.name, hidden ? "hidden before" : "up before")
+                               .arg(first).arg(popup->height()).arg(needs).arg(popup->geometry().bottom()).arg(area.bottom());
+            }
+    popup->setDetails(details);
+    popup->hide();
+    for (const QString& o : off) lines << "     off the screen: " + o;
+    check(!cards.empty() && off.isEmpty(), QString("the item cards stay on the screen beside a tile low on it (%1 of %2 did not)").arg(off.size()).arg(4 * turns.size()));
 }
 
 // The Summary's layout (owner, 2026-12-06): a click on a section's title bar folds it to that bar and back, a hidden
@@ -190,6 +238,7 @@ static void checkSummary(QWidget& w, QAction* undo, const std::function<void(boo
               w.windowTitle() == title && tabs->currentWidget() == page,
           "nothing on the Summary edits the build: no boxes or buttons, and clicking its pictures changes nothing");
     checkSummaryHovers(w, page, check, lines);
+    checkCardsOnScreen(w, page, check, lines);
     checkSummaryLayout(w, undo, check);
     QLabel* gear = nullptr;
     for (QLabel* head : page->findChildren<QLabel*>("summaryJump"))

@@ -2425,8 +2425,7 @@ void HeroEditor::showTraitCard(QString name) {
 
 void HeroEditor::showCardAt(const QRect& anchor) {
     // Its real size (the fixed width, the height of the new content), so a card to the left of the anchor stays clear of it.
-    card_->layout()->activate();
-    card_->adjustSize();
+    fitHoverCard(card_);
     const QSize size = card_->size();
     QRect screen = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->availableGeometry() : QRect(0, 0, 1920, 1080);
     if (QScreen* s = QGuiApplication::screenAt(anchor.center())) screen = s->availableGeometry();
