@@ -3,12 +3,14 @@
 #include "window_check.h"
 
 #include "MainWindow.h"
+#include "Preferences.h"
 #include "SummaryPage.h"
 #include "Theme.h"
 
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QFrame>
@@ -65,6 +67,32 @@ void windowcheck::freshStart(MainWindow& w, const Check& check, QStringList& lin
     const auto* game = setting(w, "theme_game");
     check(theme::current().id == "game" && theme::all().front().id == "game" && game && game->isChecked(),
           "a fresh install opens in the Game theme, first under Settings > Theme");
+}
+
+// TOB_UITEST_REOPEN (with TOB_UITEST_FRESH: the app's own start): the settings ask for the last build, and Recent's first is
+// gone from the disk (tools/window_check.ps1 writes them).
+void windowcheck::reopenStart(MainWindow& w, const Check& check, QStringList&) {
+    const QAction* undo = action(w, "Undo");
+    check(w.windowTitle().startsWith("Mia_Sage_2.json - ") && undo && !undo->isEnabled(), "the app starts on the last build that is still there: " + w.windowTitle());
+}
+
+// TOB_UITEST_RESTART (with TOB_UITEST_FRESH): an unsaved edit, a bigger interface and Restart now; the app that comes up
+// has both.
+void windowcheck::restart(MainWindow& w, const Check& check, QStringList& lines) {
+    auto* box = w.findChild<QPlainTextEdit*>("extraLines");
+    if (prefs::scale() == 100) {
+        box->setPlainText("+8% Cast Speed");
+        setting(w, "settingRestart");   // makes the Settings window
+        auto* size = w.findChild<QComboBox*>("settingScale");
+        size->setCurrentIndex(size->findData(150));
+        setting(w, "settingRestart")->click();
+        return;
+    }
+    lines << QString("     at 150% the window needs %1 x %2").arg(w.minimumSizeHint().width()).arg(w.minimumSizeHint().height());
+    check(w.minimumSizeHint().height() + 32 <= 825, "at 125% the window fits a 1080p screen (1920 x 1032 above the taskbar)");
+    check(prefs::runningScale() == 150 && qAbs(w.devicePixelRatioF() - 1.5) < 0.01, "a restart applies the interface size");
+    check(!qEnvironmentVariableIsSet("QT_SCALE_FACTOR"), "and leaves nothing for the apps it starts");
+    check(box && box->toPlainText() == "+8% Cast Speed" && w.windowTitle().contains('*'), "the unsaved build is back after it");
 }
 
 // TOB_UITEST_RECOVER: the settings folder holds an autosave ("+7% Cast Speed"); the window comes up with it, unsaved.

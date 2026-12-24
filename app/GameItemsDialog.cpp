@@ -1,6 +1,7 @@
 #include "GameItemsDialog.h"
 
 #include "CheckColour.h"
+#include "Preferences.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -27,8 +28,7 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
     log_->setWordWrap(true);
     log_->setTextFormat(Qt::RichText);
     logRow->addWidget(log_, 1);
-    auto* folder = folder_ = new QPushButton("Game folder...");   // only until it is set: then it is in Settings
-    folder->setToolTip("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)");
+    auto* folder = folder_ = new QPushButton;   // only while something is missing (refresh); after that it is in Settings
     connect(folder, &QPushButton::clicked, this, [this, chooseFolder] {
         if (chooseFolder) chooseFolder();
         refresh();
@@ -97,6 +97,10 @@ void GameItemsDialog::refresh() {
     log_->setText(state);
     log_->setVisible(!state.isEmpty());
     folder_->setVisible(!state.isEmpty());
+    const bool watching = prefs::watchGameLog();
+    folder_->setText(watching ? "Game folder..." : "Turn on");
+    folder_->setToolTip(watching ? "Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)"
+                                 : "Read price checks from the game's log while the app is open");
     picked_.resize(items_.size(), false);
     tiles_.clear();
     tileItem_.clear();

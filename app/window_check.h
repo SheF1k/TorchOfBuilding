@@ -5,7 +5,7 @@
 //   TOB_UITEST=<report file>    turns it on; with TOB_SETTINGS_DIR=<empty folder> and a short TOB_AUTOSAVE_MS (400)
 //   TOB_UITEST_AREAS=<a>[,<b>]  only these areas ("-<a>": all but it); not set, all of them
 // or, instead of the areas, one of the runs that need a start of their own: TOB_UITEST_FRESH, TOB_UITEST_RECOVER,
-// TOB_UITEST_THEMES, TOB_UITEST_CONFIG_EXIT (each described where it is written). The exit code is 1 on a FAIL line.
+// TOB_UITEST_THEMES, TOB_UITEST_REOPEN, TOB_UITEST_RESTART, TOB_UITEST_CONFIG_EXIT (each described where it is written). The exit code is 1 on a FAIL line.
 //
 // An area needs nothing from another: each starts on Mia_Sage_2 as opened, on its Summary tab, with one unsaved edit
 // (kEdit in the Custom modifiers), and must leave the build so. A new check goes in its area's file as a function of its
@@ -65,6 +65,8 @@ void settings(Run& run);
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);
 void recovery(MainWindow& w, const Check& check, QStringList& lines);
 void themeSwitches(MainWindow& w, const Check& check, QStringList& lines);
+void reopenStart(MainWindow& w, const Check& check, QStringList& lines);
+void restart(MainWindow& w, const Check& check, QStringList& lines);
 void configExit(MainWindow& w, const Check& check, QStringList& lines);
 
 } // namespace windowcheck

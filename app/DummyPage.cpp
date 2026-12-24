@@ -357,18 +357,18 @@ DummyPage::DummyPage(bool advanced, QWidget* parent) : QWidget(parent) {
     mode_->addItem("Instant");
     mode_->setToolTip("Live: the run plays out as on the game's dummy, until Stop recounting or the run length.\n"
                       "Instant: the whole run length at once");
-    seconds_ = spin(1, 3600, 60, "dummySeconds",
+    seconds_ = spin(1, 3600, prefs::Dummy{}.seconds, "dummySeconds",
                     "The run's length from the first hit (Live: it stops by itself then, if not stopped before)");
     seconds_->setSuffix(" s");
     speed_ = new QComboBox;
     speed_->setObjectName("dummySpeed");
     speed_->setToolTip("How fast the run plays: 1x as in game");
-    for (int times : {1, 2, 5, 10, 20}) speed_->addItem(QString("%1x").arg(times), times);
+    for (int times : prefs::kDummySpeeds) speed_->addItem(QString("%1x").arg(times), times);
     connect(mode_, &QComboBox::currentIndexChanged, this, [this](int index) {
         if (index != 0) stop();
         speed_->setEnabled(index == 0);
     });
-    runs_ = spin(1, 5000, 200, "dummyRuns", "Once stopped, how many runs of the same length this one is compared with");
+    runs_ = spin(1, 5000, prefs::Dummy{}.runs, "dummyRuns", "Once stopped, how many runs of the same length this one is compared with");
     if (advanced) inputs->addRow("Start", start_);
     else start_->hide();   // the tab runs Pre-buffed
     inputs->addRow("Mode", mode_);
@@ -435,6 +435,16 @@ DummyPage::DummyPage(bool advanced, QWidget* parent) : QWidget(parent) {
         if (!running() && shownFrames_ > 0) showSpread();
     });
     clearRun();
+    takeDefaults({}, prefs::dummy());
+}
+
+void DummyPage::takeDefaults(const prefs::Dummy& before, const prefs::Dummy& now) {
+    if (running()) return;
+    if (now.seconds != before.seconds) seconds_->setValue(now.seconds);
+    if (now.instant != before.instant) mode_->setCurrentIndex(now.instant ? 1 : 0);
+    if (now.speed != before.speed) speed_->setCurrentIndex(speed_->findData(now.speed));
+    if (now.runs != before.runs) runs_->setValue(now.runs);
+    if (now.cap != before.cap) cap_->setChecked(now.cap);
 }
 
 // The game's damage meter panel (owner's screenshots, 2026-11-09): a dark blue glass panel, "Damage" over a gold glow,

@@ -69,6 +69,7 @@ public:
     bool sectionHidden(const QString& tab) const;
     void setSectionCollapsed(const QString& tab, bool on);
     void setSectionHidden(const QString& tab, bool on);
+    void resetSections();   // folded and hidden as in a fresh install
     void showAllSections();
 
 signals:

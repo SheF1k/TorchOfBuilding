@@ -4,14 +4,25 @@
 
 #include <algorithm>
 
-GameLogWatcher::GameLogWatcher(std::function<QString()> path, QObject* parent) : QObject(parent), path_(std::move(path)) {
+GameLogWatcher::GameLogWatcher(std::function<QString()> path, bool watching, QObject* parent)
+    : QObject(parent), path_(std::move(path)), watching_(false) {
     timer_.setInterval(1000);
     connect(&timer_, &QTimer::timeout, this, &GameLogWatcher::poll);
+    setWatching(watching);
+}
+
+void GameLogWatcher::setWatching(bool on) {
+    if (on == watching_) return;
+    watching_ = on;
+    file_.clear();
+    pending_.clear();
+    if (!on) return timer_.stop();
     timer_.start();
-    poll();   // the log's end now: checks made before the app opened are not this session's
+    poll();   // the log's end now: checks made before are not this session's
 }
 
 void GameLogWatcher::poll() {
+    if (!watching_) return;
     const QString path = path_ ? path_() : QString();
     if (path != file_) {   // a game folder set or changed: start at that log's end
         file_ = path;

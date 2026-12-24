@@ -1,5 +1,6 @@
 #include "SettingsDialog.h"
 
+#include "BuildFiles.h"
 #include "CraftDialog.h"
 #include "Effects.h"
 #include "Feedback.h"
@@ -9,20 +10,28 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QComboBox>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QFileDialog>
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
+#include <QScreen>
 #include <QStackedWidget>
+#include <QStandardItemModel>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace {
@@ -58,13 +67,24 @@ SettingsDialog::SettingsDialog(Window window, QWidget* parent) : QDialog(parent)
     outer->addLayout(body, 1);
     connect(names_, &QListWidget::currentRowChanged, panes_, &QStackedWidget::setCurrentIndex);
     addGeneral();
+    addBuilds();
     addTheme();
+    addDummy();
     addPerformance();
     if (feedback::enabled()) addPrivacy();
     for (int i = 0; i < panes_->count(); ++i)
         static_cast<QVBoxLayout*>(static_cast<QScrollArea*>(panes_->widget(i))->widget()->layout())->addStretch(1);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto* reset = buttons->addButton("Reset to defaults...", QDialogButtonBox::ResetRole);
+    reset->setObjectName("settingsReset");
+    connect(reset, &QPushButton::clicked, this, [this] {
+        const auto answer = QMessageBox::question(this, "Reset to defaults",
+                                                  "Put every setting back to how a fresh install has it?\n\nThis also shows the Summary's sections "
+                                                  "as at first and offers a skipped update again. The game folder, your Privacy "
+                                                  "choices, your builds and their backups stay.");
+        if (answer == QMessageBox::Yes) resetToDefaults();
+    });
     outer->addWidget(buttons);
     names_->setCurrentRow(0);
     refresh();
@@ -114,8 +134,53 @@ QCheckBox* SettingsDialog::addCheck(QVBoxLayout* pane, const QString& text, cons
     return box;
 }
 
+void SettingsDialog::addNamed(QVBoxLayout* pane, const QString& text, QWidget* control) {
+    auto* row = new QHBoxLayout;
+    auto* label = new QLabel(text);
+    label->setMinimumWidth(170);
+    control->setMinimumWidth(130);
+    row->addWidget(label);
+    row->addWidget(control);
+    row->addStretch(1);
+    pane->addLayout(row);
+}
+
+QComboBox* SettingsDialog::addChoice(QVBoxLayout* pane, const QString& text, const char* name,
+                                     const std::vector<std::pair<QString, int>>& choices, std::function<int()> now,
+                                     std::function<void(int)> set) {
+    auto* box = new QComboBox;
+    box->setObjectName(name);
+    for (const auto& [what, value] : choices) box->addItem(what, value);
+    connect(box, &QComboBox::currentIndexChanged, this, [box, set = std::move(set)] { set(box->currentData().toInt()); });
+    addNamed(pane, text, box);
+    values_.push_back([box, now = std::move(now)] {
+        const QSignalBlocker quiet(box);
+        box->setCurrentIndex(box->findData(now()));
+    });
+    return box;
+}
+
+QSpinBox* SettingsDialog::addNumber(QVBoxLayout* pane, const QString& text, const char* name, int low, int high,
+                                    std::function<int()> now, std::function<void(int)> set) {
+    auto* box = new QSpinBox;
+    box->setObjectName(name);
+    box->setRange(low, high);
+    connect(box, &QSpinBox::valueChanged, this, [set = std::move(set)](int value) { set(value); });
+    addNamed(pane, text, box);
+    values_.push_back([box, now = std::move(now)] {
+        const QSignalBlocker quiet(box);
+        box->setValue(now());
+    });
+    return box;
+}
+
 void SettingsDialog::addGeneral() {
     QVBoxLayout* pane = addPane("General");
+    addHeading(pane, "Start");
+    addChoice(pane, "Open the app on", "settingStart", {{"A new build", 0}, {"The last build", 1}}, [] { return prefs::reopenLast() ? 1 : 0; },
+              [](int last) { prefs::setReopenLast(last == 1); });
+    addNote(pane, "The last build is the one you opened or saved last.");
+
     addHeading(pane, "Default roll");
     auto* row = new QHBoxLayout;
     rollSlider_ = new QSlider(Qt::Horizontal);
@@ -151,6 +216,13 @@ void SettingsDialog::addGeneral() {
     pane->addLayout(folderRow);
     theme::onChange(gameFolder_, [this] { showGameFolder(); });
     addNote(pane, "Import from game reads the game's log there.");
+    addCheck(pane, "Watch the game log for price checks",
+             "While the app is open, read the items you price-check in game, for Import from Game. Off, the log is read only "
+             "when you import your character.",
+             "settingWatchLog", prefs::watchGameLog, [this](bool on) {
+                 prefs::setWatchGameLog(on);
+                 window_.watchChanged();
+             });
 
     addHeading(pane, "Updates and links");
     addCheck(pane, "Check for updates on start", "Once a day, look for a new version on GitHub when TorchOfBuilding starts.",
@@ -159,6 +231,100 @@ void SettingsDialog::addGeneral() {
              "Lets buttons such as TLI Companion's \"Open in TorchOfBuilding\" open a build here. Registered for your "
              "Windows user only; off removes it.",
              "settingLinkScheme", linkhandler::registrationWanted, linkhandler::setRegistrationWanted);
+}
+
+void SettingsDialog::addBuilds() {
+    QVBoxLayout* pane = addPane("Builds");
+    addHeading(pane, "Builds folder");
+    auto* row = new QHBoxLayout;
+    buildsFolder_ = new QLabel;
+    buildsFolder_->setObjectName("settingBuildsFolder");
+    buildsFolder_->setWordWrap(true);
+    auto* choose = new QPushButton("Choose...");
+    usualFolder_ = new QPushButton("Use default");
+    usualFolder_->setObjectName("settingUsualFolder");
+    connect(choose, &QPushButton::clicked, this, [this] {
+        const QString folder = QFileDialog::getExistingDirectory(this, "Builds folder", window_.buildsFolder());
+        if (folder.isEmpty()) return;
+        prefs::setBuildsFolder(folder);
+        showBuildsFolder();
+    });
+    connect(usualFolder_, &QPushButton::clicked, this, [this] {
+        prefs::setBuildsFolder({});
+        showBuildsFolder();
+    });
+    row->addWidget(buildsFolder_, 1);
+    row->addWidget(choose, 0, Qt::AlignTop);
+    row->addWidget(usualFolder_, 0, Qt::AlignTop);
+    pane->addLayout(row);
+    theme::onChange(buildsFolder_, [this] { showBuildsFolder(); });
+    addNote(pane, "Where Open and Save start for a new build. A build you opened is saved where it is.");
+
+    addHeading(pane, "Autosave");
+    addChoice(pane, "Save unsaved changes aside", "settingAutosave",
+              {{"Every 15 seconds", 15}, {"Every 30 seconds", 30}, {"Every minute", 60}, {"Every 2 minutes", 120}, {"Every 5 minutes", 300}, {"Every 10 minutes", 600}},
+              prefs::autosaveSeconds, [this](int seconds) {
+                  prefs::setAutosaveSeconds(seconds);
+                  window_.autosaveChanged();
+              });
+    addNote(pane, "Offered back when the app closed unexpectedly. Your build file changes only when you save.");
+
+    addHeading(pane, "Backups");
+    auto* keep = addNumber(pane, "Versions to keep per build", "settingBackups", 0, prefs::kMaxBackups, prefs::backups, prefs::setBackups);
+    keep->setSpecialValueText("None");
+    addNote(pane, "Saving over a build keeps the version it replaces. File > Open reads a backup as an unsaved build.");
+    auto* open = new QPushButton("Open backups folder");
+    connect(open, &QPushButton::clicked, this, [] {
+        QDir().mkpath(buildfiles::backupsFolder());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(buildfiles::backupsFolder()));
+    });
+    pane->addWidget(open, 0, Qt::AlignLeft);
+}
+
+void SettingsDialog::addScale(QVBoxLayout* pane) {
+    addHeading(pane, "Interface size");
+    std::vector<std::pair<QString, int>> sizes;
+    for (int percent : prefs::kScales) sizes.emplace_back(QString("%1%").arg(percent), percent);
+    scale_ = addChoice(pane, "Text, pictures and buttons", "settingScale", sizes, prefs::scale, [this](int percent) {
+        prefs::setScale(percent);
+        showScale();
+    });
+    addNote(pane, "On top of Windows' own scaling. Applied when the app starts.");
+    restart_ = new QWidget;
+    auto* row = new QHBoxLayout(restart_);
+    row->setContentsMargins(0, 0, 0, 0);
+    auto* now = new QPushButton("Restart now");
+    now->setObjectName("settingRestart");
+    connect(now, &QPushButton::clicked, this, [this] { window_.restart(); });
+    row->addWidget(now);
+    row->addWidget(new QLabel("Your build comes back as it is, unsaved changes too."), 1);
+    pane->addWidget(restart_);
+}
+
+void SettingsDialog::addDummy() {
+    QVBoxLayout* pane = addPane("Dummy");
+    addHeading(pane, "What a dummy run starts with");
+    // One value of the group changed: kept, and set on the open Dummy pages.
+    auto change = [this](auto member) {
+        return [this, member](int value) {
+            const prefs::Dummy before = prefs::dummy();
+            prefs::Dummy now = before;
+            now.*member = static_cast<std::remove_reference_t<decltype(now.*member)>>(value);
+            prefs::setDummy(now);
+            window_.dummyChanged(before);
+        };
+    };
+    addChoice(pane, "Mode", "settingDummyMode", {{"Live", 0}, {"Instant", 1}}, [] { return prefs::dummy().instant ? 1 : 0; },
+              change(&prefs::Dummy::instant));
+    addNumber(pane, "Run length", "settingDummySeconds", 1, 3600, [] { return prefs::dummy().seconds; }, change(&prefs::Dummy::seconds))
+        ->setSuffix(" s");
+    std::vector<std::pair<QString, int>> speeds;
+    for (int times : prefs::kDummySpeeds) speeds.emplace_back(QString("%1x").arg(times), times);
+    addChoice(pane, "Speed", "settingDummySpeed", speeds, [] { return prefs::dummy().speed; }, change(&prefs::Dummy::speed));
+    addNumber(pane, "Runs to compare", "settingDummyRuns", 1, 5000, [] { return prefs::dummy().runs; }, change(&prefs::Dummy::runs));
+    addCheck(pane, "Dummy damage cap", "The game's cap: 3T per player in every 0.2 s.", "settingDummyCap", [] { return prefs::dummy().cap; },
+             change(&prefs::Dummy::cap));
+    addNote(pane, "For the Dummy tab and the Advanced Dummy. What you change there counts until the app closes.");
 }
 
 void SettingsDialog::addTheme() {
@@ -194,6 +360,7 @@ void SettingsDialog::addTheme() {
             window_.applyTheme(theme::current().id, s);
         });
     }
+    addScale(pane);
 }
 
 void SettingsDialog::addPerformance() {
@@ -244,9 +411,52 @@ void SettingsDialog::showGameFolder() {
     gameFolder_->setStyleSheet(log.isEmpty() ? "color: " + theme::css(theme::current().error) + ";" : QString());
 }
 
+void SettingsDialog::showBuildsFolder() {
+    const QString own = prefs::buildsFolder(), used = QDir::toNativeSeparators(window_.buildsFolder());
+    const bool missing = !own.isEmpty() && !QDir(own).exists();
+    buildsFolder_->setText(missing ? "Not found: " + QDir::toNativeSeparators(own) + ". Using " + used : used);
+    buildsFolder_->setStyleSheet(missing ? "color: " + theme::css(theme::current().error) + ";" : QString());
+    usualFolder_->setEnabled(!own.isEmpty());
+}
+
+void SettingsDialog::showScale() {
+    restart_->setVisible(prefs::scale() != prefs::runningScale());
+    constexpr int kTitle = 32;   // the window's title bar
+    const QSize needs = window_.sizeNeeded() + QSize(0, kTitle), room = screen()->availableSize() * (prefs::runningScale() / 100.0);
+    auto* items = qobject_cast<QStandardItemModel*>(scale_->model());
+    for (int i = 0; items && i < scale_->count(); ++i) {
+        const int percent = scale_->itemData(i).toInt();
+        const bool fits = percent <= 100 || (needs.width() * percent <= room.width() * 100 && needs.height() * percent <= room.height() * 100);
+        items->item(i)->setEnabled(fits);
+        items->item(i)->setToolTip(fits ? QString() : "Too big for this screen");
+    }
+}
+
+void SettingsDialog::resetToDefaults() {
+    setDefaultRoll(100);
+    QSettings settings;
+    for (const char* key : {"theme", "darkMode", "appStyle", "update/skip"}) settings.remove(key);
+    window_.applyTheme(theme::saved(), theme::savedShape());
+    window_.setAutoDps(true);
+    effects::setTalentPage(true);
+    effects::setSlateAnimations(true);
+    updater::setCheckOnStart(true);
+    linkhandler::setRegistrationWanted(true);
+    const prefs::Dummy before = prefs::dummy();
+    prefs::reset();
+    window_.dummyChanged(before);
+    window_.autosaveChanged();
+    window_.watchChanged();
+    window_.resetSummary();
+    refresh();
+}
+
 void SettingsDialog::refresh() {
     setDefaultRoll(defaultroll::percent());
     showGameFolder();
+    showBuildsFolder();
+    showScale();
+    for (const auto& show : values_) show();
     for (const auto& [box, now] : checks_) {
         const QSignalBlocker quiet(box);
         box->setChecked(now());

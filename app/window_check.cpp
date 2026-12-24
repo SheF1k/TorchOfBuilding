@@ -129,6 +129,8 @@ void startWindowCheck(MainWindow& w) {
     const auto run = set("TOB_UITEST_RECOVER")       ? recovery
                      : set("TOB_UITEST_THEMES")      ? themeSwitches
                      : set("TOB_UITEST_CONFIG_EXIT") ? configExit
+                     : set("TOB_UITEST_REOPEN")      ? reopenStart
+                     : set("TOB_UITEST_RESTART")     ? restart
                      : set("TOB_UITEST_FRESH")       ? freshStart
                                                      : runAreas;
     QTimer::singleShot(1500, &w, [&w, report, run] {
@@ -139,6 +141,7 @@ void startWindowCheck(MainWindow& w) {
             failed = failed || !ok;
         };
         run(w, check, lines);
+        if (lines.isEmpty()) return;   // the start that restarts itself: the next one reports
         QFile out(report);
         if (out.open(QIODevice::WriteOnly | QIODevice::Text)) out.write(lines.join('\n').toUtf8() + '\n');
         QApplication::exit(failed ? 1 : 0);

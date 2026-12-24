@@ -2,6 +2,7 @@
 #include "LinkHandler.h"
 #include "MainWindow.h"
 #include "NewItemWizard.h"
+#include "Preferences.h"
 #include "window_check.h"
 
 #include <QAction>
@@ -22,15 +23,22 @@
 #include <vector>
 
 int main(int argc, char* argv[]) {
+    // Named before the application exists: its size on screen is a setting, and Qt takes that only at the start.
+    QCoreApplication::setOrganizationName("TorchOfBuilding");
+    QCoreApplication::setApplicationName("TorchOfBuilding");
+    linkhandler::useDevSettings();
+    prefs::applyScale();
     QApplication app(argc, argv);
-    QApplication::setOrganizationName("TorchOfBuilding");
-    QApplication::setApplicationName("TorchOfBuilding");
+    prefs::fitWindowsToScreen();
     QIcon icon;
     for (int size : {16, 24, 32, 48, 64, 128, 256}) icon.addFile(QString(":/icon/TorchOfBuilding_%1.png").arg(size));
     QApplication::setWindowIcon(icon);
-    if (linkhandler::beforeWindow()) return 0;   // TOB_SETTINGS_DIR; a link handed to the open window
+    if (linkhandler::beforeWindow()) return 0;   // a link handed to the open window
     MainWindow w;
-    w.resize(1280, 800);
+    // The dev hooks' screenshots and checks are made at one size.
+    const auto dev = [](const char* name) { return !qEnvironmentVariableIsEmpty(name); };
+    if (dev("TOB_SHOT") || dev("TOB_UITEST") || dev("TOB_SHOT_SIZE")) w.resize(1280, 800);
+    else prefs::placeWindow(w);
     // Dev: TOB_SHOT_SIZE=<width>x<height> for screenshots of a bigger window.
     if (const QStringList size = qEnvironmentVariable("TOB_SHOT_SIZE").split('x'); size.size() == 2)
         w.resize(size[0].toInt(), size[1].toInt());

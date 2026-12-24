@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 
+#include "BuildFiles.h"
+#include "Preferences.h"
 #include "ConfigPage.h"
 #include "Effects.h"
 
@@ -7,7 +9,6 @@
 #include "HeroEditor.h"
 #include "TalentEditor.h"
 #include "SlateEditor.h"
-#include "SettingsDialog.h"
 #include "SummaryPage.h"
 #include "PactEditor.h"
 #include "FollowerEditor.h"
@@ -65,7 +66,6 @@
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QDateTime>
-#include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
@@ -104,9 +104,7 @@
 #include <cmath>
 #include <limits>
 #include <QEvent>
-#include <filesystem>
 #include <functional>
-#include <fstream>
 #include <future>
 #include <map>
 #include <set>
@@ -150,13 +148,7 @@ QString findDataDir() {
     return {};
 }
 
-// Where unsaved changes are autosaved: the app's data folder, or TOB_SETTINGS_DIR (dev runs, kept apart from the
-// owner's own settings; main.cpp puts QSettings there too).
-QString autosavePath() {
-    const QString dev = qEnvironmentVariable("TOB_SETTINGS_DIR");
-    const QString dir = dev.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : dev;
-    return QDir(dir).filePath("autosave.json");
-}
+QString autosavePath() { return QDir(prefs::dataFolder()).filePath("autosave.json"); }   // where unsaved changes go
 
 nlohmann::json readJsonFile(const QString& path) {
     QFile in(path);
@@ -562,8 +554,17 @@ private:
     bool clicked_ = false;
 };
 
+nlohmann::json emptyBuild() {
+    return {{"schema", 1},
+            {"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}},
+            {"items", nlohmann::json::array()},
+            {"config", {{"flags", nlohmann::json::array()}, {"vars", nlohmann::json::object()}}}};
+}
+
+} // namespace
+
 // The chosen theme and App style (Theme.h): the palette and style sheet, and the title bars (dark themes dark).
-void applyTheme(const QString& id, theme::Shape shape) {
+void MainWindow::applyTheme(const QString& id, theme::Shape shape) {
     static TitleBarFilter* filter = [] {
         auto* f = new TitleBarFilter(qApp);
         qApp->installEventFilter(f);
@@ -576,15 +577,6 @@ void applyTheme(const QString& id, theme::Shape shape) {
     for (QWidget* w : QApplication::topLevelWidgets())
         if (w->isVisible() && (w->windowType() == Qt::Window || w->windowType() == Qt::Dialog)) setTitleBarDark(w, g_darkTitleBars);
 }
-
-nlohmann::json emptyBuild() {
-    return {{"schema", 1},
-            {"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}},
-            {"items", nlohmann::json::array()},
-            {"config", {{"flags", nlohmann::json::array()}, {"vars", nlohmann::json::object()}}}};
-}
-
-} // namespace
 
 // The tables the Hero page reads with the crafting data besides tlidb's: the owner's hand-kept Hero Memory tiers seen
 // in game that tlidb lacks, where the game draws linked trait trees (from the owner's screenshots) and each tree's
@@ -781,10 +773,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     });
     qApp->installEventFilter(clicks);
     lastInputClicked_ = [clicks] { return clicks->clicked(); };
-    // Unsaved changes are written aside every minute, and offered back after a crash.
+    // Unsaved changes are written aside every minute (Settings > Builds), and offered back after a crash.
     autosaveTimer_ = new QTimer(this);
-    const int autosaveMs = qEnvironmentVariableIntValue("TOB_AUTOSAVE_MS");   // dev: a shorter interval for the UI test
-    autosaveTimer_->setInterval(autosaveMs > 0 ? autosaveMs : 60 * 1000);
+    setAutosaveInterval();
     connect(autosaveTimer_, &QTimer::timeout, this, &MainWindow::writeAutosave);
     autosaveTimer_->start();
 
@@ -1044,6 +1035,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         return;
     }
     event->accept();
+    prefs::keepWindow(*this);
     feedback::markRunning(false);   // a clean exit: no crash report offered next time
     // A talent, Pactspirit or inventory slate hover's DPS work uses the game data.
     if (talentEditor_) talentEditor_->waitForDps();
@@ -1069,7 +1061,8 @@ bool MainWindow::confirmDiscard() {
     return answer == QMessageBox::Discard;
 }
 
-// The app opens on a fresh new build (owner, 2026-11-10; it opened Mia's second Sage setup before).
+// The app opens on a fresh new build (owner, 2026-11-10; it opened Mia's second Sage setup before), or on the last one
+// opened or saved when Settings > General says so (owner, 2026-12-24).
 // Dev: TOB_OPEN=<build.json> opens that build instead. The TOB_SHOT and TOB_UITEST hooks open Mia_Sage_2 (else the
 // owner's Youga) unless TOB_OPEN says otherwise: their checks are written against a full build. TOB_UITEST_FRESH checks
 // the plain start, so it opens as the app does.
@@ -1083,10 +1076,12 @@ void MainWindow::openStartBuild() {
     if (!openPath.isEmpty() && QFileInfo::exists(openPath)) loadBuildPath(openPath);
     else if (devHook && QFileInfo::exists(example)) loadBuildPath(example);
     else if (devHook && QFileInfo::exists(youga)) loadBuildPath(youga);
+    else if (const QString last = lastBuild(); !devHook && prefs::reopenLast() && !last.isEmpty()) loadBuildPath(last);
     else if (!devHook && !shipped.isEmpty()) {
         loadBuildPath(shipped);
         setProperty("startBuild", QFileInfo(shipped).fileName());   // the window check reads it
-    } else newBuild();
+    }
+    if (!loaded_) newBuild();   // also when the last build could not be read
 }
 
 // A package can name the build it opens on (owner, 2026-11-20: a tester package opening on the Gale Slash build):
@@ -1117,20 +1112,6 @@ QString MainWindow::gameLogPath(bool ask) {
     const QString found = logIn(settings.value("gameLogDir").toString());
     if (!found.isEmpty() || !ask) return found;
     return chooseGameFolder() ? logIn(settings.value("gameLogDir").toString()) : QString();
-}
-
-void MainWindow::openSettings() {
-    if (!settings_) {
-        settings_ = new SettingsDialog({.applyTheme = applyTheme,
-                                        .autoDps = [this] { return autoDps_; },
-                                        .setAutoDps = [this](bool on) { setAutoDps(on); },
-                                        .gameLog = [this] { return gameLogPath(false); },
-                                        .chooseGameFolder = [this] { chooseGameFolder(); },
-                                        .defaultRollChanged = [this] { if (heroEditor_) heroEditor_->defaultRollChanged(); }},
-                                       this);
-    }
-    settings_->refresh();
-    settings_->open();
 }
 
 bool MainWindow::chooseGameFolder() {
@@ -1551,7 +1532,16 @@ QWidget* MainWindow::withBanner(QWidget* editor, GamePart part) {
     bannerHolder->setContentsMargins(6, 6, 6, 0);
     bannerHolder->addWidget(banner);
     layout->addLayout(bannerHolder);
-    layout->addWidget(editor, 1);
+    // The Gear tab is the tallest: with a bigger interface it scrolls on a screen too short for it (sizeNeeded).
+    if (part == GamePart::Gear && prefs::runningScale() > 100) {
+        auto* scroll = new QScrollArea;
+        scroll->setWidget(editor);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        layout->addWidget(scroll, 1);
+    } else {
+        layout->addWidget(editor, 1);
+    }
     return page;
 }
 
@@ -1570,6 +1560,13 @@ void MainWindow::loadBuildPath(const QString& path) {
         QMessageBox::warning(this, "Open build", "Could not read the build file:\n" + QString::fromUtf8(e.what()));
         return;
     }
+    if (buildfiles::isBackup(path)) {   // a build of its own: Save must not write into the backups
+        buildPath_.clear();
+        setBuild(std::move(build));
+        setDirty(true);
+        statusBar()->showMessage("Opened a backup as an unsaved build: Save asks where to put it", 15000);
+        return;
+    }
     buildPath_ = path;
     setBuild(std::move(build));
     addRecent(path);
@@ -1577,12 +1574,14 @@ void MainWindow::loadBuildPath(const QString& path) {
 
 bool MainWindow::saveBuild() {
     if (buildPath_.isEmpty()) return saveBuildAs();
-    std::ofstream out(std::filesystem::path(buildPath_.toStdWString()));
-    if (!out) {
-        QMessageBox::warning(this, "Save build", "Could not write " + buildPath_);
+    const QByteArray text = QByteArray::fromStdString(build_.dump(1) + '\n');
+    const bool backedUp = buildfiles::backUp(buildPath_, text, prefs::backups());
+    if (QString why; !buildfiles::write(buildPath_, text, &why)) {
+        QMessageBox::warning(this, "Save build", "Could not write " + QDir::toNativeSeparators(buildPath_) + ":\n" + why +
+                                                     "\n\nThe file is as it was, and your changes are still open here.");
         return false;
     }
-    out << build_.dump(1) << '\n';
+    if (!backedUp) statusBar()->showMessage("Saved, but the version before it could not be kept as a backup", 15000);
     saved_ = build_;
     setDirty(false);
     addRecent(buildPath_);
@@ -1596,8 +1595,10 @@ bool MainWindow::saveBuildAs() {
                               : buildPath_;
     const QString path = QFileDialog::getSaveFileName(this, "Save build", start, "Build files (*.json)");
     if (path.isEmpty()) return false;
-    buildPath_ = path;
-    return saveBuild();
+    const QString before = std::exchange(buildPath_, path);
+    if (saveBuild()) return true;
+    buildPath_ = before;   // not written: still the build it was
+    return false;
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
@@ -1786,8 +1787,7 @@ void MainWindow::writeAutosave() {
     const nlohmann::json out = {{"path", buildPath_.toStdString()},
                                 {"time", QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()},
                                 {"build", build_}};
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) file.write(QByteArray::fromStdString(out.dump()));
+    buildfiles::write(path, QByteArray::fromStdString(out.dump()));
 }
 
 void MainWindow::removeAutosave() { QFile::remove(autosavePath()); }

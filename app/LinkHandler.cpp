@@ -61,12 +61,14 @@ bool forward(const QString& link) {
     return sent;
 }
 
-bool beforeWindow() {
-    // Dev: TOB_SETTINGS_DIR=<folder> keeps settings (and the autosave) there instead of the user's own.
+void useDevSettings() {
     if (const QString dir = qEnvironmentVariable("TOB_SETTINGS_DIR"); !dir.isEmpty()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir);
     }
+}
+
+bool beforeWindow() {
     const QString link = startLink();
     return !link.isEmpty() && forward(link);
 }

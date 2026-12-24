@@ -373,6 +373,9 @@ QLabel* small(const QString& text) {
 
 } // namespace
 
+// Config starts hidden (owner, 2026-12-06: not what a player looks for); a right-click shows it.
+static const QStringList kHiddenAtFirst = {"Config"};
+
 SummaryPage::SummaryPage(const Sources& sources, QWidget* parent) : QWidget(parent), src_(sources) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -389,8 +392,7 @@ SummaryPage::SummaryPage(const Sources& sources, QWidget* parent) : QWidget(pare
     itemCard_->hide();
     dpsAsker_ = new DpsAsker(this);
     collapsed_ = QSettings().value("summaryCollapsed").toStringList();
-    // Config starts hidden (owner, 2026-12-06: not what a player looks for); a right-click shows it.
-    hidden_ = QSettings().contains("summaryHidden") ? QSettings().value("summaryHidden").toStringList() : QStringList{"Config"};
+    hidden_ = QSettings().contains("summaryHidden") ? QSettings().value("summaryHidden").toStringList() : kHiddenAtFirst;
     layout->insertWidget(0, buildBar());
     resizeTimer_ = new QTimer(this);
     resizeTimer_->setSingleShot(true);
@@ -670,6 +672,12 @@ void SummaryPage::setSectionCollapsed(const QString& tab, bool on) {
 void SummaryPage::setSectionHidden(const QString& tab, bool on) {
     hidden_.removeAll(tab);
     if (on) hidden_ << tab;
+    saveLayout();
+}
+
+void SummaryPage::resetSections() {
+    collapsed_.clear();
+    hidden_ = kHiddenAtFirst;
     saveLayout();
 }
 

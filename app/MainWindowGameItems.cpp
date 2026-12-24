@@ -9,6 +9,7 @@
 #include "FollowerEditor.h"
 #include "GameLogWatcher.h"
 #include "HeroEditor.h"
+#include "Preferences.h"
 #include "PriceCheck.h"
 #include "SlateEditor.h"
 
@@ -20,7 +21,7 @@
 
 void MainWindow::setUpGameItems() {
     gameItems_ = new std::vector<PriceCheckedItem>;
-    gameLog_ = new GameLogWatcher([this] { return gameLogPath(false); }, this);
+    gameLog_ = new GameLogWatcher([this] { return gameLogPath(false); }, prefs::watchGameLog(), this);
     connect(gameLog_, &GameLogWatcher::priceChecked, this, &MainWindow::priceChecked);
     connect(gearEditor_, &GearEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Gear); });
     connect(heroEditor_, &HeroEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Memory); });
@@ -126,12 +127,18 @@ void MainWindow::openGameItems(gamelog::CheckKind kind) {
     if (!gameItems_) return;
     gameLog_->poll();   // a check made just now
     auto logState = [this]() -> QString {
+        if (!prefs::watchGameLog())
+            return "<span style='color:" + checkcolour::name() + "'>Reading price checks from the game's log is off (Settings, General).</span>";
         const QString path = gameLogPath(false);
         if (path.isEmpty())
             return "<span style='color:" + checkcolour::name() + "'>Game folder not set: set it so the app can read your price checks.</span>";
         return {};
     };
-    GameItemsDialog dialog(*gameItems_, gameItemsShelf(kind), logState, [this] { chooseGameFolder(); }, this);
+    GameItemsDialog dialog(*gameItems_, gameItemsShelf(kind), logState, [this] {
+        if (prefs::watchGameLog()) return void(chooseGameFolder());
+        prefs::setWatchGameLog(true);
+        gameLog_->setWatching(true);
+    }, this);
     gameItemsDialog_ = &dialog;
     const bool accepted = dialog.exec() == QDialog::Accepted;
     gameItemsDialog_ = nullptr;

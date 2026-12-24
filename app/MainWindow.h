@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CraftDialog.h"
+#include "Theme.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/SkillDps.h"
@@ -99,7 +100,11 @@ private:
     GameItemsShelf gameItemsShelf(gamelog::CheckKind kind);
     void openGameItems(gamelog::CheckKind kind);
     bool chooseGameFolder();
-    void openSettings();   // the Settings window (SettingsDialog.h)
+    void openSettings();   // the Settings window (SettingsDialog.h); its parts of the window are in MainWindowSettings.cpp
+    static void applyTheme(const QString& id, theme::Shape shape);
+    void setAutosaveInterval();
+    QSize sizeNeeded() const;   // the smallest the window goes with a bigger interface
+    void restartApp();      // closes and starts again where it was (a new interface size)
     SettingsDialog* settings_ = nullptr;   // made the first time it opens
     // A text file shipped next to the exe (PATCH_NOTES.txt, README.txt), shown read-only.
     void showTextFile(const QString& file, const QString& title);
@@ -129,6 +134,7 @@ private:
     void updateHistoryActions();
     // Recent builds (QSettings "recentBuilds") and the autosave of unsaved changes (see autosavePath).
     void addRecent(const QString& path);
+    QString lastBuild() const;   // the newest of them that is still there, empty when none
     void fillRecentMenu();
     void writeAutosave();
     void removeAutosave();

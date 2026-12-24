@@ -2,7 +2,8 @@
 #   tools\window_check.ps1                 everything: the areas side by side, and the runs with a start of their own
 #   tools\window_check.ps1 dummy notes     only these areas or runs, the ones a change touches
 #   tools\window_check.ps1 -List           their names
-# Runs: fresh (the plain start), recover (after a crash), exit (closing while the Config tab's passes run, issue #3) and
+# Runs: fresh (the plain start), recover (after a crash), reopen (the last build), restart (Settings' Restart now: the app it
+# starts writes the report), exit (closing while the Config tab's passes run, issue #3) and
 # themeswitch (every theme and App style, ~20 s; only when named, after a change to a theme).
 # It uses tob_app_linkcheck.exe (the app's code), so the app itself may stay open, and never the owner's settings; the
 # feedback Worker and TLI Companion are stand-ins on this PC. Each run's report stays in build\window_check\<name>.txt.
@@ -17,7 +18,7 @@ $timeoutSecs = 120
 # The areas, from the app's own list (kAreas).
 $source = [IO.File]::ReadAllText((Join-Path $root "app\window_check.cpp"))
 $areas = @([regex]::Matches($source.Substring($source.IndexOf("kAreas[]")), '(?m)^    \{"(\w+)", ') | ForEach-Object { $_.Groups[1].Value })
-$starts = @("fresh", "recover", "exit", "themeswitch")
+$starts = @("fresh", "recover", "reopen", "restart", "exit", "themeswitch")
 if ($List) { Write-Host "areas: $($areas -join ' ')"; Write-Host "runs:  $($starts -join ' ')"; exit 0 }
 $Names = @($Names | ForEach-Object { $_ -split "[,\s]+" } | Where-Object { $_ })
 foreach ($n in $Names) {
@@ -43,14 +44,16 @@ if (-not $NoBuild) {
 $runs = @()
 if ($Names) { foreach ($n in ($Names | Where-Object { $areas -contains $_ } | Select-Object -Unique)) { $runs += @{ name = $n; env = @{ TOB_UITEST_AREAS = $n } } } }
 else {
-    $groups = @("undo"), @("notes"), @("reload"), @("reload2"), @("import", "dummy", "summary")
+    $groups = @("undo"), @("notes"), @("settings"), @("reload"), @("reload2"), @("import", "dummy", "summary")
     foreach ($g in $groups) { $runs += @{ name = $g -join ", "; env = @{ TOB_UITEST_AREAS = $g -join "," } } }
     $named = @($groups | ForEach-Object { $_ })
     $runs += @{ name = "the other areas"; env = @{ TOB_UITEST_AREAS = ($named | ForEach-Object { "-$_" }) -join "," } }
-    $Names = @("fresh", "recover", "exit")
+    $Names = @("fresh", "recover", "reopen", "restart", "exit")
 }
 if ($Names -contains "fresh") { $runs += @{ name = "fresh"; env = @{ TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "recover") { $runs += @{ name = "recover"; env = @{ TOB_UITEST_RECOVER = "1" } } }
+if ($Names -contains "reopen") { $runs += @{ name = "reopen"; env = @{ TOB_UITEST_REOPEN = "1"; TOB_UITEST_FRESH = "1" } } }
+if ($Names -contains "restart") { $runs += @{ name = "restart"; env = @{ TOB_UITEST_RESTART = "1"; TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "themeswitch") { $runs += @{ name = "themeswitch"; env = @{ TOB_UITEST_THEMES = "all" } } }
 if ($Names -contains "exit") {
     # A Mobility build with long passes, which is not in git: from this checkout or the main one, else a build that is.
@@ -80,6 +83,12 @@ foreach ($r in $runs) {
         [IO.File]::WriteAllText((Join-Path $settings "autosave.json"),
             '{"path":"","build":{"hero":"Scent Weaver|Sage","skills":{"main":"Chain Lightning"},"character_level":90,"extra_lines":["+7% Cast Speed"]}}')
     }
+    if ($r.name -eq "reopen") {   # Settings > General: the last build; the newest in Recent was deleted since
+        New-Item -ItemType Directory -Force (Join-Path $settings "TorchOfBuilding") | Out-Null
+        $builds = "$root\data\builds" -replace "\\", "/"
+        [IO.File]::WriteAllText((Join-Path $settings "TorchOfBuilding\TorchOfBuilding.ini"),
+            "[General]`nrecentBuilds=`"$builds/gone.json`", `"$builds/Mia_Sage_2.json`"`n[start]`nreopenLast=true`n")
+    }
     $info = New-Object Diagnostics.ProcessStartInfo $exe
     $info.WorkingDirectory = $root
     $info.UseShellExecute = $false
@@ -92,7 +101,7 @@ foreach ($r in $runs) {
     $running += [pscustomobject]@{ name = $r.name; report = $report; process = [Diagnostics.Process]::Start($info); since = Get-Date }
 }
 while ($running) {
-    foreach ($r in @($running | Where-Object { $_.process.HasExited -or ((Get-Date) - $_.since).TotalSeconds -gt $timeoutSecs })) {
+    foreach ($r in @($running | Where-Object { ($_.process.HasExited -and ($_.name -ne "restart" -or (Test-Path $_.report))) -or ((Get-Date) - $_.since).TotalSeconds -gt $timeoutSecs })) {
         $secs = [int]((Get-Date) - $r.since).TotalSeconds
         $problem = ""
         if (-not $r.process.HasExited) { $r.process.Kill(); $problem = "still running after $timeoutSecs s, stopped" }

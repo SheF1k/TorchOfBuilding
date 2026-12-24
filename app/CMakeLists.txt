@@ -29,6 +29,10 @@ add_library(tob_app_ui STATIC
     DpsStrip.h
     DpsStrip.cpp
     CheckColour.h
+    Preferences.h
+    Preferences.cpp
+    BuildFiles.h
+    BuildFiles.cpp
     ModDps.h
     ModDps.cpp
     CraftModDps.cpp
@@ -128,6 +132,7 @@ add_library(tob_app_main OBJECT
     Feedback.h
     Feedback.cpp
     MainWindowAutoDps.cpp
+    MainWindowSettings.cpp
     MainWindowFeedback.cpp
     MainWindowGameItems.cpp
     BuildLinks.h

@@ -30,7 +30,11 @@ std::optional<Target> parse(const QString& link);
 // The torchofbuilding:// link the app was started with, if any.
 QString startLink();
 
-// Before the window exists: the dev settings folder (TOB_SETTINGS_DIR), then, when started with a link and a window
+// Dev: TOB_SETTINGS_DIR=<folder> keeps settings (and the autosave) there instead of the user's own. Before any setting
+// is read.
+void useDevSettings();
+
+// Before the window exists: when started with a link and a window
 // is already open, hands the link to it. True when it did: this copy then exits.
 bool beforeWindow();
 // The open window's end: links handed over by later starts reach `open` (on the GUI thread).
