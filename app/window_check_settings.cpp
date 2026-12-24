@@ -201,7 +201,7 @@ void windowcheck::settings(Run& run) {
     auto* panes = dialog->findChild<QListWidget*>("settingsPanes");
     QStringList names;
     for (int i = 0; panes && i < panes->count(); ++i) names << panes->item(i)->text();
-    check(names.mid(0, 5) == QStringList({"General", "Builds", "Theme", "Dummy", "Performance"}), "with its panes on the left: " + names.join(", "));
+    check(names.mid(0, 6) == QStringList({"General", "Builds", "Crafting", "Theme", "Dummy", "Performance"}), "with its panes on the left: " + names.join(", "));
     QStringList missing;
     for (const char* name : {"settingAutoDps", "settingTalentEffects", "settingSlateAnimations", "settingCheckUpdates", "settingLinkScheme",
                              "theme_game", "appStyle_soft"})

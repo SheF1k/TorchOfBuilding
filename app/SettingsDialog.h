@@ -1,6 +1,6 @@
 #pragma once
 // The Settings window (owner, 2026-12-24): every app setting in one place, a pane each on the left (General, Builds,
-// Theme, Dummy, Performance, Privacy). Each change applies and is remembered at once, so there is only Close, and Reset to
+// Crafting, Theme, Dummy, Performance, Privacy). Each change applies and is remembered at once, so there is only Close, and Reset to
 // defaults for all of them (owner, 2026-12-24). Switches that belong to
 // one panel ("Affix DPS %", Details, the Summary's sections) stay on it.
 #include "Preferences.h"
@@ -62,6 +62,7 @@ private:
     void addHeading(QVBoxLayout* pane, const QString& text);
     void addGeneral();
     void addBuilds();
+    void addCrafting();
     void addTheme();
     void addScale(QVBoxLayout* pane);
     void addDummy();

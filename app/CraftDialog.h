@@ -70,7 +70,7 @@ struct CraftData {
 // The crafter's slot for a gear type ("Scepter" -> "Main Hand", "Vorax Limb: Head" -> "Helmet"); empty when none fits.
 QString craftSlotForType(const QString& type, const nlohmann::json& typeData);
 
-// Settings > General > Default roll (xhongi's wish, owner 2026-12-24): where a range's roll starts when a mod is newly
+// Settings > Crafting > Default roll (xhongi's wish, owner 2026-12-24): where a range's roll starts when a mod is newly
 // picked, as a share of the way from its low to its high end; 100, the top, at first. Mods already on something keep
 // their rolls, and a saved one with no roll of its own stays at the top.
 namespace defaultroll {

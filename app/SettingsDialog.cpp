@@ -68,6 +68,7 @@ SettingsDialog::SettingsDialog(Window window, QWidget* parent) : QDialog(parent)
     connect(names_, &QListWidget::currentRowChanged, panes_, &QStackedWidget::setCurrentIndex);
     addGeneral();
     addBuilds();
+    addCrafting();
     addTheme();
     addDummy();
     addPerformance();
@@ -180,25 +181,6 @@ void SettingsDialog::addGeneral() {
     addChoice(pane, "Open the app on", "settingStart", {{"A new build", 0}, {"The last build", 1}}, [] { return prefs::reopenLast() ? 1 : 0; },
               [](int last) { prefs::setReopenLast(last == 1); });
     addNote(pane, "The last build is the one you opened or saved last.");
-
-    addHeading(pane, "Default roll");
-    auto* row = new QHBoxLayout;
-    rollSlider_ = new QSlider(Qt::Horizontal);
-    rollSlider_->setObjectName("defaultRollSlider");
-    rollSlider_->setRange(0, 100);
-    rollSlider_->setPageStep(10);
-    rollBox_ = new QSpinBox;
-    rollBox_->setObjectName("defaultRollBox");
-    rollBox_->setRange(0, 100);
-    rollBox_->setSuffix("%");
-    rollBox_->setMinimumWidth(80);
-    row->addWidget(rollSlider_, 1);
-    row->addWidget(rollBox_);
-    pane->addLayout(row);
-    connect(rollSlider_, &QSlider::valueChanged, this, &SettingsDialog::setDefaultRoll);
-    connect(rollBox_, &QSpinBox::valueChanged, this, &SettingsDialog::setDefaultRoll);
-    addNote(pane, "Where the roll of a newly picked affix starts: 100% is the top of its range, 0% the bottom. It covers gear, "
-                  "Hero Memories, supports, Fates and prisms. What is already in a build keeps its rolls.");
 
     addHeading(pane, "Game folder");
     auto* folderRow = new QHBoxLayout;
@@ -325,6 +307,28 @@ void SettingsDialog::addDummy() {
     addCheck(pane, "Dummy damage cap", "The game's cap: 3T per player in every 0.2 s.", "settingDummyCap", [] { return prefs::dummy().cap; },
              change(&prefs::Dummy::cap));
     addNote(pane, "For the Dummy tab and the Advanced Dummy. What you change there counts until the app closes.");
+}
+
+void SettingsDialog::addCrafting() {
+    QVBoxLayout* pane = addPane("Crafting");
+    addHeading(pane, "Default roll");
+    auto* row = new QHBoxLayout;
+    rollSlider_ = new QSlider(Qt::Horizontal);
+    rollSlider_->setObjectName("defaultRollSlider");
+    rollSlider_->setRange(0, 100);
+    rollSlider_->setPageStep(10);
+    rollBox_ = new QSpinBox;
+    rollBox_->setObjectName("defaultRollBox");
+    rollBox_->setRange(0, 100);
+    rollBox_->setSuffix("%");
+    rollBox_->setMinimumWidth(80);
+    row->addWidget(rollSlider_, 1);
+    row->addWidget(rollBox_);
+    pane->addLayout(row);
+    connect(rollSlider_, &QSlider::valueChanged, this, &SettingsDialog::setDefaultRoll);
+    connect(rollBox_, &QSpinBox::valueChanged, this, &SettingsDialog::setDefaultRoll);
+    addNote(pane, "Where the roll of a newly picked affix starts: 100% is the top of its range, 0% the bottom. It covers gear, "
+                  "Hero Memories, supports, Fates and prisms. What is already in a build keeps its rolls.");
 }
 
 void SettingsDialog::addTheme() {
