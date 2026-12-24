@@ -85,7 +85,7 @@ static void checkGameItemsTabs(QWidget& w, QAction* undo, int first, const std::
     QDialog* progress = hero ? hero->memoryInventoryDialog(2) : nullptr;
     QPushButton* fromGame = nullptr;
     for (QPushButton* b : progress ? progress->findChildren<QPushButton*>() : QList<QPushButton*>())
-        if (b->text() == "Import from Game...") fromGame = b;
+        if (b->text() == "Import from game...") fromGame = b;
     check(hero && slates && fromGame, "Import from Game: a Hero Memory inventory and the Slates tab have the button");
     if (!hero || !slates || !fromGame) return;
     // The hover cards of a slate and a memory that are not in the build.

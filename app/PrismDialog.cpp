@@ -72,7 +72,7 @@ PrismDialog::PrismDialog(const nlohmann::json& prisms, const nlohmann::json& pri
     form->addRow("", baseRoll_);
 
     area_ = new QComboBox;
-    area_->addItem("(none)", QString());
+    area_->addItem("(None)", QString());
     for (const auto& a : prisms_["area"]) area_->addItem(qs(a.get<std::string>()) + " (columns x rows)", qs(a.get<std::string>()));
     auto* areaRow = new QHBoxLayout;
     areaRow->addWidget(area_, 1);
@@ -83,7 +83,7 @@ PrismDialog::PrismDialog(const nlohmann::json& prisms, const nlohmann::json& pri
 
     slot2_ = new QComboBox;
     makeSearchable(slot2_);
-    slot2_->addItem("(none)", QString());
+    slot2_->addItem("(None)", QString());
     for (const auto& s : prisms_["slot2"]) slot2_->addItem(shortLabel(qs(s.get<std::string>())), qs(s.get<std::string>()));
     slot2Roll_ = new RollEditor;
     form->addRow("Slot 2: effect in the area", slot2_);
@@ -147,7 +147,7 @@ void PrismDialog::fillBases() {
     const bool legendary = rarity_->currentData().toString() == "legendary";
     const QSignalBlocker block(base_);
     base_->clear();
-    base_->addItem("(none / not crafted)", -1);
+    base_->addItem("(None / not crafted)", -1);
     const auto& bases = prisms_["base"];
     for (std::size_t i = 0; i < bases.size(); ++i) {
         const std::string kind = bases[i].value("kind", "");
@@ -168,7 +168,7 @@ void PrismDialog::fillSlot3() {
     const std::string core = b >= 0 && prisms_["base"][b].value("kind", "") == "replacement" ? prisms_["base"][b].value("core", "") : "";
     const QSignalBlocker block(slot3_);
     slot3_->clear();
-    slot3_->addItem("(none)", QString());
+    slot3_->addItem("(None)", QString());
     for (const auto& s : prisms_["slot3"]) {
         const std::string text = s.value("text", "");
         if (s.value("kind", "") == "mutation" && (core.empty() || text.find("[" + core + "]") == std::string::npos)) continue;

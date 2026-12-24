@@ -189,10 +189,10 @@ QString shortDps(double v) {
     return QString::number(v, 'f', i == 0 ? 1 : 3) + kSuffix[i];
 }
 
-// "+4.6%", "no change" or "-"; `change` is the share (0.046), NaN when it could not be worked out.
+// "+4.6%", "No change" or "-"; `change` is the share (0.046), NaN when it could not be worked out.
 QString changeText(double change) {
     if (!std::isfinite(change)) return QString::fromUtf8("–");
-    if (std::abs(change) < 0.0005) return "no change";
+    if (std::abs(change) < 0.0005) return "No change";
     return QString("%1%2%").arg(change > 0 ? "+" : "−").arg(std::abs(change) * 100.0, 0, 'f', std::abs(change) < 0.1 ? 1 : 0);
 }
 
@@ -846,7 +846,7 @@ std::vector<Variant> variantsFor(const std::string& name, const ConfigEntry& e, 
         if (*v - e.step >= 0.0 || name.starts_with("enemy:"))
             out.push_back({QString("%1 → %2").arg(number(*v), number(*v - e.step)), *v - e.step});
     }
-    if (overridden) out.push_back({"engine's value", std::nullopt});
+    if (overridden) out.push_back({"Engine's value", std::nullopt});
     if (wide) {
         const double base = v.value_or(0.0);
         if (base != 0.0 && base - e.step > 0.0) out.push_back({{}, 0.0});
@@ -1204,12 +1204,12 @@ void ConfigPage::showParsedLines() {
             const double gain = at < lineGain_.size() ? lineGain_[at] : std::numeric_limits<double>::quiet_NaN();
             QString shown, colour = changeColour(gain);
             if (tob::commentLine(text)) {
-                shown = "comment";
+                shown = "Comment";
                 colour = theme::current().muted.name();
             } else if (!parsed.ok && !named(text)) {
-                shown = "unsupported";
+                shown = "Unsupported";
                 colour = theme::current().error.name();
-            } else if (std::isinf(gain)) shown = "all of it";
+            } else if (std::isinf(gain)) shown = "All of it";
             else if (std::isnan(gain)) shown = linesBusy_ ? QString::fromUtf8("…") : QString::fromUtf8("–");
             else shown = std::abs(gain) < 0.0005 ? QString("0%") : changeText(gain);
             row->setText(QString("<span style='color:%1'>%2</span>").arg(colour, shown));

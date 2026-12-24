@@ -136,7 +136,7 @@ void unpack(QObject* context, const QString& zip, const QString& folder, const Q
         tar->deleteLater();
         const QString root = packageRoot(folder);
         if (status != QProcess::NormalExit || code != 0 || root.isEmpty())
-            return done(false, {}, "could not unpack the download (" + QString::fromLocal8Bit(tar->readAllStandardError()).trimmed() + ")");
+            return done(false, {}, "Could not unpack the download (" + QString::fromLocal8Bit(tar->readAllStandardError()).trimmed() + ")");
         done(true, writeSwapScript(root, install, QCoreApplication::applicationPid(),
                                    QFileInfo(QCoreApplication::applicationFilePath()).fileName()), {});
     });
@@ -192,7 +192,7 @@ void check(QObject* context, Found found) {
         if (!alive) return;
         if (reply->error() != QNetworkReply::NoError) return found(false, nullptr, reply->errorString());
         const auto list = nlohmann::json::parse(reply->readAll().toStdString(), nullptr, false);
-        if (list.is_discarded()) return found(false, nullptr, "the release list could not be read");
+        if (list.is_discarded()) return found(false, nullptr, "The release list could not be read");
         const auto best = newestOf(list);
         found(true, best ? &*best : nullptr, {});
     });
@@ -210,12 +210,12 @@ void prepare(QObject* context, const Release& release, const QString& install, P
     QObject::connect(sumReply, &QNetworkReply::finished, sumReply, [=] {
         sumReply->deleteLater();
         if (!alive) return;
-        if (sumReply->error() != QNetworkReply::NoError) return done(false, {}, "checksum: " + sumReply->errorString());
+        if (sumReply->error() != QNetworkReply::NoError) return done(false, {}, "Checksum: " + sumReply->errorString());
         const QString expected = QString::fromLatin1(sumReply->readAll()).trimmed().section(QRegularExpression("\\s+"), 0, 0).toLower();
         auto* file = new QFile(zip);
         if (!file->open(QIODevice::WriteOnly)) {
             delete file;
-            return done(false, {}, "cannot write " + zip);
+            return done(false, {}, "Cannot write " + zip);
         }
         QNetworkReply* zipReply = network().get(request(release.zipUrl));
         QObject::connect(zipReply, &QNetworkReply::readyRead, zipReply, [zipReply, file] { file->write(zipReply->readAll()); });
@@ -226,8 +226,8 @@ void prepare(QObject* context, const Release& release, const QString& install, P
             file->close();
             delete file;
             if (!alive) return;
-            if (zipReply->error() != QNetworkReply::NoError) return done(false, {}, "download: " + zipReply->errorString());
-            if (expected.isEmpty() || sha256Of(zip) != expected) return done(false, {}, "the download does not match its checksum");
+            if (zipReply->error() != QNetworkReply::NoError) return done(false, {}, "Download: " + zipReply->errorString());
+            if (expected.isEmpty() || sha256Of(zip) != expected) return done(false, {}, "The download does not match its checksum");
             unpack(alive.data(), zip, folder, install, done);
         });
     });

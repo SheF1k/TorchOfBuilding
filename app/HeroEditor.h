@@ -198,7 +198,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // a memory inventory's "Import from Game..."
+    void importFromGame();   // a memory inventory's "Import from game..."
 
 protected:
     void showEvent(QShowEvent* e) override;

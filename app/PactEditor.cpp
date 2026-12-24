@@ -1379,7 +1379,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     undLayout->setContentsMargins(0, 0, 0, 0);
     undetermined_ = new QComboBox;
     undetermined_->setObjectName("undetermined");
-    undetermined_->addItem(QString("(none: %1)").arg(defaultUndetermined().join(", ")), QString());
+    undetermined_->addItem(QString("(None: %1)").arg(defaultUndetermined().join(", ")), QString());
     for (const Variant& var : kVariants) undetermined_->addItem(QString("Undetermined Fate: %1").arg(var.name), var.name);
     auto* undHint = new QLabel("An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not "
                                "count toward the 9 Micro and 4 Medium Fates.");

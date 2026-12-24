@@ -232,7 +232,7 @@ void checkLoadoutBar(const tob::GameData& game, const CraftData& data, const nlo
         for (int r = 0; r < table->rowCount(); ++r)
             std::printf("      %s | %s | %s | %s\n", qPrintable(table->item(r, 0)->text()), qPrintable(table->item(r, 1)->text()),
                         qPrintable(table->item(r, 2)->text()), qPrintable(table->item(r, 3)->text()));
-        check(table->item(2, 2)->text() == "active" && table->item(0, 3)->text() == "the same" &&
+        check(table->item(2, 2)->text() == "Active" && table->item(0, 3)->text() == "The same" &&
                   table->item(1, 2)->text().startsWith("-100.00%") && table->item(1, 3)->text().contains("gear") &&
                   table->item(1, 3)->text().contains("slates"),
               "Edit Loadouts shows each one's DPS change against the active one and what differs");

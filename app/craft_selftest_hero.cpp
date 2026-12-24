@@ -385,7 +385,7 @@ void checkMemoryRevival(const Selftest& self, HeroEditor& hero, nlohmann::json& 
                   "+(68–75) Critical Strike Rating against Frostbitten enemies",
               "the tier box changes the line");
         box->setCurrentIndex(0);
-        check(!heroBuild["hero_memories"][0].contains("revival"), "(none) clears the revival");
+        check(!heroBuild["hero_memories"][0].contains("revival"), "(None) clears the revival");
         check(box->findText("[Approaching Nightfall] -X% additional Ailment Duration. Additionally settles X% of the "
                             "remaining total Damage Over Time when Reaping, then removes all Damage Over Time acting on "
                             "the target") > 0,
@@ -588,7 +588,7 @@ void checkHeroPage(const Selftest& self) {
           "New memory makes an Ultimate level 50 memory and wears it");
     page.selectAffix(0, 2);
     const QStringList possible = page.possibleAffixes(0);
-    check(possible.size() > 3 && possible[0] == "(empty: no affix)", "Memory Reconstruction lists the affixes a random affix can be");
+    check(possible.size() > 3 && possible[0] == "(Empty: no affix)", "Memory Reconstruction lists the affixes a random affix can be");
     if (possible.size() > 1) page.reconstruct(0, QString(possible[1]).replace("X", "#"));
     const auto& random = youga["hero_memories"][0]["memory"]["random"];
     check(random.size() == 1 && random[0].value("tier", "") == "0" &&
@@ -674,7 +674,7 @@ void checkHeroPage(const Selftest& self) {
     if (auto* first = page.scentPage()->findChild<QPushButton*>("ingredient_basic_0")) {
         QTimer::singleShot(200, [] {
             if (QWidget* popup = QApplication::activePopupWidget())
-                for (int key : {Qt::Key_Down, Qt::Key_Down, Qt::Key_Return}) {   // past "(none)" to the first Ingredient
+                for (int key : {Qt::Key_Down, Qt::Key_Down, Qt::Key_Return}) {   // past "(None)" to the first Ingredient
                     QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
                     QApplication::sendEvent(popup, &press);
                 }

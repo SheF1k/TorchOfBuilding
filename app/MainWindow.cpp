@@ -28,6 +28,7 @@
 #include "GameItemsDialog.h"
 #include "CheckColour.h"
 #include "Theme.h"
+#include "Wording.h"
 #include "StatRows.h"
 
 #include "tob/HitSurvival.h"
@@ -326,7 +327,16 @@ QTreeWidget* makeSheetTree() {
 
 // Refills a tree whose top rows are group captions. Rows the user expanded stay expanded across refills (by
 // their path of texts); on the first fill the groups in `openGroups` start open (every group when empty).
-void fillTree(QTreeWidget* tree, const std::vector<TreeNode>& groups, const QSet<QString>& openGroups) {
+// Every row starts with a capital letter (Wording.h).
+void capitalRows(std::vector<TreeNode>& nodes) {
+    for (TreeNode& n : nodes) {
+        n.text = wording::capital(n.text);
+        capitalRows(n.kids);
+    }
+}
+
+void fillTree(QTreeWidget* tree, std::vector<TreeNode> groups, const QSet<QString>& openGroups) {
+    capitalRows(groups);
     const bool first = !tree->property("filled").toBool();
     QSet<QString> open;
     std::function<void(const QTreeWidgetItem*, const QString&)> remember = [&](const QTreeWidgetItem* item, const QString& path) {
@@ -427,13 +437,24 @@ QWidget* withSearch(QTreeWidget* tree, const QString& hint) {
 // A stat's sources nested by kind: "Talents: Goddess_of_Knowledge" goes under a "Talents" row, with that kind's total
 // (a sum, or a product for additional bonuses, where sources naming the same bucket, "+50% additional (tangle damage
 // enhancement)", add up first). Sources without a kind ("Base") stay directly under the stat.
-std::vector<TreeNode> nestSources(const std::vector<tob::SheetSource>& sources) {
+// Where a source's kind ends ("Gear: Helmet"): its first ": " outside brackets, or -1.
+qsizetype kindEnd(const QString& text) {
+    int depth = 0;
+    for (qsizetype i = 0; i + 1 < text.size(); ++i) {
+        if (text[i] == '(') ++depth;
+        else if (text[i] == ')') --depth;
+        else if (depth == 0 && text[i] == ':' && text[i + 1] == ' ') return i;
+    }
+    return -1;
+}
+
+std::vector<TreeNode> nestSources(const tob::GameData& data, const std::vector<tob::SheetSource>& sources) {
     std::vector<TreeNode> out;
     std::map<QString, std::size_t> kinds;
     for (const tob::SheetSource& src : sources) {
-        const QString text = QString::fromStdString(src.source).replace('_', ' ');
+        const QString text = wording::source(data, QString::fromStdString(src.source).replace('_', ' '));
         const QString value = QString::fromStdString(src.value);
-        const int colon = text.indexOf(": ");
+        const qsizetype colon = kindEnd(text);
         if (colon < 0) {
             out.push_back({text, value, {}});
             continue;
@@ -840,7 +861,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     defenceHead->setContentsMargins(0, 0, 6, 0);
     defenceHead->addWidget(heading("Defences"));
     defenceHead->addStretch(1);
-    maxHitCrit_ = new QPushButton("Crit max hit");
+    maxHitCrit_ = new QPushButton("Max hit (crit)");
     maxHitCrit_->setObjectName("maxHitCrit");
     maxHitCrit_->setCheckable(true);
     maxHitCrit_->setToolTip("Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit");
@@ -1149,7 +1170,7 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
                                 "log each time it starts), then import again.";
     QStringList done, notes, reminders;
     auto addNotes = [&notes](const std::vector<std::string>& list) {
-        for (const auto& n : list) notes << QString::fromStdString(n);
+        for (const auto& n : list) notes << wording::capital(QString::fromStdString(n));
     };
 
     if (part == GamePart::Gear) {
@@ -1402,10 +1423,10 @@ void MainWindow::openGameImport() {
             r = importPart(part, text);
         } catch (const std::exception& e) {
             r = {};
-            r.failure = QString("could not read this part of the log (%1). Check the game folder.").arg(e.what());
+            r.failure = QString("Could not read this part of the log (%1). Check the game folder.").arg(e.what());
         } catch (...) {
             r = {};
-            r.failure = "could not read this part of the log. Check the game folder.";
+            r.failure = "Could not read this part of the log. Check the game folder.";
         }
         if (r.done.isEmpty()) {
             failed += "<li><b>" + tab + ":</b> " + r.failure.toHtmlEscaped() + "</li>";
@@ -1760,7 +1781,7 @@ void MainWindow::fillRecentMenu() {
     QStringList list = settings.value("recentBuilds").toStringList();
     list.erase(std::remove_if(list.begin(), list.end(), [](const QString& p) { return !QFileInfo::exists(p); }), list.end());
     settings.setValue("recentBuilds", list);
-    if (list.isEmpty()) recentMenu_->addAction("(no recent builds)")->setEnabled(false);
+    if (list.isEmpty()) recentMenu_->addAction("(No recent builds)")->setEnabled(false);
     for (const QString& path : list) {
         QAction* a = recentMenu_->addAction(QFileInfo(path).fileName());
         a->setToolTip(QDir::toNativeSeparators(path));
@@ -2076,7 +2097,7 @@ QWidget* MainWindow::makeDpsList() {
     return scroll;
 }
 
-// The defences under the orbs, in the same rows; the Crit max hit button draws them again without a new calculation.
+// The defences under the orbs, in the same rows; the Max hit (crit) button draws them again without a new calculation.
 void MainWindow::showDefenceRows() {
     defenceStats_->begin();
     if (!shownDefences_) return;
@@ -2310,7 +2331,7 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
                                                                         : QString()));
     row("Hit DPS", shortNumber(shown.hitDps));
     for (const AilmentDps& a : shown.ailments)
-        row(QString::fromStdString(a.name) + " DPS", shortNumber(a.dps) + QString(" (%1 stacks)").arg(a.stacks, 0, 'f', 2));
+        row(wording::name(QString::fromStdString(a.name)) + " DPS", shortNumber(a.dps) + QString(" (%1 stacks)").arg(a.stacks, 0, 'f', 2));
     if (shown.reapingDps > 0) row("Reaping DPS", shortNumber(shown.reapingDps));
     if (shown.explosionDps > 0) row("Explosion DPS", shortNumber(shown.explosionDps));
     if (shown.rippleDps > 0) row("Spell Ripple DPS", shortNumber(shown.rippleDps));
@@ -2358,7 +2379,7 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     if (shown.components.size() > 1) {
         dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));
         for (const ComponentDps& c : shown.components)
-            row(html(c.name) + (c.included ? "" : " (excluded)"), shortNumber(c.dps));
+            row(wording::name(html(c.name)) + (c.included ? "" : " (excluded)"), shortNumber(c.dps));
     }
     dpsRows_->addNote(QString("<span style='color:%1'>Stats and their sources are on the <i>Sheet</i> tab; the full calculation "
                               "is on <i>Calcs</i>.</span>").arg(muted));
@@ -2405,6 +2426,8 @@ void MainWindow::showCalcs() {
             QString text = QString::fromStdString(line);
             for (QRegularExpressionMatch e; (e = kExponent.match(text)).hasMatch();)
                 text.replace(e.capturedStart(), e.capturedLength(), shortNumber(e.captured().toDouble()));
+            for (const ComponentDps& c : r.components)   // "combo starter 1: ...": the part by its name
+                if (const QString part = QString::fromStdString(c.name); text.startsWith(part + ":")) text.replace(0, part.size(), wording::name(part));
             const QRegularExpressionMatch m = kFactor.match(text);
             node.kids.push_back(m.hasMatch() ? TreeNode{m.captured(1), m.captured(2), {}} : TreeNode{text, {}, {}});
         }
@@ -2432,7 +2455,7 @@ void MainWindow::showSheet() {
             value = shortNumber(total ? r.dps - (r.burst ? r.burst->dps : 0.0) - (r.seethingSpirit ? r.seethingSpirit->dps : 0.0) : value.toDouble());
             total = false;
         }
-        groups.back().kids.push_back({name, value, nestSources(s.sources)});
+        groups.back().kids.push_back({name, value, nestSources(data_, s.sources)});
     }
     fillTree(sheet_, groups, {});
     filterTree(sheet_);
@@ -2455,9 +2478,9 @@ void MainWindow::showLines() {
         auto* statusItem = new QTableWidgetItem(status);
         if (!l.ok) statusItem->setForeground(theme::current().error);
         lines_->setItem(row, 0, statusItem);
-        lines_->setItem(row, 1, new QTableWidgetItem(QString::fromStdString(l.source)));
+        lines_->setItem(row, 1, new QTableWidgetItem(wording::source(data_, QString::fromStdString(l.source))));
         lines_->setItem(row, 2, new QTableWidgetItem(QString::fromStdString(l.line)));
-        lines_->setItem(row, 3, new QTableWidgetItem(QString::fromStdString(l.error)));
+        lines_->setItem(row, 3, new QTableWidgetItem(wording::capital(QString::fromStdString(l.error))));
     }
     lines_->resizeRowsToContents();
 }

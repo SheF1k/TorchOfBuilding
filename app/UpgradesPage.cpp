@@ -139,7 +139,7 @@ void UpgradesPage::calculate() {
         weights_->insertRow(r);
         weights_->setItem(r, 0, cell(QString::fromStdString(w.line)));
         weights_->setItem(r, 1, cell(shortNumber(w.dps), true));
-        auto* change = cell(w.used ? percent(w.gain) : "not used", true);
+        auto* change = cell(w.used ? percent(w.gain) : "Not used", true);
         if (!w.used) {
             change->setForeground(theme::current().error);
             change->setToolTip("The calculator does not read this affix (unsupported or no DPS effect).");
@@ -153,7 +153,7 @@ void UpgradesPage::calculate() {
         parts_->setItem(r, 0, cell(QString::fromStdString(c.name)));
         parts_->setItem(r, 1, cell(QString::fromStdString(c.group)));
         parts_->setItem(r, 2, cell(shortNumber(c.dpsWithout), true));
-        const QString worth = c.worth == 0.0 ? "needed" : "x" + QString::number(c.worth, 'f', 3);
+        const QString worth = c.worth == 0.0 ? "Needed" : "x" + QString::number(c.worth, 'f', 3);
         auto* w = cell(worth, true);
         w->setToolTip(c.worth == 0.0 ? "Without it the main skill deals no damage."
                                      : QString("Removing it changes DPS by %1.").arg(percent(c.worth > 0 ? 1.0 / c.worth - 1.0 : -1.0)));

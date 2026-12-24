@@ -820,7 +820,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         pick->onDrop = [this, i](const QString& source) { moveSkill("active", source.section(':', 1).toInt(), i); };
         activeHex_[i] = pick;
         auto* combo = new QComboBox;
-        combo->addItem("(empty)");
+        combo->addItem("(Empty)");
         combo->addItems(activeNames_);
         makeSearchable(combo);
         watchCardHover(pick, QString("active:%1").arg(i));
@@ -878,7 +878,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
     magiBox_ = new QGroupBox("Spirit Magi in map");
     magiBox_->setObjectName("magiInMap");
     auto* magiLayout = new QVBoxLayout(magiBox_);
-    auto* magiNote = new QLabel("At most 2 across all summon skills, +1 for each \"Max Spirit Magi In Map\" line. \"auto\": as many as the skill "
+    auto* magiNote = new QLabel("At most 2 across all summon skills, +1 for each \"Max Spirit Magi In Map\" line. \"Auto\": as many as the skill "
                                 "can summon, in Skill Slot order, until the map is full.");
     magiNote->setWordWrap(true);
     magiLayout->addWidget(magiNote);
@@ -935,7 +935,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         pick->onDrop = [this, i](const QString& source) { moveSkill("passive", source.section(':', 1).toInt(), i); };
         passiveHex_[i] = pick;
         auto* combo = new QComboBox;
-        combo->addItem("(empty)");
+        combo->addItem("(Empty)");
         combo->addItems(passiveNames_);
         makeSearchable(combo);
         watchCardHover(pick, QString("passive:%1").arg(i));
@@ -1108,15 +1108,15 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
             nlohmann::json* skill = selectedSkill();
             if (updating_ || !skill) return;
             const QString name = combo->currentText();
-            if (name != "(empty)" && combo->findText(name) < 0) return;
-            if (name == "(empty)") {
+            if (name != "(Empty)" && combo->findText(name) < 0) return;
+            if (name == "(Empty)") {
                 if (!removeSupport(k)) showSupports();
                 return;
             }
             nlohmann::json& supports = arrayAt(*skill, "supports");
             while (supports.size() < kSupportSlots) supports.push_back(nullptr);
             nlohmann::json after = supports;
-            after[k] = name == "(empty)" ? nlohmann::json(nullptr) : nlohmann::json{{"name", name.toStdString()}};
+            after[k] = name == "(Empty)" ? nlohmann::json(nullptr) : nlohmann::json{{"name", name.toStdString()}};
             if (hasSupportGap(after) && !hasSupportGap(supports)) {   // slots fill in order
                 showSupports();
                 return;
@@ -1393,7 +1393,7 @@ void SkillsEditor::refresh() {
             // Or one a trait places (Vendetta's Sting's Vendetta, fixed at level 20).
             const bool placed = filled && active[i].value("trait", false);
             const bool granted = filled && (active[i].contains("granted_by") || placed);
-            const QString shown = filled ? qs(active[i].value("name", "")) : "(empty)";
+            const QString shown = filled ? qs(active[i].value("name", "")) : "(Empty)";
             QComboBox* combo = activeSlots_[i];
             for (int k = combo->count() - 1; k > 0; --k)
                 if (!activeNames_.contains(combo->itemText(k)) && combo->itemText(k) != shown &&
@@ -1431,7 +1431,7 @@ void SkillsEditor::refresh() {
         for (int i = 0; i < kPassiveSlots; ++i) {
             const bool filled = i < static_cast<int>(passive.size()) && passive[i].is_object();
             passiveSlots_[i]->setCurrentIndex(
-                std::max(0, passiveSlots_[i]->findText(filled ? qs(passive[i].value("name", "")) : "(empty)")));
+                std::max(0, passiveSlots_[i]->findText(filled ? qs(passive[i].value("name", "")) : "(Empty)")));
             passiveEnabled_[i]->setEnabled(filled);
             passiveEnabled_[i]->setChecked(filled && passive[i].value("enabled", true));
             showLevel(passiveLevel_[i], filled ? &passive[i] : nullptr, true, filled ? passive[i].value("name", "") : "");
@@ -1472,7 +1472,7 @@ void SkillsEditor::refresh() {
         for (const QString& name : magi) {
             auto* spin = new QSpinBox;
             spin->setRange(-1, 3);
-            spin->setSpecialValueText("auto");
+            spin->setSpecialValueText("Auto");
             spin->setValue(outOf(name));
             spin->setToolTip("How many of this skill's Spirit Magi are out (kept to what it can summon and to the map's cap)");
             connect(spin, &QSpinBox::valueChanged, this, [this, name](int value) {
@@ -1491,7 +1491,7 @@ void SkillsEditor::refresh() {
         }
         }
         mergedMagus_->clear();
-        mergedMagus_->addItem(magi.isEmpty() ? QString("(none)") : QString("First in slot order (%1)").arg(magi.front()));
+        mergedMagus_->addItem(magi.isEmpty() ? QString("(None)") : QString("First in slot order (%1)").arg(magi.front()));
         mergedMagus_->addItems(magi);
         mergedMagus_->setCurrentIndex(std::max(0, static_cast<int>(magi.indexOf(qs(skills.value("merged", "")))) + 1));
     }
@@ -1523,7 +1523,7 @@ void SkillsEditor::showModuleAffixes() {
             if (!it.key().starts_with("_") && (ultimate || !it->value("ultimate_only", false))) names << qs(it.key());
         for (int k = 0; k < (ultimate ? 3 : single ? 1 : 2); ++k) {
             auto* combo = new QComboBox;
-            combo->addItem("(none)");
+            combo->addItem("(None)");
             combo->addItems(names);
             for (int i = 1; i < combo->count(); ++i) {
                 QStringList lines;
@@ -1598,7 +1598,7 @@ void SkillsEditor::showSupports() {
     for (int k = 0; k < kSupportSlots; ++k) {
         QComboBox* combo = supportSlots_[k];
         combo->clear();
-        QString current = "(empty)";
+        QString current = "(Empty)";
         bool prevUsed = k == 0;
         if (skill) {
             const nlohmann::json& list = arrayAt(*skill, "supports");
@@ -1646,7 +1646,7 @@ QStringList SkillsEditor::supportOptions(int k) {
     const bool filled = k < static_cast<int>(list.size()) && list[k].is_object();
     // Slots fill in order: an empty slot opens once the one before it is used, and emptying one moves the later supports
     // up (removeSupport).
-    if (!filled || k >= lastUsed || canRemoveSupport(k)) out << "(empty)";
+    if (!filled || k >= lastUsed || canRemoveSupport(k)) out << "(Empty)";
     // A support the skill already has in another slot is not offered again, nor its Precise or plain version (owner,
     // 2026-11-22: they cannot be on together); emptying that slot brings them back.
     QStringList offered = supportsForSlot(k, qs(skill->value("name", "")), supportsAlongside(skill, k));
@@ -1659,7 +1659,7 @@ QStringList SkillsEditor::supportOptions(int k) {
         }
     out += offered;
     // Kept from the build file even if unknown.
-    if (const QString current = filled ? qs(list[k].value("name", "")) : QString("(empty)"); !out.contains(current)) out << current;
+    if (const QString current = filled ? qs(list[k].value("name", "")) : QString("(Empty)"); !out.contains(current)) out << current;
     return out;
 }
 
@@ -1671,14 +1671,14 @@ QString SkillsEditor::supportTooltip(int slot, const QString& name) {
     const std::string skillName = skill->value("name", "");
     const nlohmann::json& list = arrayAt(*skill, "supports");
     const QString current = slot < static_cast<int>(list.size()) && list[slot].is_object() ? qs(list[slot].value("name", ""))
-                                                                                          : QString("(empty)");
+                                                                                          : QString("(Empty)");
     // The dropdown ranked every option when it opened: its DPS changes are reused while the build is the same, so a
     // hover needs no new calculation.
     const auto ranked = supportRanks_.find(slot);
     const bool fresh = ranked != supportRanks_.end() && ranked->second.first == rankKey() && supportRankBase_.contains(slot);
     const double base = fresh ? supportRankBase_[slot] : dpsOf_(*build_);
     if (name == current) return "In this slot now: " + dpsText(base) + " DPS";
-    if (name != "(empty)") {
+    if (name != "(Empty)") {
         std::string why;
         if (tob::supportFits(skillData_, skillName, name.toStdString(), &why, supportsAlongside(skill, slot)) ==
             tob::SupportFit::DoesNotFit)
@@ -1688,20 +1688,20 @@ QString SkillsEditor::supportTooltip(int slot, const QString& name) {
     nlohmann::json after = *build_;
     nlohmann::json& afterList = arrayAt(arrayAt(after["skills"], selKind_.c_str())[selIndex_], "supports");
     while (static_cast<int>(afterList.size()) <= slot) afterList.push_back(nullptr);
-    if (name == "(empty)") {
+    if (name == "(Empty)") {
         afterList[slot] = nullptr;
     } else {
         afterList[slot] = {{"name", name.toStdString()}};
         initSupport(afterList[slot]);
     }
-    const QString head = name == "(empty)" ? QString("Emptying this slot") : "<b>" + name.toHtmlEscaped() + "</b>";
+    const QString head = name == "(Empty)" ? QString("Emptying this slot") : "<b>" + name.toHtmlEscaped() + "</b>";
     std::optional<double> afterDps;
     if (fresh)
         for (const auto& [option, change] : ranked->second.second)
             if (option == name && !std::isnan(change)) afterDps = base * (1.0 + change);
-    QString tip = head + (current == "(empty)" ? QString() : " (replacing " + current.toHtmlEscaped() + ")") + ": " +
+    QString tip = head + (current == "(Empty)" ? QString() : " (replacing " + current.toHtmlEscaped() + ")") + ": " +
                   changeText(base, afterDps ? *afterDps : dpsOf_(after));
-    if (name != "(empty)" &&
+    if (name != "(Empty)" &&
         tob::supportFits(skillData_, skillName, name.toStdString(), nullptr, supportsAlongside(skill, slot)) == tob::SupportFit::Unknown)
         tip += "<br><i>Its card's rule (" +
                qs(skillData_[name.toStdString()]["description"][0][0].get<std::string>()).toHtmlEscaped() +
@@ -1728,7 +1728,7 @@ void SkillsEditor::rankSupports(int slot) {
             if (name != current) {
                 nlohmann::json& afterList = arrayAt(arrayAt(after["skills"], selKind_.c_str())[selIndex_], "supports");
                 while (static_cast<int>(afterList.size()) <= slot) afterList.push_back(nullptr);
-                if (name == "(empty)") {
+                if (name == "(Empty)") {
                     afterList = withoutSupport(afterList, slot);
                 } else {
                     afterList[slot] = {{"name", name.toStdString()}};
@@ -1768,14 +1768,14 @@ void SkillsEditor::rankSupports(int slot) {
     const bool wasUpdating = updating_;
     updating_ = true;
     combo->clear();
-    // "(empty)" stays at the top, where it can be found.
+    // "(Empty)" stays at the top, where it can be found.
     for (const auto& [name, change] : cached.second)
-        if (name == "(empty)") {
+        if (name == "(Empty)") {
             combo->addItem(name);
             if (!std::isnan(change)) combo->setItemData(0, change, kDpsChangeRole);
         }
     for (const auto& [name, change] : cached.second) {
-        if (name == "(empty)") continue;
+        if (name == "(Empty)") continue;
         combo->addItem(name);
         if (!std::isnan(change)) combo->setItemData(combo->count() - 1, change, kDpsChangeRole);
     }
@@ -1901,8 +1901,8 @@ void SkillsEditor::showCardAt(QWidget* widget, const QPoint& pos) {
         if (where.toString().startsWith("support:") || where.toString().startsWith("ammo:"))
             if (const nlohmann::json* sup = hexEntry(where.toString())) roll = supportRoll(*sup);
     }
-    if (name.isEmpty() || name == "(empty)") {
-        // "(empty)": its DPS change is in the row; a tooltip under the pointer would take the hover from the list.
+    if (name.isEmpty() || name == "(Empty)") {
+        // "(Empty)": its DPS change is in the row; a tooltip under the pointer would take the hover from the list.
         SkillCard::hideCard();
         QToolTip::hideText();
         return;
@@ -2257,7 +2257,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
         });
     }
     // Price checks read from the game's log while the app is open (owner, 2026-12-06); the main window keeps them.
-    QPushButton* fromGame = button("Import from Game...", bagHead);
+    QPushButton* fromGame = button("Import from game...", bagHead);
     fromGame->setToolTip("Items you price-checked in game since the app opened: pick which to add to the inventory");
     connect(fromGame, &QPushButton::clicked, this, &GearEditor::importFromGame);
     QPushButton* add = button("New item...", bagHead);
@@ -2300,7 +2300,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     auto* linesLayout = new QVBoxLayout(linesBox_);
     linesLayout->setContentsMargins(0, 0, 0, 0);
     auto* hint = new QLabel("This item has no crafter record (an older build file): type its affixes, one per "
-                            "row, as shown in game. Affixes that are not gear go in the Config tab's Extra modifiers.");
+                            "row, as shown in game. Affixes that are not gear go in the Config tab's Custom modifiers.");
     hint->setWordWrap(true);
     linesLayout->addWidget(hint);
     lines_ = new QPlainTextEdit;
@@ -2456,7 +2456,7 @@ const nlohmann::json* GearEditor::findItem(long long id) const {
 
 // One item is worn in one slot: a slot's menu leaves out what another slot already wears.
 QStringList GearEditor::slotChoices(const QString& slot) const {
-    QStringList out{"(empty)"};
+    QStringList out{"(Empty)"};
     if (!build_ || !build_->contains("inventory")) return out;
     for (const auto& item : (*build_)["inventory"]) {
         const QString worn = wornSlot(item.value("id", 0LL));
@@ -3484,20 +3484,20 @@ void SkillsEditor::placeSkill(nlohmann::json& build, const std::string& kind, in
     }
 }
 
-// Active slot i's dropdown: puts `name` ("(empty)": none) in the build, at the picker's level if one is pending.
+// Active slot i's dropdown: puts `name` ("(Empty)": none) in the build, at the picker's level if one is pending.
 void SkillsEditor::putActive(int i, const QString& name) {
     if (updating_ || !build_) return;
-    if (name != "(empty)" && !activeNames_.contains(name) && !(magiInActiveSlots() && magusNames_.contains(name))) return;
-    placeSkill(*build_, "active", i, name == "(empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
+    if (name != "(Empty)" && !activeNames_.contains(name) && !(magiInActiveSlots() && magusNames_.contains(name))) return;
+    placeSkill(*build_, "active", i, name == "(Empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
     selectSkill("active", i);
     emit changed();
 }
 
-// Passive slot i's dropdown: puts `name` ("(empty)": none) in the build, at the picker's level if one is pending.
+// Passive slot i's dropdown: puts `name` ("(Empty)": none) in the build, at the picker's level if one is pending.
 void SkillsEditor::putPassive(int i, const QString& name) {
     if (updating_ || !build_) return;
-    if (name != "(empty)" && !passiveNames_.contains(name)) return;
-    placeSkill(*build_, "passive", i, name == "(empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
+    if (name != "(Empty)" && !passiveNames_.contains(name)) return;
+    placeSkill(*build_, "passive", i, name == "(Empty)" ? "" : name.toStdString(), pickLevel_, skillData_, traitData_);
     selectSkill("passive", i);
     emit changed();
 }

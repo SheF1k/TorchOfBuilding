@@ -99,7 +99,7 @@ public:
     // Main-skill DPS of a build; when set, hovering a support in a slot's dropdown shows the DPS change of
     // putting it there (or that its card rules this skill out).
     void setDpsFunction(std::function<double(const nlohmann::json&)> dps) { dpsOf_ = std::move(dps); }
-    // That tooltip for support `name` ("(empty)" to clear) in support slot `slot` of the selected skill.
+    // That tooltip for support `name` ("(Empty)" to clear) in support slot `slot` of the selected skill.
     QString supportTooltip(int slot, const QString& name);
     void selectSkillForTest(const std::string& kind, int index) { selectSkill(kind, index); }
     std::pair<std::string, int> selectedSkillForTest() const { return {selKind_, selIndex_}; }
@@ -162,7 +162,7 @@ private:
     void placeBoard();
     void showSupportDetails();
     QStringList supportsForSlot(int k, const QString& skill, const std::vector<std::string>& alongside) const;
-    // What support slot k's dropdown offers: "(empty)" where the slot can be emptied, then the supports that can go in it.
+    // What support slot k's dropdown offers: "(Empty)" where the slot can be emptied, then the supports that can go in it.
     QStringList supportOptions(int k);
     void initSupport(nlohmann::json& sup);
     void storeCanvasLines(nlohmann::json& sup);
@@ -305,7 +305,7 @@ public:
     // slot, or else in the first open slot it fits (an empty one first), against the build as it is
     // (also used by the self-test).
     void previewDps(CraftDialog& dialog, long long id, const nlohmann::json& item);
-    QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(empty)" first (self-test)
+    QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(Empty)" first (self-test)
     QStringList inventoryLabels() const;                  // every inventory item, with where it is worn (self-test)
     ItemCard cardFor(long long id) const;                 // item `id`'s card as the game shows it (self-test)
     // A new item's Energy at its most (a tester's request, 2026-12-23); rings, necklaces and belts have none.
@@ -340,7 +340,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // "Import from Game...": the main window shows the price-checked items
+    void importFromGame();   // "Import from game...": the main window shows the price-checked items
 
 private:
     // A copy of the build with `id` worn in `slot` (0 = slot emptied), its worn items rewritten for the engine.

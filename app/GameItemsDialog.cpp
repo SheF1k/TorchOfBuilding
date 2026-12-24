@@ -15,7 +15,7 @@
 GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItemsShelf shelf, std::function<QString()> logState,
                                  std::function<void()> chooseFolder, QWidget* parent)
     : QDialog(parent), items_(items), shelf_(std::move(shelf)), logState_(std::move(logState)) {
-    setWindowTitle("Import from Game");
+    setWindowTitle("Import from game");
     resize(760, 560);
     auto* layout = new QVBoxLayout(this);
     auto* intro = new QLabel("The " + shelf_.what + " you price-checked in game while the app is open, newest first. In game, "

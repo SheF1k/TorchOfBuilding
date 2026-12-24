@@ -1,5 +1,6 @@
 #include "Feedback.h"
 #include "Theme.h"
+#include "Wording.h"
 
 #include <QBuffer>
 #include <QCheckBox>
@@ -112,7 +113,7 @@ void post(QObject* context, const QString& path, const nlohmann::json& body, Don
                             ? QString::fromStdString(json["error"].get<std::string>())
                             : reply->errorString();
         if (status) error = QString("%1 (HTTP %2)").arg(error).arg(status);
-        done(false, nlohmann::json::object(), error);
+        done(false, nlohmann::json::object(), wording::capital(error));
     });
 }
 
@@ -216,14 +217,14 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     auto* form = new QFormLayout;
     auto* title = new QLineEdit;
     title->setObjectName("reportTitle");
-    title->setPlaceholderText(crash ? "Crashed when ..." : "e.g. Gale Slash DPS too high with Thunder Manipulator");
+    title->setPlaceholderText(crash ? "Crashed when ..." : "E.g. Gale Slash DPS too high with Thunder Manipulator");
     title->setMaxLength(120);
     auto* text = new QPlainTextEdit;
     text->setObjectName("reportText");
     text->setPlaceholderText("What happened, and how to make it happen again");
     auto* expected = new QLineEdit;
     expected->setObjectName("reportExpected");
-    expected->setPlaceholderText("e.g. the in-game dummy read 6.1T, or the sheet's Crit Chance is 71%");
+    expected->setPlaceholderText("E.g. the in-game dummy read 6.1T, or the sheet's Crit Chance is 71%");
     form->addRow("Title", title);
     form->addRow("What happened", text);
     form->addRow("Expected", expected);

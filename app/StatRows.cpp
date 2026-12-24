@@ -1,6 +1,7 @@
 #include "StatRows.h"
 
 #include "Theme.h"
+#include "Wording.h"
 
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -134,7 +135,7 @@ void StatRows::setHtml(const QString& html) {
 }
 
 void StatRows::addRow(const QString& name, const QString& value) {
-    const QStringList texts{name, "<b>" + value + "</b>"};
+    const QStringList texts{wording::capital(name), "<b>" + value + "</b>"};
     if (reuse(texts, "row")) return;
     auto* row = new QFrame;
     row->setObjectName("statRow");

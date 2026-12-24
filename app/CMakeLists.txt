@@ -62,6 +62,8 @@ add_library(tob_app_ui STATIC
     Theme.h
     Theme.cpp
     StatRows.h
+    Wording.h
+    Wording.cpp
     StatRows.cpp
     GameLog.h
     GameLog.cpp
@@ -161,6 +163,7 @@ add_library(tob_app_main OBJECT
     window_check_summary.cpp
     window_check_themes.cpp
     window_check_undo.cpp
+    window_check_wording.cpp
 )
 target_link_libraries(tob_app_main PUBLIC tob_app_ui Qt6::Network)
 target_precompile_headers(tob_app_main PRIVATE ${TOB_APP_PCH})

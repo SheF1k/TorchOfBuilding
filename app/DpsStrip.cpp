@@ -189,20 +189,20 @@ void DpsStrip::show_() {
     if (!now) {   // the last figure stays, greyed, until the new one is in
         now_->setStyleSheet("color: " + grey() + ";");
         if (now_->text().isEmpty()) now_->setText(QString::fromUtf8("…"));
-        change_->setText("<span style='color:" + grey() + "'>working out…</span>");
+        change_->setText("<span style='color:" + grey() + "'>Working out…</span>");
         return;
     }
     now_->setStyleSheet("color: " + theme::css(theme::current().textStrong) + ";");
     now_->setText(shortDps(*now));
     if (!base || !std::isfinite(*now) || !std::isfinite(*base)) {
-        change_->setText("<span style='color:" + grey() + "'>" + (base ? QString::fromUtf8("–") : QString::fromUtf8("working out…")) + "</span>");
+        change_->setText("<span style='color:" + grey() + "'>" + (base ? QString::fromUtf8("–") : QString::fromUtf8("Working out…")) + "</span>");
         return;
     }
     const double diff = *now - *base;
     const double change = *base > 0.0 ? *now / *base - 1.0 : std::numeric_limits<double>::quiet_NaN();
     QString text;
     if (std::abs(diff) <= std::abs(*base) * 1e-9) {
-        text = "no change";
+        text = "No change";
     } else {
         text = QString(diff > 0 ? "+" : "−") + shortDps(std::abs(diff));
         if (std::isfinite(change))

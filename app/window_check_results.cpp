@@ -139,7 +139,7 @@ static void checkSearches(MainWindow& w, const std::function<void(bool, const QS
     openResults(w, "Main");
 }
 
-// The Crit max hit button: off at the start, and it turns the Max hit column to crits and back.
+// The Max hit (crit) button: off at the start, and it turns the Max hit column to crits and back.
 static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
     auto* button = w.findChild<QPushButton*>("maxHitCrit");
     check(button && !button->isChecked(), "Max hit shows a normal hit by default");

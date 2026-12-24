@@ -864,7 +864,7 @@ void HeroEditor::fillRevivalTiers(int i, const QString& current) {
                 }
                 p.revivalTier->addItem(values.join(" / "), text);
             }
-    if (p.revivalTier->count() == 0 && !current.isEmpty()) p.revivalTier->addItem("saved", current);
+    if (p.revivalTier->count() == 0 && !current.isEmpty()) p.revivalTier->addItem("Saved", current);
     p.revivalTier->setCurrentIndex(std::max(0, p.revivalTier->findData(current)));
     p.revivalTier->setVisible(p.revivalTier->count() > 1);
     updating_ = wasUpdating;
@@ -883,7 +883,7 @@ void HeroEditor::refreshRevival(bool lists) {
         const QString current = m.contains("revival") ? qs(m["revival"].value("text", "")) : QString();
         if (lists) {
             p.revival->clear();
-            p.revival->addItem("(none)", QString());
+            p.revival->addItem("(None)", QString());
             auto* model = qobject_cast<QStandardItemModel*>(p.revival->model());
             int group = -1;
             for (const RevivalFamily& f : families) {
@@ -897,14 +897,14 @@ void HeroEditor::refreshRevival(bool lists) {
             }
             int index = current.isEmpty() ? 0 : p.revival->findData(familyKey(current));
             if (index < 0) {   // saved line for another trait tree: kept, but flagged
-                p.revival->addItem("(other trait tree) " + revivalModLines(current).join("  |  "), familyKey(current));
+                p.revival->addItem("(Other trait tree) " + revivalModLines(current).join("  |  "), familyKey(current));
                 index = p.revival->count() - 1;
             }
             p.revival->setCurrentIndex(index);
             fillRevivalTiers(i, current);
             if (index == p.revival->count() - 1 && !current.isEmpty() && p.revivalTier->findData(current) < 0) {
                 p.revivalTier->clear();
-                p.revivalTier->addItem("saved", current);
+                p.revivalTier->addItem("Saved", current);
             }
             p.revivalRoll->setText(current, m.contains("revival") ? valuesOf(m["revival"]) : std::vector<double>{});
         }
@@ -1149,7 +1149,7 @@ void HeroEditor::refreshPicks() {
         }
         options.removeDuplicates();
         picksB_[i]->clear();
-        picksB_[i]->addItem("(none)", QString());
+        picksB_[i]->addItem("(None)", QString());
         for (const QString& o : optionsB) picksB_[i]->addItem(o, o);
         picksB_[i]->setVisible(!optionsB.isEmpty());
         const QString currentB = qs(second[i].is_string() ? second[i].get<std::string>() : "");
@@ -1157,14 +1157,14 @@ void HeroEditor::refreshPicks() {
         if (indexB < 0 && !currentB.isEmpty()) second[i] = "";
         picksB_[i]->setCurrentIndex(std::max(0, indexB));
         picks_[i]->clear();
-        picks_[i]->addItem("(none)", QString());
+        picks_[i]->addItem("(None)", QString());
         for (const QString& o : options) picks_[i]->addItem(o, o);
         const QString current = qs(picks[i].is_string() ? picks[i].get<std::string>() : "");
         int index = picks_[i]->findData(current);
         if (index < 0 && !current.isEmpty()) picks[i] = "";   // no longer reachable
         picks_[i]->setCurrentIndex(std::max(0, index));
         if (index > 0) taken.insert(current.toStdString());
-        pickLevels_[i]->setText(index > 0 ? QString("level %1").arg(traitLevel(i)) : QString());
+        pickLevels_[i]->setText(index > 0 ? QString("Level %1").arg(traitLevel(i)) : QString());
     }
     refreshFourthPick(taken);
     updating_ = wasUpdating;
@@ -1279,9 +1279,9 @@ void HeroEditor::showMemory(int i) {
             for (int r = 0; r < 2; ++r) {
                 rows[r].family->clear();
                 if (r < static_cast<int>(saved.size())) {
-                    rows[r].family->addItem("saved", qs(saved[r].value("family", "")));
+                    rows[r].family->addItem("Saved", qs(saved[r].value("family", "")));
                     rows[r].tier->clear();
-                    rows[r].tier->addItem("saved", qs(saved[r].value("tier", "")));
+                    rows[r].tier->addItem("Saved", qs(saved[r].value("tier", "")));
                 }
             }
         }
@@ -1338,7 +1338,7 @@ void HeroEditor::refreshAffixRows(int i) {
             const QString currentTier = row.tier->currentData().toString();
             const QString otherFamily = rows[1 - r].family->currentData().toString();
             row.family->clear();
-            row.family->addItem("(empty)", QString());
+            row.family->addItem("(Empty)", QString());
             std::set<QString> seen;
             for (const auto& a : rowsData) {
                 const int tier = std::atoi(a.value("tier", "9").c_str());
@@ -1921,7 +1921,7 @@ QDialog* HeroEditor::memoryInventoryDialog(int slot) {
         stylePrimaryButton(add);
         auto* remove = new QPushButton("Delete");
         remove->setObjectName("delete");
-        auto* fromGame = new QPushButton("Import from Game...");
+        auto* fromGame = new QPushButton("Import from game...");
         fromGame->setToolTip("Memories you price-checked in game while the app is open");
         connect(fromGame, &QPushButton::clicked, this, &HeroEditor::importFromGame);
         auto* close = new QPushButton("Close");
@@ -2719,7 +2719,7 @@ void HeroEditor::applyTheme() {
     page_->setStyleSheet(QString("#heroPage { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %1, stop:1 %2); }")
                              .arg(top.name(), bottom.name()));
     portraitPicture_ = t ? heroImage(slug) : QPixmap();
-    if (portraitPicture_.isNull()) portrait_->setText(t ? "(no picture)" : "No hero");
+    if (portraitPicture_.isNull()) portrait_->setText(t ? "(No picture)" : "No hero");
     fitPortrait();
     portrait_->setStyleSheet(QString("QLabel { border: 1px solid %1; color: #b8b2c4; background: qradialgradient(cx:0.5, cy:0.45, "
                                      "radius:0.7, fx:0.5, fy:0.45, stop:0 %2, stop:1 %3); }")
@@ -3263,7 +3263,7 @@ void HeroEditor::refreshEnhancing(int i) {
         auto addRow = [&](int r, bool open) {
             AffixRow& row = *rows[r];
             const QString tierText = row.tier->currentData().toString();
-            QString text = row.roll->text().isEmpty() ? QString("(empty)  -  pick an affix on the right")
+            QString text = row.roll->text().isEmpty() ? QString("(Empty)  -  pick an affix on the right")
                            : r < 2 ? row.roll->resolved()
                                    : resolveScaled(row.roll->text(), row.roll->values(), i == 3 ? baseSlot().factor : 1.0);
             if (!open) text = QString("Unlocks at Enhancement Level %1").arg(r == 2 ? 20 : 40);
@@ -3318,7 +3318,7 @@ void HeroEditor::refreshEnhancing(int i) {
     if (canRebuild) {
         for (int k = 0; k < row.family->count(); ++k) {
             const QString key = row.family->itemData(k).toString();
-            const QString label = k == 0 ? QString("(empty: no affix)") : row.family->itemText(k);
+            const QString label = k == 0 ? QString("(Empty: no affix)") : row.family->itemText(k);
             if (!needle.isEmpty() && !label.contains(needle, Qt::CaseInsensitive)) continue;
             auto* item = new QListWidgetItem(label);
             item->setData(Qt::UserRole, key);
@@ -3504,7 +3504,7 @@ void HeroEditor::refreshScent() {
             // button (and a menu parented to it) must not be deleted while they are still running.
             connect(button, &QPushButton::clicked, this, [this, b, k, button, ingredientText] {
                 QMenu menu;
-                QAction* none = menu.addAction("(none)");
+                QAction* none = menu.addAction("(None)");
                 for (const QString& option : b.pickers[k]) {
                     QAction* a = menu.addAction(option);
                     if (const QPixmap pm = ingredientImage(option.toStdString()); !pm.isNull()) a->setIcon(QIcon(pm));

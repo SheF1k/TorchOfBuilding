@@ -769,7 +769,7 @@ void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json&
             CraftDialog mutate(data, "Gloves", it);
             QComboBox* pick = nullptr;
             for (QComboBox* c : mutate.findChildren<QComboBox*>())
-                if (c->itemText(0) == "(none)" && c->count() > 1 && c->isVisibleTo(&mutate)) pick = c;
+                if (c->itemText(0) == "(None)" && c->count() > 1 && c->isVisibleTo(&mutate)) pick = c;
             if (pick) pick->setCurrentIndex(1);
             it = mutate.item();
             const ItemCard mutated = cardTab.cardFor(9);

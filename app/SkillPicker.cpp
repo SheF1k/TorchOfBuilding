@@ -271,7 +271,7 @@ protected:
                 p.setFont(f);
                 p.setPen(t.muted);
                 p.drawText(QRectF(3, 108, width() - 6, 18), Qt::AlignHCenter,
-                           QFontMetrics(f).elidedText("for " + now_.name, Qt::ElideRight, width() - 8));
+                           QFontMetrics(f).elidedText("For " + now_.name, Qt::ElideRight, width() - 8));
                 p.setFont(bold);
             }
         } else if (!now_.name.isEmpty()) line = "Equipped";

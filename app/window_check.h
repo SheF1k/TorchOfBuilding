@@ -60,6 +60,7 @@ void config(Run& run);
 void results(Run& run);
 void autodps(Run& run);
 void settings(Run& run);
+void wording(Run& run);
 
 // The runs with a start of their own.
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);

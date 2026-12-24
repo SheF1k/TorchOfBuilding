@@ -1,5 +1,6 @@
 #include "BuildLinks.h"
 #include "Theme.h"
+#include "Wording.h"
 
 #include "ShareCode.h"
 
@@ -66,8 +67,8 @@ void finish(QNetworkReply* reply, QObject* context,
         const QByteArray body = reply->bytesAvailable() <= kMaxReplyBytes ? reply->readAll() : QByteArray();
         if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) return done(true, body, {});
         const nlohmann::json json = nlohmann::json::parse(body.toStdString(), nullptr, false);
-        QString error = status == 404   ? QString("there is no build at that link (removed by its author, or a wrong id)")
-                        : status == 429 ? QString("too many requests to TLI Companion; try again in a minute")
+        QString error = status == 404   ? QString("There is no build at that link (removed by its author, or a wrong id)")
+                        : status == 429 ? QString("Too many requests to TLI Companion; try again in a minute")
                                         : reply->errorString();
         if (status != 404 && status != 429 && json.is_object() && json.contains("error") && json["error"].is_string()) {
             error = QString::fromStdString(json["error"].get<std::string>());
@@ -75,7 +76,7 @@ void finish(QNetworkReply* reply, QObject* context,
                 error += " (" + QString::fromStdString(json["reason"].get<std::string>()) + ")";
         }
         if (status) error += QString(" [HTTP %1]").arg(status);
-        done(false, {}, error);
+        done(false, {}, wording::capital(error));
     });
 }
 
@@ -211,7 +212,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     auto* author = new QLineEdit;
     author->setObjectName("shareLinkAuthor");
     author->setMaxLength(40);
-    author->setPlaceholderText("optional, shown with the build");
+    author->setPlaceholderText("Optional, shown with the build");
     form->addRow("Title", title);
     form->addRow("Your name", author);
     layout->addLayout(form);

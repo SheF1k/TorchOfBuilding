@@ -225,7 +225,7 @@ LoadoutDialog::LoadoutDialog(LoadoutBar* bar, QWidget* parent) : QDialog(parent)
     resize(820, 360);
     auto* layout = new QHBoxLayout(this);
     table_ = new QTableWidget(0, 4);
-    table_->setHorizontalHeaderLabels({"Loadout", "Full DPS", "vs active", "Differs from the active one"});
+    table_->setHorizontalHeaderLabels({"Loadout", "Full DPS", "Vs active", "Differs from the active one"});
     table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
     for (int col : {0, 1, 2}) table_->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
     table_->verticalHeader()->hide();
@@ -307,9 +307,9 @@ void LoadoutDialog::refresh() {
             table_->setItem(i, col, item);
         };
         const bool known = i < static_cast<int>(dps.size()) && dps[i];
-        cell(1, !known ? "..." : std::isfinite(*dps[i]) ? shortDps(*dps[i]) : "failed");
+        cell(1, !known ? "..." : std::isfinite(*dps[i]) ? shortDps(*dps[i]) : "Failed");
         QString change, colour;
-        if (i == active) change = "active";
+        if (i == active) change = "Active";
         else if (known && base && *base > 0 && std::isfinite(*dps[i])) {
             const double c = *dps[i] / *base - 1.0;
             change = dpsPercent(c) + "  (" + (*dps[i] >= *base ? "+" : "-") + shortDps(std::abs(*dps[i] - *base)) + ")";
@@ -317,7 +317,7 @@ void LoadoutDialog::refresh() {
         }
         cell(2, change, colour);
         const auto diff = i == active ? std::vector<std::string>{} : tob::loadoutDifferences(build, active, i);
-        cell(3, i == active ? QString() : diff.empty() ? "the same" : names(diff));
+        cell(3, i == active ? QString() : diff.empty() ? "The same" : names(diff));
     }
     table_->resizeRowsToContents();
     const int row = keep >= 0 && keep < table_->rowCount() ? keep : active;

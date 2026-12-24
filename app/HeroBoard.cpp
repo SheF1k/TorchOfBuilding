@@ -257,7 +257,7 @@ void TraitBoard::paintEvent(QPaintEvent*) {
             f.setPixelSize(12);
             p.setFont(f);
             p.setPen(QColor("#e8e4f0"));
-            p.drawText(QRectF(n.at.x() - r, n.at.y() + r * 0.15, 2 * r, r * 0.8), Qt::AlignHCenter | Qt::AlignTop, "choose");
+            p.drawText(QRectF(n.at.x() - r, n.at.y() + r * 0.15, 2 * r, r * 0.8), Qt::AlignHCenter | Qt::AlignTop, "Choose");
         }
         if (n.picked) {
             // The game's tick at the bottom of a picked hex.

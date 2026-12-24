@@ -134,7 +134,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // the Tartarus panel's "Import from Game..."
+    void importFromGame();   // the Tartarus panel's "Import from game..."
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

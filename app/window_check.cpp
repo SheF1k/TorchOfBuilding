@@ -73,6 +73,7 @@ constexpr Area kAreas[] = {
     {"results", results},
     {"autodps", autodps},
     {"settings", settings},
+    {"wording", wording},
 };
 
 // The areas TOB_UITEST_AREAS names, or all but the ones it names with a "-"; not set, all of them. A name that is no area

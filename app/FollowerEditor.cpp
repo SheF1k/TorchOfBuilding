@@ -562,7 +562,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     auto* titleRow = new QHBoxLayout;
     panelTitle_ = styled({}, "color: #ece5dc;", 1.3);
     titleRow->addWidget(panelTitle_, 1);
-    auto* fromGame = new QPushButton("Import from Game...");
+    auto* fromGame = new QPushButton("Import from game...");
     fromGame->setToolTip("Equip a Tartarus skill you price-checked in game while the app is open, with its supports");
     connect(fromGame, &QPushButton::clicked, this, &FollowerEditor::importFromGame);
     titleRow->addWidget(fromGame);
@@ -672,7 +672,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     connect(change, &QPushButton::clicked, this, &FollowerEditor::changeFollower);
     auto* fromGameRow = new QHBoxLayout;
     fromGameRow->addWidget(change);
-    auto* followerFromGame = new QPushButton("Import from Game...");
+    auto* followerFromGame = new QPushButton("Import from game...");
     followerFromGame->setToolTip("A follower (or Tartarus skill) you price-checked in game while the app is open");
     connect(followerFromGame, &QPushButton::clicked, this, &FollowerEditor::importFromGame);
     fromGameRow->addWidget(followerFromGame);
@@ -1036,7 +1036,7 @@ void FollowerEditor::refreshPanel() {
             connect(row, &PickRow::clicked, this, [this, pick] { QTimer::singleShot(0, this, pick); });
             modRows_->insertWidget(modRows_->count() - 1, row);
         };
-        addRow(which == 2 ? "(not tempered)" : "(no support)", {}, {}, true, {}, current.empty(), {},
+        addRow(which == 2 ? "(Not tempered)" : "(No support)", {}, {}, true, {}, current.empty(), {},
                [this, which] { pickMod(which, {}); });
         for (const auto& m : pool(followers_, name, which == 2 ? "temper" : "drop")) {
             const std::string mod = m.value("name", "");

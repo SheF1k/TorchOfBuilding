@@ -278,7 +278,7 @@ void checkSupportRanking(const Selftest& self) {
     const qint64 ms = timer.elapsed();
     if (!slot2) slot2 = rankTab.rankSupportsForTest(1);
     bool sorted = slot2->count() > 10, currentZero = false;
-    const int first = slot2->itemText(0) == "(empty)" ? 1 : 0;   // "(empty)" stays pinned at the top
+    const int first = slot2->itemText(0) == "(Empty)" ? 1 : 0;   // "(Empty)" stays pinned at the top
     for (int i = 0; i < slot2->count(); ++i) {
         const QVariant v = slot2->itemData(i, Qt::UserRole + 7);
         if (i < first) continue;
@@ -316,7 +316,7 @@ void checkSupportRanking(const Selftest& self) {
     SkillsEditor failTab(game.skills, game.traits);
     QString bad;   // a support the build does not use anywhere yet
     for (int i = 0; i < slot2->count() && bad.isEmpty(); ++i)
-        if (slot2->itemText(i) != "(empty)" &&
+        if (slot2->itemText(i) != "(Empty)" &&
             failing.dump().find("\"" + slot2->itemText(i).toStdString() + "\"") == std::string::npos)
             bad = slot2->itemText(i);
     failTab.setDpsFunction([&](const nlohmann::json& b) {

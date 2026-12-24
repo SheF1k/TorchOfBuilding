@@ -1246,7 +1246,7 @@ SlateEditor::SlateEditor(const nlohmann::json& data, QWidget* parent) : QWidget(
     // The Slate Inventory: the slates not on the board, as the Gear tab's inventory (owner, 2026-11-02).
     auto* right = new QVBoxLayout;
     auto* bagHead = new QHBoxLayout;
-    bagTitle_ = new QLabel("Slate Inventory");
+    bagTitle_ = new QLabel("Slate inventory");
     QFont titleFont = bagTitle_->font();
     titleFont.setBold(true);
     bagTitle_->setFont(titleFont);
@@ -1261,7 +1261,7 @@ SlateEditor::SlateEditor(const nlohmann::json& data, QWidget* parent) : QWidget(
     connect(add, &QPushButton::clicked, this, [this] {
         if (QDialog* dialog = addSlateDialog()) dialog->open();
     });
-    auto* fromGame = new QPushButton("Import from Game...");
+    auto* fromGame = new QPushButton("Import from game...");
     fromGame->setToolTip("Slates you price-checked in game while the app is open");
     connect(fromGame, &QPushButton::clicked, this, &SlateEditor::importFromGame);
     bagHead->addWidget(fromGame);
@@ -2611,8 +2611,8 @@ void SlateEditor::refreshInventory() {
     if (pickedFor_ != list.size()) picker_->clear();   // a slate added or deleted: the ticks' indices moved
     pickedFor_ = list.size();
     picker_->setShown(bag_);
-    bagTitle_->setText(words.isEmpty() ? QString("Slate Inventory (%1)").arg(off)
-                                       : QString("Slate Inventory (%1 of %2)").arg(tiles.size()).arg(off));
+    bagTitle_->setText(words.isEmpty() ? QString("Slate inventory (%1)").arg(off)
+                                       : QString("Slate inventory (%1 of %2)").arg(tiles.size()).arg(off));
 }
 
 void SlateEditor::clickTile(int index, Qt::KeyboardModifiers mods) {
@@ -2632,8 +2632,8 @@ int SlateEditor::deletePicked(bool ask) {
     hideSlateCard();
     const int n = static_cast<int>(gone.size());
     if (ask && !confirmBatchDelete(this, "Delete slates",
-                                   n == 1 ? QString("Delete 1 slate from the Slate Inventory?")
-                                          : QString("Delete %1 slates from the Slate Inventory?").arg(n),
+                                   n == 1 ? QString("Delete 1 slate from the slate inventory?")
+                                          : QString("Delete %1 slates from the slate inventory?").arg(n),
                                    names, "Slates on the board are not in the inventory and stay on it. Undo (Ctrl+Z) "
                                           "brings them all back."))
         return 0;
@@ -3834,7 +3834,7 @@ std::vector<SlateEditor::CraftOption> SlateEditor::craftOptions(const CraftSlot&
                               talentClass(e.value("kind", ""), e.value("name", ""))};
                 if (o.kind == "legendary" && elsewhere.contains(e.value("text", ""))) {
                     o.enabled = false;
-                    o.why = "already on this slate: a Legendary talent rolls once";
+                    o.why = "Already on this slate: a Legendary talent rolls once";
                 }
                 out.push_back(o);
             }
@@ -3854,7 +3854,7 @@ std::vector<SlateEditor::CraftOption> SlateEditor::craftOptions(const CraftSlot&
             if (k == "core" || (type == "A Corner of Divinity" && k != "legendary")) continue;
             CraftOption o{qs(e.value("text", "")), qs(it.key()), qs(e.value("name", "")), {}, k, talentClass(k, e.value("name", ""))};
             o.enabled = modAllowed(type, k, larger);
-            if (!o.enabled) o.why = "at most 2 Legendary Medium or Medium talents";
+            if (!o.enabled) o.why = "At most 2 Legendary Medium or Medium talents";
             out.push_back(o);
         }
     }

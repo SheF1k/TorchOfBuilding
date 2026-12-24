@@ -225,7 +225,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // the inventory's "Import from Game..."
+    void importFromGame();   // the inventory's "Import from game..."
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

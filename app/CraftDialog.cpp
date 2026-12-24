@@ -897,10 +897,10 @@ void CraftDialog::typeChanged() {
             base_->addItem(qs(b.value("name", "")) + QString("  (lv %1)").arg(b.value("level", 1)), qs(b.value("name", "")));
         base_->setCurrentIndex(base_->count() - 1);   // the highest base is usually the one wanted
     }
-    blending_->addItem("(none)", QString());
+    blending_->addItem("(None)", QString());
     if (looseKey(slot_).startsWith("belt"))
         for (const auto& b : data_.crafting["blending"]) blending_->addItem(qs(b.get<std::string>()), qs(b.get<std::string>()));
-    tower_->addItem("(none)", QString());
+    tower_->addItem("(None)", QString());
     for (const auto& s : data_.crafting["tower_sequence"]) {
         const auto& gear = s["gear"];
         if (std::find(gear.begin(), gear.end(), ss(type)) == gear.end()) continue;
@@ -908,7 +908,7 @@ void CraftDialog::typeChanged() {
     }
     if (kind_->currentIndex() == 2) {
         tower_->clear();
-        tower_->addItem("(none)", QString());
+        tower_->addItem("(None)", QString());
     }
     blending_->setEnabled(blending_->count() > 1);
     tower_->setEnabled(tower_->count() > 1);
@@ -963,7 +963,7 @@ void CraftDialog::refreshAffixChoices() {
                     ultimate += lib == "Ultimate";
                 }
             row.family->clear();
-            row.family->addItem("(empty)", 0LL);
+            row.family->addItem("(Empty)", 0LL);
             for (const auto& [id, info] : families) {
                 const auto& [label, library] = info;
                 if (used.contains(id) && id != current) continue;
@@ -1774,7 +1774,7 @@ void CraftDialog::fillOrganLegendaries() {
     const bool wasLoading = loading_;
     loading_ = true;
     organLegendary_->clear();
-    organLegendary_->addItem("(none)", QString());
+    organLegendary_->addItem("(None)", QString());
     const nlohmann::json* t = typeData();
     if (kind_->currentIndex() == 1 && t) {
         std::set<std::string> slugs;
@@ -1818,7 +1818,7 @@ static nlohmann::json graftableLines(const nlohmann::json& legendary) {
 // Organs graft a legendary's non-corroded lines (owner).
 void CraftDialog::fillOrganLine(int i) {
     organLine_[i]->clear();
-    organLine_[i]->addItem("(none)", QString());
+    organLine_[i]->addItem("(None)", QString());
     if (const nlohmann::json* l = legendaryData(ss(organLegendary_->currentData().toString())))
         for (const auto& line : graftableLines(*l))
             organLine_[i]->addItem(qs(line.value("text", "")), qs(line.value("text", "")));
@@ -2085,7 +2085,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     buildLegendaryBoard();
     // Mutation choices: the Corrosion Base affixes of the legendary's gear type.
     legendaryMutation_->clear();
-    legendaryMutation_->addItem("(none)", QString());
+    legendaryMutation_->addItem("(None)", QString());
     const std::string type = ss(legendaryGearType(ss(legendary_->itemText(legendary_->currentIndex()))));
     if (data_.gearTypes.contains(type))
         for (const auto& a : data_.gearTypes[type]["corrosion_base"])
@@ -2099,7 +2099,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     for (std::size_t i = 0; i < aemberPick_.size(); ++i) {
         QSignalBlocker block(aemberPick_[i]);
         aemberPick_[i]->clear();
-        aemberPick_[i]->addItem("(none)", QString());
+        aemberPick_[i]->addItem("(None)", QString());
         for (int j = 1; j < legendaryMutation_->count(); ++j)
             aemberPick_[i]->addItem(legendaryMutation_->itemText(j), legendaryMutation_->itemData(j));
         const nlohmann::json one = i < savedAember.size() ? savedAember[i] : nlohmann::json::object();

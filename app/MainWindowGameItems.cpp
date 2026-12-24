@@ -1,5 +1,5 @@
 // "Import from Game" (owner, 2026-12-06): while the app is open it reads the game's log for price checks and keeps
-// each price-checked item for this run only (never in the build, gone when the app closes); "Import from Game..." on the
+// each price-checked item for this run only (never in the build, gone when the app closes); "Import from game..." on the
 // Gear tab, a Hero Memory inventory and the Slates tab shows that tab's to add to its inventory.
 #include "MainWindow.h"
 
@@ -12,6 +12,7 @@
 #include "Preferences.h"
 #include "PriceCheck.h"
 #include "SlateEditor.h"
+#include "Wording.h"
 
 #include <QDateTime>
 #include <QMessageBox>
@@ -55,10 +56,10 @@ nlohmann::json MainWindow::gameItemOf(const gamelog::PriceCheck& check, QStringL
         }
         }
     } catch (const std::exception& e) {   // a search the reader does not expect must not take the app down
-        found = {std::string("could not read this price check (") + e.what() + ")"};
+        found = {std::string("Could not read this price check (") + e.what() + ")"};
         item = nullptr;
     }
-    for (const std::string& n : found) notes << QString::fromStdString(n);
+    for (const std::string& n : found) notes << wording::capital(QString::fromStdString(n));
     return item;
 }
 
@@ -163,7 +164,7 @@ int MainWindow::addGameItems(const std::vector<int>& indexes) {
     if (items.contains(gamelog::CheckKind::Tartarus)) {   // a follower's skill: equipped in the open slot
         const QString why = followerEditor_->importSkill(items[gamelog::CheckKind::Tartarus].front());
         if (why.isEmpty()) ++added;
-        else if (!qEnvironmentVariableIsSet("TOB_UITEST")) QMessageBox::information(this, "Import from Game", why);
+        else if (!qEnvironmentVariableIsSet("TOB_UITEST")) QMessageBox::information(this, "Import from game", why);
         if (!why.isEmpty()) {
             statusBar()->showMessage("Not equipped: " + why, 8000);
             for (int i : indexes)
