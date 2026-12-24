@@ -29,7 +29,7 @@ std::optional<Cell> inverseSlot(const nlohmann::json& page);
 std::optional<Cell> inverseSource(const nlohmann::json& page, Cell cell);
 
 // Effect multiplier of a reflected talent of node type `type` (1 Micro, 3 Medium, 4 Legendary Medium):
-// 1 + effect / 100, where the effect is -100 (nothing) unless Tempered.
+// 1 + effect / 100, where the effect is -100 unless Tempered (nothing but the talent's lines with no number).
 double inverseEffect(const nlohmann::json& page, int type);
 
 // Talent type of a node ("type" on tlidb: 1 Micro, 3 Medium, 4 Legendary Medium).

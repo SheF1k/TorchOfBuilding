@@ -52,6 +52,16 @@ std::optional<Mutation> mutationOf(const std::string& text) {
     return labelled ? std::optional(out) : std::nullopt;
 }
 
+// What a talent reflected at -100% still does: its lines with no number, which have nothing to scale (owner, 2026-12-24:
+// "Inflicts Lightning Infiltration on Critical Strike" works in game). A line whose number is only a stack count, a
+// threshold or an interval counts as numbered.
+nlohmann::json numberless(const nlohmann::json& mods) {
+    nlohmann::json out = nlohmann::json::array();
+    for (const auto& m : mods)
+        if (m.get<std::string>().find_first_of("0123456789") == std::string::npos) out.push_back(m);
+    return out;
+}
+
 void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& talents, bool revelation) {
     static const std::regex kWithinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
     static const std::regex kActivating(R"(^When activating (\d+) Legendary Medium Talent within the area, (.*)$)");
@@ -95,6 +105,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
             const double scale = mirrored ? inverseEffect(panel, talentType(*node)) : 1.0;
             const char* mods = alternates && node->contains("prophecy_mods") ? "prophecy_mods" : "mods";
             if (scale != 0.0) addLines(b, (*node)[mods], source, {.multiplier = points * scale});
+            else addLines(b, numberless((*node)[mods]), source, {.multiplier = static_cast<double>(points)});
             if (std::find(area.begin(), area.end(), cell) != area.end()) {
                 areaPoints[std::clamp(talentType(*node), 0, 4)] += points;
                 if (talentType(*node) == 4 && points > 0) ++areaLegendaryActive;
