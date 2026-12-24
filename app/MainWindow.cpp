@@ -7,6 +7,7 @@
 #include "HeroEditor.h"
 #include "TalentEditor.h"
 #include "SlateEditor.h"
+#include "SettingsDialog.h"
 #include "SummaryPage.h"
 #include "PactEditor.h"
 #include "FollowerEditor.h"
@@ -576,43 +577,6 @@ void applyTheme(const QString& id, theme::Shape shape) {
         if (w->isVisible() && (w->windowType() == Qt::Window || w->windowType() == Qt::Dialog)) setTitleBarDark(w, g_darkTitleBars);
 }
 
-// View > Theme (the colours: Game first, the default on a fresh install) and View > App style (the shapes: Soft, rounded, the default; Square,
-// sharp): one checkable action each, remembered between runs, applied at once.
-void addThemeMenu(QMenu* view) {
-    QMenu* themes = view->addMenu("Theme");
-    themes->setObjectName("themeMenu");
-    QMenu* shapes = view->addMenu("App style");
-    shapes->setObjectName("appStyleMenu");
-    auto* themeGroup = new QActionGroup(themes);
-    auto* shapeGroup = new QActionGroup(shapes);
-    for (const theme::Tokens& t : theme::all()) {
-        QAction* a = themes->addAction(t.name);
-        a->setObjectName("theme_" + t.id);
-        a->setCheckable(true);
-        a->setChecked(t.id == theme::saved());
-        themeGroup->addAction(a);
-        QObject::connect(a, &QAction::triggered, themes, [id = t.id] {
-            theme::save(id);
-            applyTheme(id, theme::shape());
-        });
-    }
-    for (const theme::Shape s : {theme::Shape::Soft, theme::Shape::Square}) {
-        QAction* a = shapes->addAction(theme::shapeName(s));
-        a->setObjectName("appStyle_" + theme::shapeId(s));
-        a->setCheckable(true);
-        a->setChecked(s == theme::savedShape());
-        a->setToolTip(s == theme::Shape::Soft ? "Rounded shapes: soft corners and pills" : "Sharp, boxy blocks: square corners");
-        shapeGroup->addAction(a);
-        QObject::connect(a, &QAction::triggered, shapes, [s] {
-            theme::saveShape(s);
-            applyTheme(theme::current().id, s);
-        });
-    }
-    view->setToolTipsVisible(true);
-    shapes->setToolTipsVisible(true);
-    applyTheme(theme::saved(), theme::savedShape());
-}
-
 nlohmann::json emptyBuild() {
     return {{"schema", 1},
             {"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}},
@@ -776,7 +740,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     gameImport->setToolTip("Replace the ticked parts of the build (hero, talents, slates, Pactspirits, skills, gear) with "
                            "your character's, read from the game's log (log in to the character first)");
     connect(gameImport, &QAction::triggered, this, [this] { openGameImport(); });
-    addThemeMenu(dropDown("View"));   // View > Theme, View > App style
+    applyTheme(theme::saved(), theme::savedShape());
     // The results' rich text (the DPS rows, the build's summary) takes the theme's colours when written: again on a switch.
     theme::onChange(this, [this] {
         recalculate();
@@ -788,23 +752,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                     tabs->setTabIcon(i, importCheckIcon());
                 }
     });
-    // Settings: performance options, animations that can be switched off (on by default; remembered between runs).
-    QMenu* settingsMenu = dropDown("Settings");
-    settingsMenu->setToolTipsVisible(true);
-    settingsMenu->addSection("Performance");
-    addAutoDpsSetting(settingsMenu);
-    QAction* talentEffects = settingsMenu->addAction("Talent page effects");
-    talentEffects->setObjectName("settingTalentEffects");
-    talentEffects->setCheckable(true);
-    talentEffects->setChecked(effects::talentPage());
-    talentEffects->setToolTip("Sparks drifting over the Talents tab, as in game");
-    connect(talentEffects, &QAction::toggled, this, [](bool on) { effects::setTalentPage(on); });
-    QAction* slateAnimations = settingsMenu->addAction("Slate animations");
-    slateAnimations->setObjectName("settingSlateAnimations");
-    slateAnimations->setCheckable(true);
-    slateAnimations->setChecked(effects::slateAnimations());
-    slateAnimations->setToolTip("Drifting nebulae, twinkling stars and moving cells on the slate board; off shows a still frame");
-    connect(slateAnimations, &QAction::toggled, this, [](bool on) { effects::setSlateAnimations(on); });
+    QAction* settings = toolbar->addAction("Settings");
+    settings->setObjectName("openSettings");
+    connect(settings, &QAction::triggered, this, &MainWindow::openSettings);
     // Help: the patch notes (also shown once when a new version first opens), the read-me and About (the fan-made notice).
     QMenu* help = dropDown("Help");
     connect(help->addAction("Patch notes"), &QAction::triggered, this, [this] { showTextFile("PATCH_NOTES.txt", "Patch notes"); });
@@ -817,9 +767,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                            "the developer and publisher of Torchlight Infinite. Torchlight Infinite, its names and its art "
                            "belong to XD Inc.</p>");
     });
-    addFeedbackMenus(settingsMenu, help);   // Report a bug, build sharing (MainWindowFeedback.cpp)
-    addUpdateMenus(settingsMenu, help);     // Check for updates (MainWindowUpdate.cpp)
-    addLinkMenus(settingsMenu);             // torchofbuilding:// links (MainWindowLinks.cpp)
+    addFeedbackMenus(help);   // Report a bug (MainWindowFeedback.cpp)
+    addUpdateMenus(help);     // Check for updates (MainWindowUpdate.cpp)
+    startLinks();             // torchofbuilding:// links (MainWindowLinks.cpp)
+    startAutoDps();           // Settings > Auto-update DPS (MainWindowAutoDps.cpp)
 
     recalcTimer_ = new QTimer(this);
     recalcTimer_->setSingleShot(true);
@@ -1155,7 +1106,7 @@ void MainWindow::newBuild() {
     setBuild(emptyBuild());
 }
 
-// The game's log: UE_game.log in the folder set with "Game folder..." (the game's install folder, or its Logs folder).
+// The game's log: UE_game.log in the folder set in Settings (the game's install folder, or its Logs folder).
 QString MainWindow::gameLogPath(bool ask) {
     QSettings settings;
     auto logIn = [](const QString& dir) {
@@ -1166,6 +1117,20 @@ QString MainWindow::gameLogPath(bool ask) {
     const QString found = logIn(settings.value("gameLogDir").toString());
     if (!found.isEmpty() || !ask) return found;
     return chooseGameFolder() ? logIn(settings.value("gameLogDir").toString()) : QString();
+}
+
+void MainWindow::openSettings() {
+    if (!settings_) {
+        settings_ = new SettingsDialog({.applyTheme = applyTheme,
+                                        .autoDps = [this] { return autoDps_; },
+                                        .setAutoDps = [this](bool on) { setAutoDps(on); },
+                                        .gameLog = [this] { return gameLogPath(false); },
+                                        .chooseGameFolder = [this] { chooseGameFolder(); },
+                                        .defaultRollChanged = [this] { if (heroEditor_) heroEditor_->defaultRollChanged(); }},
+                                       this);
+    }
+    settings_->refresh();
+    settings_->open();
 }
 
 bool MainWindow::chooseGameFolder() {
@@ -1359,14 +1324,14 @@ void MainWindow::openGameImport() {
     auto* folderRow = new QHBoxLayout;
     auto* logLabel = new QLabel;
     logLabel->setWordWrap(true);
-    auto showLog = [this, logLabel] {
+    auto* folder = new QPushButton("Game folder...");   // only until it is set: then it is in Settings
+    auto showLog = [this, logLabel, folder] {
         const QString path = gameLogPath(false);
+        folder->setVisible(path.isEmpty());
         logLabel->setText(path.isEmpty() ? "<span style='color:" + theme::css(theme::current().error) + "'>Game folder not set.</span>"
                                          : "Log: " + QDir::toNativeSeparators(path).toHtmlEscaped());
     };
-    showLog();
     folderRow->addWidget(logLabel, 1);
-    auto* folder = new QPushButton("Game folder...");
     folder->setToolTip("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)");
     connect(folder, &QPushButton::clicked, &dialog, [this, showLog] {
         chooseGameFolder();
@@ -1374,6 +1339,7 @@ void MainWindow::openGameImport() {
     });
     folderRow->addWidget(folder, 0, Qt::AlignTop);
     layout->addLayout(folderRow);
+    showLog();
 
     auto* box = new QGroupBox("Import");
     auto* boxes = new QVBoxLayout(box);

@@ -4,9 +4,11 @@
 #include "FeedbackCheck.h"
 #include "MainWindow.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QDialog>
 #include <QEventLoop>
 #include <QFile>
 #include <QLineEdit>
@@ -29,6 +31,17 @@ QAction* action(const MainWindow& w, const QString& text) {
     for (QAction* a : w.findChildren<QAction*>())
         if (a->text() == text) return a;
     return nullptr;
+}
+
+QAbstractButton* setting(const QWidget& w, const QString& name) {
+    auto* dialog = w.findChild<QDialog*>("settingsDialog");
+    if (!dialog)
+        if (auto* open = w.findChild<QAction*>("openSettings")) {
+            open->trigger();
+            dialog = w.findChild<QDialog*>("settingsDialog");
+            if (dialog) dialog->close();
+        }
+    return dialog ? dialog->findChild<QAbstractButton*>(name) : nullptr;
 }
 
 QLineEdit* searchBox(const MainWindow& w, const QString& hintStart) {
@@ -59,6 +72,7 @@ constexpr Area kAreas[] = {
     {"config", config},
     {"results", results},
     {"autodps", autodps},
+    {"settings", settings},
 };
 
 // The areas TOB_UITEST_AREAS names, or all but the ones it names with a "-"; not set, all of them. A name that is no area

@@ -17,8 +17,10 @@
 
 class MainWindow;
 class QAction;
+class QAbstractButton;
 class QLineEdit;
 class QPlainTextEdit;
+class QWidget;
 
 // Starts the window check when TOB_UITEST is set; it runs in the app's event loop and ends the app.
 void startWindowCheck(MainWindow& w);
@@ -40,6 +42,8 @@ struct Run {
 
 void wait(int ms);   // with events handled
 QAction* action(const MainWindow& w, const QString& text);
+// A control of the Settings window by its object name (the window is made for it, and left closed).
+QAbstractButton* setting(const QWidget& w, const QString& name);
 QLineEdit* searchBox(const MainWindow& w, const QString& hintStart);
 
 // The areas.
@@ -55,6 +59,7 @@ void themes(Run& run);
 void config(Run& run);
 void results(Run& run);
 void autodps(Run& run);
+void settings(Run& run);
 
 // The runs with a start of their own.
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);

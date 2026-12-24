@@ -27,7 +27,7 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
     log_->setWordWrap(true);
     log_->setTextFormat(Qt::RichText);
     logRow->addWidget(log_, 1);
-    auto* folder = new QPushButton("Game folder...");
+    auto* folder = folder_ = new QPushButton("Game folder...");   // only until it is set: then it is in Settings
     folder->setToolTip("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)");
     connect(folder, &QPushButton::clicked, this, [this, chooseFolder] {
         if (chooseFolder) chooseFolder();
@@ -96,6 +96,7 @@ void GameItemsDialog::refresh() {
     const QString state = logState_ ? logState_() : QString();
     log_->setText(state);
     log_->setVisible(!state.isEmpty());
+    folder_->setVisible(!state.isEmpty());
     picked_.resize(items_.size(), false);
     tiles_.clear();
     tileItem_.clear();

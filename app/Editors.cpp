@@ -1181,12 +1181,13 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         (*sup)["stars"] = stars;
         emit changed();
     });
-    // A new tier: its rolls start at the top of their ranges.
+    // A new tier: its rolls start at the default roll.
     connect(canvasTier_, &QComboBox::currentIndexChanged, this, [this] {
         nlohmann::json* sup = selectedSupport();
         if (updating_ || !sup) return;
         (*sup)["tier"] = canvasTier_->currentData().toString().toStdString();
-        sup->erase("values");
+        const nlohmann::json* card = cardFor(skillData_, sup->value("name", ""));
+        if (card) (*sup)["values"] = RollEditor::defaults(canvasTemplate(*card, sup->value("tier", "")).join(" | "));
         sup->erase("lines");
         showSupportDetails();
         storeCanvasLines(*sup);
@@ -1662,8 +1663,8 @@ QStringList SkillsEditor::supportOptions(int k) {
     return out;
 }
 
-// Default settings for a newly slotted support: canvas supports get 5 stars and their lines at the top
-// of each roll; Activation Mediums use the engine's defaults until changed.
+// Default settings for a newly slotted support: canvas supports get 5 stars, and their lines and an
+// Activation Medium's the default roll (Settings; at 100% a Medium keeps the engine's defaults until changed).
 QString SkillsEditor::supportTooltip(int slot, const QString& name) {
     nlohmann::json* skill = selectedSkill();
     if (!dpsOf_ || !build_ || !skill || slot < 0 || slot >= kSupportSlots) return {};
@@ -1935,14 +1936,20 @@ void SkillsEditor::showSummaryCard(const std::string& kind, int slot, int suppor
 }
 
 std::size_t SkillsEditor::rankKey() const {
-    return build_ ? std::hash<std::string>{}(build_->dump() + "|" + selKind_ + std::to_string(selIndex_)) : 0;
+    return build_ ? std::hash<std::string>{}(build_->dump() + "|" + selKind_ + std::to_string(selIndex_) + "|" + std::to_string(defaultroll::percent())) : 0;
 }
 
 std::pair<QString, int> SkillsEditor::cardForTest(const QString& where) { return cardOnHex(where); }
 
 void SkillsEditor::initSupport(nlohmann::json& sup) {
     const nlohmann::json* card = cardFor(skillData_, sup.value("name", ""));
-    if (!card || !isCanvas(sup.value("name", ""))) return;
+    if (!card) return;
+    if (isMedium(*card)) {   // the engine takes the top of each range unless the entry has rolls
+        QStringList lines;
+        for (const tob::MediumLine& l : tob::mediumTemplate(*card, sup)) lines << qs(l.text);
+        if (const std::vector<double> rolls = RollEditor::defaults(lines.join(" | ")); !rolls.empty()) sup["values"] = rolls;
+    }
+    if (!isCanvas(sup.value("name", ""))) return;
     sup["stars"] = 5;
     RollEditor roll;
     // A new canvas support starts at its best tier (the last).
@@ -2088,7 +2095,7 @@ void SkillsEditor::showMedium() {
 }
 
 // A tier or bonus changed: the entry keeps one tier per line, and the lines whose tier stayed keep their rolls (a
-// line at a new tier starts at the top of its ranges).
+// line at a new tier starts at the default roll).
 void SkillsEditor::mediumEdited() {
     nlohmann::json* sup = selectedSupport();
     const nlohmann::json* card = sup ? cardFor(skillData_, sup->value("name", "")) : nullptr;
@@ -2113,14 +2120,15 @@ void SkillsEditor::mediumEdited() {
         const std::size_t n = rangeCount(l.text);
         for (std::size_t i = 0; i < n; ++i) {
             if (same && i < oldValues.at(l.group).size()) values.push_back(oldValues.at(l.group)[i]);
-            else values.push_back(nullptr);   // filled below with the top of the range
+            else values.push_back(nullptr);   // filled below with the default roll
         }
     }
     sup->erase("values");
     showMedium();
-    const std::vector<double> tops = mediumRoll_->values();
-    for (std::size_t i = 0; i < values.size() && i < tops.size(); ++i)
-        if (values[i].is_null()) values[i] = tops[i];
+    std::vector<double> fresh = RollEditor::defaults(mediumRoll_->text());
+    if (fresh.empty()) fresh = mediumRoll_->values();   // the tops
+    for (std::size_t i = 0; i < values.size() && i < fresh.size(); ++i)
+        if (values[i].is_null()) values[i] = fresh[i];
     (*sup)["values"] = values;
     showMedium();
     emit changed();

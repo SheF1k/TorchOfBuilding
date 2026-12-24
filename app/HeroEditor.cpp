@@ -2153,7 +2153,7 @@ nlohmann::json HeroEditor::withMemory(int slot, const nlohmann::json& entry) {
 }
 
 // The saved row of an affix put in the slot's panel (its tier `tier` when this rarity rolls it, else its best), at the
-// top of its rolls: as reconstruct() would.
+// default roll: as reconstruct() would.
 nlohmann::json HeroEditor::affixEntry(int i, bool fixed, const QString& family, const QString& tier) const {
     const int rarity = panels_[i].rarity->currentIndex();
     const char* kind = fixed ? "Fixed Affix" : "Random Affix";
@@ -2170,7 +2170,7 @@ nlohmann::json HeroEditor::affixEntry(int i, bool fixed, const QString& family, 
     std::sort(tiers.begin(), tiers.end());
     auto at = std::find_if(tiers.begin(), tiers.end(), [&](const auto& x) { return QString::number(x.first) == tier; });
     if (at == tiers.end()) at = tiers.begin();
-    nlohmann::json row = {{"family", family.toStdString()}, {"tier", std::to_string(at->first)}, {"values", nlohmann::json::array()}};
+    nlohmann::json row = {{"family", family.toStdString()}, {"tier", std::to_string(at->first)}, {"values", RollEditor::defaults(at->second)}};
     if (const auto o = owner.find(at->first); o != owner.end()) {
         row["text"] = o->second.toStdString();
         row["upgraded"] = true;
@@ -3370,6 +3370,10 @@ void HeroEditor::refreshEnhancing(int i) {
     }
     levelCap_[i]->setText(QString("/ %1").arg(kCap[rarity]));
     revivalBoxes_[i]->setEnabled(i < 3);
+    if (modDps_) modDps_->refresh();
+}
+
+void HeroEditor::defaultRollChanged() {
     if (modDps_) modDps_->refresh();
 }
 

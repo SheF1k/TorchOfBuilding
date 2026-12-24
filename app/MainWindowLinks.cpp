@@ -1,4 +1,4 @@
-// The window's part of torchofbuilding:// links (LinkHandler.h): the Settings switch, links handed over by a later
+// The window's part of torchofbuilding:// links (LinkHandler.h): links handed over by a later
 // start, and the link this copy was started with. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
 
@@ -6,23 +6,13 @@
 #include "LinkHandler.h"
 #include "ShareCode.h"
 
-#include <QAction>
-#include <QMenu>
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QTimer>
 
 #include <nlohmann/json.hpp>
 
-void MainWindow::addLinkMenus(QMenu* settingsMenu) {
-    settingsMenu->addSection("Links");
-    QAction* scheme = settingsMenu->addAction("Open torchofbuilding:// links from websites");
-    scheme->setObjectName("settingLinkScheme");
-    scheme->setCheckable(true);
-    scheme->setChecked(linkhandler::registrationWanted());
-    scheme->setToolTip("Lets buttons such as TLI Companion's \"Open in TorchOfBuilding\" open a build here (registered "
-                       "for your Windows user only; off removes it)");
-    connect(scheme, &QAction::toggled, this, [](bool on) { linkhandler::setRegistrationWanted(on); });
+void MainWindow::startLinks() {
     linkhandler::registerScheme();
     linkhandler::listen(this, [this](const QString& link) { openLink(link); });
     // After the constructor: the start build first, then the link replaces it.

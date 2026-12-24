@@ -123,6 +123,8 @@ add_library(tob_app_main OBJECT
     DummyPage.cpp
     SummaryPage.h
     SummaryPage.cpp
+    SettingsDialog.h
+    SettingsDialog.cpp
     Feedback.h
     Feedback.cpp
     MainWindowAutoDps.cpp
@@ -149,6 +151,7 @@ add_library(tob_app_main OBJECT
     window_check_reload.cpp
     window_check_autodps.cpp
     window_check_results.cpp
+    window_check_settings.cpp
     window_check_start.cpp
     window_check_summary.cpp
     window_check_themes.cpp

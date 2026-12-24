@@ -70,13 +70,22 @@ struct CraftData {
 // The crafter's slot for a gear type ("Scepter" -> "Main Hand", "Vorax Limb: Head" -> "Helmet"); empty when none fits.
 QString craftSlotForType(const QString& type, const nlohmann::json& typeData);
 
+// Settings > General > Default roll (xhongi's wish, owner 2026-12-24): where a range's roll starts when a mod is newly
+// picked, as a share of the way from its low to its high end; 100, the top, at first. Mods already on something keep
+// their rolls, and a saved one with no roll of its own stays at the top.
+namespace defaultroll {
+int percent();                // 0 to 100
+void setPercent(int percent);   // remembered between runs
+}
+
 // One modifier text with rolled ranges, "+(154–220) Max Life", and a value chosen for each range.
 class RollEditor : public QWidget {
     Q_OBJECT
 
 public:
     explicit RollEditor(QWidget* parent = nullptr);
-    void setText(const QString& text, const std::vector<double>& values = {});
+    void setText(const QString& text);   // a new pick: at the default roll (the same text again keeps its rolls)
+    void setText(const QString& text, const std::vector<double>& values);   // a saved one: missing values at the top
     QString text() const { return text_; }
     std::vector<double> values() const { return values_; }
     QString resolved() const;   // the text with each range replaced by its value
@@ -90,8 +99,10 @@ public:
     void refreshPreview();
     // What its mod's DPS adds, beside the line (ModDps); none until set, and none while it has no text.
     void setDps(const ModDpsValue& value);
-    // `text` with each range at values' roll, or its top when there is none: what a fresh editor of it would give.
+    // `text` with each range at values' roll, or its top when there is none.
     static QString resolve(const QString& text, const std::vector<double>& values = {});
+    // The rolls a new pick of `text` starts with, one per range; empty (every range at its top) at 100%.
+    static std::vector<double> defaults(const QString& text);
 
 signals:
     void changed();

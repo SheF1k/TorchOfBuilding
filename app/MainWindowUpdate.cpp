@@ -27,15 +27,7 @@ QString resumePath() {
 
 } // namespace
 
-void MainWindow::addUpdateMenus(QMenu* settingsMenu, QMenu* help) {
-    settingsMenu->addSection("Updates");
-    QAction* onStart = settingsMenu->addAction("Check for updates on start");
-    onStart->setObjectName("settingCheckUpdates");
-    onStart->setCheckable(true);
-    onStart->setChecked(updater::checkOnStart());
-    onStart->setToolTip("Once a day, look for a new version on GitHub when TorchOfBuilding starts");
-    connect(onStart, &QAction::toggled, this, [](bool on) { updater::setCheckOnStart(on); });
-
+void MainWindow::addUpdateMenus(QMenu* help) {
     QAction* now = help->addAction("Check for updates...");
     now->setObjectName("checkUpdates");
     connect(now, &QAction::triggered, this, [this] { updater::run(this, true, [this] { return closeForUpdate(); }); });

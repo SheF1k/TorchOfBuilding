@@ -179,6 +179,7 @@ public:
     int inventoryTilesForTest(int slot) const;  // the tiles its inventory shows (-1: not built)
     QDialog* enhancingDialog(int slot);         // built, not shown; edits the slot's worn memory
     void closeOtherMemorySlots(int slot);       // closes every other slot's inventory and Enhancing window
+    void defaultRollChanged();                  // Settings > Default roll: the picks' DPS again
     void selectAffix(int slot, int row);        // the Enhancing window's selected affix: 0-1 fixed, 2-3 random
     QStringList possibleAffixes(int slot) const;   // the Reconstruction list for the selected affix
     void reconstruct(int slot, const QString& family);   // puts that affix (its best tier) on the selected row

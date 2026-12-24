@@ -37,7 +37,7 @@ bool devRun() { return !qEnvironmentVariableIsEmpty("TOB_SHOT") || !qEnvironment
 
 } // namespace
 
-void MainWindow::addFeedbackMenus(QMenu* settingsMenu, QMenu* help) {
+void MainWindow::addFeedbackMenus(QMenu* help) {
     // The invite link is compiled in (CMake TOB_DISCORD_URL); a build without one shows no entry.
     if (const QString discord = QString::fromUtf8(TOB_DISCORD_URL); !discord.isEmpty()) {
         help->addSeparator();
@@ -47,27 +47,6 @@ void MainWindow::addFeedbackMenus(QMenu* settingsMenu, QMenu* help) {
         connect(join, &QAction::triggered, this, [discord] { QDesktopServices::openUrl(QUrl(discord)); });
     }
     if (!feedback::enabled()) return;
-    settingsMenu->addSection("Privacy");
-    QAction* share = settingsMenu->addAction("Share builds to improve the calculator");
-    share->setObjectName("settingShareBuilds");
-    share->setCheckable(true);
-    share->setChecked(feedback::consent() == feedback::Consent::Yes);
-    share->setToolTip("When you save or import a build, send it with the affix lines the calculator left out (no game "
-                      "log, no names)");
-    connect(share, &QAction::toggled, this, [](bool on) { feedback::setConsent(on); });
-    connect(settingsMenu, &QMenu::aboutToShow, share, [share] {
-        const QSignalBlocker quiet(share);
-        share->setChecked(feedback::consent() == feedback::Consent::Yes);
-    });
-
-    // The random id uploads carry: a player asking for their uploads to be deleted quotes it (PRIVACY.md).
-    QAction* copyId = settingsMenu->addAction("Copy my install id");
-    copyId->setToolTip("The random id your shared builds and reports carry; quote it to have them deleted");
-    connect(copyId, &QAction::triggered, this, [this] {
-        QGuiApplication::clipboard()->setText(feedback::installId());
-        statusBar()->showMessage("Install id copied", 5000);
-    });
-
     help->addSeparator();
     QAction* report = help->addAction("Report a bug...");
     report->setObjectName("reportBug");

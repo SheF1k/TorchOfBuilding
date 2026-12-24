@@ -337,7 +337,7 @@ ModDpsPass PrismDialog::modDpsPass() {
         Choice c = now;
         c.base = b;
         c.baseText = baseLines(b);
-        c.baseValues.clear();
+        c.baseValues = RollEditor::defaults(c.baseText);
         const std::string core = b >= 0 && prisms_["base"][b].value("kind", "") == "replacement" ? prisms_["base"][b].value("core", "") : "";
         for (const auto& s : prisms_["slot3"])
             if (s.value("kind", "") == "mutation" && qs(s.value("text", "")) == c.slot3 &&
@@ -363,7 +363,7 @@ ModDpsPass PrismDialog::modDpsPass() {
         const auto with = [&](const QString& text) {
             Choice c = now;
             (second ? c.slot2 : c.slot3) = text;
-            (second ? c.slot2Values : c.slot3Values).clear();
+            (second ? c.slot2Values : c.slot3Values) = RollEditor::defaults(text);
             return c;
         };
         if (!(second ? now.slot2 : now.slot3).isEmpty()) own(id, with({}), roll, rollOf(roll));

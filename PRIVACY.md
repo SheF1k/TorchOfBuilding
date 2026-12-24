@@ -21,7 +21,7 @@ The same report is offered after the app closed unexpectedly; nothing is sent un
 
 ## Sharing builds (off unless you say yes)
 
-The app asks once. With your yes (changeable any time under **Settings → Share builds to improve the calculator**),
+The app asks once. With your yes (changeable any time under **Settings → Privacy → Share builds to improve the calculator**),
 each time you save a build or import one from the game it sends:
 
 - the build file and its DPS, hero and main skill,
@@ -48,7 +48,7 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 - **Open in TorchOfBuilding** buttons on websites (`torchofbuilding://import/...` links): a link holding a TLI
   Companion build id is fetched from tlicompanion.com as above; one holding a share code is read on your PC. To make
   these links work, the app adds an entry for them under your Windows user's registry
-  (`HKEY_CURRENT_USER\Software\Classes\torchofbuilding`) when it starts; **Settings → Open torchofbuilding:// links
+  (`HKEY_CURRENT_USER\Software\Classes\torchofbuilding`) when it starts; **Settings → General → Open torchofbuilding:// links
   from websites** turns that off and removes it.
 
 ## What is never sent
@@ -68,7 +68,7 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 ## Update checks
 
-Once a day when it starts (switch it off under **Settings → Check for updates on start**), and whenever you choose
+Once a day when it starts (switch it off under **Settings → General → Check for updates on start**), and whenever you choose
 **Help → Check for updates**, the app asks GitHub's public release list whether a newer version exists. Nothing about
 you or your builds is sent; GitHub sees the request as it sees any visit
 ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
@@ -77,5 +77,5 @@ replaced.
 
 ## Removing your data
 
-Open an issue, or ask the maintainer through GitHub, with your install id (**Settings → Copy my install id**), and its
+Open an issue, or ask the maintainer through GitHub, with your install id (**Settings → Privacy → Copy my install id**), and its
 uploads will be deleted.

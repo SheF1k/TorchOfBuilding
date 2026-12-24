@@ -944,6 +944,33 @@ void checkItemCards(const Selftest& self) {
               "ritual (red pot), Affliction not");
 }
 
+// Settings > Default roll (xhongi on Discord; owner, 2026-12-24): a newly picked affix starts that far up its range; what
+// is saved keeps its rolls, and a saved line without one stays at its top.
+void checkDefaultRoll(const CraftData& data) {
+    const QString life = QString::fromUtf8("+(43–60) Max Life"), loss = QString::fromUtf8("(-30–-6)% Movement Speed");
+    const nlohmann::json fresh = {{"kind", "legendary"}, {"legendary", {{"name", "Malign Embrace"}}}};
+    const nlohmann::json top = craft(data, "Chest", fresh);
+    nlohmann::json bare = top["craft"];   // as an import that found no rolls
+    for (auto& l : bare["legendary"]["lines"]) l.erase("values");
+
+    defaultroll::setPercent(70);
+    RollEditor roll;
+    roll.setText(life);
+    check(roll.resolved() == "+55 Max Life" && RollEditor::resolve(loss, RollEditor::defaults(loss)) == "-13% Movement Speed",
+          "at 70% a new line's roll is 70% up its range");
+    roll.setText(life, {50.0});
+    const bool kept = roll.resolved() == "+50 Max Life";
+    roll.setText(life, {});
+    check(kept && roll.resolved() == "+60 Max Life", "a saved roll stays, and a saved line without one is at its top");
+    const nlohmann::json lower = craft(data, "Chest", fresh);
+    check(lower["lines"].size() == top["lines"].size() && lower["lines"] != top["lines"], "a new legendary starts at the default roll");
+    check(craft(data, "Chest", top["craft"])["lines"] == top["lines"] && craft(data, "Chest", bare)["lines"] == top["lines"],
+          "a saved legendary opens as it was");
+    defaultroll::setPercent(100);
+    check(craft(data, "Chest", lower["craft"])["lines"] == lower["lines"] && craft(data, "Chest", fresh)["lines"] == top["lines"],
+          "back at 100%, new ones start at the top and saved ones stay");
+}
+
 // A roll slider whose own change re-sets its editor (the Pact page's Fate rolls) must survive: the same text moves
 // the slider in place, other text replaces it only after the signal returns. Before, the slider was deleted inside
 // its valueChanged and its timer later fired at freed memory.
@@ -1008,6 +1035,7 @@ void selftestGear(const Selftest& self) {
     checkGearTooltips(self);
     checkItemCards(self);
     checkRollSlider();
+    checkDefaultRoll(self.data);
     checkItemLevelBrackets(self.data);
     checkAffixTiers(self.data);
     checkTabsOnOpen(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));

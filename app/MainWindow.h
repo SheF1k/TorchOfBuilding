@@ -57,6 +57,8 @@ namespace gamelog { struct PriceCheck; enum class CheckKind; }
 
 // Build planner window. The build JSON is the single source of truth: the editors (skills, gear,
 // config) change it in place, the engine recalculates from it, and Save writes it back.
+class SettingsDialog;
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -97,6 +99,8 @@ private:
     GameItemsShelf gameItemsShelf(gamelog::CheckKind kind);
     void openGameItems(gamelog::CheckKind kind);
     bool chooseGameFolder();
+    void openSettings();   // the Settings window (SettingsDialog.h)
+    SettingsDialog* settings_ = nullptr;   // made the first time it opens
     // A text file shipped next to the exe (PATCH_NOTES.txt, README.txt), shown read-only.
     void showTextFile(const QString& file, const QString& title);
     QWidget* withBanner(QWidget* editor, GamePart part);
@@ -143,7 +147,7 @@ private:
     void recalculatePending();   // what recalcTimer_ does when it fires, at once
     // Settings > Auto-update DPS (MainWindowAutoDps.cpp), on by default. Off, an edit is still its own Undo step and is
     // saved as ever, but the results wait for Recalculate (F5): dimmed, under a bar that says they are out of date.
-    void addAutoDpsSetting(QMenu* settingsMenu);
+    void startAutoDps();
     QWidget* makeStaleBar();       // above the results, shown while the setting is off
     void setAutoDps(bool on);
     void showStale(bool stale);    // the results are (or are no longer) of the build before its last edits
@@ -173,7 +177,7 @@ private:
     void showDpsRows(const tob::SkillDpsResult& shown);
     // Feedback (MainWindowFeedback.cpp, Feedback.h): Help -> Report a bug, Settings -> Share builds, the first-start
     // question and the crash report offer; an opted-in upload of the build as it is (with an import's notes).
-    void addFeedbackMenus(QMenu* settingsMenu, QMenu* help);
+    void addFeedbackMenus(QMenu* help);
     void startFeedback();
     // After an import, `logText` (the log's last character) gives the in-game sheet to send along.
     void shareCurrentBuild(const QStringList& logNotes = {}, const std::string* logText = nullptr);
@@ -181,7 +185,7 @@ private:
     // Updates (MainWindowUpdate.cpp, Updater.h): Help -> Check for updates, the daily check of a packaged copy, and
     // the hand-over: the build as it is (unsaved edits too), its file and the open tabs are written aside, the window
     // closes without asking, and the new version reopens there.
-    void addUpdateMenus(QMenu* settingsMenu, QMenu* help);
+    void addUpdateMenus(QMenu* help);
     void startUpdateCheck();
     bool closeForUpdate();
     bool writeResume();         // the build, its file and the open tabs, for the next start
@@ -193,7 +197,7 @@ private:
     bool closingForUpdate_ = false;
     // torchofbuilding:// links (MainWindowLinks.cpp, LinkHandler.h): Settings -> Open torchofbuilding:// links, links
     // handed over by a later start and the one this copy started with; each opens as a new, unsaved build.
-    void addLinkMenus(QMenu* settingsMenu);
+    void startLinks();
     void openLink(const QString& link);
     friend void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);
 

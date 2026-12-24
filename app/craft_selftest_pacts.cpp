@@ -272,6 +272,31 @@ void checkPactKeepsFates(const CraftData& data, const nlohmann::json& youga) {
           "changing a portrait's Pactspirit keeps its Fates and Undetermined Fate (level 6, chain whole)");
 }
 
+// Settings > Default roll (owner, 2026-12-24): a Fate newly put in a slot starts there; one already there keeps its rolls,
+// and one saved with none stays at its top.
+void checkFateDefaultRoll(const CraftData& data, const nlohmann::json& youga) {
+    nlohmann::json b = pactHoverBuild(youga);
+    nlohmann::json& witch = b["pactspirits"][1];
+    witch["undetermined"] = {{"variant", "1 Micro"}, {"slots", {{{"name", "Micro Fate: Fire Resistance"}, {"values", nlohmann::json::array()}}}}};
+    defaultroll::setPercent(50);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setBuild(&b);
+    page.select({1, PactEditor::Part::Extra, 0});
+    auto has = [&](const char* text) {
+        PactEditor::writeLines(b, data.pactspirits, data.fates);
+        for (const auto& l : b["pactspirits"][1].value("lines", nlohmann::json::array()))
+            if (l.get<std::string>() == text) return true;
+        return false;
+    };
+    const bool top = has("+7% Fire Resistance");
+    auto* fates = page.findChild<QListWidget*>("fateInventory");
+    for (int i = 0; fates && i < fates->count(); ++i)
+        if (fates->item(i)->data(Qt::UserRole).toString() == "Micro Fate: Cold Resistance") emit fates->itemClicked(fates->item(i));
+    const bool half = has("+6% Cold Resistance");
+    defaultroll::setPercent(100);
+    check(top && half && has("+6% Cold Resistance"), "a new Fate starts at the default roll and keeps it; a saved one stays as it was");
+}
+
 // The Undetermined Fate's nodes switch off and on by themselves while the major node stays on (owner, 2026-12-02): a
 // right-click on an extra Fate slot drops only that slot's lines, its hover says what that changes, and the empty
 // slot's own +6% damage switches the same way.
@@ -743,6 +768,7 @@ void checkFollowerTab(const Selftest& self) {
 void selftestPacts(const Selftest& self) {
     const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
     checkPactspirits(self);
+    checkFateDefaultRoll(self.data, youga);
     checkPactKeepsFates(self.data, youga);
     checkPactNodeAlone(self.game, self.data, youga);
     checkPactUndeterminedSwitch(self.game, self.data, youga);

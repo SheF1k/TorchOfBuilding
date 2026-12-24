@@ -6,6 +6,7 @@
 #include "SummaryPage.h"
 #include "Theme.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -60,11 +61,10 @@ void windowcheck::freshStart(MainWindow& w, const Check& check, QStringList& lin
     check(shipped.isEmpty() ? recent.isEmpty() : recent.size() == 1 && QFileInfo(recent[0]).fileName() == shipped,
           shipped.isEmpty() ? "starting adds nothing to Recent" : "starting adds only the start build to Recent");
     if (shipped.isEmpty()) checkFreshSummary(w, check, lines);
-    // A fresh install opens in the Game theme, listed first under View > Theme (owner, 2026-12-06).
-    const QMenu* themes = w.findChild<QMenu*>("themeMenu");
-    check(theme::current().id == "game" && themes && !themes->actions().isEmpty() &&
-              themes->actions().first()->objectName() == "theme_game" && themes->actions().first()->isChecked(),
-          "a fresh install opens in the Game theme, first under View > Theme");
+    // A fresh install opens in the Game theme, listed first under Settings > Theme (owner, 2026-12-06).
+    const auto* game = setting(w, "theme_game");
+    check(theme::current().id == "game" && theme::all().front().id == "game" && game && game->isChecked(),
+          "a fresh install opens in the Game theme, first under Settings > Theme");
 }
 
 // TOB_UITEST_RECOVER: the settings folder holds an autosave ("+7% Cast Speed"); the window comes up with it, unsaved.

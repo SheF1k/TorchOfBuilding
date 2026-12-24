@@ -47,7 +47,7 @@ TOB1:<base64url, no padding>( <JSON length: uint32 big-endian> <zlib stream, lev
   The scheme and the word `import` are read case-insensitively; a trailing `/` is ignored, and the id or code may be
   percent-encoded. The build opens as a new, unsaved build (the app asks first if the open one has unsaved changes);
   if the app is already open, that window takes it. The app registers the scheme for the current Windows user each
-  time it starts (Settings → Open torchofbuilding:// links from websites; off removes it), so a link does nothing
+  time it starts (Settings → General → Open torchofbuilding:// links from websites; off removes it), so a link does nothing
   until the app has been started once. Nothing is installed system-wide.
 
 ## 2. Two layers: what the engine reads, and what the editors keep

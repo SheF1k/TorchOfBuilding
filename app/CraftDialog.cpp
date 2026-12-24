@@ -25,6 +25,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QSettings>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QListWidget>
@@ -175,6 +176,35 @@ int CraftDialog::legendaryTier(std::size_t i) const {
 
 // --- RollEditor ----------------------------------------------------------------------------------
 
+namespace defaultroll {
+namespace {
+int& stored() {
+    static int percent = std::clamp(QSettings().value("defaultRoll", 100).toInt(), 0, 100);
+    return percent;
+}
+}  // namespace
+
+int percent() { return stored(); }
+
+void setPercent(int percent) {
+    stored() = std::clamp(percent, 0, 100);
+    QSettings().setValue("defaultRoll", stored());
+}
+}  // namespace defaultroll
+
+std::vector<double> RollEditor::defaults(const QString& text) {
+    std::vector<double> out;
+    if (defaultroll::percent() >= 100) return out;
+    for (auto it = rangePattern().globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        double lo = m.captured(1).toDouble(), hi = m.captured(2).toDouble();
+        if (lo > hi) std::swap(lo, hi);
+        const double step = std::pow(10.0, -std::max(decimalsOf(m.captured(1)), decimalsOf(m.captured(2))));
+        out.push_back(lo + std::round((hi - lo) * defaultroll::percent() / 100.0 / step) * step);
+    }
+    return out;
+}
+
 RollEditor::RollEditor(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -233,7 +263,12 @@ QString RollEditor::ranged() const {
     return out + text_.mid(last);
 }
 
-// One slider per range, defaulting to the top of the range.
+void RollEditor::setText(const QString& text) {
+    if (text == text_ && !text.isEmpty()) refreshPreview();
+    else setText(text, defaults(text));
+}
+
+// One slider per range; a range with no value is at its top.
 void RollEditor::setText(const QString& text, const std::vector<double>& values) {
     // The same lines again (an editor refreshing after this one's own change): move the sliders, keep the widgets. A
     // slider deleted inside its own valueChanged leaves its auto-repeat timer firing at freed memory (the Pact page
@@ -248,12 +283,12 @@ void RollEditor::setText(const QString& text, const std::vector<double>& values)
             auto* slider = sliderItem ? qobject_cast<QSlider*>(sliderItem->widget()) : nullptr;
             auto* label = labelItem ? qobject_cast<QLabel*>(labelItem->widget()) : nullptr;
             const std::size_t index = static_cast<std::size_t>(row++);
-            if (!slider || !label || index >= values_.size() || index >= values.size()) continue;
+            if (!slider || !label || index >= values_.size()) continue;
             double lo = m.captured(1).toDouble(), hi = m.captured(2).toDouble();
             if (lo > hi) std::swap(lo, hi);
             const int decimals = std::max(decimalsOf(m.captured(1)), decimalsOf(m.captured(2)));
             const double step = std::pow(10.0, -decimals);
-            values_[index] = std::clamp(values[index], lo, hi);
+            values_[index] = std::clamp(index < values.size() ? values[index] : hi, lo, hi);
             const QSignalBlocker quiet(slider);
             slider->setValue(static_cast<int>(std::lround((values_[index] - lo) / step)));
             label->setText(QString("%1  (%2 to %3)").arg(formatValue(values_[index], decimals), formatValue(lo, decimals),
@@ -1677,7 +1712,7 @@ void CraftDialog::refreshBoard() {
                                updateSummary();
                            } else {
                                boardSlot_ = 8 + static_cast<int>(baseAffixes_.size());
-                               addBaseAffix(text);
+                               addBaseAffix(text, RollEditor::defaults(text));
                            }
                        });
             }
@@ -1839,7 +1874,7 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
         choice.pick->addItem(qs(option.get<std::string>()));
         choice.list->addItem(qs(option.get<std::string>()));
     }
-    int index = saved.value("index", -1);
+    int index = saved.is_object() ? saved.value("index", -1) : -1;
     if (index < 0) {   // a new line: the first option no other line holds
         index = 0;
         for (int o = 0; o < choice.pick->count(); ++o) {
@@ -1853,9 +1888,9 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     }
     choice.pick->setCurrentIndex(std::clamp(index, 0, std::max(0, choice.pick->count() - 1)));
     choice.list->setCurrentRow(choice.pick->currentIndex());
-    choice.corroded->setChecked(saved.value("corroded", false));
+    choice.corroded->setChecked(saved.is_object() && saved.value("corroded", false));
     choice.corroded->setEnabled(!corrodedList.empty());
-    auto show = [choice, options, corrodedList, paired](const std::vector<double>& values) {
+    auto show = [choice, options, corrodedList, paired](const std::vector<double>* values) {   // none: a new pick
         const int i = choice.pick->currentIndex();
         QString text;
         if (choice.corroded->isChecked() && paired && i >= 0 && 2 * i + 1 < static_cast<int>(corrodedList.size()))
@@ -1864,9 +1899,11 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
             text = qs(corrodedList[i].get<std::string>());
         else if (i >= 0 && i < static_cast<int>(options.size()))
             text = qs(options[i].get<std::string>());
-        choice.roll->setText(text, values);
+        if (values) choice.roll->setText(text, *values);
+        else choice.roll->setText(text);
     };
-    show(toValues(saved.value("values", nlohmann::json::array())));
+    const std::vector<double> savedValues = saved.is_object() ? toValues(saved.value("values", nlohmann::json::array())) : std::vector<double>{};
+    show(saved.is_object() ? &savedValues : nullptr);
     auto* head = new QWidget;
     auto* row = new QHBoxLayout(head);
     row->setContentsMargins(0, 0, 0, 0);
@@ -1893,12 +1930,12 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     });
     connect(choice.pick, &QComboBox::currentIndexChanged, this, [this, show, list = choice.list](int i) {
         if (list->currentRow() != i) list->setCurrentRow(i);
-        show({});
+        show(nullptr);
         refreshChoiceDuplicates();
         updateSummary();
     });
     connect(choice.corroded, &QCheckBox::toggled, this, [this, show] {
-        show({});
+        show(nullptr);
         refreshLegendaryCorrosion();
     });
     connect(choice.roll, &RollEditor::changed, this, &CraftDialog::updateSummary);
@@ -1943,7 +1980,8 @@ void CraftDialog::addLegendaryLine(const nlohmann::json& line, const nlohmann::j
     auto* box = new QCheckBox("Corroded");
     box->setChecked(corroded);
     box->setEnabled(line.contains("corroded") && tier <= 1);
-    roll->setText(qs(legendaryLineText(line, tier)), saved.is_object() ? toValues(saved.value("values", nlohmann::json())) : std::vector<double>{});
+    if (saved.is_object()) roll->setText(qs(legendaryLineText(line, tier)), toValues(saved.value("values", nlohmann::json())));
+    else roll->setText(qs(legendaryLineText(line, tier)));   // a new legendary
     row->addWidget(roll, 1);
     QComboBox* tierBox = nullptr;
     if (lowerTiers > 0) {
@@ -1989,6 +2027,9 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
     choiceRepeats_ = l && l->value("random_repeats", false);
     nlohmann::json lines = saved.is_object() ? saved.value("lines", nlohmann::json::array()) : nlohmann::json::array();
+    // What a line the item has no entry for starts with: null on a new legendary (the default roll), an empty entry on a
+    // saved one (the top of its ranges, as before the setting).
+    const nlohmann::json missing = saved.is_object() && saved.contains("lines") ? nlohmann::json::object() : nlohmann::json();
     if (l) {
         for (const auto& text : l->value("implicit", nlohmann::json::array())) {
             auto* roll = new RollEditor;
@@ -2012,7 +2053,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
         for (const std::string& group : groups) {
             const int k = used[group]++;
             int seen = 0;
-            nlohmann::json pick = nlohmann::json::object();
+            nlohmann::json pick = missing;
             for (const auto& c : savedChoices)
                 if (c.value("group", "") == group && seen++ == k) pick = c;
             addLegendaryChoice(*l, group, pick);
@@ -2030,7 +2071,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
         }
         std::size_t i = 0;
         for (const auto& line : l->value("lines", nlohmann::json::array())) {
-            addLegendaryLine(line, i < lines.size() ? lines[i] : nlohmann::json());
+            addLegendaryLine(line, i < lines.size() && lines[i].is_object() ? lines[i] : missing);
             ++i;
         }
         // Random lines go where the game shows them among the fixed lines (Immolating World's last).

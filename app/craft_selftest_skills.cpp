@@ -916,6 +916,23 @@ void checkSkillSlots(const Selftest& self) {
           "Activation Medium in slot 1");
     check(std::abs(slotted - before) <= before * 1e-9, "same DPS after slotting skills");
 
+    {   // Settings > Default roll: a new Activation Medium's and canvas support's lines start at it.
+        nlohmann::json b = build;
+        SkillsEditor tab(game.skills, game.traits);
+        tab.setBuild(&b);
+        tab.selectSkillForTest("active", 0);
+        const std::vector<SkillPicker::Placement> medium = {{0, 0.0, "Activation Medium: Preparation"}};
+        const auto& sup = b["skills"]["active"][0]["supports"][0];
+        tab.applySupports(medium);
+        const bool top = sup.is_object() && !sup.contains("values");
+        const std::vector<std::string> best = tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup);
+        defaultroll::setPercent(0);
+        tab.applySupports(medium);
+        check(top && sup.contains("values") && !sup["values"].empty() &&
+                  tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup) != best,
+              "a new Activation Medium starts at the default roll");
+        defaultroll::setPercent(100);
+    }
     {   // Each medium line has its own tier box (owner); changing one keeps the other line's roll.
         nlohmann::json mediumBuild = build;
         SkillsEditor mediumTab(game.skills, game.traits);

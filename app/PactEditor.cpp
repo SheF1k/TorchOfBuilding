@@ -1188,11 +1188,17 @@ QString fateIn(const nlohmann::json& p, const PactEditor::Pick& at) {
                                                                                      : QString();
 }
 
+// The rolls a Fate newly put in a slot starts with (Settings > Default roll).
+nlohmann::json newFateValues(const nlohmann::json& fates, const QString& fate) {
+    const nlohmann::json* f = fateNamed(fates, fate.toStdString());
+    return f ? nlohmann::json(RollEditor::defaults(jsonLines((*f)["lines"]).join(" | "))) : nlohmann::json::array();
+}
+
 // A Fate put there with its default rolls, as a click in the Fate inventory does; empty: the node's own effect back,
 // or the slot emptied.
-void putFate(nlohmann::json& p, const PactEditor::Pick& at, const QString& fate) {
+void putFate(nlohmann::json& p, const PactEditor::Pick& at, const QString& fate, const nlohmann::json& fates) {
     const nlohmann::json chosen =
-        fate.isEmpty() ? nlohmann::json() : nlohmann::json{{"name", fate.toStdString()}, {"values", nlohmann::json::array()}};
+        fate.isEmpty() ? nlohmann::json() : nlohmann::json{{"name", fate.toStdString()}, {"values", newFateValues(fates, fate)}};
     if (at.part == PactEditor::Part::Node) {
         if (!p["fates"].is_object()) p["fates"] = nlohmann::json::object();
         if (fate.isEmpty()) p["fates"].erase(std::to_string(at.index));
@@ -1796,7 +1802,7 @@ void PactEditor::detailsEdited(QObject* from) {
             if (pick_.part == Part::Node) p["fates"].erase(std::to_string(pick_.index));
             else *slot = nullptr;
         } else {   // a new Fate starts from its default rolls
-            *slot = {{"name", pickedFate_.toStdString()}, {"values", nlohmann::json::array()}};
+            *slot = {{"name", pickedFate_.toStdString()}, {"values", newFateValues(fates_, pickedFate_)}};
         }
         if (pick_.part == Part::Node && p["fates"].contains(std::to_string(pick_.index)) &&
             p["fates"][std::to_string(pick_.index)].is_null())
@@ -1876,7 +1882,7 @@ DpsAsk PactEditor::placeAsk(const Pick& pick) const {
     const nlohmann::json& p = entry(pick.pact);
     const bool chosen = p.value("kind", "") == "pact" && pacts_.contains(p.value("name", ""));
     const auto empty = [](nlohmann::json& e) { e = emptyEntry(); };
-    const auto restore = [pick](nlohmann::json& e) { putFate(e, pick, {}); };
+    const auto restore = [pick, this](nlohmann::json& e) { putFate(e, pick, {}, fates_); };
     switch (pick.part) {
     case Part::Portrait:
         if (chosen) a.add("Removing this Pactspirit: %1 DPS", empty);
@@ -1937,7 +1943,7 @@ DpsAsk PactEditor::fateAsk(const QString& fate) const {
     a.add(!fate.isEmpty()                ? "Putting it in this slot: %1 DPS"
           : at.part == Part::Node        ? "Restoring the original node: %1 DPS"
                                          : "Emptying the slot: %1 DPS",
-          [at, fate](nlohmann::json& e) { putFate(e, at, fate); });
+          [at, fate, this](nlohmann::json& e) { putFate(e, at, fate, fates_); });
     return a.ask;
 }
 

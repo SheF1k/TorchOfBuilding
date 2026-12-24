@@ -7,23 +7,15 @@
 #include "StatRows.h"
 #include "Theme.h"
 
-#include <QAction>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMenu>
 #include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
 #include <QTimer>
 
-void MainWindow::addAutoDpsSetting(QMenu* settingsMenu) {
+void MainWindow::startAutoDps() {
     autoDps_ = QSettings().value("autoUpdateDps", true).toBool();
-    QAction* setting = settingsMenu->addAction("Auto-update DPS");
-    setting->setObjectName("settingAutoDps");
-    setting->setCheckable(true);
-    setting->setChecked(autoDps_);
-    setting->setToolTip("Work the results out again after every change; off, they wait for Recalculate (F5)");
-    connect(setting, &QAction::toggled, this, &MainWindow::setAutoDps);
     auto* key = new QShortcut(QKeySequence(Qt::Key_F5), this);
     connect(key, &QShortcut::activated, this, [this] {
         if (loaded_) updateResults();

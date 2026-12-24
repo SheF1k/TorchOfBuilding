@@ -11,6 +11,7 @@
 #include "SlateEditor.h"
 #include "Theme.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -30,12 +31,12 @@ static void saveImportShots(QWidget& w, QTabWidget* tabs, int gear) {
     const QString wasTheme = theme::current().id;
     tabs->setCurrentIndex(gear);
     for (const theme::Tokens& t : theme::all())
-        if (auto* a = w.findChild<QAction*>("theme_" + t.id)) {
-            a->trigger();
+        if (auto* a = windowcheck::setting(w, "theme_" + t.id)) {
+            a->click();
             QApplication::processEvents();
             w.grab().save(QDir(dir).filePath("import_marks_" + t.id + ".png"));
         }
-    if (auto* a = w.findChild<QAction*>("theme_" + wasTheme)) a->trigger();
+    if (auto* a = windowcheck::setting(w, "theme_" + wasTheme)) a->click();
     tabs->setCurrentIndex(was);
     QApplication::processEvents();
 }
