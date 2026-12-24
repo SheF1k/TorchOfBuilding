@@ -60,7 +60,7 @@ void MainWindow::setAutoDps(bool on) {
 void MainWindow::showStale(bool stale) {
     if (stale == resultsStale_) return;
     resultsStale_ = stale;
-    for (StatRows* rows : {output_, dpsRows_, defenceStats_}) rows->setDimmed(stale);
+    for (StatRows* rows : {output_, dpsParts_, dpsRows_, defenceStats_}) rows->setDimmed(stale);
     if (stale) {
         // Left out rather than shown wrong: the Energy (no slot locked, none counted in the support picker), the levels with
         // "+X Skill Level" modifiers and the loadouts' DPS.

@@ -246,7 +246,9 @@ private:
     DummyPage* advancedDummy_ = nullptr;   // the Advanced Dummy window's page, once opened
     void openAdvancedDummy();
     ConfigPage* configPage_ = nullptr;
-    StatRows* output_;   // the DPS headline (and each Full DPS skill)
+    StatRows* output_;   // the DPS headline
+    QWidget* makeDpsList();
+    StatRows* dpsParts_ = nullptr;   // each Full DPS skill
     DefenceGlance* defences_ = nullptr;
     StatRows* defenceStats_ = nullptr;   // Armor, Evasion, resistances and Block under the orbs
     QPushButton* maxHitCrit_ = nullptr;   // its Max hit column: a hit that crits instead of a normal one

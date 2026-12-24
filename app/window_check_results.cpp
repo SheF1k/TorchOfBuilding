@@ -5,12 +5,15 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTreeWidget>
@@ -180,7 +183,37 @@ static void checkTraitStats(MainWindow& w, const std::function<void(bool, const 
     check(heading && all, QString("the hero trait's %1 figures are on Main and in the Sheet").arg(sheetRows.size()));
 }
 
+// Main gives the DPS and the Defences half its height each: more Full DPS skills make the DPS list scroll, and take
+// nothing from the Defences (owner, 2026-12-24: five skills left them two rows).
+static void checkMainHalves(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Main");
+    auto* list = w.findChild<QScrollArea*>("dpsList");
+    auto* button = w.findChild<QPushButton*>("maxHitCrit");
+    auto* parts = list ? list->widget()->findChild<QFrame*>("statRows") : nullptr;   // the first in the list
+    if (!list || !button || !parts) return check(false, "Main has its DPS list and Defences");
+    QWidget* defences = button->parentWidget();
+    const int before = defences->height();
+    const bool shown = !parts->isHidden();
+    std::vector<QFrame*> extra;
+    for (int i = 0; i < 12; ++i) {   // as twelve more skills would be
+        extra.push_back(new QFrame);
+        extra.back()->setFixedHeight(28);
+        parts->layout()->addWidget(extra.back());
+    }
+    parts->show();
+    windowcheck::wait(50);
+    const int after = defences->height();
+    if (const QString dir = qEnvironmentVariable("TOB_RESULTS_SHOTS"); !dir.isEmpty()) w.grab().save(QDir(dir).filePath("main.png"));
+    const int half = defences->parentWidget()->height() / 2;
+    check(before == after && after >= half - 20 && list->verticalScrollBar()->maximum() > 0,
+          QString("twelve more Full DPS skills leave the Defences their half (%1 px, then %2, of %3)").arg(before).arg(after).arg(2 * half));
+    for (QFrame* f : extra) delete f;
+    parts->setVisible(shown);
+    windowcheck::wait(50);
+}
+
 void windowcheck::results(Run& run) {
+    checkMainHalves(run.w, run.check);
     checkTraitStats(run.w, run.check);
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);

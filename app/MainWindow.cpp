@@ -814,37 +814,31 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     calcs_ = makeSheetTree();
     auto* resultTabs = resultTabs_ = new QTabWidget;
     resultTabs->setObjectName("resultTabs");
-    // Main: DPS and Defences at a glance.
+    // Main: DPS and Defences at a glance, half the height each however many skills count (owner, 2026-12-24).
     auto* mainPage = new QWidget;
     auto* mainLayout = new QVBoxLayout(mainPage);
     mainLayout->setContentsMargins(0, 0, 0, 0);
-    auto heading = [mainLayout](const QString& text) {
+    auto heading = [](const QString& text) {
         auto* label = new QLabel(text);
         QFont f = label->font();
         f.setBold(true);
         f.setPointSizeF(f.pointSizeF() * 1.15);
         label->setFont(f);
         label->setContentsMargins(6, 6, 6, 0);
-        mainLayout->addWidget(label);
+        return label;
     };
-    heading("DPS");
-    // The headline part is as tall as its text; the picked skill's rows take the rest.
-    output_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // as tall as its rows
-    mainLayout->addWidget(output_);
-    dpsSkill_ = new QComboBox;
-    dpsSkill_->setObjectName("dpsSkill");
-    dpsSkill_->setToolTip("The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked "
-                          "\"Full DPS\" on the Skills tab");
-    dpsSkill_->hide();
-    mainLayout->addWidget(dpsSkill_);
-    dpsRows_ = new StatRows;
-    mainLayout->addWidget(StatRows::scrolling(dpsRows_), 1);
+    auto* dpsHalf = new QWidget;
+    auto* dpsLayout = new QVBoxLayout(dpsHalf);
+    dpsLayout->setContentsMargins(0, 0, 0, 0);
+    dpsLayout->addWidget(heading("DPS"));
+    output_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // the headline: as tall as its text
+    dpsLayout->addWidget(output_);
+    dpsLayout->addWidget(makeDpsList(), 1);
+    mainLayout->addWidget(dpsHalf, 1);
     // "Defences" with the button that turns its Max hit column to hits that crit (owner, 2026-12-22); normal hits by default.
     auto* defenceHead = new QHBoxLayout;
     defenceHead->setContentsMargins(0, 0, 6, 0);
-    mainLayout->addLayout(defenceHead);
-    heading("Defences");
-    defenceHead->addWidget(mainLayout->itemAt(mainLayout->count() - 1)->widget());
+    defenceHead->addWidget(heading("Defences"));
     defenceHead->addStretch(1);
     maxHitCrit_ = new QPushButton("Crit max hit");
     maxHitCrit_->setObjectName("maxHitCrit");
@@ -868,6 +862,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     auto* defenceLayout = new QVBoxLayout(defencePage);
     defenceLayout->setContentsMargins(0, 0, 0, 0);
     defenceLayout->setSpacing(0);
+    defenceLayout->addLayout(defenceHead);
     defences_ = new DefenceGlance;
     defenceLayout->addWidget(defences_);
     defenceStats_ = new StatRows;
@@ -2048,6 +2043,39 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     rows->addGrid(header, grid);
 }
 
+namespace {
+
+// A picker inside a list that scrolls: the wheel scrolls the list, and does not change the pick on its way past.
+class ListPicker : public QComboBox {
+protected:
+    void wheelEvent(QWheelEvent* event) override { event->ignore(); }
+};
+
+}  // namespace
+
+// Main's list under the DPS headline: each Full DPS skill's part, the picker, and the picked skill's rows. One list that
+// scrolls, so a build with many skills takes nothing from the defences below.
+QWidget* MainWindow::makeDpsList() {
+    auto* list = new QWidget;
+    auto* v = new QVBoxLayout(list);
+    v->setContentsMargins(0, 0, 0, 0);
+    dpsParts_ = new StatRows;
+    dpsParts_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // as tall as its rows
+    dpsParts_->hide();
+    v->addWidget(dpsParts_);
+    dpsSkill_ = new ListPicker;
+    dpsSkill_->setObjectName("dpsSkill");
+    dpsSkill_->setToolTip("The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked "
+                          "\"Full DPS\" on the Skills tab");
+    dpsSkill_->hide();
+    v->addWidget(dpsSkill_);
+    dpsRows_ = new StatRows;
+    v->addWidget(dpsRows_, 1);
+    QScrollArea* scroll = StatRows::scrolling(list);
+    scroll->setObjectName("dpsList");
+    return scroll;
+}
+
 // The defences under the orbs, in the same rows; the Crit max hit button draws them again without a new calculation.
 void MainWindow::showDefenceRows() {
     defenceStats_->begin();
@@ -2129,6 +2157,7 @@ void MainWindow::calculateBuild() {
     } catch (const std::exception& e) {
         output_->setHtml("<h2>Calculation failed</h2><p>" + html(e.what()) + "</p>");
         dpsRows_->clear();
+        dpsParts_->hide();
         dpsSkill_->hide();
         clearDetails();
         return;
@@ -2136,6 +2165,7 @@ void MainWindow::calculateBuild() {
     if (state_.main.name.empty()) {
         output_->setHtml("<h2>No main skill</h2><p>Pick a main skill on the <i>Skills</i> tab.</p>");
         dpsRows_->clear();
+        dpsParts_->hide();
         dpsSkill_->hide();
         defences_->setDefences(calculateDefences(state_));
         shownDefences_.reset();
@@ -2214,9 +2244,12 @@ void MainWindow::calculateBuild() {
     if (unsupported > 0)
         output_->addNote(QString("<span style='color:" + theme::css(theme::current().error) + "'>%1 affixes are not supported yet and were left "
                                  "out; see the <i>Affixes</i> tab.</span>").arg(unsupported));
-    if (withOthers)
-        for (const Entry& e : entries) output_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
     output_->end();
+    dpsParts_->begin();
+    if (withOthers)
+        for (const Entry& e : entries) dpsParts_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
+    dpsParts_->end();
+    dpsParts_->setVisible(withOthers);
     defences_->setDefences(r.defences);
 
     shownDefences_ = std::make_unique<tob::Defences>(r.defences);

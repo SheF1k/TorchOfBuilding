@@ -176,7 +176,7 @@ void StatRows::addGrid(const QStringList& header, const std::vector<QStringList>
     put(box, texts, kind);
 }
 
-QScrollArea* StatRows::scrolling(StatRows* rows) {
+QScrollArea* StatRows::scrolling(QWidget* rows) {
     auto* scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);

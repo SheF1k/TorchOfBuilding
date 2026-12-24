@@ -33,7 +33,7 @@ public:
     void addGrid(const QStringList& header, const std::vector<QStringList>& rows);
 
     // A scroll area showing rows (for a list that can outgrow its place).
-    static QScrollArea* scrolling(StatRows* rows);
+    static QScrollArea* scrolling(QWidget* rows);
 
 private:
     void restyle();
