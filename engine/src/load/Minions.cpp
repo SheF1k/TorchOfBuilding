@@ -675,6 +675,10 @@ void LoadContext::minionStats() {
             out.resistance = obj(table, "fixed").value("Fire Resistance", 0.0);
             if (out.life > 0.0 && out.count > 0) b.summons.push_back(std::move(out));
         }
+    // Mind Control: Enthrall links to your Minions. ASSUMED: to all of them, within its own limit of 6.
+    double linked = 0.0;
+    for (const BuildState::Summon& s : b.summons) linked += s.count;
+    b.config.vars.try_emplace("minions linked", linked);
     const BuildState::Summon* troop = nullptr;
     for (const BuildState::Summon& s : b.summons)
         if (!s.magus && (!troop || s.name == b.main.name)) troop = &s;

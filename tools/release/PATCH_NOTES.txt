@@ -72,6 +72,12 @@ Defences and recovery
   Nature's Party's Rock Magus count. Damage over time is no longer transferred, and 90% of a hit is the most.
 - Peril of Synthetic Troops, Synthetic Troop: Force Field and Stone Refinement's damage for a Rock Magus' Armor count.
 - Interlocking Soul's Life for each Minion attack counts in what you spend.
+- What you restore, spend or gain a Barrier from on defeat counts once "Enemies you defeat a second" is set in Config.
+- The Main tab shows the Ignite, Trauma or Wilt Damage you survive when a line of yours changes it.
+- The follower's Emergency Evasion and the Evasion for each stack of Deflection count.
+- Minions show the Life they lose a second to Friend Nemesis and Mind Control: Enthrall. Enthrall's additional damage for each
+  Minion it links to counts in DPS.
+- Mana recovery counts what your own skill uses and hits restore.
 - Life and Energy Shield your own skills and gear take count in the hits over time, and the Main tab shows them a second.
 - With Magister's Dirge, max hit counts the 60% of Energy Shield that is always there. Strange Snow's Life likewise.
 - Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The

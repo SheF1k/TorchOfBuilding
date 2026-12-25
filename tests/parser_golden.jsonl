@@ -2108,7 +2108,7 @@
 {"in":"-30% additional Sentry Start Time for the supported skill","inert":true,"ok":true,"supportScoped":true}
 {"in":"-30% additional Spell Burst Charge Speed","mods":[{"stat":"SpellBurstChargeSpeed","type":"Additional","value":-30.0}],"ok":true}
 {"in":"-30% additional damage taken while Energy Shield is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"energy shield is active","negate":false,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-30.0}],"ok":true}
-{"in":"-33% Wilt Damage taken","inert":true,"ok":true}
+{"in":"-33% Wilt Damage taken","mods":[{"group":"wilt","stat":"AilmentDamageTaken","type":"Increased","value":-33.0}],"ok":true}
 {"in":"-33.1% additional Fire Damage taken while the skill lasts","mods":[{"damageTypes":2,"stat":"IncomingDamage","type":"Additional","value":-33.1}],"ok":true}
 {"in":"-33.1% additional Physical Damage taken while the skill lasts","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-33.1}],"ok":true}
 {"in":"-34% additional Fire Damage taken while the skill lasts","mods":[{"damageTypes":2,"stat":"IncomingDamage","type":"Additional","value":-34.0}],"ok":true}
@@ -2116,11 +2116,11 @@
 {"in":"-34.3% additional Fire Damage taken while the skill lasts","mods":[{"damageTypes":2,"stat":"IncomingDamage","type":"Additional","value":-34.3}],"ok":true}
 {"in":"-34.3% additional Physical Damage taken while the skill lasts","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-34.3}],"ok":true}
 {"in":"-35% Elemental Resistance for enemies within 20m","mods":[{"damageTypes":14,"group":"enemy debuff","stat":"Penetration","type":"Base","value":35.0}],"ok":true}
-{"in":"-35% Wilt Damage taken","inert":true,"ok":true}
+{"in":"-35% Wilt Damage taken","mods":[{"group":"wilt","stat":"AilmentDamageTaken","type":"Increased","value":-35.0}],"ok":true}
 {"in":"-35% additional Damage Over Time taken when having at least 50000 Armor","mods":[{"conditions":[{"atLeast":50000.0,"flag":"","negate":false,"var":"armor"}],"stat":"IncomingDotDamage","type":"Additional","value":-35.0}],"ok":true}
 {"in":"-35.5% additional Fire Damage taken while the skill lasts","mods":[{"damageTypes":2,"stat":"IncomingDamage","type":"Additional","value":-35.5}],"ok":true}
 {"in":"-35.5% additional Physical Damage taken while the skill lasts","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-35.5}],"ok":true}
-{"in":"-36% Wilt Damage taken","inert":true,"ok":true}
+{"in":"-36% Wilt Damage taken","mods":[{"group":"wilt","stat":"AilmentDamageTaken","type":"Increased","value":-36.0}],"ok":true}
 {"in":"-4 Skill Cost","mods":[{"stat":"SkillCost","type":"Base","value":-4.0}],"ok":true}
 {"in":"-4% additional Elemental Damage taken","mods":[{"damageTypes":14,"stat":"IncomingDamage","type":"Additional","value":-4.0}],"ok":true}
 {"in":"-4% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":-4.0}],"ok":true,"supportScoped":true}
@@ -3403,7 +3403,7 @@
 {"in":"Restoration Skills: +20% Restoration Effect","mods":[{"stat":"RestorationEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)","mods":[{"stat":"MissingPoolsRestoreOnBlock","type":"Base","value":1.0}],"ok":true}
 {"in":"Restores 292 Mana in 2 s","inert":true,"ok":true}
-{"in":"Restores 3% of Life on defeat(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"Restores 3% of Life on defeat(Max Active Divinity: 1)","mods":[{"group":"life|max|Defeat|0","stat":"Restore","type":"Base","value":3.0}],"ok":true}
 {"in":"Restores 385 Mana in 2 s","inert":true,"ok":true}
 {"in":"Restores 45% Max Life within 2s","inert":true,"ok":true}
 {"in":"Restores 46.5% Max Life within 2s","inert":true,"ok":true}
@@ -3879,7 +3879,7 @@
 {"in":"While Reconjuring, Spirit Magi regenerate 66% Life per second","mods":[{"requiredTags":36283883716608,"stat":"ReconjuringRegen","type":"Base","value":66.0}],"ok":true}
 {"in":"While Selves of All Realms is active and for 4s after its effect ends, + 17% additional Clockwork Core Damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"selves of all realms active","negate":false,"var":""}],"requiredTags":8796093022208,"stat":"Damage","type":"Additional","value":17.0}],"ok":true}
 {"in":"While Selves of All Realms is active and for 4s after its effect ends, automatically summons a Clockwork Core if there is no Clockwork Core within 10 m. Interval: 0.1 s","inert":true,"interval":0.1,"ok":true}
-{"in":"While Selves of All Realms is active and for 4s after its effect ends, restores 3% Max Life, Energy Shield, and Mana when defeating an enemy","inert":true,"ok":true}
+{"in":"While Selves of All Realms is active and for 4s after its effect ends, restores 3% Max Life, Energy Shield, and Mana when defeating an enemy","mods":[{"group":"life|max|Defeat|0","stat":"Restore","type":"Base","value":3.0},{"group":"shield|max|Defeat|0","stat":"Restore","type":"Base","value":3.0},{"group":"mana|max|Defeat|0","stat":"Restore","type":"Base","value":3.0}],"ok":true}
 {"in":"While Selves of All Realms is active, +16% additional Projectile Damage for this skill for every +1 Jump(s), up to +48%","mods":[{"conditions":[{"atLeast":0.0,"flag":"selves of all realms active","negate":false,"var":""}],"per":{"exact":false,"limit":48.0,"multiplies":false,"per":1.0,"var":"jumps"},"requiredTags":16,"stat":"Damage","type":"Additional","value":16.0}],"ok":true,"selfScoped":true}
 {"in":"While Selves of All Realms is active, +3% additional Projectile Damage for this skill for each Projectile generated by this skill recently, up to +120%","mods":[{"conditions":[{"atLeast":0.0,"flag":"selves of all realms active","negate":false,"var":""}],"per":{"exact":false,"limit":120.0,"multiplies":false,"per":1.0,"var":"projectiles generated recently"},"requiredTags":16,"stat":"Damage","type":"Additional","value":3.0}],"ok":true,"selfScoped":true}
 {"in":"While Selves of All Realms is active, +36% Frostbite Effect inflicted by this skill for each unfired Frost Bolt, up to +216%","mods":[{"conditions":[{"atLeast":0.0,"flag":"selves of all realms active","negate":false,"var":""}],"per":{"exact":false,"limit":216.0,"multiplies":false,"per":1.0,"var":"unfired bolts"},"stat":"FrostbiteEffect","type":"Increased","value":36.0}],"ok":true,"selfScoped":true}

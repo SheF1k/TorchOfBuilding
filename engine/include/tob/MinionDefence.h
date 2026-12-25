@@ -21,6 +21,7 @@ struct MinionDefences {
     Defences::Resistance fire, cold, lightning, erosion;
     double takenLess = 0.0;            // the damage-taken lines of every kind of damage together: this share (0-1) less
     double lifePerSecond = 0.0;        // Life Regeneration and what restores a share of Max Life each second
+    double lifeLostPerSecond = 0.0;    // what your lines take from it: Friend Nemesis, Mind Control: Enthrall
     // Physical, Fire, Cold, Lightning, Erosion. Infinite: immune.
     struct Type {
         double taken = 1.0;            // damage taken per 1 hit damage

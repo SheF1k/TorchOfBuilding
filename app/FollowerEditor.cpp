@@ -249,6 +249,9 @@ QString stackedDebuff(const QString& line, double cooldown) {
     static const QRegularExpression debuff(
         R"(^Inflicts (\d+) stacks? of debuff on enemies[^:]*: \+(\d+(?:\.\d+)?)% additional damage taken\. Lasts (\d+(?:\.\d+)?) ?s\. Stacks up to (\d+) times?\.?$)",
         QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression deflection(R"(^Allies gain (\d+) stack\(s\) of Deflection when you cast this skill$)", QRegularExpression::CaseInsensitiveOption);
+    if (const auto d = deflection.match(line.trimmed()); d.hasMatch() && cooldown > 0.0)   // Emergency Evasion: "you" is the follower
+        return QString("Gains %1 stack(s) of Deflection every %2 s").arg(d.captured(1), QString::number(cooldown, 'g', 6));
     const auto m = debuff.match(line.trimmed());
     if (!m.hasMatch()) return line;
     const double perCast = m.captured(1).toDouble(), value = m.captured(2).toDouble(), lasts = m.captured(3).toDouble();
@@ -318,7 +321,8 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         const double cooldown = cooldownSeconds(*c, modLines);
         for (std::size_t i = first; i < out.size(); ++i) {
             if (const QString held = stackedDebuff(out[i].text, cooldown); held != out[i].text)
-                out[i] = {out[i].source, held, reachesPlayer(held)};
+                out[i] = {out[i].source, held, reachesPlayer(held) || reachesPlayer(out[i].text)};
+            if (out[i].text.startsWith("Gains ") && out[i].text.contains(" of Deflection every ")) continue;   // its uses are in the rate
             // ASSUMED: Adaptive Armor's bonuses always hold; unlike Potent Resistance, its text does not say "while this skill lasts".
             if (out[i].text.startsWith("For each ") && out[i].text.contains(" Skill, grants ")) continue;
             if (out[i].text.contains("if you are at Low Life. Interval")) continue;   // Life Tonic's heal, at once

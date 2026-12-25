@@ -1531,6 +1531,44 @@ TEST_CASE("Minions' Life and Armor in their damage") {
     CHECK(rock({shared, damage}, {"+100% Armor"}) == Approx(none * (1 + std::floor(2 * 39130 / 2300.0) / 100)).epsilon(0.001));
 }
 
+TEST_CASE("What costs Minions Life: Friend Nemesis, and Mind Control: Enthrall with its damage for each one") {
+    auto run = [](std::vector<std::string> lines, double hitEvery) {
+        const BuildState b = loadBuild(gameData(), {{"skills", {{"main", "Summon Machine Guard"}, {"active", {{{"name", "Summon Machine Guard"}, {"level", 20}}}},
+                                                                {"passive", {{{"name", "Summon Frost Magus"}, {"level", 20}}}}}},
+                                                    {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                                    {"config", {{"vars", {{"seconds between enemy hits", hitEvery}}}}}});
+        return minionDefences(b, calculateDefences(b));
+    };
+    const std::string takes = "Spirit Magi take 1000 Secondary Physical Damage when they are not at Full Life. Interval: 0.5 s.",
+                      removes = "When taking damage, removes (10–20)% Max Life from Spirit Magi. Interval: 0.2 s";
+    const auto taken = run({takes}, 0);
+    REQUIRE(taken.size() == 2);
+    CHECK(taken[0].lifeLostPerSecond == 0.0);   // a Synthetic Troop
+    CHECK(taken[1].lifeLostPerSecond == Approx(2000 * taken[1].types[0].taken));
+    CHECK(run({removes}, 0)[1].lifeLostPerSecond == 0.0);
+    CHECK(run({removes}, 1)[1].lifeLostPerSecond == Approx(0.2 * 4500));
+    CHECK(run({removes}, 0.15)[1].lifeLostPerSecond == Approx(0.2 * 4500 / 0.3));   // each second hit
+
+    auto mind = [](bool enthrall, bool guard, double linked = -1.0) {
+        nlohmann::json skill = {{"name", "Mind Control"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (enthrall)
+            skill["supports"].push_back({{"name", "Mind Control: Enthrall (Noble)"}, {"lines", {"The supported skill links to your own Minions whenever possible, removing 10% of Minions' Life per second. "
+                                                                                               "This skill deals +(13–14)% additional damage to enemies for every Minion it is linked to, up to 6 Minions"}}});
+        nlohmann::json active = nlohmann::json::array({skill});
+        if (guard) active.push_back({{"name", "Summon Machine Guard"}, {"level", 20}});
+        nlohmann::json build = {{"skills", {{"main", "Mind Control"}, {"active", active}}}};
+        if (linked >= 0.0) build["config"]["vars"]["minions linked"] = linked;
+        return loadBuild(gameData(), build);
+    };
+    const BuildState four = mind(true, true);
+    CHECK(minionDefences(four, calculateDefences(four)).at(0).lifeLostPerSecond == Approx(150.0));
+    CHECK(minionDefences(mind(false, true), calculateDefences(mind(false, true))).at(0).lifeLostPerSecond == 0.0);
+    auto dps = [&](double linked) { return calculateMainSkillDps(mind(true, true, linked)).dps; };
+    CHECK(calculateMainSkillDps(four).dps / dps(0) == Approx(1 + 4 * 0.14));   // Machine Guards: 4
+    CHECK(dps(9) / dps(0) == Approx(1 + 6 * 0.14));
+    CHECK(calculateMainSkillDps(mind(true, false)).dps == Approx(dps(0)));
+}
+
 TEST_CASE("Damage transferred to a Minion: the hit on you that kills it") {
     auto run = [](std::vector<std::string> lines, std::vector<std::string> supports = {}) {
         nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}}, magus = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", nlohmann::json::array()}};

@@ -182,7 +182,7 @@ void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx) {
         std::string need = m.group.substr(b + 1, c - b - 1);
         if (!ownSkills(m, db, ctx, need)) continue;
         const std::string pool = m.group.substr(0, a), of = m.group.substr(a + 1, b - a - 1);
-        d.losses.push_back({pool == "life" ? Loss::Pool::Life : pool == "shield" ? Loss::Pool::Shield : Loss::Pool::Damage,
+        d.losses.push_back({pool == "life" ? Loss::Pool::Life : pool == "shield" ? Loss::Pool::Shield : pool == "mana" ? Loss::Pool::Mana : Loss::Pool::Damage,
                             of == "max" ? Loss::Of::Max : of == "current" ? Loss::Of::Current : of == "pools" ? Loss::Of::MaxPools : Loss::Of::Flat,
                             db.effectiveValue(m, ctx), need, std::stod(m.group.substr(c + 1)), 0.0});
     }
@@ -205,6 +205,8 @@ double Defences::lostAtFull(Loss::Pool pool) const {
 }
 double Defences::lifeLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Life, maxLife, unsealedLife * left); }
 double Defences::shieldLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Shield, maxEnergyShield, maxEnergyShield * left); }
+
+double Defences::manaLoss() const { return lostPerSecond(*this, Loss::Pool::Mana, maxMana, unsealedMana); }
 
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx) {
     using Restore = Defences::Restore;
@@ -239,6 +241,8 @@ double restoredPerSecond(const Defences& d, Defences::Restore::Pool pool, double
     return out;
 }
 } // namespace
+
+double Defences::manaRestored() const { return restoredPerSecond(*this, Restore::Pool::Mana, maxMana, 0.0); }
 
 // Missing Life counts what is sealed (tlidb Life Regain).
 double Defences::lifeRecovery(double missing) const {
@@ -483,6 +487,23 @@ static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double e
         else if (every <= constants::kRecentlySeconds) out.gain += m.value * std::floor(every / std::stod(m.group) + 1e-9);
     }
     return out;
+}
+
+// "-36% Wilt Damage taken": what you live through of an ailment's own damage, as that type's over time. ASSUMED: "+/-X%" lines without
+// "additional" add up. "Ignite Effect received" is not counted.
+static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.ailmentEhp.clear();
+    for (const auto& [name, of] : {std::pair{"Ignite", &d.fireEhp}, {"Trauma", &d.physicalEhp}, {"Wilt", &d.erosionEhp}}) {
+        double plain = 1.0, more = 1.0;
+        for (const Mod& m : db.mods()) {
+            if (m.stat != "AilmentDamageTaken" || m.group.front() != std::tolower(name[0]) || !db.applies(m, ctx)) continue;
+            const double value = db.effectiveValue(m, ctx) / 100.0;
+            if (m.type == ModType::Additional) more *= 1.0 + value;
+            else plain += value;
+        }
+        const double lines = std::max(0.0, plain) * std::max(0.0, more);
+        if (lines != 1.0) d.ailmentEhp.push_back({name, lines > 0.0 ? of->dotEhp / lines : std::numeric_limits<double>::infinity()});
+    }
 }
 
 Defences calculateDefences(const BuildState& build) {
@@ -871,6 +892,7 @@ Defences calculateDefences(const BuildState& build) {
     d.coldEhp = ehp(Cold);
     d.lightningEhp = ehp(Lightning);
     d.erosionEhp = ehp(Erosion);
+    ailmentDamage(d, db, ectx);
     return d;
 }
 

@@ -91,7 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "DeflectionWhenHit", "DeflectionOnReap", "DeflectionPerMove", "DeflectionWhenCalm", "DeflectionLasts", "DeflectionForAgility", "DeflectionForDevoured", "DeflectionGain", "DeflectionKept",
+        "MinionLifeLoss", "AilmentDamageTaken", "BarrierOnDefeat", "DeflectionWhenHit", "DeflectionOnReap", "DeflectionPerMove", "DeflectionWhenCalm", "DeflectionLasts", "DeflectionForAgility", "DeflectionForDevoured", "DeflectionGain", "DeflectionKept",
         "ThrillOnAilment", "ImmuneAfterCast", "AvoidPerChanneledStack", "EvasionPerMobilityUse", "FinisherRegain", "TroopRegainToYou", "FrostfireRegen", "TerraTrueDamagePerSpeed", "TerraDamageTakenPerSpeed",
         "EvasionLucky", "ShieldIntervalToLife", "BarrierAbsorbs", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
         "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",

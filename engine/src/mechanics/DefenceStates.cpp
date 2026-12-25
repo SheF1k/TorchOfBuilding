@@ -129,6 +129,7 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
     ownCosts(r, tags);
     if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty() && r.defences.losses.empty()) return;
     const double hits = r.castsPerSecond * r.hitsPerCast;
+    const double restored = r.defences.manaRestored(), lost = r.defences.manaLoss();   // those already in the Mana rows (Sheet.cpp)
     setFightRates(r.defences, [&](std::string_view need) {
         if (need == "Hit") return hits;
         if (need == "Cast") return r.castsPerSecond;
@@ -145,11 +146,14 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
             return build.mods.flag("TormentSource", you) ? 1e9 : build.mods.flag("TormentOnReap", you) ? r.reapsPerSecond : 0.0;
         }
         if (need == "Reaping") return r.reapsPerSecond;
+        if (need == "Defeat") return build.config.varOr("enemies defeated per second", 0.0);
         if (need == "SpellBurst") return r.spellBurstsPerSecond;
         if (need == "Tangle") return build.main.clockworkCore || build.main.spellTangle ? r.castsPerSecond : 0.0;
         if (need == "Numbed") return std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end() ? hits : 0.0;
         return 0.0;   // what an enemy does to you
     });
+    r.defences.manaRecovery += r.defences.manaRestored() - restored;
+    r.defences.manaSpent += r.defences.manaLoss() - lost;
 }
 
 } // namespace tob::calc

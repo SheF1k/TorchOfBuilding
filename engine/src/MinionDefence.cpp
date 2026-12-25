@@ -14,7 +14,7 @@
 //   ASSUMED: one Minion can get every line's share of the same hit; a Barrier's part is not taken off first.
 //
 // Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
-// known), "removes X% Max Life from Spirit Magi", and enemy penetration or map lines.
+// known), and enemy penetration or map lines.
 #include "tob/MinionDefence.h"
 
 #include "CalcPasses.h"
@@ -71,6 +71,26 @@ bool immuneTo(const ModDB& db, const EvalContext& ctx, std::string_view type, bo
     return std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return m.stat == "MinionImmune" && db.applies(m, ctx) && (m.group == "all" || m.group == type || (elemental && m.group == "elemental"));
     });
+}
+
+// Life a second your lines take from one of these Minions. ASSUMED: Friend Nemesis' Secondary Damage is mitigated as a Physical hit;
+// its corroded line, "when taking damage", means damage you take (Config "seconds between enemy hits"); Enthrall links to every Minion.
+double lifeLost(const BuildState& build, const MinionDefences& d, const EvalContext& ctx, double hitEvery) {
+    double out = 0.0;
+    for (const Mod& m : build.mods.mods()) {
+        if (m.stat != "MinionLifeLoss") continue;
+        const auto bar = m.group.find('|');
+        const std::string what = m.group.substr(0, bar);
+        const double interval = std::max(0.01, std::stod(m.group.substr(bar + 1)));
+        if (what == "link") {
+            const EvalContext linking{0, 0, &build.config, m.skillScope, nullptr};
+            if (build.mods.applies(m, linking)) out += m.value / 100.0 * d.maxLife / interval;
+        } else if (build.mods.applies(m, ctx)) {
+            if (what == "damage") out += m.value * d.types[0].taken / interval;
+            else if (hitEvery > 0.0) out += m.value / 100.0 * d.maxLife / (hitEvery * std::max(1.0, std::ceil(interval / hitEvery - 1e-9)));
+        }
+    }
+    return out;
 }
 
 MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, const Defences& yours) {
@@ -147,6 +167,7 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
 
     const double speed = (1.0 + db.sum(ModType::Increased, {"LifeRegenSpeed"}, ctx) / 100.0) * db.more({"LifeRegenSpeed"}, ctx);
     const double regen = d.maxLife * ((s.magus ? calc::kMagusLifeRegen : 0.0) + base("LifeRegenPct")) / 100.0 + base("LifeRegenFlat");
+    d.lifeLostPerSecond = lifeLost(build, d, ctx, yours.enemyHitEvery);
     d.lifePerSecond = std::max(0.0, regen * speed) + d.maxLife * base("MinionRestore") / 100.0;
     return d;
 }

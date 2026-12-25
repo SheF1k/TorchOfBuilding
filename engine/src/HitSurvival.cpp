@@ -283,6 +283,7 @@ private:
             const double before = std::floor((step - 1) / (l.every * kStepsPerSecond) + 1e-9);
             const double times = std::floor(step / (l.every * kStepsPerSecond) + 1e-9) - before;
             if (times <= 0.0) continue;
+            if (l.pool == Loss::Pool::Mana) continue;   // Mana taken before Life is not lowered by it
             double& pool = l.pool == Loss::Pool::Shield ? shield_ : life_;
             const double top = l.pool == Loss::Pool::Shield ? topShield_ : maxLife_;
             const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : l.of == Loss::Of::MaxPools ? maxLife_ + topShield_ : pool));

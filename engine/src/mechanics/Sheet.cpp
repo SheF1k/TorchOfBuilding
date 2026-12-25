@@ -69,6 +69,7 @@ void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
     out.defences.manaRecovery = flat + restoreFlat + (percent + restorePct) / 100.0 * out.defences.maxMana;
     // An attack's rate is not known where the costs are worked out on the first pass.
     out.defences.manaSpent = build.config.var("mana consumed recently") ? out.manaConsumedPerSecond : manaSpentPerSecond(out.castsPerSecond);
+    out.defences.manaSpent += out.defences.manaLoss();
     if (restoreFlat > 0.0)
         out.sheet.push_back({"Mana", "Potential Mana Restoration per Second", std::format("{:.6g}", restoreFlat), {}});
     if (restorePct > 0.0)

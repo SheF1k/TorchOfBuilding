@@ -948,9 +948,48 @@ TEST_CASE("Restores: what brings each, how much and how often, at the build's ow
     CHECK(all[2].pool == Pool::Mana);
     CHECK(all[2].amount == Approx(1.5));
     CHECK(withLines({"Restores 2% Energy Shield per second while moving"}).defences.restores.empty());   // standing still
-    // On defeat: neither the dummy nor the hits worked out have one. Still known, not an unread line.
-    CHECK(parseModLine("Restores 3% of Life on defeat").inert);
-    CHECK(withLines({"Restores 3% of Life on defeat"}).defences.restores.empty());
+    // On defeat: never on the dummy (the Config's enemies defeated: below).
+    CHECK(only({"Restores 3% of Life on defeat"}).first.every == 0.0);
+}
+
+static Defences defencesWith(const std::vector<std::string>& lines, const nlohmann::json& vars = nlohmann::json::object());   // below
+
+TEST_CASE("On defeat: restores, costs and a Barrier, at the Config's enemies defeated per second") {
+    auto at = [](const std::vector<std::string>& lines, double defeats) { return defencesWith(lines, {{"enemies defeated per second", defeats}}); };
+    const std::string life = "Restores 3% of Life on defeat", nearby = "Restores 5% Max Life and Energy Shield to you and nearby allies when defeating an enemy. Interval: 0.5s",
+                      selves = "While Selves of All Realms is active and for 4s after its effect ends, restores 3% Max Life, Energy Shield, and Mana when defeating an enemy";
+    CHECK(defencesWith({life}).lifeRecovery(0.5) == defencesWith({}).lifeRecovery(0.5));
+    auto gained = [&](const std::string& line, double defeats) { return (at({line}, defeats).lifeRecovery(0.5) - at({}, defeats).lifeRecovery(0.5)) / at({}, 1).maxLife; };
+    CHECK(gained(life, 2) == Approx(0.06));
+    CHECK(gained(nearby, 2) == Approx(0.05));   // 0.5 s, then the next one
+    CHECK(gained(selves, 1) == Approx(0.03));
+    CHECK(gained("Instantly restores 9% of Max Life, Energy Shield, and Mana when defeating a Desecrated target", 1) == Approx(0.09));
+    CHECK(at({selves}, 1).manaRecovery == Approx(at({}, 1).manaRecovery + 0.03 * at({}, 1).maxMana));
+    const Defences spends = at({"Spends (1–2)% Life and Mana on defeat"}, 2);
+    CHECK(spends.lifeLoss(0.5) == Approx(0.04 * spends.maxLife));
+    CHECK(spends.manaSpent == Approx(at({}, 2).manaSpent + 0.04 * spends.maxMana));
+    CHECK(defencesWith({"Spends (1–2)% Life and Mana on defeat"}).lifeLoss(0.5) == 0.0);
+    // A Barrier: up once enemies are defeated, for damage lines too.
+    const std::string barrier = "(11–15)% chance to gain a Barrier on defeat";
+    CHECK(at({barrier}, 0).fireEhp.maxHit == Approx(at({}, 0).fireEhp.maxHit));
+    CHECK(at({barrier}, 1).fireEhp.maxHit > 1.01 * at({}, 1).fireEhp.maxHit);
+}
+
+TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over time of their type") {
+    CHECK(defencesWith({}).ailmentEhp.empty());
+    const Defences d = defencesWith({"(-36–-30)% Wilt Damage taken", "(-50–-30)% additional Ignite Damage taken", "-20% Trauma Damage taken", "-10% Trauma Damage taken"});
+    REQUIRE(d.ailmentEhp.size() == 3);
+    CHECK(d.ailmentEhp[0].ailment == "Ignite");
+    CHECK(d.ailmentEhp[0].ehp == Approx(d.fireEhp.dotEhp / 0.7));
+    CHECK(d.ailmentEhp[1].ehp == Approx(d.physicalEhp.dotEhp / 0.7));   // they add up
+    CHECK(d.ailmentEhp[2].ehp == Approx(d.erosionEhp.dotEhp / 0.7));
+    CHECK(d.fireEhp.dotEhp == Approx(defencesWith({}).fireEhp.dotEhp));
+    // Boots of Sinned Fire's two lines, as the app writes them.
+    const Defences boots = defencesWith({"You cannot deal Fire Damage unless you are Ignited", "+300% additional Ignite Damage taken"});
+    REQUIRE(boots.ailmentEhp.size() == 1);
+    CHECK(boots.ailmentEhp[0].ehp == Approx(boots.fireEhp.dotEhp / 4));
+    // What enemies take is not yours.
+    CHECK(defencesWith({"When Ignite is inflicted, Ignite spreads and +(15–60)% additional Ignite Damage taken by Nearby enemies"}).ailmentEhp.empty());
 }
 
 TEST_CASE("Mana recovery a second against what the main skill spends") {
@@ -958,6 +997,9 @@ TEST_CASE("Mana recovery a second against what the main skill spends") {
     CHECK(costing.defences.manaSpent == Approx(10.0 * costing.castsPerSecond));
     CHECK(costing.defences.manaRecovery == Approx(7.0 + 0.0175 * costing.defences.maxMana));
     CHECK(withLines({"+10 Skill Cost", "Converts 100% of Mana Cost to Life Cost"}).defences.manaSpent == 0.0);
+    // What your own hits and uses restore counts too.
+    const auto using_ = withLines({"Restores 1% of Max Mana when using skills"});
+    CHECK(using_.defences.manaRecovery == Approx(7.0 + (0.0175 + 0.01 * using_.castsPerSecond) * using_.defences.maxMana));
 }
 
 TEST_CASE("Recovery a second: Regeneration, Regain on the Missing Life with the sealed part, and restores") {
@@ -1237,7 +1279,7 @@ TEST_CASE("Compensatory Life scales Mana regen with the last four seconds of spe
 }
 
 // Test Strike's defences after the whole calculation, with a ring of these lines.
-static Defences defencesWith(const std::vector<std::string>& lines, const nlohmann::json& vars = nlohmann::json::object()) {
+static Defences defencesWith(const std::vector<std::string>& lines, const nlohmann::json& vars) {
     nlohmann::json build = attackBuild(false, false);
     build["skills"]["main"] = "Test Strike";
     build["skills"]["active"][0]["name"] = "Test Strike";
@@ -2300,6 +2342,13 @@ TEST_CASE("Deflection from every source, and what keeps a hit from using it up, 
     CHECK(every({evasion, onEvade, "+2 to Max Deflection", "Deflection is no longer consumed when hit, but Deflection now only lasts for 3s"}, 1).deflectionHeld ==
           Approx(4.5 / (1 - 0.25 * 2.0 / 3.0)));
     // 10 stacks of Agility Blessing in its place, every 3 s: more often than a hit lands.
+    // The follower's Emergency Evasion: a stack every so many seconds, so each second hit meets one here.
+    CHECK(every({"Gains 1 stack(s) of Deflection every 4 s"}, 2).deflectedHits == Approx(1 - 0.03));
+    // Kismet: Evasion for the stacks held, 3 on average, or as many as the Config says.
+    const std::string kismet = "+8% Evasion for every 1 stack of Deflection";
+    const std::vector<std::string> some = {"+1000 Evasion", hurt};
+    CHECK(every({"+1000 Evasion", hurt, kismet}, 3).evasion == Approx(every(some, 3).evasion * (1 + 0.08 * every(some, 3).deflectionHeld)));
+    CHECK(every({"+1000 Evasion", hurt, kismet}, 3, {{"stack of deflection", 2}}).evasion == Approx(every(some, 3).evasion * 1.16));
     const std::string agile = "When hit while having at least 10 stack(s) of Agility Blessing, consumes 10 stack(s) of Agility Blessing instead of losing Deflection. Interval: 3 s";
     CHECK(every({evasion, onEvade, agile, "+10 to Max Agility Blessing Stacks"}, 1, {{"agility blessing", 10}}).deflectionHeld == Approx(4.0));
     CHECK(every({evasion, onEvade, agile, "+10 to Max Agility Blessing Stacks"}, 1, {{"agility blessing", 9}}).deflectionHeld == Approx(3.0));

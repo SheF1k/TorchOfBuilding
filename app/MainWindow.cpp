@@ -2084,6 +2084,7 @@ static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& m
         row("Life", [&](const auto& m) { return whole(m.maxLife); });
         if (any(&tob::MinionDefences::maxEnergyShield)) row("Energy Shield", [&](const auto& m) { return whole(m.maxEnergyShield); });
         if (any(&tob::MinionDefences::lifePerSecond)) row("Life a second", [&](const auto& m) { return whole(m.lifePerSecond); });
+        if (any(&tob::MinionDefences::lifeLostPerSecond)) row("Life lost a second", [&](const auto& m) { return whole(m.lifeLostPerSecond); });
         const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
         for (std::size_t t = 0; t < std::size(types); ++t)
             row(types[t], [&](const auto& m) { return whole(crit ? m.types[t].maxCritHit : m.types[t].maxHit); });
@@ -2264,7 +2265,7 @@ void MainWindow::showDefenceRows() {
     };
     recovery("Life recovery", d.lifeRecovery(0.5), ", with half your Life missing");
     recovery("Energy Shield recovery", d.shieldRecovery(0.5), ", with half of it missing, before Charge");
-    recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", skills spend %1").arg(std::llround(d.manaSpent)) : QString());
+    recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", you spend %1").arg(std::llround(d.manaSpent)) : QString());
     recovery("Life you spend", d.lifeLoss(0.5), ", with half your Life left");
     recovery("Energy Shield you spend", d.shieldLoss(0.5), ", with half of it left");
     // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
@@ -2285,6 +2286,8 @@ void MainWindow::showDefenceRows() {
                                   {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
         ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
+    for (const auto& [ailment, ehp] : d.ailmentEhp)
+        defRow(QString::fromStdString(ailment + " Damage survived"), std::isfinite(ehp) ? whole(ehp) : QString("Immune"));
     addHitSurvival(defenceStats_, d);
     const std::vector<tob::MinionDefences> minions = tob::minionDefences(state_, d);
     addMinions(defenceStats_, minions, critHit);

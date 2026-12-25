@@ -75,6 +75,18 @@ void CalcContext::redShoes() {
 // Deflection gained on Reaping and by moving, and the hits that do not use it up (Defence.cpp Deflection), a second. Only with
 // Config "seconds between enemy hits". ASSUMED: the 10 stacks of Agility Blessing one line consumes come back within its interval.
 void CalcContext::deflectionSources() {
+    deflectionGains();
+    // "+8% Evasion for every 1 stack of Deflection": the stacks a hit finds on average. ASSUMED: that Evasion's own part in them is left out.
+    double evasion = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "Evasion" && m.type == ModType::Increased && m.per && m.per->var == "stack of deflection" && !cfg.var(m.per->var))
+            evasion += m.value * r.defences.deflectionHeld;
+    if (evasion <= 0.0) return;
+    defenceMods.push_back(builtin("Evasion", ModType::Increased, evasion, "Deflection"));
+    laterDefences();
+}
+
+void CalcContext::deflectionGains() {
     constexpr double kBaseMovementSpeed = 6.5;   // m a second (owner, 2026-11-11), as BonusShares.cpp rhythmMovement's
     if (r.defences.enemyHitEvery <= 0.0) return;
     double gain = 0.0, kept = 0.0;

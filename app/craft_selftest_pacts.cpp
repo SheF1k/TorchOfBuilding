@@ -75,6 +75,13 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
     check(shieldMax != ll.end() && shieldMax->is_object() && std::abs(shieldMax->value("uptime", 0.0) - 4.0 / 6.0) < 1e-9 &&
               shared(ll, "Lasts 4s") == ll.end(),
           "Frost Shield's effect on allies reaches the player, 4 s of 6 s");
+    // Emergency Evasion: a stack of Deflection each time the follower uses its skill, always up.
+    nlohmann::json frigid = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                           {"innate", {{"name", "Tartarus: Frigid Transmission III"}, {"supports", {"Emergency Evasion"}}}}}}};
+    FollowerEditor::writeLines(frigid, followers, skills);
+    const auto& fl = frigid["follower"]["player_lines"];
+    check(std::ranges::any_of(fl, [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("Gains 1 stack(s) of Deflection every "); }),
+          "Emergency Evasion gives the player Deflection at the follower's own pace");
     nlohmann::json tonic = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
                                           {"innate", {{"name", "Tartarus: Life Tonic III"}}}}}};
     FollowerEditor::writeLines(tonic, followers, skills);

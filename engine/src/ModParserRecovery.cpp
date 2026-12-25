@@ -46,6 +46,12 @@ constexpr Trigger kTriggers[] = {
     {"when summon skills are used", "Summon"},
     {"when taking a severe injury", "Severe"},   // Resilient
     {"when gaining torment", "Torment"},
+    // Config "enemies defeated per second"; the dummy is never defeated. ASSUMED: each one defeated is Desecrated, or in Purgatory.
+    {"on defeat", "Defeat"},
+    {"when defeating an enemy", "Defeat"},
+    {"to you and nearby allies when defeating an enemy", "Defeat"},
+    {"when defeating a desecrated target", "Defeat"},
+    {"when defeating enemies within the range of purgatory", "Defeat"},
 };
 
 // The triggers known, for the pattern: any other wording stays with the later rules.
@@ -73,7 +79,7 @@ bool restores(const std::smatch& m, std::vector<Mod>& out, std::string&) {
     return true;
 }
 
-// What your own lines take: "PoolLoss" mods, their group "<life|shield|damage>|<max|current|flat>|<need>|<interval>" (Defence.cpp
+// What your own lines take: "PoolLoss" mods, their group "<life|shield|mana|damage>|<max|current|flat>|<need>|<interval>" (Defence.cpp
 // setLosses; "damage" is damage you take, not Life you lose).
 Mod poolLoss(const char* pool, const char* of, const char* need, const std::string& interval, const std::string& value) {
     Mod mod = make("PoolLoss", ModType::Base, std::stod(value));
@@ -82,6 +88,10 @@ Mod poolLoss(const char* pool, const char* of, const char* need, const std::stri
 }
 
 void addLossRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re("^spends " + kValue + "% life and mana on defeat" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "mana"}) out.push_back(poolLoss(pool, "max", "Defeat", "0", m[1].str()));   // ASSUMED: of the max
+                         return true;
+                     }});
     r.push_back(Rule{re("^loses " + kValue + " life and " + kValue + " energy shield every second" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(poolLoss("life", "flat", "Time", "1", m[1].str()));
                          out.push_back(poolLoss("shield", "flat", "Time", "1", m[2].str()));
@@ -180,6 +190,7 @@ void addRecoveryRules(std::vector<Rule>& r) {
     addSkillStateRules(r);
     // Not those with rules of their own: Mana alone (ModParserRaw.cpp) and Sentinel's on Block (ModParserRulesDefence.cpp).
     r.push_back(Rule{re("^(?!restores [^ ]+ mana )(?!restores [^ ]+ missing life and energy shield when blocking)"
+                        "(?:instantly |while selves of all realms is active and for [\\d.]+ ?s after its effect ends, )?"   // Selves: always up (owner, 2026-12-22)
                         "(?:([\\d.]+)% chance to )?restores? " + kValue + "(%)? (?:of )?((?:max |missing )?)"
                         "((?:max )?(?:life|energy shield|mana)(?:, energy shield, and mana| and (?:max )?(?:energy shield|mana))?) "
                         "(" + triggerWords() + ")(?:\\. interval: ?([\\d.]+) ?s)?" + kEnd), restores});

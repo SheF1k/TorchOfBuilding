@@ -109,6 +109,7 @@ struct CalcContext {
     void emergencyAvoidance();
     void finisherRegain(double share);
     void redShoes();
+    void deflectionGains();
     void deflectionSources();
     void thrillBarrier();
     double agilityDevoured = 0.0;   // NewGod.cpp: Agility Blessing stacks at each devouring

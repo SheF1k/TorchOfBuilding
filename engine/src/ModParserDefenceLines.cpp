@@ -209,6 +209,12 @@ void addDeflectionLines(std::vector<Rule>& r) {
     };
     const std::string stacks = R"((\d+) stacks?(?:\(s\))? of deflection)";
     r.push_back(Rule{re(kStart + "gains " + stacks + " every ([\\d.]+) ?s if you have been hit recently" + kEnd), timed("DeflectionWhenHit")});   // Adaptive Defense
+    // The follower's Emergency Evasion, as FollowerEditor writes it.
+    r.push_back(Rule{re(kStart + "gains " + stacks + " every ([\\d.]+) ?s" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         if (std::stod(m[2].str()) <= 0.0) return false;
+                         out.push_back(make("DeflectionGain", ModType::Base, std::stod(m[1].str()) / std::stod(m[2].str())));
+                         return true;
+                     }});
     r.push_back(Rule{re(kStart + "gains " + stacks + " when reaping\\.? interval:? ?([\\d.]+) ?s" + kEnd), timed("DeflectionOnReap")});
     r.push_back(Rule{re(kStart + "for every ([\\d.]+) ?m moved, gains " + stacks + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("DeflectionPerMove", ModType::Base, std::stod(m[2].str()));
@@ -720,7 +726,38 @@ void addMitigationLines(std::vector<Rule>& r) {
 
 // The Minions' own defences (MinionDefence.cpp). Lines "for Minions summoned by the supported skill" come here without those words
 // (ModParser.cpp minionLine), which gives them the Minion tag.
+// What costs Minions Life ("MinionLifeLoss", its group what and how often; MinionDefence.cpp lifeLost), and damage of one ailment on you.
+void addLifeLossLines(std::vector<Rule>& r) {
+    auto magi = [](const char* what) {   // Friend Nemesis
+        return [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+            Mod mod = make("MinionLifeLoss", ModType::Base, std::stod(m[1].str()));
+            mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+            mod.group = what + m[2].str();
+            out.push_back(std::move(mod));
+            return true;
+        };
+    };
+    r.push_back(Rule{re("^spirit magi take " + kValue + " secondary physical damage when they are not at full life ?\\. interval: ?([\\d.]+) ?s" + kEnd), magi("damage|")});
+    r.push_back(Rule{re("^when taking damage, removes " + kValue + "% max life from spirit magi\\. interval: ?([\\d.]+) ?s" + kEnd), magi("hit|")});
+    r.push_back(Rule{re("^the supported skill links to your own minions whenever possible, removing " + kValue + "% of minions' life per second\\. this skill deals \\+?" + kValue +
+                        "% additional damage to enemies for every minion it is linked to, up to (\\d+) minions" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Mind Control: Enthrall
+                         out.push_back(make("MinionLifeLoss", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = "link|1";
+                         Mod damage = make("Damage", ModType::Additional, std::stod(m[2].str()));
+                         damage.per = PerStat{.var = "minions linked", .maxSteps = std::stod(m[3].str())};
+                         out.push_back(std::move(damage));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "(?:\\(-[\\d.]+–)?([+-]?)" + kValue + "% (additional )?(ignite|trauma|wilt) damage taken" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AilmentDamageTaken", m[3].matched ? ModType::Additional : ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         out.back().group = m[4].str();
+                         return true;
+                     }});
+}
+
 void addMinionDefences(std::vector<Rule>& r) {
+    addLifeLossLines(r);
     using Out = std::vector<Mod>;
     auto minions = [](Mod mod, const std::string& who = "minion") {
         mod.requiredTags |= bit(SkillTag::Minion);

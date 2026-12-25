@@ -166,7 +166,7 @@ struct Defences {
     // What your own skills and lines take from you, once every `every` seconds (0: never): played over many hits. A cost never
     // kills (LifeSwing.cpp's rule); `damage` is damage you take, and can.
     struct Loss {
-        enum class Pool { Life, Shield, Damage } pool = Pool::Life;
+        enum class Pool { Life, Shield, Mana, Damage } pool = Pool::Life;
         enum class Of { Max, Current, Flat, MaxPools } of = Of::Current;   // MaxPools: of Max Life and Max Energy Shield together
         double amount = 0.0;    // % or points
         std::string need;       // "Time", "Cast", "Hit", "Wilt", "Whimsy", or "Full": as the pool fills up, at most once an interval
@@ -178,6 +178,8 @@ struct Defences {
     double lostAtFull(Loss::Pool pool) const;
     double lifeLoss(double left) const;
     double shieldLoss(double left) const;
+    double manaLoss() const;       // beside what skills cost
+    double manaRestored() const;   // by lines, beside regeneration; not shares of what is missing
     // Restoration Skills (Restoration.h): played over many hits, a charge each time what casts them says so.
     struct RestorationSkill {
         std::string name;
@@ -239,6 +241,9 @@ struct Defences {
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only
     };
     TypeEhp physicalEhp, fireEhp, coldEhp, lightningEhp, erosionEhp;
+    // Ignite, Trauma or Wilt Damage lived through, when a line of yours changes it from other damage over time of its type (infinite: none).
+    struct AilmentEhp { std::string ailment; double ehp = 0.0; };
+    std::vector<AilmentEhp> ailmentEhp;
 };
 
 // Config "enemy level" (default 90, the formula's cap) and "enemy accuracy" (default: tli-dps-calc's monster Accuracy at
