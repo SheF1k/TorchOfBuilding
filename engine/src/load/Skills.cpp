@@ -8,6 +8,8 @@
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
+#include <format>
+
 namespace tob::load {
 
 namespace {

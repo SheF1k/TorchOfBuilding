@@ -3,6 +3,8 @@
 
 #include "CalcPasses.h"
 
+#include <format>
+
 namespace tob::calc {
 
 // Divineshot's magazine (owner, 2026-11-08; docs/review/divineshot-questions.md 1-5). With "Projectile Skills consume
