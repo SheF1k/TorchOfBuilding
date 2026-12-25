@@ -582,6 +582,11 @@ void NetherrealmPage::showReport() {
                 for (const auto& type : kTypes) amount(each.arg(type.first), (a.*type.second).*what, (b.*type.second).*what);
         };
         types("Max hit", "Max %1 hit", &E::TypeEhp::maxHit);
+        if (std::abs(a.enemyCritChance - b.enemyCritChance) > 1e-9 || std::abs(a.enemyCritMultiplier - b.enemyCritMultiplier) > 1e-9) {
+            types("Average hit with crits", "Average %1 hit with crits", &E::TypeEhp::averageHit);
+            points("Monsters' Critical Strike Chance", a.enemyCritChance * 100.0, b.enemyCritChance * 100.0, -1);
+            points("Damage of their Critical Strikes", a.enemyCritMultiplier * 100.0, b.enemyCritMultiplier * 100.0, -1);
+        }
         types("Damage over time survived", "%1 damage over time survived", &E::TypeEhp::dotEhp);
         amount("Max Life", a.maxLife, b.maxLife);
         amount("Max Energy Shield", a.maxEnergyShield, b.maxEnergyShield);

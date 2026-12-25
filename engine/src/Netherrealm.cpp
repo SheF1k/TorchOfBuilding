@@ -303,6 +303,15 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
         return asMod(line, "Enemies " + m[1].str() + "% additional damage taken when having at least 1 crowd control types",
                      "Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)");
     if (has(text, kResistance)) return asMod(line, text);
+    // On top of the monsters' 5% and 150% (Defence.cpp).
+    static const std::regex kCrits(R"(^\+([\d,]+) base critical strike rating(?: and \+([\d.]+)% critical strike damage)? for monsters\.?$)", kFlags);
+    if (std::regex_search(text, m, kCrits)) {
+        std::string rating = m[1];
+        std::erase(rating, ',');
+        MapLine read = asMod(line, "+" + rating + " enemy Critical Strike Rating", "On top of the monsters' own 5% chance, or your Config's");
+        if (m[2].matched) read.lines.push_back("+" + m[2].str() + "% enemy Critical Strike Damage");
+        return read;
+    }
     // "Rare monsters take -90% additional damage from attacks dealt from more than 6 m away": by where the Config puts you.
     static const std::regex kFar(R"(^rare monsters take ([+-][\d.]+)% additional damage from attacks dealt from more than ([\d.]+) ?m away\.?$)", kFlags);
     if (std::regex_search(text, m, kFar))
@@ -316,11 +325,9 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
 // Read, but with a number or a state no source gives: said in its own words.
 std::optional<MapLine> knownGap(const MapLine& line) {
     static const std::regex kBurn(R"(\bchance to inflict (?:maim|rot) on you\b)", kFlags);
-    static const std::regex kCrit(R"(\bcritical strike (?:rating|damage)\b.*\bfor monsters\.?$)", kFlags);
     static const std::regex kCurses(R"(\bfor each curse effect you have received\b)", kFlags);
     static const std::regex kToLife(R"(^monsters deal [+-][\d.]+% additional damage to life\.?$)", kFlags);
     if (has(line.text, kBurn)) return notCounted(line, "Damage over time on you; how much is not known");
-    if (has(line.text, kCrit)) return notCounted(line, "How often monsters crit is not known");
     if (has(line.text, kCurses)) return notCounted(line, "Depends on the Curses monsters put on you");
     if (has(line.text, kToLife)) return notCounted(line, "The calculation does not tell damage to Life from damage to Energy Shield");
     return std::nullopt;
@@ -475,7 +482,7 @@ MapSide sideOf(const GameData& data, const nlohmann::json& given, double damageF
     return side;
 }
 
-// The worst change of a damage type's max hit or damage over time survived.
+// The worst change of a damage type's max hit, the same with the monsters' crits averaged in, or damage over time survived.
 double toughnessChange(const Defences& before, const Defences& after) {
     double worst = 0.0;
     auto compare = [&](double a, double b) {
@@ -485,6 +492,7 @@ double toughnessChange(const Defences& before, const Defences& after) {
     };
     for (const auto type : {&Defences::physicalEhp, &Defences::fireEhp, &Defences::coldEhp, &Defences::lightningEhp, &Defences::erosionEhp}) {
         compare((before.*type).maxHit, (after.*type).maxHit);
+        compare((before.*type).averageHit, (after.*type).averageHit);
         compare((before.*type).dotEhp, (after.*type).dotEhp);
     }
     return worst;

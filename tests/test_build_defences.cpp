@@ -477,8 +477,8 @@ TEST_CASE("EHP: the pool, hit damage taken by type, avoidance, and damage over t
     auto evade = [](double e) { return 1.0 - 680 * 1.15 / (680 + 0.5 * std::pow(e, 0.75)); };
     CHECK(avoid.evadeChance == Approx(evade(30000 + 198)));
     CHECK(avoid.spellEvadeChance == Approx(evade((30000 + 198) * 0.6)));
-    CHECK(avoid.coldEhp.attackEhp == Approx(avoid.coldEhp.maxHit / ((1 - avoid.evadeChance) * 0.9 * (1 - 0.4 * 0.3))));
-    CHECK(avoid.coldEhp.spellEhp == Approx(avoid.coldEhp.maxHit / ((1 - avoid.spellEvadeChance) * 0.9 * (1 - 0.2 * 0.3))));
+    CHECK(avoid.coldEhp.attackEhp == Approx(avoid.coldEhp.averageHit / ((1 - avoid.evadeChance) * 0.9 * (1 - 0.4 * 0.3))));
+    CHECK(avoid.coldEhp.spellEhp == Approx(avoid.coldEhp.averageHit / ((1 - avoid.spellEvadeChance) * 0.9 * (1 - 0.2 * 0.3))));
     CHECK(run({"+30000 Evasion", "Spell Damage will not additionally reduce Evasion by default"}).spellEvadeChance ==
           Approx(evade(30000 + 198)));
     CHECK(run({"+30000 Evasion", "+50% additional Evasion on Spell Damage"}).spellEvadeChance ==
@@ -667,14 +667,16 @@ TEST_CASE("Hits survived with Injury Buffer: on impact, in full with recovery, a
 TEST_CASE("Enemy crits: Malign Embrace while Nearby, or the Config's chance (tlidb; owner's rulings, 2026-12-22)") {
     const char* malign = "Nearby enemies are guaranteed to land Critical Strikes";
     const Defences plain = wearing({"+20% Attack Block Chance"});
-    CHECK(plain.enemyCritChance == 0.0);
+    CHECK(plain.enemyCritChance == Approx(0.05));   // owner, 2026-12-25
+    const double base = 1.0 + 0.05 * 0.5;
+    CHECK(plain.physicalEhp.averageHit == Approx(plain.physicalEhp.maxHit / base));
     // Every hit is a crit of 150%; damage over time never is, and `taken` stays the plain hit's.
     const Defences crit = wearing({"+20% Attack Block Chance", malign});
     CHECK(crit.physicalEhp.maxHit == Approx(plain.physicalEhp.maxHit));
     CHECK(crit.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 1.5));
     CHECK(plain.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 1.5));   // whatever the chance
-    CHECK(crit.fireEhp.attackEhp == Approx(plain.fireEhp.attackEhp / 1.5));
-    CHECK(crit.fireEhp.spellEhp == Approx(plain.fireEhp.spellEhp / 1.5));
+    CHECK(crit.fireEhp.attackEhp == Approx(plain.fireEhp.attackEhp * base / 1.5));
+    CHECK(crit.fireEhp.spellEhp == Approx(plain.fireEhp.spellEhp * base / 1.5));
     CHECK(crit.fireEhp.dotEhp == Approx(plain.fireEhp.dotEhp));
     CHECK(crit.fireEhp.taken == Approx(plain.fireEhp.taken));
     // Mitigation takes only the part above a normal hit, up to all of it.
@@ -684,14 +686,14 @@ TEST_CASE("Enemy crits: Malign Embrace while Nearby, or the Config's chance (tli
     const Defences some = wearing({"+20% Attack Block Chance"},
                                   {{"enemy critical strike chance", 10}, {"enemy critical strike damage", 200}});
     CHECK(some.physicalEhp.maxCritHit == Approx(plain.physicalEhp.maxHit / 2.0));
-    CHECK(some.physicalEhp.attackEhp == Approx(plain.physicalEhp.attackEhp / 1.1));
+    CHECK(some.physicalEhp.attackEhp == Approx(plain.physicalEhp.attackEhp * base / 1.1));
     // Out of Nearby (over 6 m, by the distance or the switch) the line does nothing.
     CHECK(wearing({malign}, {{"metres from the dummy", 6}}).enemyCritChance == 1.0);
-    CHECK(wearing({malign}, {{"metres from the dummy", 7}}).enemyCritChance == 0.0);
+    CHECK(wearing({malign}, {{"metres from the dummy", 7}}).enemyCritChance == Approx(0.05));
     nlohmann::json away = attackBuild(false, false);
     away["config"]["flags"].push_back("not nearby the enemy");
     away["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {malign}}});
-    CHECK(calculateDefences(loadBuild(attackData(), away)).enemyCritChance == 0.0);
+    CHECK(calculateDefences(loadBuild(attackData(), away)).enemyCritChance == Approx(0.05));
 }
 
 TEST_CASE("Injury Buffer's hits are crits only when every enemy hit is one (owner's ruling, 2026-12-22)") {

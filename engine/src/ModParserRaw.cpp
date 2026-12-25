@@ -410,6 +410,11 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"", false, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
         return single(std::move(mod));
     }
+    // A Netherrealm map's "+5,900 Base Critical Strike Rating and +100% Critical Strike Damage for monsters" (Deep Space,
+    // the owner's game log, 2026-12-25), as readMapLine writes it (Defence.cpp, setEnemyCrits).
+    static const Re kEnemyCrits = re(R"(^\+([\d.]+)(%?) enemy critical strike (rating|damage)$)");
+    if (rxMatch(whole, nm, kEnemyCrits) && (nm[2].length() > 0) == (nm[3].str() == "damage"))
+        return single(make(nm[3].str() == "damage" ? "EnemyCritDamage" : "EnemyCritRating", ModType::Base, std::stod(nm[1].str())));
     // A Netherrealm map's "+30% Monster Fire Resistance" (the owner's game log, 2026-12-25): all its monsters.
     static const Re kMonsterResistance = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance$)");
     if (rxMatch(whole, nm, kMonsterResistance)) {
