@@ -23,6 +23,13 @@ Never write a translation of a game line by hand or by guess: a line tlidb does 
 3. Translate it there. A text marked `unfinished` is a draft no native speaker has confirmed: it is shown, and Qt Linguist
    lists it. Marking it done in Linguist is the review.
 
+## Corrections from players
+No native speaker has gone through the Chinese yet, so the language is marked as a draft (`Language::draft` in `app/Lang.cpp`;
+empty it once one has). In a language other than English, Settings > General has "Suggest a better translation..."
+(`app/TranslationReport.cpp`): each suggestion becomes a public GitHub issue, titled `zh_CN wording: ...`. Take a good one into
+the `.ts` and mark that text done. The feedback Worker labels them `translation` and allows 30 a day per install once this
+version of it is deployed (`worker/README.md`); the one before files them as bugs, 5 a day.
+
 ## Translating another tab
 Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, show its game lines through `lang::line` and
 names through `lang::name`, and add its pages to `pages()` in `languages.py`. Texts that are compared or saved (tab names,

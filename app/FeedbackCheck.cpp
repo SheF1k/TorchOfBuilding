@@ -346,3 +346,27 @@ void checkFeedback(QWidget& w, const std::function<void(bool, const QString&)>& 
     share->click();
     check(feedback::consent() == feedback::Consent::No, "and off again");
 }
+
+void checkTranslationReport(QWidget& dialog, const std::function<void(bool, const QString&)>& check) {
+    const QUrl url(feedback::endpoint());
+    if (url.host() != "127.0.0.1") return check(false, "a suggestion is only sent to the stand-in, not to " + url.host());
+    StandIn server;
+    check(server.listen(QHostAddress::LocalHost, static_cast<quint16>(url.port())), "the feedback stand-in server listens");
+    auto* shown = dialog.findChild<QLineEdit*>("translationShown");
+    auto* better = dialog.findChild<QLineEdit*>("translationBetter");
+    auto* send = dialog.findChild<QPushButton*>("translationSend");
+    auto* status = dialog.findChild<QLabel*>("translationStatus");
+    if (!shown || !better || !send || !status) return check(false, "the suggestion window has its fields");
+    shown->setText(QString::fromUtf8("背包"));
+    check(!send->isEnabled(), "Send waits for the better wording");
+    better->setText(QString::fromUtf8("行囊"));
+    send->click();
+    const bool sent = waitFor([&] { return status->text().contains("https://github.com/example/issues/1"); });
+    const nlohmann::json body = server.got.empty() ? nlohmann::json::object() : server.got.back().body;
+    check(sent && server.got.size() == 1 && body.is_object() && body.value("kind", "") == "translation" &&
+              body.value("title", "") == QString::fromUtf8("zh_CN wording: 背包").toStdString() &&
+              body.value("description", "") == QString::fromUtf8("Language: zh_CN\nText now: 背包\nBetter: 行囊").toStdString() &&
+              !body.contains("build") && !body.contains("screenshot"),
+          "a suggestion is sent with both wordings and its language, without the build or a picture");
+    check(shown->text().isEmpty() && better->text().isEmpty() && !send->isEnabled(), "the window is ready for another one");
+}

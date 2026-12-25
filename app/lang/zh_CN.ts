@@ -635,10 +635,6 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">程序和游戏文本</translation>
     </message>
     <message>
-        <source>A first try: only Settings and the Gear tab are translated so far, the rest stays in English. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前仅翻译了“设置”和装备标签页，其余部分仍为英文。构筑在各语言中完全相同。程序启动时生效。</translation>
-    </message>
-    <message>
         <source>Dummy</source>
         <translation type="unfinished">假人</translation>
     </message>
@@ -797,6 +793,69 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     <message>
         <source>Too big for this screen</source>
         <translation type="unfinished">对此屏幕来说太大</translation>
+    </message>
+    <message>
+        <source>A first try: only Settings and the Gear tab are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前仅翻译了“设置”和装备标签页，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
+    </message>
+    <message>
+        <source>Suggest a better translation...</source>
+        <translation type="unfinished">建议更好的翻译...</translation>
+    </message>
+</context>
+<context>
+    <name>TranslationReport</name>
+    <message>
+        <source>Suggest a better translation</source>
+        <translation type="unfinished">建议更好的翻译</translation>
+    </message>
+    <message>
+        <source>The app&apos;s own words are a draft: labels, buttons and messages. Item names and affixes come from the game.
+
+This opens a public issue on GitHub with what you write below, the app&apos;s version and your Windows version. Leave out anything private.</source>
+        <translation type="unfinished">程序自身的文字（标签、按钮和提示信息）均为草稿。装备名称和词缀来自游戏。
+
+这会在 GitHub 上创建一个公开的 issue，其中包含你在下方填写的内容、程序版本和你的 Windows 版本。请勿填写任何私人信息。</translation>
+    </message>
+    <message>
+        <source>Text now</source>
+        <translation type="unfinished">当前文字</translation>
+    </message>
+    <message>
+        <source>The text as the app shows it</source>
+        <translation type="unfinished">程序中显示的文字</translation>
+    </message>
+    <message>
+        <source>Better wording</source>
+        <translation type="unfinished">更好的译法</translation>
+    </message>
+    <message>
+        <source>How it should read</source>
+        <translation type="unfinished">应当如何表述</translation>
+    </message>
+    <message>
+        <source>Note (optional)</source>
+        <translation type="unfinished">备注（可选）</translation>
+    </message>
+    <message>
+        <source>Why, or where you saw it</source>
+        <translation type="unfinished">原因，或在何处看到</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">发送</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation type="unfinished">正在发送...</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <translation type="unfinished">未发送：%1</translation>
+    </message>
+    <message>
+        <source>Sent, thank you. You can suggest another one.</source>
+        <translation type="unfinished">已发送，谢谢。你可以继续提出其他建议。</translation>
     </message>
 </context>
 </TS>

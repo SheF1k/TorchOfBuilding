@@ -4,6 +4,7 @@
 #include "window_check.h"
 
 #include "Editors.h"
+#include "FeedbackCheck.h"
 #include "GearView.h"
 #include "Lang.h"
 #include "MainWindow.h"
@@ -34,7 +35,7 @@ QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
-        "Language|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
+        "Language|draft|issue|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
         "File > Open|Summary|Config|Crafter|Netherrealm|Talents|Import from Game|Recalculate|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
@@ -68,7 +69,7 @@ void checkPage(const QWidget& page, const QString& what, const Check& check) {
     QStringList left;
     for (const QString& t : texts)
         if (english(t)) left << "\"" + t + "\"";
-    check(texts.size() > 10 && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
+    check(texts.size() > 5 && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
 }
 
 void checkLines(const Check& check) {
@@ -97,6 +98,18 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     check(language && restart && gear, "the language setting and the Gear tab are there");
     if (!language || !restart || !gear) return;
     checkPage(*dialog, "Settings", check);
+    check(language->itemText(1).contains("draft") && !language->itemText(0).contains("draft"), "Chinese is marked as a draft: " + language->itemText(1));
+    if (auto* suggest = setting(w, "settingSuggestWording")) {
+        suggest->click();
+        auto* report = dialog->findChild<QDialog*>("translationDialog");
+        check(report && report->isVisible(), "Suggest a better translation opens its window");
+        if (report) {
+            checkPage(*report, "the suggestion window", check);
+            checkTranslationReport(*report, check);
+            if (const QString shots = qEnvironmentVariable("TOB_LANGUAGE_SHOT"); !shots.isEmpty()) report->setObjectName("translationShot");
+            else report->close();
+        }
+    } else check(false, "Settings has Suggest a better translation");
     language->setCurrentIndex(1);
     check(lang::saved() == "zh_CN" && restart->parentWidget()->isHidden(), "picking the running language asks for no restart");
     language->setCurrentIndex(0);
@@ -182,6 +195,10 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
         panes->setCurrentRow(i);
         QApplication::processEvents();
         dialog->grab().save(QDir(dir).filePath(QString("settings_%1.png").arg(i + 1)));
+    }
+    if (auto* report = dialog->findChild<QDialog*>("translationShot")) {
+        report->grab().save(QDir(dir).filePath("suggest.png"));
+        report->close();
     }
     dialog->close();
 }

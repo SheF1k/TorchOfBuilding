@@ -6,6 +6,7 @@
 #include "Feedback.h"
 #include "Lang.h"
 #include "LinkHandler.h"
+#include "TranslationReport.h"
 #include "Updater.h"
 
 #include <QButtonGroup>
@@ -311,7 +312,8 @@ QWidget* SettingsDialog::addRestart(QVBoxLayout* pane, const char* name) {
 void SettingsDialog::addLanguage(QVBoxLayout* pane) {
     addHeading(pane, lang::english() ? QString("Language") : tr("Language") + " / Language");
     std::vector<std::pair<QString, int>> languages;
-    for (const lang::Language& l : lang::all()) languages.emplace_back(l.name, static_cast<int>(languages.size()));
+    for (const lang::Language& l : lang::all()) 
+        languages.emplace_back(l.draft.isEmpty() ? l.name : QString("%1 (%2, draft)").arg(l.name, l.draft), static_cast<int>(languages.size()));
     const auto now = [] {
         const auto& all = lang::all();
         return static_cast<int>(std::find_if(all.begin(), all.end(), [](const lang::Language& l) { return l.code == lang::saved(); }) - all.begin());
@@ -320,8 +322,14 @@ void SettingsDialog::addLanguage(QVBoxLayout* pane) {
         lang::save(lang::all()[static_cast<std::size_t>(which)].code);
         showLanguage();
     });
-    addNote(pane, tr("A first try: only Settings and the Gear tab are translated so far, the rest stays in English. Builds are the "
-                     "same in every language. Applied when the app starts."));
+    addNote(pane, tr("A first try: only Settings and the Gear tab are translated so far, the rest stays in English. The wording is a "
+                     "draft players can correct. Builds are the same in every language. Applied when the app starts."));
+    if (!lang::english() && feedback::enabled()) {
+        auto* suggest = new QPushButton(tr("Suggest a better translation..."));
+        suggest->setObjectName("settingSuggestWording");
+        connect(suggest, &QPushButton::clicked, this, [this] { (new TranslationReport(this))->open(); });
+        pane->addWidget(suggest, 0, Qt::AlignLeft);
+    }
     languageRestart_ = addRestart(pane, "settingLanguageRestart");
 }
 

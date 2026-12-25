@@ -17,6 +17,7 @@ inline constexpr const char* kEnglish = "en";
 struct Language {
     QString code;   // "zh_CN"
     QString name;   // as its speakers write it
+    QString draft;  // "draft" in it, while no native speaker has gone through the app's words; empty once one has
 };
 const std::vector<Language>& all();   // English first
 

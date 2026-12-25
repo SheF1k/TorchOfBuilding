@@ -1,6 +1,6 @@
 # Privacy
 
-TorchOfBuilding works offline. It sends something over the internet only in the two cases below, and only to its
+TorchOfBuilding works offline. It sends something over the internet only in the cases below, and only to its
 own feedback service (a Cloudflare Worker run by the TorchOfBuilding maintainer; its code is in [`worker/`](worker/)).
 Apart from that, it talks to TLI Companion only when you use its build links (below), and asks GitHub for the list of
 releases to look for updates (see the end).
@@ -18,6 +18,12 @@ Only when you press **Send**. A report becomes a **public issue** on
 The report's title, text, version and issue link are also posted to the TorchOfBuilding Discord server.
 
 The same report is offered after the app closed unexpectedly; nothing is sent unless you send it.
+
+## Suggested translations (Settings → General, in a language other than English)
+
+Only when you press **Send** in **Suggest a better translation**. It is handled as a bug report is: a **public issue** on
+GitHub, also posted to the TorchOfBuilding Discord server. It holds the text, your better wording and note, the language,
+the app's version and your Windows version; the random install id is kept with it, not shown. No build and no picture.
 
 ## Sharing builds (off unless you say yes)
 

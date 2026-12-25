@@ -84,7 +84,7 @@ QString translated(const QString& english) {
 }  // namespace
 
 const std::vector<Language>& all() {
-    static const std::vector<Language> languages = {{kEnglish, "English"}, {"zh_CN", QString::fromUtf8("简体中文")}};
+    static const std::vector<Language> languages = {{kEnglish, "English", {}}, {"zh_CN", QString::fromUtf8("简体中文"), QString::fromUtf8("草稿")}};
     return languages;
 }
 

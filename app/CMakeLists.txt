@@ -158,6 +158,8 @@ add_library(tob_app_main OBJECT
     SettingsDialog.cpp
     Feedback.h
     Feedback.cpp
+    TranslationReport.h
+    TranslationReport.cpp
     MainWindowAutoDps.cpp
     MainWindowSettings.cpp
     MainWindowFeedback.cpp
@@ -250,7 +252,7 @@ if(Qt6LinguistTools_FOUND)
     endforeach()
     # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none
-        SettingsDialog.cpp GearView.cpp Editors.cpp -ts ${tob_ts}
+        SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")
