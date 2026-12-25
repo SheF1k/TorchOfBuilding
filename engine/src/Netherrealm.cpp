@@ -78,8 +78,9 @@ std::optional<MapLine> triggeredLine(const MapLine& line) {
 }
 
 // Lines about Low or Full Life, Mana or Energy Shield go by the build's natural state (owner, 2026-12-25): what its seals
-// leave, or its Config (LoadContext::lifeAndManaStates). A build that seals its Life is never at Full Life, so it cannot
-// leave it either; one that is at Full Life leaves it when hit. ASSUMED: it then stays so for the fight.
+// leave, or its Config (LoadContext::lifeAndManaStates). "Upon leaving the Full Life status" counts on a build at Full
+// Life, which leaves it when hit (ASSUMED: for the whole fight), and on one always at Low Life (owner, the same day); one that
+// is neither, with 10% of its Life sealed, does not count it.
 std::optional<MapLine> stateLine(const MapLine& line) {
     static const std::regex kLeaving(R"(^upon leaving the full (life|mana|energy shield) status, you (deal|take) ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\b)", kFlags);
     static const std::regex kAt(R"(^(?:when )?at (low|full) (life|mana|energy shield), you (deal|take) ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\.?$)", kFlags);
@@ -88,7 +89,16 @@ std::optional<MapLine> stateLine(const MapLine& line) {
                      "Only on a build that is at " + state + " by itself, from what it seals");
     };
     std::smatch m;
-    if (std::regex_search(line.text, m, kLeaving)) return during(m[3], m[4], lower(m[2]) == "take", "Full " + title(m[1]));
+    if (std::regex_search(line.text, m, kLeaving)) {
+        const std::string pool = title(m[1]);
+        MapLine read = during(m[3], m[4], lower(m[2]) == "take", "Full " + pool);
+        if (read.kind != Kind::Counted) return read;
+        // The second line for Low, never both at once.
+        const std::string low = read.lines.front().substr(0, read.lines.front().rfind(" when at ")) + " when not at Full " + pool + " when at Low " + pool;
+        read.lines.push_back(low);
+        read.note = "Only on a build that is at Full " + pool + " or Low " + pool + " by itself, from what it seals";
+        return read;
+    }
     if (std::regex_search(line.text, m, kAt)) return during(m[4], m[5], lower(m[3]) == "take", title(m[1]) + " " + title(m[2]));
     return std::nullopt;
 }
