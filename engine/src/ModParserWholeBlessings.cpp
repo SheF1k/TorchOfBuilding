@@ -1130,6 +1130,12 @@ TOB_NOINLINE void addDesecrationAndRatingRules(std::vector<Rule>& r) {
                                         std::stod(m[1].str()));
                          if (m[2].str() == "when you use attack skills") mod.requiredTags = bit(SkillTag::Attack);
                          if (m[3].matched) mod.conditions.push_back({"fervor"});
+                         if (m[0].str().find("and energy shield") != std::string::npos) {   // the defences' (Defence.cpp setLosses)
+                             Mod shield = mod;
+                             shield.stat = "PoolLoss";
+                             shield.group = perSecond ? "shield|current|Time|1" : "shield|current|Cast|0";
+                             out.push_back(std::move(shield));
+                         }
                          out.push_back(std::move(mod));
                          return true;
                      }});

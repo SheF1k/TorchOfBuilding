@@ -38,7 +38,11 @@
 // those at Low Life (under 35%, tlidb) as you get there. Missing Life counts sealed Life (tlidb Life Regain). ASSUMED: a
 // Block's comes in the Block Chance's share at each hit, and "starts to Charge when Blocking" needs every hit blocked;
 // restores of a % are of Max Life, and Missing Life is the same for them as for Regain. Left out: Mana's restores (what
-// your skills spend is not played), and your own Life costs.
+// your skills spend is not played), and Restores of Mana.
+//
+// Your own costs (Defences::losses), over many hits only: Life and Energy Shield lost are not damage, so they leave Energy Shield's
+// charge alone, and never take the last point of Life (as in mechanics/LifeSwing.cpp). True Damage you take from your own lines is
+// damage: Energy Shield first, it stops the charge, and it can kill. ASSUMED: "per second" ones come once a second.
 //
 // Restoration Skills (Defences::restorationSkills), over many hits only: a charge is used when Life falls under its %, no two
 // heals at once (tlidb: Mediums are "disabled while any Restoration Skill is active"), and a heal ends at full Life (tlidb).
@@ -227,6 +231,27 @@ private:
         less_ = step < lessUntil_ ? std::min(less_, less) : less;
         lessUntil_ = std::max(lessUntil_, step + toSteps(seconds));
     }
+    // What your own skills and lines take.
+    void pay(int step) {
+        using Loss = Defences::Loss;
+        for (const Loss& l : d_.losses) {
+            if (l.every <= 0.0) continue;
+            // Several within a step at more than 100 a second; else one each time `every` seconds are over.
+            const double before = std::floor((step - 1) / (l.every * kStepsPerSecond) + 1e-9);
+            const double times = std::floor(step / (l.every * kStepsPerSecond) + 1e-9) - before;
+            if (times <= 0.0) continue;
+            double& pool = l.pool == Loss::Pool::Shield ? shield_ : life_;
+            const double top = l.pool == Loss::Pool::Shield ? topShield_ : maxLife_;
+            const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : pool));
+            if (l.pool == Loss::Pool::Damage) {
+                take(amount, step);
+                lastHit_ = step;
+                if (charging_ && !firm(step)) charging_ = false;
+            } else if (pool > 0.0) {
+                pool = std::max(l.pool == Loss::Pool::Shield ? 0.0 : std::min(pool, 1.0), pool - amount);
+            }
+        }
+    }
     // Life lost, not damage: Temporary Life first, then Life.
     void lose(double amount) {
         const double extra = std::min(temporary_, amount);
@@ -260,6 +285,7 @@ private:
         if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
         if (d_.temporaryLifeEvery > 0.0 && step % toSteps(d_.temporaryLifeEvery) == 0) temporary_ = std::max(temporary_, d_.temporaryLife);
         lose(due(losing_, step));
+        if (saves_) pay(step);
         for (const Defences::Restore& r : d_.restores)
             if (r.every > 0.0 && step % toSteps(r.every) == 0) restore(r);
         life_ = std::min(topLife_, life_ + d_.lifeRegenPerSecond / kStepsPerSecond + due(restoringLife_, step));

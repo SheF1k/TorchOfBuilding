@@ -2196,6 +2196,8 @@ void MainWindow::showDefenceRows() {
     recovery("Life recovery", d.lifeRecovery(0.5), ", with half your Life missing");
     recovery("Energy Shield recovery", d.shieldRecovery(0.5), ", with half of it missing, before Charge");
     recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", skills spend %1").arg(std::llround(d.manaSpent)) : QString());
+    recovery("Life you spend", d.lifeLoss(0.5), ", with half your Life left");
+    recovery("Energy Shield you spend", d.shieldLoss(0.5), ", with half of it left");
     // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
     // spell hits, and damage over time.
     const QLocale numbers(QLocale::English);

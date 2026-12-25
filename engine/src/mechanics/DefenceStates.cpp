@@ -69,17 +69,35 @@ void CalcContext::overShield() {
 void CalcContext::shieldCharge() {
     setShieldCharge(r.defences, db, character);
     setRestores(r.defences, db, character);
+    setLosses(r.defences, db, character);
+}
+
+// The calculated skill's own Life costs (skillCosts: its cost turned into Life, "Consumes 5% of current Life on skill use" and "per
+// second") and God's Fall's share of both pools, as losses. Minions' skills cost you nothing each time they act.
+static void ownCosts(SkillDpsResult& r, TagMask tags) {
+    using Loss = Defences::Loss;
+    auto add = [&](Loss::Pool pool, Loss::Of of, double amount, const char* need, double interval) {
+        if (amount > 0.0) r.defences.losses.push_back({pool, of, amount, need, interval, 0.0});
+    };
+    if (!(tags & bit(SkillTag::Minion))) {
+        add(Loss::Pool::Life, Loss::Of::Flat, r.lifeCostPerCast, "Cast", 0.0);
+        add(Loss::Pool::Life, Loss::Of::Current, r.lifeConsumedPerCast, "Cast", 0.0);
+        for (const Loss::Pool pool : {Loss::Pool::Life, Loss::Pool::Shield}) add(pool, Loss::Of::Current, r.defences.currentPoolsLossOnCast, "Cast", 0.0);
+    }
+    add(Loss::Pool::Life, Loss::Of::Current, r.lifeConsumedPerSecond, "Time", 1.0);
 }
 
 // What starts the charge and brings restores, at the rates of the finished result. ASSUMED: the calculated skill's alone;
 // with an enemy left Numbed, every hit Numbs it (as the Life swing's, SkillDps.cpp numbedRestore).
 void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
-    if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty()) return;
     const TagMask tags = build.main.tags;
+    ownCosts(r, tags);
+    if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty() && r.defences.losses.empty()) return;
     const double hits = r.castsPerSecond * r.hitsPerCast;
     setFightRates(r.defences, [&](std::string_view need) {
         if (need == "Hit") return hits;
         if (need == "Cast") return r.castsPerSecond;
+        if (need == "Wilt") return std::ranges::find(r.enemyAilments, "Wilt") != r.enemyAilments.end() ? hits : 0.0;
         if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
         if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;
         if (need == "SentryCrit") return tags & bit(SkillTag::Sentry) ? hits * r.critChance : 0.0;

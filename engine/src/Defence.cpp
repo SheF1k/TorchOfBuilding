@@ -155,7 +155,33 @@ void setFightRates(Defences& d, const std::function<double(std::string_view)>& p
         if (const double s = start.need == "Time" ? start.interval : every(start.need, start.interval); s > 0.0)
             charge.startEvery = charge.startEvery > 0.0 ? std::min(charge.startEvery, s) : s;
     for (Defences::Restore& r : d.restores) r.every = r.need == "Time" ? r.interval : every(r.need, r.interval);
+    for (Defences::Loss& l : d.losses) l.every = l.need == "Time" ? l.interval : every(l.need, l.interval);
 }
+
+void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    using Loss = Defences::Loss;
+    d.losses.clear();
+    for (const Mod& m : db.mods()) {
+        if (m.stat == "SelfDamageCurrentLife" && !m.group.empty() && db.applies(m, ctx))   // Ritual of Offering
+            d.losses.push_back({Loss::Pool::Life, Loss::Of::Current, m.value, "Time", std::stod(m.group), 0.0});
+        if (m.stat != "PoolLoss" || !db.applies(m, ctx)) continue;
+        const auto a = m.group.find('|'), b = m.group.find('|', a + 1), c = m.group.find('|', b + 1);
+        const std::string pool = m.group.substr(0, a), of = m.group.substr(a + 1, b - a - 1);
+        d.losses.push_back({pool == "life" ? Loss::Pool::Life : pool == "shield" ? Loss::Pool::Shield : Loss::Pool::Damage,
+                            of == "max" ? Loss::Of::Max : of == "current" ? Loss::Of::Current : Loss::Of::Flat, db.effectiveValue(m, ctx),
+                            m.group.substr(b + 1, c - b - 1), std::stod(m.group.substr(c + 1)), 0.0});
+    }
+}
+
+static double lostPerSecond(const Defences& d, Defences::Loss::Pool pool, double max, double current) {
+    double out = 0.0;
+    for (const Defences::Loss& l : d.losses)
+        if (l.pool == pool && l.every > 0.0)
+            out += (l.of == Defences::Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Defences::Loss::Of::Max ? max : current)) / l.every;
+    return out;
+}
+double Defences::lifeLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Life, maxLife, unsealedLife * left); }
+double Defences::shieldLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Shield, maxEnergyShield, maxEnergyShield * left); }
 
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx) {
     using Restore = Defences::Restore;
@@ -581,6 +607,7 @@ Defences calculateDefences(const BuildState& build) {
     setAilmentAvoidance(d, db, ectx);
     setShieldCharge(d, db, ectx);
     setRestores(d, db, ectx);
+    setLosses(d, db, ectx);
     setFightRates(d, [](std::string_view need) { return need == "Hit" ? std::numeric_limits<double>::infinity() : 0.0; });
     setTemporaryLife(d, db, ectx);
 

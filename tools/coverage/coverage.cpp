@@ -324,6 +324,8 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
     std::cout << "  Mana before Life " << d.manaBeforeLife * 100 << "%\n";
     std::cout << "  Recovery a second with half missing: Life " << d.lifeRecovery(0.5) << ", Energy Shield " << d.shieldRecovery(0.5)
               << ", Mana " << d.manaRecovery << " against " << d.manaSpent << " spent\n";
+    if (!d.losses.empty())
+        std::cout << "  Own costs a second with half left: Life " << d.lifeLoss(0.5) << ", Energy Shield " << d.shieldLoss(0.5) << "\n";
     for (const tob::Defences::RestorationSkill& s : d.restorationSkills)
         std::cout << "  " << s.name << ": restores " << s.life << " Life over " << s.seconds << " s under " << s.below << "% Life (x" << s.atLowLife
                   << " at Low Life), a charge every " << s.every << " s\n";

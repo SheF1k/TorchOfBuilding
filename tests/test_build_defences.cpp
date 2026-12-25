@@ -1727,3 +1727,51 @@ TEST_CASE("Restoration Skills over many hits: used at their Life, charged again,
     none.cannotRestoreLife = true;
     CHECK(timeOfDeath(none, hit, 4.0, 600.0) == 4.0);
 }
+
+TEST_CASE("Your own costs: Life and Energy Shield lost each second, use, hit or Wilt") {
+    using Loss = Defences::Loss;
+    const auto close = [](double a, double b) { return a == Approx(b).epsilon(1e-6); };
+    const std::string shield = "+1000 Max Energy Shield";
+    const Defences flat = defencesWith({shield, "Loses 15 Life and 30 Energy Shield every second"});
+    CHECK(close(flat.lifeLoss(1.0), 15.0));
+    CHECK(close(flat.shieldLoss(0.2), 30.0));
+    const Defences dirge = defencesWith({shield, "Loses 15% of current Life and Energy Shield per second"});
+    CHECK(close(dirge.lifeLoss(0.5), 0.075 * dirge.unsealedLife));
+    CHECK(close(dirge.shieldLoss(0.5), 0.075 * dirge.maxEnergyShield));
+    CHECK(close(defencesWith({shield, "Loses 2% Max Life and Energy Shield every second."}).lifeLoss(0.1), 0.02 * dirge.maxLife));
+    // Passing of Time takes both; so does God's Fall, at each use (1.8 a second for Test Strike).
+    const Defences time = defencesWith({shield, "Consumes 10% of current Life and Energy Shield per second"});
+    CHECK(close(time.lifeLoss(1.0), 0.1 * time.unsealedLife));
+    CHECK(close(time.shieldLoss(1.0), 0.1 * time.maxEnergyShield));
+    const Defences use = defencesWith({shield, "Consumes 10% of current Life on skill use"}), fall = defencesWith({shield, "When casting a skill, lose 5% of current Life and Energy Shield"});
+    REQUIRE(use.losses.size() == 1);
+    const double uses = 1.0 / use.losses[0].every;
+    CHECK(uses > 1.0);
+    CHECK(close(use.lifeLoss(1.0), 0.10 * use.unsealedLife * uses));
+    CHECK(use.shieldLoss(1.0) == 0.0);
+    CHECK(close(fall.shieldLoss(1.0), 0.05 * fall.maxEnergyShield * uses));
+    CHECK(defencesWith({"Loses (3–5) Life on hit"}).lifeLoss(1.0) >= 5.0 * uses - 1e-6);
+    const std::string wilt = "Loses (8–10)% current Life and Energy Shield when inflicting Wilt. Interval: 0.5 s";
+    CHECK(defencesWith({wilt}).lifeLoss(1.0) == 0.0);   // no Wilt
+    // The DPS and the max hit do not see them.
+    CHECK(dirge.fireEhp.maxHit == Approx(defencesWith({shield}).fireEhp.maxHit));
+    CHECK(hitSurvival(dirge).full == Approx(hitSurvival(defencesWith({shield})).full));
+    // Over many hits: half of the current Life each second leaves less for the next hit, and never kills by itself.
+    Defences plain = defencesWith({}), spends = plain;
+    spends.losses.push_back({Loss::Pool::Life, Loss::Of::Current, 50.0, "Time", 1.0, 1.0});
+    const double hit = 0.4 * plain.ehpPool;
+    CHECK(timeOfDeath(plain, hit, 2.0, 60.0) == 4.0);
+    CHECK(timeOfDeath(spends, hit, 2.0, 60.0) == 2.0);
+    CHECK_FALSE(timeOfDeath(spends, 0.0, 1.0, 600.0));
+    // True Damage of your own can.
+    Defences hurts = plain;
+    hurts.losses.push_back({Loss::Pool::Damage, Loss::Of::Flat, plain.ehpPool / 100.0, "Time", 0.1, 0.1});
+    CHECK(timeOfDeath(hurts, 0.0, 1.0, 600.0).value_or(0.0) == Approx(10.0).margin(0.2));
+    // It also keeps Energy Shield from charging; Life lost does not.
+    Defences charges = defencesWith({shield}), bled = charges, burnt = charges;
+    bled.losses.push_back({Loss::Pool::Life, Loss::Of::Flat, 1.0, "Time", 0.1, 0.1});
+    burnt.losses.push_back({Loss::Pool::Damage, Loss::Of::Flat, 0.001, "Time", 0.1, 0.1});
+    CHECK_FALSE(timeOfDeath(charges, 900.0, 12.0, 600.0));
+    CHECK_FALSE(timeOfDeath(bled, 900.0, 12.0, 600.0));
+    CHECK(timeOfDeath(burnt, 900.0, 12.0, 600.0));
+}

@@ -1765,7 +1765,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "-45% Paralysis Effect received",
           "-100% Ignite Effect received",
           "Inflicts Trauma that deals 100 Damage on yourself on Critical Strike",
-          "Takes 10 True Damage every 0.1s",
           "+180% Warcry Area",
           "-25% additional Explosion Area for the supported skill",
           "+10% base radius for each explosion",

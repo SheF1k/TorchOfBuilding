@@ -2651,10 +2651,10 @@
 {"in":"Consumes 1 stack of Agility Blessing when casting an Attack Skill","mods":[{"group":"Agility","requiredTags":1,"stat":"BlessingConsumePerCast","type":"Base","value":1.0}],"ok":true}
 {"in":"Consumes 10% of current Life on skill use","mods":[{"stat":"LifeConsumedPerCast","type":"Base","value":10.0}],"ok":true}
 {"in":"Consumes 10% of current Life when Synthetic Troop Minions use skills","mods":[{"stat":"TroopLifeConsume","type":"Base","value":10.0}],"ok":true}
-{"in":"Consumes 12% of current Life and Energy Shield per second while Fervor is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"fervor","negate":false,"var":""}],"stat":"LifeConsumedPerSecond","type":"Base","value":12.0}],"ok":true}
+{"in":"Consumes 12% of current Life and Energy Shield per second while Fervor is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"fervor","negate":false,"var":""}],"group":"shield|current|Time|1","stat":"PoolLoss","type":"Base","value":12.0},{"conditions":[{"atLeast":0.0,"flag":"fervor","negate":false,"var":""}],"stat":"LifeConsumedPerSecond","type":"Base","value":12.0}],"ok":true}
 {"in":"Consumes 20% of current Life on skill use","mods":[{"stat":"LifeConsumedPerCast","type":"Base","value":20.0}],"ok":true}
 {"in":"Consumes 20% of current Life when you use Attack Skills","mods":[{"requiredTags":1,"stat":"LifeConsumedPerCast","type":"Base","value":20.0}],"ok":true}
-{"in":"Consumes 30% of current Life and Energy Shield per second","mods":[{"stat":"LifeConsumedPerSecond","type":"Base","value":30.0}],"ok":true}
+{"in":"Consumes 30% of current Life and Energy Shield per second","mods":[{"group":"shield|current|Time|1","stat":"PoolLoss","type":"Base","value":30.0},{"stat":"LifeConsumedPerSecond","type":"Base","value":30.0}],"ok":true}
 {"in":"Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s","mods":[{"group":"0.03","stat":"ManaConsumedPerCast","type":"Base","value":4.0}],"ok":true}
 {"in":"Consumes 5% of Max Life when you use Summon Skills","inert":true,"ok":true}
 {"in":"Consumes 5% of current Life on skill use","mods":[{"stat":"LifeConsumedPerCast","type":"Base","value":5.0}],"ok":true}
@@ -3507,7 +3507,7 @@
 {"in":"Sweep Slash:","inert":true,"ok":true}
 {"in":"Synthetic Troop Minions summoned at a time +1","mods":[{"stat":"TroopsSummonedAtATime","type":"Base","value":1.0}],"ok":true}
 {"in":"Synthetic Troop Minions will be defeated 6 s after spawning","mods":[{"stat":"TroopLifetime","type":"Base","value":6.0}],"ok":true}
-{"in":"Takes 10 True Damage every 0.1s","inert":true,"ok":true}
+{"in":"Takes 10 True Damage every 0.1s","mods":[{"group":"damage|flat|Time|0.1","stat":"PoolLoss","type":"Base","value":10.0}],"ok":true}
 {"in":"Takes 15 True Damage every 0.1s if you haven't used a Main Skill recently","inert":true,"ok":true}
 {"in":"Tanglable Main Active Spell Skills are supported by Clockwork Core, replacing the support skill in the second support skill slot of that skill","inert":true,"ok":true}
 {"in":"Tangle attaches to Minions instead of enemies","mods":[{"stat":"TangleOnMinions","type":"Flag","value":1.0}],"ok":true}

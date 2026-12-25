@@ -69,6 +69,42 @@ bool restores(const std::smatch& m, std::vector<Mod>& out, std::string&) {
     return true;
 }
 
+// What your own lines take: "PoolLoss" mods, their group "<life|shield|damage>|<max|current|flat>|<need>|<interval>" (Defence.cpp
+// setLosses; "damage" is damage you take, not Life you lose).
+Mod poolLoss(const char* pool, const char* of, const char* need, const std::string& interval, const std::string& value) {
+    Mod mod = make("PoolLoss", ModType::Base, std::stod(value));
+    mod.group = std::format("{}|{}|{}|{}", pool, of, need, interval);
+    return mod;
+}
+
+void addLossRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re("^loses " + kValue + " life and " + kValue + " energy shield every second" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(poolLoss("life", "flat", "Time", "1", m[1].str()));
+                         out.push_back(poolLoss("shield", "flat", "Time", "1", m[2].str()));
+                         return true;
+                     }});
+    // Burst of Anger; Druid's Dirge ("of current").
+    r.push_back(Rule{re("^loses " + kValue + "% (?:of )?(max|current) life and (?:max )?energy shield (?:every|per) second" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const char* of = m[2].str() == "max" ? "max" : "current";
+                         for (const char* pool : {"life", "shield"}) out.push_back(poolLoss(pool, of, "Time", "1", m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^loses " + kValue + "% current life and energy shield when inflicting wilt\\. interval: ?([\\d.]+) ?s" + kEnd),   // Chaos Abyss
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "shield"}) out.push_back(poolLoss(pool, "current", "Wilt", m[2].str(), m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^loses " + kValue + " life on hit" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Plain Echo
+                         out.push_back(poolLoss("life", "flat", "Hit", "0", m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^takes " + kValue + " true damage every ([\\d.]+) ?s" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Chest Armors
+                         out.push_back(poolLoss("damage", "flat", "Time", m[2].str(), m[1].str()));
+                         return true;
+                     }});
+}
+
 Mod regeneration(const char* stat, ModType type, const std::string& sign, const std::string& value) {
     return make(stat, type, (sign == "-" ? -1.0 : 1.0) * std::stod(value));
 }
@@ -76,6 +112,7 @@ Mod regeneration(const char* stat, ModType type, const std::string& sign, const 
 } // namespace
 
 void addRecoveryRules(std::vector<Rule>& r) {
+    addLossRules(r);
     // Not those with rules of their own: Mana alone (ModParserRaw.cpp) and Sentinel's on Block (ModParserRulesDefence.cpp).
     r.push_back(Rule{re("^(?!restores [^ ]+ mana )(?!restores [^ ]+ missing life and energy shield when blocking)"
                         "(?:([\\d.]+)% chance to )?restores? " + kValue + "(%)? (?:of )?((?:max |missing )?)"

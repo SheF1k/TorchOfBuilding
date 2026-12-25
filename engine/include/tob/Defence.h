@@ -156,6 +156,19 @@ struct Defences {
         double temporary = 0.0, lostOver = 0.0;   // Temporary Life, % of Max Life, and the seconds the same amount is lost over
     };
     std::vector<FatalSave> fatalSaves;
+    // What your own skills and lines take from you, once every `every` seconds (0: never): played over many hits. A cost never
+    // kills (LifeSwing.cpp's rule); `damage` is damage you take, and can.
+    struct Loss {
+        enum class Pool { Life, Shield, Damage } pool = Pool::Life;
+        enum class Of { Max, Current, Flat } of = Of::Current;
+        double amount = 0.0;    // % or points
+        std::string need;       // "Time", "Cast", "Hit" or "Wilt"
+        double interval = 0.0, every = 0.0;
+    };
+    std::vector<Loss> losses;
+    // Lost a second with this share (0-1) of the unsealed Life and of Energy Shield left.
+    double lifeLoss(double left) const;
+    double shieldLoss(double left) const;
     // Restoration Skills (Restoration.h): played over many hits, a charge each time Life falls under `below` %.
     struct RestorationSkill {
         std::string name;
@@ -242,6 +255,8 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
 void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's restores (Defences::restores), read with `ctx`.
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx);
+// The build's losses (Defences::losses) from its lines, read with `ctx`; the calculated skill's own costs are added with its rates.
+void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs
 // (0: never). calculateDefences knows only that you keep hitting; the calculation sets it again from its rates
 // (mechanics/DefenceStates.cpp).

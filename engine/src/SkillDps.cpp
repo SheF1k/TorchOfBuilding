@@ -91,7 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
+        "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
         "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "StoneskinShield", "StoneskinAbsorption", "StoneskinEvery", "TakenWithoutDeflection",
@@ -1403,7 +1403,12 @@ struct ComboShares {
 } // namespace
 // Ancestral Hate: "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
 // for the share of the time the Spirit is out. ASSUMED: each of its casts is one use.
-TOB_NOINLINE static void spiritToll(Defences& d, const ModDB& db, const EvalContext& ctx, TagMask tags, double casts, double share) {
+// Its casts cost your Life too (owner's recordings, 2026-11-09), at their rate over the whole fight.
+TOB_NOINLINE static void spiritToll(Defences& d, const ModDB& db, const EvalContext& ctx, TagMask tags, const SkillDpsResult& spirit, double share) {
+    const double casts = spirit.castsPerSecond;
+    if (casts * share > 0.0)
+        for (const auto& [of, amount] : {std::pair{Defences::Loss::Of::Flat, spirit.lifeCostPerCast}, {Defences::Loss::Of::Current, spirit.lifeConsumedPerCast}})
+            if (amount > 0.0) d.losses.push_back({Defences::Loss::Pool::Life, of, amount, "Spirit", 0.0, 1.0 / (casts * share)});
     if (!(tags & bit(SkillTag::Attack))) return;
     for (const Mod& m : db.mods()) {
         if (m.stat != "TakenPerSpiritUse" || !db.applies(m, ctx)) continue;
@@ -1834,6 +1839,8 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     SkillDpsResult r = uptime >= 1.0 ? playerBerserk
                        : uptime <= 0.0 ? buildingPass
                                        : mixResults({{uptime, 1.0, &playerBerserk}, {1.0 - uptime, 1.0, &buildingPass}});
+    for (Defences::Loss& l : r.defences.losses)   // your own uses over the build-up and Berserk
+        if (l.need == "Cast") l.every = r.castsPerSecond > 0.0 ? 1.0 / r.castsPerSecond : 0.0;
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
         r.burstCritCooldown = inBerserk.burstCritCooldown;
@@ -1849,7 +1856,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     }
     if (spirit) {
         r.seethingSpiritDps = uptime * spirit->dps;
-        spiritToll(r.defences, db, berserkCtx, build.seethingSpirit->main.tags, spirit->castsPerSecond, uptime * spiritShare);
+        spiritToll(r.defences, db, berserkCtx, build.seethingSpirit->main.tags, *spirit, uptime * spiritShare);
         auto shown = std::make_shared<SkillDpsResult>(*spirit);
         scaleDps(*shown, uptime);
         // Its own group on its Sheet (owner, ruling 14): the skill it casts and its rates.
