@@ -80,7 +80,7 @@ void addDefenceRules(std::vector<Rule>& r) {
                                             std::stod(m[1].str())));
                          return true;
                      }});
-    // Master Defender Pendant: armor pieces, each using the existing gear-slot Defense.
+    // Master Defender Pendant. ASSUMED: "all Armor" is Helmet, Chest, Gloves and Boots, not the shield.
     r.push_back(Rule{re(std::string("^") + kNum + "% defense from all armor$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          const double value = std::stod(m[1].str());
@@ -133,7 +133,7 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make(life ? "MaxEnergyShield" : "Evasion", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
-    // Devouring Tide sets the character's Fire Resistance rather than adding to it.
+    // Devouring Tide. ASSUMED: "fixed" replaces everything else that gives Fire Resistance.
     r.push_back(Rule{re(std::string("^fire resistance is fixed at ") + kNum + "%$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("FireResistance", ModType::Override, std::stod(m[1].str())));
