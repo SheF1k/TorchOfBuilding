@@ -208,6 +208,15 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"inflicts cold infiltration when this skill hits", "InflictColdInfiltration"},
         // Spell Tangle: the main skill is cast as Tangles (Build.cpp, SkillDps).
         {"is cast as a spell tangle", "SpellTangle"},
+        // What keeps a Netherrealm map's Frosted off you (owner, 2026-12-25): Frosted is a Frostbite, an Elemental Ailment and
+        // crowd control. Immunity to Freeze alone does not.
+        {"immune to frostbite", "ImmuneToFrosted"},
+        {"immune to elemental ailment", "ImmuneToFrosted"},
+        {"immune to elemental ailments", "ImmuneToFrosted"},
+        {"immune to ailment", "ImmuneToFrosted"},
+        {"immune to ailments", "ImmuneToFrosted"},
+        {"immune to crowd control effects", "ImmuneToFrosted"},
+        {"immune to crowd control", "ImmuneToFrosted"},
         {"deems the enemy at low life", "DeemEnemyLowLife"},
         {"has dormant entanglement", "DormantEntanglement"},
         {"tangle attaches to minions instead of enemies", "TangleOnMinions"},

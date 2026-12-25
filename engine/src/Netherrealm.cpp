@@ -110,6 +110,25 @@ std::optional<MapLine> stackingLine(const MapLine& line) {
     return std::nullopt;
 }
 
+// "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s": always up while
+// clearing (owner, 2026-12-25). tlidb Frosted: 20% less Attack, Cast and Movement Speed, ASSUMED as an additional -20%;
+// Frozen for 2 s at 5 stacks is not counted.
+std::optional<MapLine> frostedLine(MapLine line) {
+    static const std::regex kFrosted(R"(\bchance to inflict frosted on you\b)", kFlags);
+    if (!has(line.text, kFrosted)) return std::nullopt;
+    line.kind = Kind::Counted;
+    line.frosted = true;
+    line.lines = {"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"};
+    line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
+    return line;
+}
+
+// Frostbite, Elemental Ailment, Ailment or crowd control immunity (owner, 2026-12-25).
+bool immuneToFrosted(const GameData& data, const nlohmann::json& build) {
+    const BuildState state = loadBuild(data, build);
+    return state.mods.flag("ImmuneToFrosted", EvalContext{0, 0, &state.config, "", nullptr});
+}
+
 // Lines about the monsters: the damage they take and deal, their Life, what they put on you.
 std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
     static const std::regex kTake(R"(^monsters take ([+-][\d.]+)% additional damage\.?$)", kFlags);
@@ -150,7 +169,7 @@ MapLine readMapLine(const std::string& given) {
     static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
-        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
     MapLine line;
     line.text = given;
     if (given.empty() || has(given, kKey)) {
@@ -173,6 +192,7 @@ MapLine readMapLine(const std::string& given) {
     const std::string text = std::regex_replace(given, kStage, "");
     if (auto read = stackingLine(line)) return *read;
     if (auto read = stateLine(line)) return *read;
+    if (auto read = frostedLine(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = monsterLine(line, text)) return *read;
     // "-30% additional Cold Damage for you": the build's own line. Anything with a clause around it is not guessed at.
@@ -297,6 +317,12 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     double damageFactor = 1.0;
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
+    if (std::ranges::any_of(report.rows, [](const MapReport::Row& row) { return row.line.frosted; }) && immuneToFrosted(data, build))
+        for (MapReport::Row& row : report.rows)
+            if (row.line.frosted) {
+                row.line.lines.clear();
+                row.line.note = "This build is immune to it";
+            }
     for (const MapReport::Row& row : report.rows) {
         if (!row.line.lines.empty()) mods.push_back(&row.line);
         damageFactor *= row.line.damageFactor;

@@ -29,6 +29,7 @@ struct MapLine {
     std::vector<std::string> lines;   // what the build gets, in the parser's wording
     double damageFactor = 1.0;        // "monsters take -30% additional damage": all your damage, minions' too
     double lifeFactor = 1.0;          // "+10% additional Max Life" of the monsters
+    bool frosted = false;             // it puts Frosted on you: nothing on a build that is immune (netherrealmReport)
     std::string note;
 };
 MapLine readMapLine(const std::string& text);
@@ -53,7 +54,7 @@ struct MapReport {
     // How many times as long the same monster takes to kill; infinity when the map leaves no damage, 0 without DPS in town.
     double killTime = 0.0;
     struct Row {
-        MapLine line;
+        MapLine line;                 // as it stands on this build: an immunity takes its lines away
         double damage = 0.0;          // DPS before the cap with this line alone / without it - 1
         double toughness = 0.0;       // the worst change of max hit or damage over time survived, the same way
     };

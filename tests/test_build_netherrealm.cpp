@@ -157,9 +157,8 @@ TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)")
     const std::string stays = " This effect persists even when you enter the Full Life status again.";
     CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage when at Full Life"});
     CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken when at Full Life"});
-    // Rare monsters' own healing and Frosted are not in the calculation.
+    // Rare monsters' own healing is not in the calculation.
     CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").kind == Kind::NotCounted);
-    CHECK(readMapLine("When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s").kind == Kind::NotCounted);
     nlohmann::json build = attackBuild(false, false);
     build["extra_lines"].push_back("+20% Erosion Resistance");
     const GameData data = attackData();
@@ -197,6 +196,29 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
     CHECK(rows({"Seals 10% Max Life"}) == std::vector<double>{0.0, 0.0, 0.0, 0.0});      // neither full nor low
     CHECK(rows({"Seals 95% Max Life"}) == std::vector<double>{0.0, 0.0, -0.27, 0.0});    // always at Low Life
     CHECK(rows({"Seals 95% Max Mana"}) == std::vector<double>{-0.23, -0.2, 0.0, -0.1});  // always at Low Mana
+}
+
+TEST_CASE("Netherrealm: Frosted is always up while clearing, unless the build is immune (owner, 2026-12-25)") {
+    const GameData data = attackData();
+    auto run = [&](const std::vector<std::string>& own) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : own) build["extra_lines"].push_back(l);
+        return netherrealmReport(data, build, {0, {"When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s"}}).rows[0];
+    };
+    CHECK(run({}).damage == Approx(-0.2));
+    for (const char* line : {"Immune to Frostbite", "Immune to Elemental Ailments", "Immune to Ailment", "Immune to crowd control effects",
+                             "Immune to Frostbite when at Full Life"}) {
+        INFO(line);
+        const MapReport::Row row = run({line});
+        CHECK(row.damage == Approx(0.0).margin(1e-9));
+        CHECK(row.line.note == "This build is immune to it");
+    }
+    // Not these: Freeze is what Frosted turns into, the others are other things; a condition the build does not meet.
+    for (const char* line : {"Immune to Freeze", "Immune to Ignite", "Immune to Blinding", "Minions are immune to Frostbite and Freeze",
+                             "Immune to Frostbite when at Low Life"}) {
+        INFO(line);
+        CHECK(run({line}).damage == Approx(-0.2));
+    }
 }
 
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
