@@ -45,10 +45,10 @@
 // damage: Energy Shield first, it stops the charge, and it can kill. ASSUMED: "per second" ones come once a second.
 //
 // Restoration Skills (Defences::restorationSkills), over many hits only: by hand you use one at Low Life, a trigger on its own
-// condition, whatever your Life (owner, 2026-12-25). A heal ends at full Life (tlidb); while one is under way Mediums Life and
+// condition, whatever your Life (owner, 2026-12-25): what casts whenever a charge is there wastes it at full Life, so it has used
+// them all before the first hit. A heal ends at full Life (tlidb); while one is under way Mediums Life and
 // Rejuvenation are disabled (tlidb), and you use no other by hand.
-// ASSUMED: by hand at once; one charge fills at a time; what casts whenever a charge is there does so at full Life too, so it has
-// used them all before the first hit; casting a skill again starts its heal anew, and different skills' heals add up.
+// ASSUMED: by hand at once; one charge fills at a time; casting a skill again starts its heal anew, and different skills' heals add up.
 #include "tob/HitSurvival.h"
 
 #include <algorithm>
