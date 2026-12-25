@@ -97,6 +97,7 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
     setFightRates(r.defences, [&](std::string_view need) {
         if (need == "Hit") return hits;
         if (need == "Cast") return r.castsPerSecond;
+        if (need == "Whimsy") return r.whimsyExplosionsPerSecond;
         if (need == "Wilt") return std::ranges::find(r.enemyAilments, "Wilt") != r.enemyAilments.end() ? hits : 0.0;
         if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
         if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;

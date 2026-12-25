@@ -89,6 +89,9 @@ TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2
     const char* shield = "- 50% additional damage taken when casting Ingenuity Overload for 1s";
     CHECK(bing({essence, signal, overload, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken * 0.975));
     CHECK(bing({essence, signal, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken));
+    // Trouble Maker: each Whimsy Explosion (every 5 s) takes 20% of both pools.
+    const Defences trouble = bing({essence, signal, overload, "+3 Max Spell Burst", "Loses 20% Max Life and Energy Shield when Whimsy Explosion hits yourself"}).defences;
+    CHECK(trouble.lifeLoss(0.3) == Approx(0.2 * trouble.maxLife / 5.0));
     // Without the Trait Skill's Overload, only the bursts.
     CHECK(bing({essence, signal, "+3 Max Spell Burst"}).hitDps == Approx(plain * 1.2 * 3.0 / 2));
     // Ingenious Chaos Principle: +20% per Max Spell Burst (+60%); Law of Ingenuity: 45% to keep it (cost 55).

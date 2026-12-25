@@ -41,6 +41,7 @@ Defences and recovery
 - Life Tonic, Compound Tonic and Resurrection Warcry's heal are listed on the Main tab with their charges, and hits over time
   use them. Restoration Effect and Duration, their supports and Enamor's restore count.
 - Life and Energy Shield your own skills and gear take count in the hits over time, and the Main tab shows them a second.
+- With Magister's Dirge, max hit counts the 60% of Energy Shield that is always there. Strange Snow's Life likewise.
 - Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The
   Brave's Dirge, and Ancestral Hate's extra damage taken lowers your max hit.
 - Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.

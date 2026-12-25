@@ -162,11 +162,13 @@ struct Defences {
         enum class Pool { Life, Shield, Damage } pool = Pool::Life;
         enum class Of { Max, Current, Flat } of = Of::Current;
         double amount = 0.0;    // % or points
-        std::string need;       // "Time", "Cast", "Hit" or "Wilt"
+        std::string need;       // "Time", "Cast", "Hit", "Wilt", "Whimsy", or "Full": as the pool fills up, at most once an interval
         double interval = 0.0, every = 0.0;
     };
     std::vector<Loss> losses;
     // Lost a second with this share (0-1) of the unsealed Life and of Energy Shield left.
+    // The share (0-1) of the pool's max that its "Full" losses take: a full pool is never kept.
+    double lostAtFull(Loss::Pool pool) const;
     double lifeLoss(double left) const;
     double shieldLoss(double left) const;
     // Restoration Skills (Restoration.h): played over many hits, a charge each time Life falls under `below` %.

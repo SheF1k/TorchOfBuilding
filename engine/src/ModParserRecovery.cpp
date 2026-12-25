@@ -95,6 +95,20 @@ void addLossRules(std::vector<Rule>& r) {
                          for (const char* pool : {"life", "shield"}) out.push_back(poolLoss(pool, "current", "Wilt", m[2].str(), m[1].str()));
                          return true;
                      }});
+    r.push_back(Rule{re("^at full energy shield, loses " + kValue + "% of max energy shield" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(poolLoss("shield", "max", "Full", "0", m[1].str()));   // Magister's Dirge
+                         return true;
+                     }});
+    r.push_back(Rule{re("^consumes " + kValue + "% of max life and inflicts [\\d.]+ affliction to nearby enemies when at full life\\. interval: ?([\\d.]+) ?s" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Strange Snow
+                         out.push_back(poolLoss("life", "max", "Full", m[2].str(), m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^loses " + kValue + "% max life and energy shield when whimsy explosion hits yourself" + kEnd),   // Trouble Maker
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "shield"}) out.push_back(poolLoss(pool, "max", "Whimsy", "0", m[1].str()));
+                         return true;
+                     }});
     r.push_back(Rule{re("^loses " + kValue + " life on hit" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Plain Echo
                          out.push_back(poolLoss("life", "flat", "Hit", "0", m[1].str()));
                          return true;

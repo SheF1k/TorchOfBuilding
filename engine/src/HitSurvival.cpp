@@ -60,7 +60,7 @@ constexpr int kStepsPerSecond = 100;
 constexpr int kBufferTickSteps = kStepsPerSecond / 2, kBufferTicks = 8;   // every 0.5 s for 4 s
 constexpr int kRestorationTickSteps = kStepsPerSecond / 10;               // Defences::regainRestorationSeconds
 constexpr double kChargeDelaySeconds = 2.0, kChargeShare = 0.2, kLowShield = 0.35;
-constexpr double kLowLife = 0.35, kSevereInjury = 0.5;   // tlidb Low Life, Severe Injury
+constexpr double kLowLife = 0.35, kFullLife = 0.95, kSevereInjury = 0.5;   // tlidb Low Life, Full Life, Severe Injury
 
 int toSteps(double seconds) { return std::max(1, static_cast<int>(std::lround(seconds * kStepsPerSecond))); }
 
@@ -94,11 +94,12 @@ double blockChance(const Defences& d) {
 class Fight {
 public:
     Fight(const Defences& d, bool saves)
-        : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(topLife_),
-          shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
+        : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
+          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
-          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0) {
+          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
+          fullReady_(d.losses.size(), 0) {
         for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges), 0});
     }
 
@@ -234,7 +235,16 @@ private:
     // What your own skills and lines take.
     void pay(int step) {
         using Loss = Defences::Loss;
-        for (const Loss& l : d_.losses) {
+        for (std::size_t i = 0; i < d_.losses.size(); ++i) {
+            const Loss& l = d_.losses[i];
+            if (l.need == "Full") {   // Magister's Dirge; Strange Snow at Full Life
+                const bool life = l.pool == Loss::Pool::Life;
+                if (step < fullReady_[i] || (life ? life_ < kFullLife * maxLife_ : topShield_ <= 0.0 || shield_ < topShield_)) continue;
+                fullReady_[i] = step + (l.interval > 0.0 ? toSteps(l.interval) : 1);
+                double& left = life ? life_ : shield_;
+                left = std::max(life ? 1.0 : 0.0, left - l.amount / 100.0 * (life ? maxLife_ : topShield_));
+                continue;
+            }
             if (l.every <= 0.0) continue;
             // Several within a step at more than 100 a second; else one each time `every` seconds are over.
             const double before = std::floor((step - 1) / (l.every * kStepsPerSecond) + 1e-9);
@@ -331,7 +341,7 @@ private:
     double maxLife_, blocks_;
     double barrier_, stoneskin_, bulwark_;   // what is left of them
     std::vector<int> ready_;   // when each restore a hit sets off can come again
-    std::vector<int> saveReady_;   // ... and each of d_.fatalSaves
+    std::vector<int> saveReady_, fullReady_;   // ... and each of d_.fatalSaves, and of the losses at a full pool
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
     int lessUntil_ = 0;
     struct Stock { int charges, next; };   // next: the step the next charge comes at, 0 when full or never

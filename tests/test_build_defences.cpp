@@ -1775,3 +1775,33 @@ TEST_CASE("Your own costs: Life and Energy Shield lost each second, use, hit or 
     CHECK_FALSE(timeOfDeath(bled, 900.0, 12.0, 600.0));
     CHECK(timeOfDeath(burnt, 900.0, 12.0, 600.0));
 }
+
+TEST_CASE("Costs at a full pool, Bull's Rage's Life and Trouble Maker's explosions") {
+    using Loss = Defences::Loss;
+    const std::string shield = "+1000 Max Energy Shield", magister = "At Full Energy Shield, loses 40% of Max Energy Shield";
+    const Defences plain = defencesWith({shield}), dirge = defencesWith({shield, magister});
+    // The hit meets the Energy Shield that is always there: 60%.
+    CHECK(dirge.maxEnergyShield == Approx(plain.maxEnergyShield));
+    CHECK(dirge.ehpPool == Approx(plain.ehpPool - 0.4 * plain.maxEnergyShield));
+    CHECK(hitSurvival(dirge).full == Approx(dirge.ehpPool).epsilon(1e-6));
+    CHECK(timeOfDeath(dirge, dirge.ehpPool * 0.99, 30.0, 20.0) == std::nullopt);
+    // Strange Snow: 20% of Max Life at Full Life; with over 5% sealed you never are.
+    const std::string snow = "Consumes 20% of Max Life and inflicts 50 Affliction to nearby enemies when at Full Life. Interval: 1s";
+    const Defences cold = defencesWith({snow}), bare = defencesWith({});
+    CHECK(cold.ehpPool == Approx(bare.ehpPool - 0.2 * bare.maxLife));
+    Defences sealed = cold;
+    sealed.unsealedLife = 0.9 * sealed.maxLife;
+    CHECK(sealed.lostAtFull(Loss::Pool::Life) == 0.0);
+    // Regenerating back to Full Life costs it again: a hit that 85% survives meets 80% or more, never 95%.
+    const Defences regen = defencesWith({snow, "Regenerates 5000 Life per second"});
+    CHECK(timeOfDeath(regen, 0.97 * bare.maxLife, 3.0, 60.0).has_value());
+    CHECK_FALSE(timeOfDeath(regen, 0.79 * bare.maxLife, 3.0, 60.0).has_value());
+    // Bull's Rage: 15% of Max Life at each cast, every 10 s; its supports' Mana Cost Multipliers count.
+    const auto rage = [](nlohmann::json supports) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}, {{"name", "Bull's Rage"}, {"supports", std::move(supports)}}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const Defences bull = rage(nlohmann::json::array());
+    CHECK(bull.lifeLoss(0.5) == Approx(0.15 * bull.maxLife / 10.0));
+    CHECK(rage({{{"name", "Emergency restoration"}}}).lifeLoss(0.5) == Approx(1.1 * bull.lifeLoss(0.5)));
+}

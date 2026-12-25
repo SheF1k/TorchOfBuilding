@@ -41,6 +41,14 @@ double restoresBelow(const nlohmann::json& supports, double byHand) {
     return byHand;
 }
 
+// Bull's Rage: "This skill costs Life instead of Mana".
+bool costsLifeInstead(const nlohmann::json& card) {
+    for (const auto& block : arr(card, "description"))
+        for (const auto& l : block)
+            if (l.is_string() && normalizeText(l.get<std::string>()) == "this skill costs life instead of mana") return true;
+    return false;
+}
+
 // Terrain of Malice: "The supported Curse Skill becomes an instant-cast skill" (owner, 2026-11-25: no cast time).
 bool instantCast(const nlohmann::json& supports) {
     return std::ranges::any_of(supports, [](const nlohmann::json& s) { return s.is_object() && s.value("name", "") == "Terrain of Malice"; });
@@ -1354,6 +1362,12 @@ void LoadContext::activeSkillCards() {
             if (std::ranges::find(b.curses, name) == b.curses.end()) b.curses.push_back(name);
         } else if (tags & bit(SkillTag::Empower)) {
             EmpowerBuff buff = readEmpower(*card, level, name, tags);
+            if (const std::string cost = obj(*card, "stats").value("Mana Cost", ""); cost.ends_with('%') && costsLifeInstead(*card)) {
+                buff.costsLife = std::atof(cost.c_str());
+                for (const auto& sup : supports)
+                    if (sup.is_object() && !sup.value("name", "").empty())
+                        buff.costsLife *= percentStat(data.skill(sup.value("name", "")), "Mana Cost Multiplier", 100.0) / 100.0;
+            }
             handCastOf(buff, *card, supports);
             if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
             b.installedEmpowers.push_back(name);
@@ -1958,6 +1972,15 @@ void LoadContext::empowerUptime() {
         if (!buff.warcry && uptime > 0.0 && cycle > 0.0) {
             shortest(empowerCycle, cycle);
             shortest(empowerOrDefensiveCycle, cycle);
+        }
+        if (buff.costsLife > 0.0 && uptime > 0.0 && cycle > 0.0) {   // at each cast. ASSUMED: of Max Life, as it would be of Max Mana
+            Mod cost{};
+            cost.stat = "PoolLoss";
+            cost.type = ModType::Base;
+            cost.value = buff.costsLife;
+            cost.group = std::format("life|max|Time|{}", cycle);
+            cost.source = buff.name;
+            b.mods.add(std::move(cost));
         }
         if (buff.restoresLife > 0.0 && uptime > 0.0 && !b.mods.flag("NoRestorationSkills", ctx)) b.mods.add(warcryHeal(buff, cycle, ctx));
         const bool handCast = buff.handCast && (buff.warcry || std::ranges::none_of(b.mods.mods(), [](const Mod& m) {

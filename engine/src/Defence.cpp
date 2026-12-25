@@ -180,6 +180,14 @@ static double lostPerSecond(const Defences& d, Defences::Loss::Pool pool, double
             out += (l.of == Defences::Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Defences::Loss::Of::Max ? max : current)) / l.every;
     return out;
 }
+double Defences::lostAtFull(Loss::Pool pool) const {
+    // Strange Snow needs Full Life, 95% (tlidb Life): sealed past 5% you never are.
+    if (pool == Loss::Pool::Life && unsealedLife < 0.95 * maxLife) return 0.0;
+    double share = 0.0;
+    for (const Loss& l : losses)
+        if (l.pool == pool && l.need == "Full") share = std::max(share, l.amount / 100.0);
+    return std::min(share, 1.0);
+}
 double Defences::lifeLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Life, maxLife, unsealedLife * left); }
 double Defences::shieldLoss(double left) const { return lostPerSecond(*this, Loss::Pool::Shield, maxEnergyShield, maxEnergyShield * left); }
 
@@ -559,9 +567,14 @@ Defences calculateDefences(const BuildState& build) {
         if (!cfg.var(var)) cfg.vars[var] = value;
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
 
+    setLosses(d, db, ectx);
+    // "At Full Energy Shield, loses 40%", "Consumes 20% of Max Life ... when at Full Life": the hit meets what is always there, the pool
+    // just after it. ASSUMED.
+    const double keptLife = d.unsealedLife - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife;
+    const double keptShield = d.maxEnergyShield * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield));
     // "Monsters deal +15% additional damage to Life" / "... to Energy Shield" (a Netherrealm map's): that pool goes as much faster.
-    const double life = std::max(0.0, d.unsealedLife) / db.more({"MonsterDamageToLife"}, ectx);
-    const double shield = std::max(0.0, d.maxEnergyShield) / db.more({"MonsterDamageToShield"}, ectx);
+    const double life = std::max(0.0, keptLife) / db.more({"MonsterDamageToLife"}, ectx);
+    const double shield = std::max(0.0, keptShield) / db.more({"MonsterDamageToShield"}, ectx);
     const double bypass = std::clamp(db.sum(ModType::Base, {"EnergyShieldBypass"}, ectx) / 100.0, 0.0, 1.0);
     const double beforeMana = bypass > 0.0 ? std::min(life / bypass, life + shield) : life + shield;
     const double manaFirst = std::clamp(db.sum(ModType::Base, {"ManaBeforeLife"}, ectx) / 100.0, 0.0, 1.0);
@@ -607,7 +620,6 @@ Defences calculateDefences(const BuildState& build) {
     setAilmentAvoidance(d, db, ectx);
     setShieldCharge(d, db, ectx);
     setRestores(d, db, ectx);
-    setLosses(d, db, ectx);
     setFightRates(d, [](std::string_view need) { return need == "Hit" ? std::numeric_limits<double>::infinity() : 0.0; });
     setTemporaryLife(d, db, ectx);
 
