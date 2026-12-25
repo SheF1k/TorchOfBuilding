@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills and Hero tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills, Hero and Talents tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -13,9 +13,11 @@
 #include "LoadoutBar.h"
 #include "MainWindow.h"
 #include "NewItemWizard.h"
+#include "PrismDialog.h"
 #include "SettingsDialog.h"
 #include "SkillCard.h"
 #include "SkillPicker.h"
+#include "TalentEditor.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -42,6 +44,7 @@
 #include <QToolButton>
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -575,6 +578,271 @@ void checkHero(MainWindow& w, const nlohmann::json& build, const Check& check, Q
     check(!translatedText(copy), "the build the Hero tab edited is in English");
 }
 
+// Every line and name of the talent boards and the prisms, whatever points or roll it is shown at.
+void checkTalentText(const TalentEditor& editor, const Check& check, QStringList& lines) {
+    std::set<QString> left;
+    int texts = 0, found = 0;
+    const auto text = [&](const QString& english_, const QString& shown) {
+        ++texts;
+        if (english(shown)) left.insert(english_);
+        else ++found;
+    };
+    const auto plain = [](const nlohmann::json& j) { return QString::fromStdString(j.get<std::string>()); };
+    for (const auto& board : editor.talentBoards()) {
+        text(plain(board["name"]), lang::name(plain(board["name"])));
+        for (const char* part : {"core_talents", "nodes"})
+            for (const auto& talent : board.value(part, nlohmann::json::array())) {
+                text(plain(talent["name"]), lang::name(plain(talent["name"])));
+                for (const auto& mod : talent["mods"]) text(plain(mod), lang::line(plain(mod)));
+            }
+    }
+    const nlohmann::json& prisms = editor.prismData();
+    for (const char* part : {"base", "slot3"})
+        for (const auto& affix : prisms[part]) text(plain(affix["text"]), prismLine(plain(affix["text"])));
+    for (const auto& affix : prisms["slot2"]) text(plain(affix), prismLine(plain(affix)));
+    for (const auto& [core, mods] : prisms["replacements"].items()) {
+        text(QString::fromStdString(core), lang::name(QString::fromStdString(core)));
+        for (const auto& mod : mods) text(plain(mod), lang::line(plain(mod)));
+    }
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(texts > 1500 && left.empty(), QString("talents and prisms: %1 of %2 texts are translated").arg(found).arg(texts));
+}
+
+// The Talents tab: the build's own pages, then on a copy every board with its talents' cards, the panel choice, the core
+// talents' window and those of the prisms and Inverse Images. Nothing in English, and both builds stay in it.
+void checkTalents(MainWindow& w, const nlohmann::json& build, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "talents");
+    auto* talents = w.findChild<TalentEditor*>();
+    check(talents != nullptr, "the Talents tab is there");
+    if (!talents) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    for (int r = 0; r < 4; ++r) {
+        talents->showPage(r);
+        checkPage(*talents, QString("the Talents tab, page %1").arg(r + 1), check, true);
+        save(w, QString("talents_%1").arg(r + 1));
+    }
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Talents tab changes nothing in the build");
+    checkTalentText(*talents, check, lines);
+
+    std::set<QString> wrong;
+    const auto look = [&](const QWidget& widget, const QString& what) {
+        for (const QString& t : textsIn(widget, true))
+            if (english(t)) wrong.insert(what + ": " + t);
+    };
+    const auto report = [&](bool good, const QString& what) {
+        check(good && wrong.empty(), what + " " + QStringList(wrong.begin(), wrong.end()).join(", "));
+        wrong.clear();
+    };
+    const auto card = []() -> QWidget* {
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top->objectName() == "talentCard" && top->isVisible()) return top;
+        return nullptr;
+    };
+    // The window a click opens, looked at and closed again.
+    const auto opened = [&](QAbstractButton* button, const std::function<void(QDialog&)>& with) {
+        bool seen = false;
+        QTimer::singleShot(0, [&] {
+            if (auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget())) {
+                seen = true;
+                with(*d);
+                d->close();
+            }
+        });
+        if (button) button->click();
+        QApplication::processEvents();
+        return seen;
+    };
+
+    nlohmann::json copy = build;
+    const nlohmann::json& prisms = talents->prismData();
+    TalentEditor page(talents->talentBoards(), prisms);
+    page.setDpsFunction([](const nlohmann::json& b) { return 1000.0 + static_cast<double>(b["talents"].dump().size()); });
+    page.resize(1500, 950);
+    page.setBuild(&copy);
+    page.show();
+    const auto nodes = [&](int r) {
+        std::vector<QAbstractButton*> out;
+        for (QAbstractButton* b : page.findChildren<QAbstractButton*>())
+            if (b->property("col").isValid() && b->property("page").toInt() == r && !b->isHidden()) out.push_back(b);
+        return out;
+    };
+    QElapsedTimer time;
+    time.start();
+    int cards = 0;
+    for (const auto& board : page.talentBoards()) {
+        const std::string slug = board["slug"];
+        const bool god = slug.find("_of_") != std::string::npos;
+        const int r = god ? 0 : 2;
+        for (const bool full : {false, true}) {   // no points, then all of them: too many, so with every warning
+            nlohmann::json panel = {{"board", slug}, {"core", nlohmann::json::array()}, {"nodes", nlohmann::json::array()}};
+            if (full) {
+                for (const auto& n : board["nodes"]) panel["nodes"].push_back({n["col"], n["row"], n["max_points"]});
+                for (const auto& c : board["core_talents"]) panel["core"].push_back(c["name"]);
+            }
+            copy["talents"][r] = panel;
+            page.setBuild(&copy);
+            page.showPage(r);
+            QApplication::processEvents();
+            const QString name = QString::fromStdString(slug);
+            look(page, name);
+            for (QAbstractButton* b : nodes(r)) {
+                page.showCard(b, false);
+                if (const QWidget* shown = card()) {
+                    ++cards;
+                    look(*shown, name);
+                }
+                if (!full) continue;
+                const QString dps = page.nodeDpsText(r, b->property("col").toInt(), b->property("row").toInt());
+                if (english(dps)) wrong.insert(name + ": " + dps);
+            }
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            if (!full || (slug != "God_of_Might" && slug != "Lich")) continue;
+            save(page, "talents_full_" + name);
+            if (QWidget* shown = card()) save(*shown, "talent_card_" + name);
+        }
+        for (int tier = 0; tier < (god ? 2 : 1); ++tier)
+            if (!opened(page.findChild<QPushButton*>(QString("core%1_%2").arg(r).arg(tier)), [&](QDialog& d) {
+                    look(d, "core talents");
+                    if (slug == "God_of_Might" && tier == 0) save(d, "talents_core");
+                }))
+                wrong.insert("no core talents' window");
+    }
+    lines << QString("     the talent boards took %1 ms").arg(time.restart());
+    report(cards > 1000, QString("the Talents tab: %1 talent cards on every board, none in English").arg(cards));
+
+    // Another panel for a page, each with its card.
+    copy = build;
+    page.setBuild(&copy);
+    int panels = 0;
+    for (int r = 0; r < 4; ++r) {
+        page.showPage(r);
+        if (auto* reselect = page.findChild<QPushButton*>(QString("reselect%1").arg(r))) reselect->click();
+        QApplication::processEvents();
+        look(page, "panel choice");
+        if (r == 2) save(page, "talents_choice");
+        for (QToolButton* b : page.findChildren<QToolButton*>()) {
+            if (!b->objectName().startsWith("pick_") || !b->isVisible()) continue;
+            QEvent enter(QEvent::Enter);
+            QApplication::sendEvent(b, &enter);
+            if (const QWidget* shown = card()) {
+                ++panels;
+                look(*shown, b->objectName());
+            }
+        }
+        if (auto* cancel = page.findChild<QPushButton*>("pickCancel")) cancel->click();
+    }
+    report(panels > 30, QString("%1 panels to choose, none in English").arg(panels));
+
+    // A prism of every base and of every effect, as crafted, in the inventory and on the tree.
+    const auto rolls = [&](PrismDialog& d) {
+        for (QComboBox* box : d.findChildren<QComboBox*>())
+            for (int i = 0; i < box->count() && box->isEnabled(); ++i) {
+                box->setCurrentIndex(i);
+                look(d, "prism");
+            }
+    };
+    nlohmann::json made = nlohmann::json::array();
+    for (const char* rarity : {"rare", "legendary"})
+        for (const auto& base : prisms["base"]) {
+            if (std::string(rarity) == "legendary" && base["kind"] == "addition") continue;
+            nlohmann::json from = {{"rarity", rarity}, {"base_text", base["text"]}, {"area", "3x3"}, {"slot2_text", prisms["slot2"][made.size() % prisms["slot2"].size()]}};
+            for (const auto& s : prisms["slot3"])   // its core talent's mutation, where it has one
+                if (base["kind"] == "replacement" && s["text"].get<std::string>().find("[" + base["core"].get<std::string>() + "]") != std::string::npos) from["slot3_text"] = s["text"];
+            PrismDialog d(prisms, from);
+            made.push_back(d.prism());
+            if (base == prisms["base"].back()) {
+                d.show();
+                look(d, "prism");
+                if (std::string(rarity) == "legendary") save(d, "prism_craft");
+                rolls(d);
+            }
+        }
+    check(made.size() > 10 && !translatedText(made), QString("%1 crafted prisms are in English").arg(made.size()));
+    for (auto& panel : copy["talents"])
+        if (panel.is_object()) panel.erase("prism"), panel.erase("inverse");
+    copy["prism_inventory"] = made;
+    copy["inverse_inventory"] = {{{"name", "Inverse Image"}, {"micro", 49.0}, {"medium", -100.0}, {"legendary", 50.0}}};
+    page.setBuild(&copy);
+    page.showPage(3);
+    QApplication::processEvents();
+    const auto preview = [&](const QString& what) {   // the card over each talent while placing
+        int seen = 0;
+        for (QAbstractButton* b : nodes(3)) {
+            QEvent enter(QEvent::Enter);
+            QApplication::sendEvent(b, &enter);
+            if (const QWidget* shown = card()) {
+                ++seen;
+                look(*shown, what);
+            }
+        }
+        look(page, what);
+        if (QWidget* shown = card()) save(*shown, what);
+        return seen;
+    };
+    const auto button = [&](const char* source) -> QPushButton* {
+        for (QPushButton* b : page.findChildren<QPushButton*>())
+            if (b->isVisible() && b->property("col").isNull() && b->text() == TalentEditor::tr(source)) return b;
+        return nullptr;
+    };
+    const auto pickFirst = [&](QDialog& d) {
+        look(d, "inventory");
+        if (auto* install = d.findChild<QPushButton*>("install0")) install->click();
+    };
+    check(opened(button("Install Prism"), [&](QDialog& d) { save(d, "prism_inventory"); pickFirst(d); }), "the prisms' inventory opens");
+    check(preview("prism_placing") > 10, "placing a prism shows what it would cover");
+    if (auto* cancel = button("Cancel placing")) cancel->click();
+    check(opened(button("Inverse Image"), [&](QDialog& d) { save(d, "inverse_inventory"); pickFirst(d); }), "the Inverse Images' inventory opens");
+    check(preview("inverse_placing") > 10, "placing an Inverse Image shows what it would reflect");
+    if (auto* cancel = button("Cancel placing")) cancel->click();
+    report(true, "the prisms' and Inverse Images' windows have nothing in English");
+
+    // Installed: a refused place first, then the cards of the page's talents under each prism.
+    page.installInverse(3, 0, 3, 2);
+    look(page, "refused");
+    int installed = 0;
+    for (std::size_t i = 0; i < made.size(); ++i) {
+        copy["prism_inventory"] = nlohmann::json::array({made[i]});
+        page.setBuild(&copy);
+        if (!page.installPrism(3, 0, 5, 1)) continue;
+        ++installed;
+        QApplication::processEvents();
+        look(page, "installed prism");
+        for (QAbstractButton* b : nodes(3)) {
+            page.showCard(b, false);
+            if (const QWidget* shown = card()) look(*shown, "installed prism");
+        }
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top->objectName() == "prismCard" && top->isVisible()) {
+                look(*top, "prism card");
+                if (i + 1 == made.size()) save(*top, "prism_card");
+            }
+        opened(page.findChild<QPushButton*>("core3_0"), [&](QDialog& d) { look(d, "core talents under a prism"); });
+        if (i + 1 == made.size()) save(page, "talents_prism");
+        page.removePrism(3);
+    }
+    const bool mirrored = page.installInverse(3, 0, 5, 1);
+    QApplication::processEvents();
+    look(page, "installed Inverse Image");
+    for (QAbstractButton* b : nodes(3)) {
+        page.showCard(b, false);
+        if (const QWidget* shown = card()) look(*shown, "installed Inverse Image");
+    }
+    save(page, "talents_inverse");
+    InverseDialog inverse(nlohmann::json{{"micro", 49.0}});
+    inverse.show();
+    look(inverse, "Inverse Image");
+    save(inverse, "inverse_craft");
+    lines << QString("     the panels and prisms took %1 ms, %2 prisms installed").arg(time.elapsed()).arg(installed);
+    report(installed > 5 && mirrored, "installed prisms and the Inverse Image have nothing in English");
+    page.waitForDps();
+    check(!translatedText(copy), "the build the Talents tab edited is in English");
+    page.hide();
+}
+
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
@@ -659,6 +927,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
         checkCrafting(*gear, build, check, {});
         checkSkills(w, check, lines, {});
         checkHero(w, build, check, lines, {});
+        checkTalents(w, build, check, lines, {});
         checkMain(w, check, {});
         return;
     }
@@ -701,5 +970,6 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     checkCrafting(*gear, build, check, dir);
     checkSkills(w, check, lines, dir);
     checkHero(w, build, check, lines, dir);
+    checkTalents(w, build, check, lines, dir);
     checkMain(w, check, dir);
 }

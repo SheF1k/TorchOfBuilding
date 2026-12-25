@@ -258,7 +258,7 @@ if(Qt6LinguistTools_FOUND)
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
-        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp -ts ${tob_ts}
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")

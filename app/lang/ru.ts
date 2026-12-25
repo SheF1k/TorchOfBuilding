@@ -1533,6 +1533,37 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>InverseDialog</name>
+    <message>
+        <source>Inverse Image affixes</source>
+        <translation type="unfinished">Аффиксы Отражения</translation>
+    </message>
+    <message>
+        <source>Reflected talents&apos; effect: -100% (nothing) unless the affix is Tempered.</source>
+        <translation type="unfinished">Эффект отражённых талантов: -100% (не действуют), пока аффикс не доведён «до блеска».</translation>
+    </message>
+    <message>
+        <source>Reflected Micro talents</source>
+        <translation type="unfinished">Отражённые малые таланты</translation>
+    </message>
+    <message>
+        <source>Reflected Medium talents</source>
+        <translation type="unfinished">Отражённые средние таланты</translation>
+    </message>
+    <message>
+        <source>Reflected Legendary Medium talents</source>
+        <translation type="unfinished">Отражённые средние легендарные таланты</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">До блеска</translation>
+    </message>
+    <message>
+        <source>%1%2%  (-100 to %3)</source>
+        <translation type="unfinished">%1%2%  (от -100 до %3)</translation>
+    </message>
+</context>
+<context>
     <name>ItemCardPopup</name>
     <message>
         <source>(Inactive)</source>
@@ -3281,6 +3312,156 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>PrismDialog</name>
+    <message>
+        <source>Craft an Ethereal Prism</source>
+        <translation type="unfinished">Создать Аномальную призму</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism affixes</source>
+        <translation type="unfinished">Аффиксы Аномальной призмы</translation>
+    </message>
+    <message>
+        <source>Rare (purple): slots 1 and 2</source>
+        <translation type="unfinished">Редкая (фиолетовая): ячейки 1 и 2</translation>
+    </message>
+    <message>
+        <source>Legendary: slots 1, 2 and 3</source>
+        <translation type="unfinished">Легендарная: ячейки 1, 2 и 3</translation>
+    </message>
+    <message>
+        <source>Rarity</source>
+        <translation type="unfinished">Редкость</translation>
+    </message>
+    <message>
+        <source>Base affix</source>
+        <translation type="unfinished">Базовый аффикс</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">(Нет)</translation>
+    </message>
+    <message>
+        <source>%1 (columns x rows)</source>
+        <translation type="unfinished">%1 (столбцы x ряды)</translation>
+    </message>
+    <message>
+        <source>Slot 1: area</source>
+        <translation type="unfinished">Ячейка 1: область</translation>
+    </message>
+    <message>
+        <source>Slot 2: effect in the area</source>
+        <translation type="unfinished">Ячейка 2: эффект в области</translation>
+    </message>
+    <message>
+        <source>Slot 3: legendary effect</source>
+        <translation type="unfinished">Ячейка 3: легендарный эффект</translation>
+    </message>
+    <message>
+        <source>Other affixes (uncrafted prisms)</source>
+        <translation type="unfinished">Другие аффиксы (несозданные призмы)</translation>
+    </message>
+    <message>
+        <source>(None / not crafted)</source>
+        <translation type="unfinished">(Нет / не создано)</translation>
+    </message>
+    <message>
+        <source>Replace core talent with %1</source>
+        <translation type="unfinished">Заменить основной талант на %1</translation>
+    </message>
+    <message>
+        <source>Add to core talent: %1</source>
+        <translation type="unfinished">Добавить к основному таланту: %1</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism</source>
+        <translation type="unfinished">Аномальная призма</translation>
+    </message>
+    <message>
+        <source>Rare prism</source>
+        <translation type="unfinished">Редкая призма</translation>
+    </message>
+    <message>
+        <source>Legendary prism</source>
+        <translation type="unfinished">Легендарная призма</translation>
+    </message>
+    <message>
+        <source>Effect Area: %1</source>
+        <translation type="unfinished">Область влияния: %1</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation type="unfinished">нет</translation>
+    </message>
+    <message>
+        <source>Base: %1</source>
+        <translation type="unfinished">База: %1</translation>
+    </message>
+    <message>
+        <source>Replaces the core talent: %1</source>
+        <translation type="unfinished">Заменяет основной талант: %1</translation>
+    </message>
+    <message>
+        <source>Core talent gains: %1</source>
+        <translation type="unfinished">Основной талант получает: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PrismInventoryDialog</name>
+    <message>
+        <source>Select the Inverse Image</source>
+        <translation type="unfinished">Выбор Отражения</translation>
+    </message>
+    <message>
+        <source>Select the Prism</source>
+        <translation type="unfinished">Выбор призмы</translation>
+    </message>
+    <message>
+        <source>Pick an Inverse Image and press Install, then click a talent to place it.</source>
+        <translation type="unfinished">Выберите Отражение и нажмите «Установить», затем щёлкните талант, чтобы разместить его.</translation>
+    </message>
+    <message>
+        <source>Pick a prism and press Install, then click a talent to place it.</source>
+        <translation type="unfinished">Выберите призму и нажмите «Установить», затем щёлкните талант, чтобы разместить её.</translation>
+    </message>
+    <message>
+        <source>Add an Inverse Image...</source>
+        <translation type="unfinished">Добавить Отражение...</translation>
+    </message>
+    <message>
+        <source>Craft a new prism...</source>
+        <translation type="unfinished">Создать новую призму...</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>No Inverse Images yet. Add one to install it.</source>
+        <translation type="unfinished">Отражений пока нет. Добавьте, чтобы установить.</translation>
+    </message>
+    <message>
+        <source>No prisms yet. Craft one to install it.</source>
+        <translation type="unfinished">Призм пока нет. Создайте, чтобы установить.</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">Призма</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation type="unfinished">Изменить</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Удалить</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation type="unfinished">Установить</translation>
+    </message>
+</context>
+<context>
     <name>RollEditor</name>
     <message>
         <source>%1  (%2 to %3)</source>
@@ -3705,8 +3886,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -4125,6 +4306,485 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">Поддержка для «%1»</translation>
+    </message>
+</context>
+<context>
+    <name>TalentEditor</name>
+    <message>
+        <source>Replacement core talent</source>
+        <translation type="unfinished">Заменяющий основной талант</translation>
+    </message>
+    <message>
+        <source>Prism: </source>
+        <translation type="unfinished">Призма: </translation>
+    </message>
+    <message>
+        <source>Level required:</source>
+        <translation type="unfinished">Требуется уровень:</translation>
+    </message>
+    <message>
+        <source>%1 (needs %2 points)</source>
+        <translation type="unfinished">%1 (нужно очков: %2)</translation>
+    </message>
+    <message>
+        <source>Core talent in %1 not selected (%2-point tier)</source>
+        <translation type="unfinished">%1: не выбран основной талант (ступень на %2 очков)</translation>
+    </message>
+    <message>
+        <source>%1: points in the %2 slot (column %3, row %4)</source>
+        <translation type="unfinished">%1: очки в ячейке «%2» (столбец %3, ряд %4)</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">Призма</translation>
+    </message>
+    <message>
+        <source>%1: no talent at column %2, row %3</source>
+        <translation type="unfinished">%1: в столбце %2, ряду %3 нет таланта</translation>
+    </message>
+    <message>
+        <source>column %1, row %2</source>
+        <translation type="unfinished">столбец %1, ряд %2</translation>
+    </message>
+    <message>
+        <source>%1: too many points in %2 (%3 of %4)</source>
+        <translation type="unfinished">%1: слишком много очков, %2 (%3 из %4)</translation>
+    </message>
+    <message>
+        <source>%1: not enough points for column %2 (needs %3 in earlier columns, has %4)</source>
+        <translation type="unfinished">%1: не хватает очков для столбца %2 (в предыдущих нужно %3, есть %4)</translation>
+    </message>
+    <message>
+        <source>%1: %2 needs column %3, row %4 fully allocated</source>
+        <translation type="unfinished">%1: %2 — сначала полностью изучите столбец %3, ряд %4</translation>
+    </message>
+    <message>
+        <source>%1: too many core talents</source>
+        <translation type="unfinished">%1: слишком много основных талантов</translation>
+    </message>
+    <message>
+        <source>%1: not enough points for core talent %2 (needs %3, has %4)</source>
+        <translation type="unfinished">%1: не хватает очков для основного таланта «%2» (нужно %3, есть %4)</translation>
+    </message>
+    <message>
+        <source>%1: two core talents from the %2-point tier (pick one at 12 and one at 24)</source>
+        <translation type="unfinished">%1: два основных таланта ступени на %2 очков (выберите один на 12 и один на 24)</translation>
+    </message>
+    <message>
+        <source>Base Talent Panel</source>
+        <translation type="unfinished">Базовая панель талантов</translation>
+    </message>
+    <message>
+        <source>Advanced Talent Panel of %1</source>
+        <translation type="unfinished">Улучшенная панель талантов: %1</translation>
+    </message>
+    <message>
+        <source>Core Talents</source>
+        <translation type="unfinished">Основные таланты</translation>
+    </message>
+    <message>
+        <source>On another Talent Page</source>
+        <translation type="unfinished">Уже на другой панели талантов</translation>
+    </message>
+    <message>
+        <source>Not available on this Talent Page</source>
+        <translation type="unfinished">Недоступно на этой панели талантов</translation>
+    </message>
+    <message>
+        <source>Select a Base Talent Panel</source>
+        <translation type="unfinished">Выберите базовую панель талантов</translation>
+    </message>
+    <message>
+        <source>Select an Advanced Talent Panel</source>
+        <translation type="unfinished">Выберите улучшенную панель талантов</translation>
+    </message>
+    <message>
+        <source>Select any Talent Panel</source>
+        <translation type="unfinished">Выберите любую панель талантов</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Отмена</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation type="unfinished">Основной</translation>
+    </message>
+    <message>
+        <source>Core talent</source>
+        <translation type="unfinished">Основной талант</translation>
+    </message>
+    <message>
+        <source>Selected</source>
+        <translation type="unfinished">Выбрано</translation>
+    </message>
+    <message>
+        <source>Needs %1 points on this page</source>
+        <translation type="unfinished">Нужно очков на этой панели: %1</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation type="unfinished">Выбрать</translation>
+    </message>
+    <message>
+        <source>Remove core talent</source>
+        <translation type="unfinished">Убрать основной талант</translation>
+    </message>
+    <message>
+        <source>Row %1: unknown panel %2</source>
+        <translation type="unfinished">Ряд %1: неизвестная панель %2</translation>
+    </message>
+    <message>
+        <source>Talent Page %1</source>
+        <translation type="unfinished">Панель талантов %1</translation>
+    </message>
+    <message>
+        <source>%1 must be a god</source>
+        <translation type="unfinished">%1: нужен бог</translation>
+    </message>
+    <message>
+        <source>%1 must be one of the main god&apos;s professions</source>
+        <translation type="unfinished">%1: нужна профессия главного бога</translation>
+    </message>
+    <message>
+        <source>%1 must be a profession</source>
+        <translation type="unfinished">%1: нужна профессия</translation>
+    </message>
+    <message>
+        <source>%1 is used twice</source>
+        <translation type="unfinished">%1 используется дважды</translation>
+    </message>
+    <message>
+        <source>%1 opens at character level %2 (level %3)</source>
+        <translation type="unfinished">%1 открывается на %2 уровне персонажа (сейчас %3)</translation>
+    </message>
+    <message>
+        <source>Prisms only go in profession pages</source>
+        <translation type="unfinished">Призмы ставятся только на панели профессий</translation>
+    </message>
+    <message>
+        <source>An Inverse Image only goes in a profession page</source>
+        <translation type="unfinished">Отражение ставится только на панель профессии</translation>
+    </message>
+    <message>
+        <source>Talent Page %1: an Inverse Image cannot go in column %2, row %3 (its reflection would overlap it)</source>
+        <translation type="unfinished">Панель талантов %1: Отражение нельзя поставить в столбец %2, ряд %3 (отражённая область его перекроет)</translation>
+    </message>
+    <message>
+        <source>%1 Ethereal Prisms installed (one allowed)</source>
+        <translation type="unfinished">Установлено Аномальных призм: %1 (можно одну)</translation>
+    </message>
+    <message>
+        <source>%1 Inverse Images installed (one allowed)</source>
+        <translation type="unfinished">Установлено Отражений: %1 (можно одно)</translation>
+    </message>
+    <message>
+        <source>Too many points: %1 spent, %2 at most</source>
+        <translation type="unfinished">Слишком много очков: потрачено %1, максимум %2</translation>
+    </message>
+    <message>
+        <source> %1 talent points need character level %2 (level %3 gives %4)</source>
+        <translation type="unfinished"> для %1 очков талантов нужен %2 уровень персонажа (%3 уровень даёт %4)</translation>
+    </message>
+    <message>
+        <source>Character level</source>
+        <translation type="unfinished">Уровень персонажа</translation>
+    </message>
+    <message>
+        <source>Talent Pages open at levels %1, %2, %3 and %4</source>
+        <translation type="unfinished">Панели талантов открываются на уровнях %1, %2, %3 и %4</translation>
+    </message>
+    <message>
+        <source>Left-click a talent to add a point, right-click to remove one. Hover for details.</source>
+        <translation type="unfinished">Левая кнопка добавляет очко таланту, правая убирает. Наведите курсор, чтобы увидеть подробности.</translation>
+    </message>
+    <message>
+        <source>Cancel placing</source>
+        <translation type="unfinished">Отменить установку</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation type="unfinished">Сменить</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished">Сбросить</translation>
+    </message>
+    <message>
+        <source>Install Prism</source>
+        <translation type="unfinished">Установить призму</translation>
+    </message>
+    <message>
+        <source>Inverse Image</source>
+        <translation type="unfinished">Отражение</translation>
+    </message>
+    <message>
+        <source>Talent Page %1 opens at character level %2 (level %3)</source>
+        <translation type="unfinished">Панель талантов %1 открывается на %2 уровне персонажа (сейчас %3)</translation>
+    </message>
+    <message>
+        <source>Not allowed: </source>
+        <translation type="unfinished">Нельзя: </translation>
+    </message>
+    <message>
+        <source>Core talent removed from Talent Page %1: %2</source>
+        <translation type="unfinished">С панели талантов %1 убран основной талант: %2</translation>
+    </message>
+    <message>
+        <source>An Inverse Image</source>
+        <translation type="unfinished">Отражение</translation>
+    </message>
+    <message>
+        <source>%1 is installed on Talent Page %2; one is installed at a time. Click it on the tree to edit it or take it off.</source>
+        <translation type="unfinished">Уже установлено на панели талантов %2: %1. Одновременно можно установить только одно. Щёлкните по нему на панели, чтобы изменить или снять.</translation>
+    </message>
+    <message>
+        <source>%1 Rectangle</source>
+        <translation type="unfinished">Прямоугольник %1</translation>
+    </message>
+    <message>
+        <source>Effect Area: %1</source>
+        <translation type="unfinished">Область влияния: %1</translation>
+    </message>
+    <message>
+        <source>Base Affix</source>
+        <translation type="unfinished">Базовый аффикс</translation>
+    </message>
+    <message>
+        <source>Empty affix</source>
+        <translation type="unfinished">Пустой аффикс</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot. Click for its menu.</source>
+        <translation type="unfinished">Заменяет талант в этой ячейке. Щёлкните, чтобы открыть меню.</translation>
+    </message>
+    <message>
+        <source>Reflects the 3x3 around this slot. Click for its menu.</source>
+        <translation type="unfinished">Отражает область 3x3 вокруг этой ячейки. Щёлкните, чтобы открыть меню.</translation>
+    </message>
+    <message>
+        <source>Allocating &lt;b&gt;one&lt;/b&gt; point: %1 DPS</source>
+        <translation type="unfinished">Добавить &lt;b&gt;одно&lt;/b&gt; очко: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Allocating &lt;b&gt;all&lt;/b&gt; points: %1 DPS</source>
+        <translation type="unfinished">Добавить &lt;b&gt;все&lt;/b&gt; очки: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Unallocating &lt;b&gt;one&lt;/b&gt; point: %1 DPS</source>
+        <translation type="unfinished">Убрать &lt;b&gt;одно&lt;/b&gt; очко: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Unallocating &lt;b&gt;all&lt;/b&gt; points: %1 DPS</source>
+        <translation type="unfinished">Убрать &lt;b&gt;все&lt;/b&gt; очки: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing this core talent: %1 DPS</source>
+        <translation type="unfinished">Убрать этот основной талант: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Selecting this core talent: %1 DPS</source>
+        <translation type="unfinished">Выбрать этот основной талант: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Talent points: %1 spent of %2 (level %3 + %4)</source>
+        <translation type="unfinished">Очки талантов: потрачено %1 из %2 (уровень %3 + %4)</translation>
+    </message>
+    <message>
+        <source>%1 Talent Points spent in current panel</source>
+        <translation type="unfinished">Очков потрачено на этой панели: %1</translation>
+    </message>
+    <message>
+        <source>Choose a god</source>
+        <translation type="unfinished">Выберите бога</translation>
+    </message>
+    <message>
+        <source>Choose a profession</source>
+        <translation type="unfinished">Выберите профессию</translation>
+    </message>
+    <message>
+        <source>  Talent Page %1%2
+  %3</source>
+        <translation type="unfinished">  Панель талантов %1%2
+  %3</translation>
+    </message>
+    <message>
+        <source>  (opens at level %1)</source>
+        <translation type="unfinished">  (откроется на ур. %1)</translation>
+    </message>
+    <message>
+        <source>Core
+%1</source>
+        <translation type="unfinished">Осн.
+%1</translation>
+    </message>
+    <message>
+        <source>Click to choose the core talent.</source>
+        <translation type="unfinished">Щёлкните, чтобы выбрать основной талант.</translation>
+    </message>
+    <message>
+        <source>Mirrors the 3x3 around this slot to the opposite corner.</source>
+        <translation type="unfinished">Отражает область 3x3 вокруг этой ячейки в противоположный угол.</translation>
+    </message>
+    <message>
+        <source>Micro %1%, Medium %2%, Legendary Medium %3% effect</source>
+        <translation type="unfinished">Эффект: малые %1%, средние %2%, средние легендарные %3%</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Points: %1 / %2</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;Очки: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next level</source>
+        <translation type="unfinished">Следующий уровень</translation>
+    </message>
+    <message>
+        <source>Needs %1 points in earlier columns</source>
+        <translation type="unfinished">Нужно очков в предыдущих столбцах: %1</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Reflected from column %1, row %2 at %3% effect; no prerequisites</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;Отражён из столбца %1, ряда %2 с эффектом %3%; без предварительных условий</translation>
+    </message>
+    <message>
+        <source>Reflected from column %1, row %2 at %3% effect; no prerequisites</source>
+        <translation type="unfinished">Отражён из столбца %1, ряда %2 с эффектом %3%; без предварительных условий</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;In the prism&apos;s area</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;В области влияния призмы</translation>
+    </message>
+    <message>
+        <source>In the prism&apos;s area</source>
+        <translation type="unfinished">В области влияния призмы</translation>
+    </message>
+    <message>
+        <source>; per allocated point it also gains:</source>
+        <translation type="unfinished">; за каждое вложенное очко также даёт:</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;With %1 point(s): %2</source>
+        <translation type="unfinished">&lt;br&gt;При %1 оч.: %2</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;Needs column %1, row %2 fully allocated</source>
+        <translation type="unfinished">&lt;br&gt;Сначала полностью изучите столбец %1, ряд %2</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation type="unfinished">Область</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot</source>
+        <translation type="unfinished">Заменяет талант в этой ячейке</translation>
+    </message>
+    <message>
+        <source>the Inverse Image</source>
+        <translation type="unfinished">Отражение</translation>
+    </message>
+    <message>
+        <source>Click a talent on Talent Page %1 to install %2 there (hover to see %3). Right-click or Cancel to stop.</source>
+        <translation type="unfinished">Щёлкните талант на панели %1, чтобы установить: %2 (при наведении видно, %3). Правая кнопка или «Отменить установку» — выход.</translation>
+    </message>
+    <message>
+        <source>what it reflects; installing resets the page</source>
+        <translation type="unfinished">что отразится; установка сбросит панель</translation>
+    </message>
+    <message>
+        <source>its area</source>
+        <translation type="unfinished">какова область влияния</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished">(пусто)</translation>
+    </message>
+    <message>
+        <source>The Inverse Image cannot go here</source>
+        <translation type="unfinished">Отражение нельзя поставить сюда</translation>
+    </message>
+    <message>
+        <source>In the middle of the page its reflection would overlap it.</source>
+        <translation type="unfinished">В середине панели отражённая область его перекроет.</translation>
+    </message>
+    <message>
+        <source>Install %1 here</source>
+        <translation type="unfinished">Установить сюда: %1</translation>
+    </message>
+    <message>
+        <source>Replaces: </source>
+        <translation type="unfinished">Заменит: </translation>
+    </message>
+    <message>
+        <source> (its %1 points come back)</source>
+        <translation type="unfinished"> (вернётся очков: %1)</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Reflects, row by row:</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;Отразит, по рядам:</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;Row %1: %2</source>
+        <translation type="unfinished">&lt;br&gt;Ряд %1: %2</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Installing resets this page (all its points come back).</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;Установка сбросит эту панель (все очки вернутся).</translation>
+    </message>
+    <message>
+        <source>Effect Area %1 covers:</source>
+        <translation type="unfinished">Область влияния %1 охватывает:</translation>
+    </message>
+    <message>
+        <source>Allocated (%1) talents there gain: </source>
+        <translation type="unfinished">Изученные (%1) таланты в ней получают: </translation>
+    </message>
+    <message>
+        <source>an Inverse Image cannot go in the middle of the page (its reflection would overlap it)</source>
+        <translation type="unfinished">Отражение нельзя поставить в середину панели (отражённая область его перекроет)</translation>
+    </message>
+    <message>
+        <source>the Ethereal Prism is in that slot</source>
+        <translation type="unfinished">в этой ячейке стоит Аномальная призма</translation>
+    </message>
+    <message>
+        <source>the Inverse Image is in that slot</source>
+        <translation type="unfinished">в этой ячейке стоит Отражение</translation>
+    </message>
+    <message>
+        <source>Inverse Image installed on Talent Page %1; the page was reset.</source>
+        <translation type="unfinished">Отражение установлено на панель талантов %1; панель сброшена.</translation>
+    </message>
+    <message>
+        <source>%1 installed on Talent Page %2.</source>
+        <translation type="unfinished">Установлено на панель талантов %2: %1.</translation>
+    </message>
+    <message>
+        <source> Core talent removed: </source>
+        <translation type="unfinished"> Убран основной талант: </translation>
+    </message>
+    <message>
+        <source>You can&apos;t remove the %1 until you&apos;ve fully allocated the prerequisite Talent Nodes</source>
+        <translation type="unfinished">Нельзя снять, пока не изучены все предшествующие таланты: %1</translation>
+    </message>
+    <message>
+        <source>Edit affixes...</source>
+        <translation type="unfinished">Изменить аффиксы...</translation>
+    </message>
+    <message>
+        <source>Remove (back to the Inverse Image inventory)</source>
+        <translation type="unfinished">Снять (вернуть в инвентарь Отражений)</translation>
+    </message>
+    <message>
+        <source>Remove (back to the prism inventory)</source>
+        <translation type="unfinished">Снять (вернуть в инвентарь призм)</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot.</source>
+        <translation type="unfinished">Заменяет талант в этой ячейке.</translation>
+    </message>
+    <message>
+        <source>Reflects the 3x3 around this slot.</source>
+        <translation type="unfinished">Отражает область 3x3 вокруг этой ячейки.</translation>
     </message>
 </context>
 <context>

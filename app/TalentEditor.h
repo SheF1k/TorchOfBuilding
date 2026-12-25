@@ -58,6 +58,8 @@ class TalentEditor : public QWidget {
 public:
     TalentEditor(const nlohmann::json& boards, const nlohmann::json& prisms, QWidget* parent = nullptr);
     void setBuild(nlohmann::json* build);
+    const nlohmann::json& talentBoards() const { return boards_; }
+    const nlohmann::json& prismData() const { return prisms_; }
 
     // Every rule a build's talents break, empty when valid (used by the self-test).
     static QStringList problems(const nlohmann::json& build, const nlohmann::json& boards);

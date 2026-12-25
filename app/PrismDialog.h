@@ -100,6 +100,11 @@ private:
 
 // A prism's affixes as the game lists them: its name, then "Effect Area", base and random affix lines.
 QString prismName(const nlohmann::json& prism);
+// The same in the app's language (Lang.h): the name, and an affix's text with the core talent it names.
+QString prismShown(const nlohmann::json& prism);
+QString prismLine(const QString& english);
+// An Inverse Image's affix for kind i (Micro, Medium, Legendary Medium) at this effect, in the app's language.
+QString reflectedLine(int i, double value);
 QStringList prismSummary(const nlohmann::json& prism);
 QStringList inverseSummary(const nlohmann::json& inverse);
 

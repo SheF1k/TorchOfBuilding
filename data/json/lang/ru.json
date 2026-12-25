@@ -373,6 +373,10 @@
 "#% of the bonuses to Skill Area apply to this skill's Area, up to #%": "{0}% бонуса к области навыка применяется к области действия этого навыка, максимум {1}%",
 "#% of the bonuses to Skill Area is also applied to Vendetta, up to #%": "{0}% бонуса к области навыка применяются к мести, максимум {1}%",
 "#% of the damage increase per Barrage Wave of this skill is also applied to Comet's Hit Damage": "Увеличение урона от каждой волны заграждения при использовании этого навыка на {0}% распространяется и на урон от попадания метеорита",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Cruelty's Aura Effect bonus": "{0}% к окончательному бонусу эффекта Энергия мага духов также применяется к усилению эффекта Аура Тирании",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Deep Pain's Aura Effect bonus": "{0}% к окончательному бонусу эффекта Энергия мага духов также применяется к бонусу эффекта Ауры Глубокой боли",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Radical Order's Aura Effect bonus": "{0}% к окончательному бонусу эффекта Энергия мага духов также применяется к бонусу эффекта Ауры Радикального приказа",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Spell Amplification's Aura Effect bonus": "{0}% к окончательному бонусу эффекта Энергия мага духов также применяется к бонусу эффекта Ауры усиления заклинаний",
 "#% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo": "{0}% повышения или снижения скорости атаки и заклинания также применяются к шансу зарядить особый боеприпас",
 "#% of the increase/decrease on Critical Strike Rating is also applied to Terra Skill Duration": "Увеличение или уменьшение показателя крита на {0}% также влияет на длительность навыка терры",
 "#% of the increase/decrease on Knockback distance is also applied to damage bonuses, up to +#% damage": "{0}% увеличения или сокращения расстояния отбрасывания также применяется к бонусу урона, максимум +{1}% к урону",
@@ -484,6 +488,7 @@
 "+# Max Charges for the supported skill": "+{0} к максимуму зарядов связанного навыка",
 "+# Max Deflection stacks": "+{0} к максимуму стаков Отклонения",
 "+# Max Electric Field Quantity for the supported skill": "+{0} к максимуму электрополя от связанного навыка",
+"+# Max Energy": "+{0} к макс. энергии",
 "+# Max Energy Shield": "+{0} к максимальному энергощиту",
 "+# Max Energy Shield per # Intelligence": "+{0} к максимуму энергощита за {1} ед. интеллекта",
 "+# Max Energy Shield, and +#% additional Max Energy Shield.": "+{0} к максимуму энергощита, +{1}% доп. к максимуму энергощита.",
@@ -603,6 +608,7 @@
 "+# to Reload Quantity for every #% Projectile Speed": "За каждые {1}% скорости снарядов количество снарядов увеличивается на +{0}",
 "+# to Shadow Quantity for this skill": "Этот навык дает +{0} к количеству фантомов",
 "+# to Terra Skill Level for every +#% Fire Resistance, up to +#": "За каждые +{1}% сопротивления огню +{0} к уровню навыка терры, максимум +{2}",
+"+# to Whimsy Explosion Projectile Quantity, +#% Whimsy Effect, +#% Whimsy Signal Effect": "+{0} к количеству снарядов Взрыва задумчивости, +{1}% к эффекту Задумчивости, +{2}% к эффекту Сигнала задумчивости.",
 "+# to all skills' level": "+{0} уровня ко всем навыкам",
 "+# to corresponding Elemental Skill Level for every #% Effective Elemental Resistance you have": "За каждые {1}% эффективного сопротивления стихиям уровень навыков соответствующей стихии повышается на +{0}",
 "+# to max stacks of all Blessings while outside the Divine Realm": "Вне пределов Божественного царства: +{0} к максимальному количеству слоев всех благословений.",
@@ -1226,6 +1232,7 @@
 "+#% additional Attack Damage after standing still for #s. -#% additional Attack Speed": "При неподвижности в {1} сек. дает доп. +{0}% к урону от атаки; доп. -{2}% к скорости атаки",
 "+#% additional Attack Damage and Ailment Damage dealt by attacks when there are Elites within #m nearby": "Если в области на {1} м вокруг есть элитные враги, доп. дает +{0}% к урону от атаки и урону от недуга, нанесенного от атаки",
 "+#% additional Attack Damage at Low Life": "Доп. +{0}% к урону от атаки при низкой жизни",
+"+#% additional Attack Damage for each different Warcry cast for # s": "За каждый разный Боевой клич дает +{0}% дополнительного урона от атаки, продолжительность {1} сек.",
 "+#% additional Attack Damage for each unique type of weapon equipped while Dual Wielding": "При использовании парного оружия каждое снаряжение разного типа получает доп. +{0}% к урону от атаки",
 "+#% additional Attack Damage for skills triggered by Vendetta": "Навыки, активированные местью, дополнительно дают +{0}% к урону от атаки",
 "+#% additional Attack Damage for the next Main Skill every # s. Refreshes the interval on defeat.": "Раз в {1} сек. +{0}% доп. к урону от следующего основного навыка-атаки; при убийстве отсчёт завершается",
@@ -1355,6 +1362,7 @@
 "+#% additional Erosion Damage": "доп. +{0}% к урону эрозией",
 "+#% additional Erosion Damage (multiplies) for every stack of buffs": "+{0}% доп. к урону эрозией от этого навыка за каждый стак баффа (перемножается)",
 "+#% additional Erosion Damage for Minions summoned by this skill": "Миньоны, призванные этим навыком, наносят дополнительно +{0}% урона эрозией",
+"+#% additional Erosion Damage to an enemy for each type of Crowd Control Effect they are under": "За каждый тип состояния контроля на цели вы наносите доп. +{0}% урона эрозией",
 "+#% additional Erosion Damage when you have Desecration": "При наличии осквернения наносится дополнительный урон эрозией в размере +{0}%.",
 "+#% additional Erosion Damage.": "+{0}% доп. к урону эрозией.",
 "+#% additional Erosion Hit Damage taken while the debuff is active": "+{0}% доп. получаемого урона эрозией во время действия дебаффа",
@@ -1382,6 +1390,7 @@
 "+#% additional Focus Skill Damage": "Доп. +{0}% к урону навыка средоточения",
 "+#% additional Focus Speed and +#% Focus Skill Area while Transcendence is active": "В состоянии Небывалый доп. +{0}% к скорости средоточения, +{1}% к области навыка средоточения",
 "+#% additional Focus Speed for the supported skill": "Доп. +{0}% к скорости средоточения связанного навыка",
+"+#% additional Heat Up Effect after stopping movement. Lasts #s": "После остановки дополнительно +{0}% к эффекту Разогрева, продолжительность {1} сек.",
 "+#% additional Helmet, Glove, and Boot Defense": "+{0}% показателя защиты головы, рук и обуви",
 "+#% additional Hit Damage": "+{0}% доп. урона при попадании",
 "+#% additional Hit Damage (multiplies) for each wave of Ice Spikes.": "Каждая волна ледяных шипов наносит дополнительный урон в размере +{0}% от урона при попадании (перемножается).",
@@ -1407,8 +1416,10 @@
 "+#% additional Ignite Damage": "+{0}% доп. урона от поджога",
 "+#% additional Ignite Damage for this skill": "Навык наносит +{0}% доп. урона от поджога",
 "+#% additional Ignite Damage taken": "Доп. +{0}% к получаемому урону от поджога",
+"+#% additional Ignite Damage, up to +#% , for every +#% Ignite Chance above #%": "За каждые +{2}% пунктов, превышающих {3}% шанса поджога, дополнительно наносится +{0}% урона от поджога, до максимума в +{1}% .",
 "+#% additional Ignite Duration for the supported skill": "Доп. +{0}% к длительности поджога связанного навыка",
 "+#% additional Incisive Duration. +#% Incisive Effect": "Доп. +{0}% к длительности Свирепости и +{1}% к эффекту Свирепости",
+"+#% additional Ingredient Effect applied to Basic Scent Bottle": "Дополнительно +{0}% к эффекту материалов для зелья, добавленных к Бутылю базового аромата.",
 "+#% additional Knockback distance": "+{0}% доп. к расстоянию отбрасывания",
 "+#% additional Life Regain Interval": "+{0}% доп. интервала между восстановлениями жизни",
 "+#% additional Life Regeneration Speed when at Low Life": "+{0}% доп. к скорости регенерации жизни при низкой жизни",
@@ -1476,6 +1487,7 @@
 "+#% additional Origin of Spirit Magus Effect": "+ +{0}% доп. к эффекту Энергии мага духов",
 "+#% additional Overload Duration": "Доп. +{0}% ко времени перегрузки",
 "+#% additional Overload Effect": "Доп. +{0}% к эффектам перегрузки",
+"+#% additional Overload Effect on hit. Stacks up to # time(s) (multiplies). Removes all stacks when casting a Trait Skill": "При попадании применяется дополнительный эффект перегрузки в размере +{0}%, который может накапливаться до {1} уровней (перемножается); при использовании Навыка характеристики все накопленные уровни сбрасываются.",
 "+#% additional Overload Effect when a Minion gains Overload for the first time": "Первая перегрузка миньона имеет доп. +{0}% к эффектам перегрузки",
 "+#% additional Phantom Damage": "Дополнительно + {0}% к урону создаваемым фантомом",
 "+#% additional Phantom Damage when the supported skill hits a Frozen enemy": "При попадании связанного навыка по замороженному врагу наносит дополнительно +{0}% урона от фантома",
@@ -1562,6 +1574,7 @@
 "+#% additional Trauma Damage for every +#% Critical Strike Damage": "За каждые +{1}% урона от крита доп. +{0}% урона от ранения",
 "+#% additional Trauma Damage for the supported skill": "+{0}% доп. к урону ранения от связанного навыка",
 "+#% additional Trauma Damage, up to +#% , for every +#% Trauma Chance above #%": "За каждые +{2}% пунктов, превышающих {3}% шанса ранения, дополнительно наносится +{0}% урона от ранения, до максимума в +{1}% .",
+"+#% additional Twisted Spacetime Skill Area": "Дополнительное увеличение области навыка Искривления континуума +{0}%.",
 "+#% additional Ultimate Damage and Ailment Damage dealt by Ultimate (multiplies) for all Spirit Magi for every Ultimate used by a Spirit Magus recently. Stacks up to # times": "Когда маг духов недавно использует предельный навык, все маги духов получают доп. +{0}% к урону предельного навыка и урону от недуга предельного навыка (перемножается), суммируется до {1} р.",
 "+#% additional Warcry Effect and +#% additional Warcry Cooldown Recovery Speed for each different Warcry cast for # s (multiplies)": "За каждое использование разных Боевых кличей даёт доп. +{0}% к эффекту навыка Боевые кличи, дает доп. +{1}% к скорости перезарядки навыка Боевые кличи, длительность - {2} сек (перемножается).",
 "+#% additional Wilt Damage": "+{0}% доп. к урону увядания",
@@ -1994,7 +2007,9 @@
 "-#% Whimsy Essence Recovery Speed": "-{0}% скорость восстановления элемента задумчивости",
 "-#% additional Active Skill Damage.": "-{0}% доп. к урону от активных навыков",
 "-#% additional Ailment Damage": "-{0}% доп. к урону от недуга",
+"-#% additional Ailment Duration. Additionally settles #% of the remaining total Damage Over Time when Reaping, then removes all Damage Over Time acting on the target": "Дополнительно -{0}% к длительности недуга; При жатве дополнительно учитывает {1}% от общего оставшегося постепенного урона, после чего с цели убирается весь постепенный урон",
 "-#% additional Armor": "-{0}% доп. к броне",
+"-#% additional Armor and -#% Elemental and Erosion Resistance for enemies on Critical Strike for # s. Stacks up to # times": "При крите враг получает дополнительно -{0}% к броне, -{1}% к сопротивлению стихиям и эрозии у врага, длительность {2} сек. макс. до {3} слоев",
 "-#% additional Armor when you don't have a Barrier": "Когда барьер не активен, дополнительно -{0}% брони",
 "-#% additional Attack Speed for the Combo Finisher of the supported skill": "Финал комбо связанного навыка доп. дает -{0}% к скорости атаки",
 "-#% additional Attack Speed for the Combo Finisher of this skill": "Навык финала комбо от этого навыка дает доп. -{0}% к скорости атаки",
@@ -2043,6 +2058,7 @@
 "-#% additional Explosion Area for the supported skill": "Доп. -{0}% к области взрыва связанного навыка",
 "-#% additional Fearless Sealed Mana Compensation": "Доп. -{0}% к возмещению запечатанной маны бесстрашного",
 "-#% additional Fire Damage taken while the skill lasts": "Когда навык активен, -{0}% доп. получаемого урона огнем",
+"-#% additional Frostbite Effect": "Дополнительный эффект Обморожения -{0}%.",
 "-#% additional Hit Damage": "-{0}% доп. урона при попадании",
 "-#% additional Hit Damage for Minions summoned by the supported skill": "Миньоны, призванные связанным навыком, получают доп. -{0}% к урону",
 "-#% additional Hit Damage for skills cast by Spell Burst": "Навык, выполняющий запуск заклинания, получает доп. -{0}% к урону попадания",
@@ -2086,6 +2102,7 @@
 "-#% additional Spirit Magus Skill Damage": "-{0}% доп. к урону навыков магов духов",
 "-#% additional Sweep Slash Attack Speed": "-{0}% доп. к скорости атаки для рассекающих ударов",
 "-#% additional Tangle Duration": "Дополнительная длительность сплетения -{0}%",
+"-#% additional Tenacity Blessing, Agility Blessing, and Focus Blessing Effect": "Доп. -{0}% Благословения упорства, Благословение ловкости, эффекта Благословения концентрации",
 "-#% additional Terra Skill Damage": "Дополнительно -{0}% к урону от навыка терры",
 "-#% additional Trauma Damage": "-{0}% доп. к урону от ранения",
 "-#% additional Warcry effect (multiplies) for every # uses of the Warcry Skill recently": "-{0}% доп. к эффекту Боевых кличей за каждое {1}-е недавнее использование Боевого клича (перемножается)",
@@ -2170,6 +2187,7 @@
 "Acute Strike:": "Резкий удар:",
 "Additional -#% Skill Effect Duration": "Дополнительный бонус -{0}% к длительности навыка",
 "Additional Hit Damage Boost per Target Hit by Currents: #%. Stacks up to # time(s)": "Дополнительный урон при попадании за каждую цель, в которую попал электрический ток: {0}%, складывается максимум {1} раз",
+"Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -#%": "Дополнительные бонусы к интервалу между восстановлениями щита также применяются к интервалу между восстановлениями жизни, максимум -{0}%.",
 "Additionally generates a Beam that shoots in the opposite direction when channeling the supported skill": "При использовании связанного навыка генерируется дополнительный луч в противоположном направлении",
 "Additionally increases Ignited enemies' Fire Resistance by #%": "Враги под воздействием поджога дополнительно получают {0}% сопротивления огню",
 "Additionally increases damage by #% (stacks) for every unique Kismet installed": "За каждую установленную судьбу доп. увеличение урона на {0}% (перемножается)",
@@ -2255,13 +2273,16 @@
 "Adds #% of Physical Damage to Cold Damage": "Добавляет урон холодом в размере {0}% физического урона",
 "Adds #% of Sealed Life as Energy Shield": "Добавляет энергощит в размере {0}% от запечатанной жизни",
 "Adds #% of Sealed Mana as Energy Shield": "Добавлен энергощит в размере {0}% от запечатанной маны",
+"Adds #% of the Main-Hand Weapon damage to Spells": "Добавляет {0}% урона основного оружия к заклинаниям",
 "Adds #% of the damage of the Off-Hand Weapon to the final damage of the Main-Hand Weapon": "Добавляет {0}% от урона леворучного оружия к итоговому урону основного оружия",
 "Adds #% of the player's Max Energy Shield to the Base Energy Shield of Synthetic Troop": "Синтетические отряды миньонов получают базовый энергощит, равный {0}% от максимума энергощита игрока.",
+"Adds #% of the player's Max Life to the Base Life of Synthetic Troop Minions": "Синтетические отряды миньонов получают базовое количество здоровья, равное {0}% от максимума жизни игрока.",
 "Adds -#% additional Base Ailment Damage": "Дополнительно -{0}% базового урона от аномалии",
 "Adds Elemental Damage equal to #% of Max Energy Shield to Attacks and Spells": "Атаки и заклинания добавляют стихийный урон в {0}% от максимума энергощита",
 "Adds Intimidated when you or Minions deal damage": "Когда вы и миньоны наносите урон, добавляется устрашение",
 "Adds a stack of Slow for # s on hit": "Попадание во врага накладывает стак замедления на {0} сек.",
 "Adds an additional effect to the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/Goddess of Deception/God of Machines Advanced Talent Panel:": "Накладывает на основной талант на панели талантов Бог могущества/Богиня охоты/Богиня знаний/Бог войны/Бог обмана/Бог машин улучшений доп. эффект:",
+"Adds the unselected Ingredient effects to Scent Bottles, and the selected Ingredients and their effects will no longer take effect": "Бутыль аромата накладывает эффект не выбранных материалов для зелья, а выбранные материалы и их эффекты больше не действуют.",
 "Affliction gains an additional effect: + #% additional Hit Fire Damage taken, up to +#%": "Бедствие получает дополнительный эффект: дополнительно + {0}% получаемого урона огнем при попадании, максимум +{1}%",
 "Affliction grants an additional #% effect to the supported skill": "{0}% доп. к эффекту Бедствия для связанного навыка",
 "Affliction grants an additional +#% effect to the supported skill": "+{0}% доп. к эффекту Бедствия для связанного навыка",
@@ -2467,6 +2488,7 @@
 "Attack Projectiles have a #% chance to explode when defeating non-Elite enemies, dealing True Damage equal to #% of the defeated enemies' Max Life to enemies within a # m radius": "Убитые попаданием снаряда неэлитные враги с шансом {0}% взрываются, нанося другим врагам в радиусе {2} м. истинный урон, равный {1}% от своей максимальной жизни",
 "Attack Speed bonus and #% of additional bonus are also applied to Attack Sentries' Cast Frequency": "{0}% от бонусов и доп. бонусов к скорости атаки также применяются к частоте атак часового",
 "Attacks eliminate enemies under #% Life on hit": "Атаки устраняют врагов с жизнью ниже {0}% при попадании",
+"Attacks trigger Burst once on Critical Strike while Berserk is active. Cooldown: #s": "В состоянии Неистовства при попадании атакой с критом однократно срабатывает Разрыв с перезарядкой {0} сек.",
 "Attacks trigger Burst once on hit while Berserk is active. Cooldown: # s": "Пока Берсерк действует, при попадании атакой однократно срабатывает Разрыв. Перезарядка – {0} сек.",
 "Attempts to auto-cast Purgatory when you are not in Purgatory and enemies are present within #m. Interval: #s": "Если вы не в Чистилище и в пределах {0} м. есть враг, вы автоматически пытаетесь использовать Чистилище. Интервал – {1} сек.",
 "Auric Shot:": "Золотая пуля:",
@@ -2492,6 +2514,9 @@
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Discipline Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "Добавлены базовые характеристики Слот для базовых характеристик, в который можно установить Редкий и ниже качеством Сохранение памяти; базовые параметры и значения случайных аффиксов памяти, установленных в этот слот равны {0}%",
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Origin Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "Добавлены базовые характеристики Слот для базовых характеристик, в который можно установить Редкий и ниже качеством Источник памяти; базовые параметры и значения случайных аффиксов памяти, установленных в этот слот равны {0}%",
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Progress Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "Добавлены базовые характеристики Слот для базовых характеристик, в который можно установить Редкий и ниже качеством Стремление памяти; базовые параметры и значения случайных аффиксов памяти, установленных в этот слот равны {0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "В базовые характеристики добавлен специальный слот для памяти, в который можно установить память сохранения величайшего качества и ниже. Базовые параметры и случайные аффиксы памяти, установленные в этот слот, уменьшаются на {0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Origin Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "В базовые характеристики добавлен специальный слот для памяти, в который можно установить исходную память величайшего качества и ниже. Базовые параметры и случайные аффиксы памяти, установленные в этот слот, уменьшаются на {0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Progress Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "В базовые характеристики добавлен специальный слот для памяти, в который можно установить память стремления величайшего качества и ниже. Базовые параметры и случайные аффиксы памяти, установленные в этот слот, уменьшаются на {0}%",
 "Base condensation time: #s": "Базовое время сплоченности {0} сек.",
 "Base reloading time is # s": "Базовое время перезаряжания – {0} сек.",
 "Beams fired by the skill are not affected by any bonuses.": "Никакие бонусы не влияют на луч этого навыка.",
@@ -2537,6 +2562,7 @@
 "Buffs grant +#% character Movement Speed": "Баффы дают +{0}% к скорости движения персонажа",
 "Burning Shot:": "Горящий выстрел:",
 "Burst Hammer:": "Молот разрыва:",
+"Burst becomes Burst Blast and can activate Spell Burst": "Разрыв изменён на Заклинание разрыва и позволяет активировать Запуск заклинания.",
 "Can obtain Bond": "Можно получить связь",
 "Can only be used when a non-Channeled, non-Mobility, or Main Melee Attack Skill is equipped.": "Используется только при экипировке основных навыков ближнего боя, не являющихся наводимыми или навыками мобильности.",
 "Can still undergo Darkest Corrosion when already corroded": "Когда испорчено все еще можно наложить коррозию самой темной",
@@ -2805,6 +2831,7 @@
 "Changes the base effect of Numbed to: +#% additional Lightning Damage taken": "Базовый эффект оцепенения преобразуется в: доп. +{0}% к получаемому урону молнией",
 "Changes the base effect of Tenacity Blessing to: +#% additional damage": "Базовый эффект Благословения упорства преобразуется в доп. +{0}% урона",
 "Changes the buff effect of the supported skill to: +#% additional Deterioration Damage": "Эффект баффа связанного навыка преобразуется в доп. +{0}% урона приступа",
+"Changes the effect of each point of Affliction to: #% - +#% additional Damage Over Time taken. Refreshes every #s and is affected by Lucky Damage bonuses": "Каждая единица показателя бедствия изменяется на: доп. получ. {0}% - +{1}% постепенного урона. Обновляется раз в {2} сек. и дает урону везучий бонус.",
 "Changes the initially inflicted Affliction to #": "Начальное значение Бедствия изменено на {0} пунктов",
 "Changes the supported skill's Currents to +#% additional Hit Damage for each enemy hit": "Электрический ток, создаваемый связанным навыком, теперь наносит дополнительно +{0}% урона от попадания за каждого пораженного врага",
 "Channeled stacks will increase the Duration and Attack Frequency of Thundercloud.": "Стадии наведения продлевают длительность грозового облака и повышают частоту разрядов этого навыка.",
@@ -2857,6 +2884,7 @@
 "Consumes all Focus Blessing and Tenacity Blessing stacks and deals Spell Cold Damage": "Расходует все слои благословения концентрации и благословения упорства, нанося урон холодом от заклинаний.",
 "Consumes half of current Fervor Rating when hit. -#% additional damage per # point consumed": "Получая удар, вы тратите {1}/2 текущего показателя рвения, -{0}% доп. к урону от этого удара за каждую потраченную ед.",
 "Continuously inflicts enemies within # m of the bomb with Paralysis and Slow": "В радиусе действия бомбы враги в пределах {0} метров постоянно подвергаются эффектам паралича и замедления",
+"Converts #% Fire Damage to Erosion Damage": "{0}% урона огнем преобразуется в урон эрозией",
 "Converts #% of Cold Damage to Fire Damage": "{0}% урона холодом преобразуются в урон огнём",
 "Converts #% of Cold and Lightning Damage taken to Fire Damage": "{0}% Полученный урон льдом, молнией преобразуется в урон огнем",
 "Converts #% of Erosion Damage taken to Cold Damage": "{0}% получаемого урона эрозией преобразуются в урон холодом",
@@ -3023,6 +3051,7 @@
 "Deals more Wilt Damage to enemies with more Life, up to +#% additional Wilt Damage": "Чем выше жизнь врага, тем больше урона увядания ему наносится, вплоть до +{0}% доп. Урона от увядания",
 "Deals up to +#% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from the enemy grows": "Наносит дополнительно до +{0}% к урону от атаки по врагам рядом. Эффект уменьшается с удалением от врага",
 "Debuffs inflicted when the supported skill hits are now affected by Empower Effect": "На дебаффы, применяемые при ударе связанным навыком, теперь влияют эффекты активации.",
+"Deemed to be in the Loud Song state while in the Bard state": "В состоянии Менестрель считается, что персонаж находится в состоянии Громкая песня",
 "Defeating enemies will grant Charge.": "Навык заряжается при убийстве врагов.",
 "Deflection is no longer consumed when hit, but Deflection now only lasts for #s": ". При получении урона отклонение больше не расходуется, однако теперь продолжительность отклонения составляет только {0} сек.",
 "Deflection is not consumed immediately when hit, but after #s instead": "При попадании Отклонение расходуется не сразу, а через {0} сек.",
@@ -3168,6 +3197,7 @@
 "Extends the duration of Burning Red by # s and restores #% Max Life and Energy Shield when defeating an Elite": "При убийстве элитного врага красное каление продляется на {0} сек. и восполняется {1}% максимума жизни и энергощита",
 "Extreme Coldness": "Пронизывающий холод",
 "Falling Star Field rains down # Comet(s) on enemies within every #s, dealing #-# Spell Physical Damage": "Каждые {1} сек. В зоне обрушивается {0} метеоритов, наносящих {2}-{3} ЗаклинаниеФизический урона.",
+"Feline Figure can now land Critical Strikes": "Призрак кошки теперь может наносить Крит",
 "Feline Figure is triggered when inflicting Numbed on enemies. Cooldown for each enemy: # s": "Призрак кошки теперь срабатывает, когда оцепенение применяется к врагу, с перезарядкой {0} сек. для каждого врага",
 "Fervor gains an additional base effect: +#% Movement Speed for every # points of Fervor Rating": "Воля к борьбе получает дополнительный базовый эффект: +{0}% к скорости движения за каждые {1} очков показателя рвения",
 "Fervor gains an additional base effect: +#% Skill Area for every # Fervor Rating": "Воля к борьбе получает доп. эффект: область навыка +{0}% за каждые {1} ед. Воли к победе",
@@ -3261,6 +3291,7 @@
 "For every #% Life lost by a Synthetic Troop Minion in the last second, +#% additional damage. Stacks up to # time(s)": "За каждые недавние потерянные миньонами синтетического отряда в рамках 1 сек. {0}% жизни доп. +{1}% урона, макс. {2} р.",
 "For every #% Life lost, +#% additional damage for the supported skill, up to #% additional damage": "За каждые потерянные {0}% жизни этот связанный навык наносит доп. +{1}% урона, максимум до {2}% доп. урона",
 "For every #% Lightning Resistance, +#% Attack and Cast Speed, up to +#%": "+{1}% к скорости атаки и сотворения за {0}% сопротивления молнии, до +{2}%",
+"For every #% excess chance to avoid Elemental Ailments, +#% chance to deem your Max Elemental Resistance as the effective Elemental Resistance when taking Elemental Damage": "За каждые {0}% избыточного шанса на избежание стихийного недуга; +{1}% при получении стихийного урона максимальный уровень сопротивления стихиям считается эффективным сопротивлением стихиям.",
 "For every #% excess chance to avoid Elemental Ailments, +#% chance to inflict Elemental Resistance Reversal on enemies when dealing Elemental Damage": "За каждые {0}% избыточного шанса на избежание стихийного недуга, +{1}% при нанесении стихийного урона сопротивление противника переворачивается на противоположное",
 "For every #m moved, this skill gains # Focus Pts. Upon reaching # Focus Pts, using a non-Mobility Attack Skill will consume all Focus Pts and trigger this skill, summoning a Thunderstrike that deals #% Weapon Attack Damage to all enemies within a certain area.": "За каждое передвижение на {0} м. этот навык получает {1} очков средоточения. Когда очки средоточения достигают {2}, использование атакующего навыка (кроме навыков мобильности) израсходует все очки средоточения и активирует этот навык вперед, нанося удар громом всем врагам в определенной области с {3}% физического урона от атаки.",
 "For every #m that Minions summoned by the supported skill Blink, +#% additional damage for the activated Self-Destruct Protocol": "Каждый раз, когда миньоны, призванный связанным навыком, выполняют рывок на {0} метр, активированный протокол самоуничтожения нанесет доп. +{1}% урона",
@@ -3277,6 +3308,7 @@
 "For every +#% Spell Burst Charge Speed, +#% additional Hit Damage for skills cast by Spell Burst, up to +#%": "На кажд. +{0}% к скорости зарядки запуска заклинания дает дополнительные +{1}% к урону попадания от навыка, сработавшему при запуске заклинания, макс. +{2}%",
 "For every +#% Steep Strike chance, +#% additional Hit Damage for this skill's Steep Strike form": "За каждые +{0}% к шансу прорубающего удара, форма прорубающего удара этого навыка наносит доп. +{1}% урона попадания",
 "For every Active Defensive Skill equipped, +#% additional Max Mana (multiplies)": "Каждый используемый активный навык защиты дает доп. +{0}% к максимальной мане (перемножается)",
+"For every Active Empower Skill equipped, +#% additional Spell Damage (multiplies)": "За каждый навык активации в снаряжении добавляется +{0}% дополнительного урона от заклинаний (перемножается)",
 "For every Active Mobility Skill equipped, +#% additional Cast Speed (multiplies)": "Каждый используемый активный навык мобильности дает доп. +{0}% к скорости заклинания (перемножается)",
 "For every Attack Skill equipped in a non-Main Skill slot, +#% additional damage (multiplies)": "За каждый основной навык в слоте неосновных навыков, доп. +{0}% урона (перемножается)",
 "For every Attack Skill used by Seething Spirit within #s, +#% additional Hit Damage taken by you, up to #%": "Угрюмый дух: в течение {0} сек. за каждое использование навыка атаки дополнительно дает +{1}% к получаемому персонажем урону от попаданий, максимум {2}%.",
@@ -3288,6 +3320,7 @@
 "For every Spell Skill equipped in a non-Main Skill slot, +#% additional damage (multiplies)": "За каждый навык заклинания в слоте неосновных навыков, доп. +{0}% урона (перемножается)",
 "For every Temporary Life equal to #% of Base Max Life or Temporary Mana equal to Base Max Mana, #% additional damage, up to +#%": "За каждые {0}% времен. жизни от базового максимума жизни или временной маны от базовой максимальной маны дополнительно дает {1}% к урону, максимум +{2}%",
 "For every Temporary Life equal to #% of Base Max Life or Temporary Mana equal to Base Max Mana, +#% additional damage, up to +#%": "За каждые {0}% времен. жизни от базового максимума жизни или временной маны от базовой максимальной маны дополнительно дает +{1}% к урону, максимум +{2}%",
+"For every activated Magnificent Support Skill, +#% Projectile Speed, up to #%": "За каждую активированную роскошную поддержку +{0}% к скорости снарядов, максимум {1}%.",
 "For every activated Noble Support Skill, +#% additional Projectile Damage, up to #%": "За каждую активированную поддержку Величие дополнительно +{0}% к урону снарядов, максимум {1}%.",
 "For every enemy hit by the Projectiles fired by this skill, gains # stack of a buff: Adds #% of Cold Damage as Fire Damage. Stacks up to # time(s). Lasts for #s": "За каждое попадание снаряда, выпущенного этим навыком, накладывается {0} слой баффа: наносится урон огнем, дополненный {1}% урона холодом. Максимальное количество наложений - {2} раз, продолжительность - {3} секунды",
 "For every enemy inside Realm of Mercury, +#% additional Elemental Damage, up to +#% additional damage": "За каждого врага в раю мифрила доп. +{0}% к стихийному урону, макс. доп. +{1}%",
@@ -3389,6 +3422,8 @@
 "Gains Blur per # stacks of Wilt inflicted": "При наложении {0} ст. увядания вы обретаете Затуманивание",
 "Gains Blur when Energy Shield starts to Charge": "С началом зарядки энергощита вы обретаете Затуманивание",
 "Gains Blur when the supported skill deals Damage Over Time": "При нанесении постепенного урона связанным навыком дает Затуманенность",
+"Gains Bulwark equal to #% of Armor and reduces #% Non-True Damage taken every #s. Bulwark is refreshed when gained again": "Каждые {2} сек. вы получаете Несокрушимость, равную {0}% от значения вашей брони, которая поглощает {1}% не истинного урона. При повторном срабатывании очки защиты обновляются",
+"Gains Cold and Lightning Resistance equal to #% of Fire Resistance": "Получите {0}% сопротивление огню, холоду и молнии",
 "Gains Demolisher Charge when using Sentry Skills. Interval: #s": "При использовании навыка Часового вы получаете Заряд сокрушения с интервалом {0} сек.",
 "Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance": "Пробивание сопротивления стихиям, равное минимальному действующему сопротивлению стихиям заклинателя",
 "Gains Euphoria upon casting the skill:": "Применивший этот навык получает эйфорию:",
@@ -3399,6 +3434,7 @@
 "Gains Ferocity when dealing Physical Damage": "При нанесении физического урона получает Мощь",
 "Gains Fervor when there are enemies Nearby": "Вы обретаете Рвение, если поблизости есть враг",
 "Gains Fervor when this skill hits": "Вы обретаете Рвение при попадании этого навыка",
+"Gains Growth equal to #% of the nearest Spirit Magus every #s, and Growth gains Return Speed equal to Command": "Кажд. {1} сек. получает показатель развития от {0}% ближайшего Мага духов, также показатель развития получает скорость убывания, равную показателю господства",
 "Gains Hasten when Minions land a Critical Strike": "При применении крита миньона получает Проворность",
 "Gains Hunting Instinct when having # stack(s) of Interest": "При наличии {0} уровней Игривости получаете Инстинкт охотника.",
 "Gains Incisive after casting Vendetta": "После применения мести можно получить свирепость",
@@ -3412,6 +3448,7 @@
 "Gains Origin of Thunder: +#% additional Attack and Cast Speed and +#% additional damage to the summoner": "Доп. получает источник молнии: +{0}% к скорости атаки и заклинания, +{1}% доп. урона",
 "Gains Overload for # s after a Synthetic Troop Minion is spawned": "При появлении миньона синтетического отряда вы получаете перегрузку на {0} сек.",
 "Gains Profane when inflicting Wilt or Deterioration": "При нанесении увядания или приступа вы получаете Злого духа",
+"Gains Repent to the Light for #s after casting the Trait Skill": "После использования навыка характеристики получает Покаяние перед Святым Светом, продолжительность {0} сек.",
 "Gains Spell Aggression when Minion Spells land a Critical Strike": "При применении крита закл. миньона получает Экстремизм заклинания",
 "Gains Spell Aggression when casting a Spell Skill": "При применении навыка заклинания получает Экстремизм (заклинания)",
 "Gains Synergy Shift while this skill lasts": "Пока этот навык действует, можно получить Смещение сродства",
@@ -3570,6 +3607,7 @@
 "If you have recently moved more than # m, Spirit Magi +# initial Growth": "+{1} к исходному показателю развития магов духов, если недавно вы переместились хотя бы на {0} м.",
 "If you have recently moved more than # m, Wilted enemies defeated by you have a #% chance to explode, dealing True Damage equal to #% of their Max Life to enemies within a # m radius": "Если недавно вы переместились более чем на {0} м, то поверженные вами враги с Увяданием взрываются с шансом {1}% , нанося врагам в радиусе {3} м истинный урон в размере {2}% от максимальной жизни поверженного врага.",
 "If you have recently moved more than # m, gains Barrier when using a Mobility skill": "Если недавно преодолено больше {0} м., при использовании навыка Мобильности вы обретаете Барьер",
+"If you haven't been hit recently, +#% Injury Buffer. This effect lasts for another #s when you are hit": "+{0}% к смягчению травм, если недавно не получали удар. При попадании, этот эффект продолжает действовать еще {1} сек.",
 "Ignores Armor when an Elite is Nearby": "Вы игнорируете броню, пока поблизости есть элитный враг",
 "Ignores enemy Armor when you have at least # stack(s) of Renown": "Урон игнорирует броню врага, пока у вас не меньше {0} слоев Славы",
 "Ill Omen Effect is converted to: Enemies take True Damage equal to #% of Max Life when gaining # stack of Ill Omen": "Эффект Рокового Знамения изменяется следующим образом: когда враг получает {1} слой Рокового Знамения, он получает истинный урон, равный {0}% от максимума жизни",
@@ -3580,6 +3618,7 @@
 "Immune to Ailment": "Невосприимчивость к недугу",
 "Immune to Ailments when there are at least # excess stack(s) of Min Channeled Stacks": "При избытке не менее {0} минимального числа стадий наведения можно получить невосприимчивость к недугу",
 "Immune to Blinding": "Вы невосприимчивы к ослеплению",
+"Immune to Crowd Control Effects and Curses while inside the Divine Realm": "В пределах Божественного царства: невосприимчивость к состоянию контроля и проклятиям.",
 "Immune to Elemental Ailments": "Невосприимчивость к стихийному недугу",
 "Immune to Freeze": "Невосприимчивость к заморозке",
 "Immune to Freeze when Focus Blessing reaches max stacks": "Вы невосприимчивы к заморозке при максимуме Благословений концентрации",
@@ -3631,6 +3670,7 @@
 "Inflicts Cold Infiltration when dealing damage to Frostbitten enemies": "При нанесении урона врагу с обморожением накладывает Проникновение холода",
 "Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of # or above": "Наносит врагам с показателем обморожения {0} или выше при нанесении урона Проникновение холода",
 "Inflicts Cold Infiltration when dealing damage. Interval for each enemy: # s": "При нанесении урона накладывает Проникновение холода кажд. {0} сек. на каждого врага",
+"Inflicts Desecration on yourself when inflicting Desecration on enemies": "При наложении осквернения на врага одновременно накладывается осквернение на себя.",
 "Inflicts Enhanced Mark when the supported skill hits": "Попадание связанного навыка, накладывает усиленная метка",
 "Inflicts Fire Infiltration on hit": "При попадании накладывает Огненное проникновение",
 "Inflicts Fire Infiltration when Minions summoned by this skill deal Fire Damage": "Когда миньон, призванный этим умением, наносит урон огнем, оно накладывает эффект Огненное проникновение",
@@ -3653,6 +3693,7 @@
 "Inflicts Numbed when this skill deals Hit Lightning Damage": "Этот навык накладывает оцепенение, когда наносит урон молнией от попадания",
 "Inflicts Paralysis and Weaken when you or Minions deal damage": "Когда вы и миньоны наносите урон, это парализует и ослабляет цель",
 "Inflicts Paralysis, Blind, Weaken, Slow, Taunt, and Frostbite on hit": "При попадании вызывает оцепенение, ослепление, ослабление, замедление, провокацию и обморожение",
+"Inflicts Scorch instead of Ignite": "Накладывает обжиг вместо поджога",
 "Inflicts Serpent Bind on hit": "При попадании этим навыком накладывает на врага метку Пламенной змеи.",
 "Inflicts Trauma that deals # Damage on yourself on Critical Strike": "При крите вы подвергаетесь ранению с уроном {0} ед.",
 "Inflicts Turmoil on enemies within a certain area around the target when the supported skill cast by Spell Burst hits. Interval: # s": "Когда связанный навык, выпущенный Запуском заклинания, попадает по цели, на врагов в определенной области от цели накладывается Сумбур, интервал {0} сек.",
@@ -3755,6 +3796,7 @@
 "Main Skill is supported by Lv. # Weakness Infiltration": "Поддержка основного навыка Пробитием слабостей {0} ур.",
 "Main Skills cannot be supported by Activation Medium": "Основной навык не может быть поддержан эфиром",
 "Main Skills cannot be supported by other Activation Mediums": "Основной навык не может быть поддержан другим эфиром",
+"Main Spell Skills on hit have a #% chance to spawn a Pulse, dealing True Damage equal to #% of Hit Damage. Interval: #s": "При попадании основным навыком заклинания есть шанс {0}% создать импульс, наносящий истинный урон в размере {1}% от урона попадания, этот эффект активируется раз в {2} сек.",
 "Malice Chain:": "Цепь зла:",
 "Mana can be consumed via methods other than Mystic Mercury. Gains #% Mercury Pts for every # Mana consumed": "Можно тратить ману другими способами, помимо облика мифрила, каждая трата {1} ед. маны дает {0}% очков мифрила",
 "Mana can only be consumed by Mystic Mercury. At the same time, Mana can only be restored by Realm of Mercury": "Потратить ману можно только через облик мифрила, а восполнить только через рай мифрила",
@@ -3794,6 +3836,7 @@
 "Minions can cast # additional Curse(s)": "Миньоны могут наложить ещё {0} проклятий",
 "Minions deal #% additional damage to Life": "Доп. {0}% урона наносится по жизни Миньона",
 "Minions gain Lucky upon a Critical Strike": "Шанс крита миньонов становится везучим",
+"Minions gain the Belt's bonuses.": "Миньоны получают бонус от пояса",
 "Minions gain the Main-Hand Weapon's bonuses.": "Миньоны получают бонусы от основного оружия",
 "Minions have Hasten": "У миньона есть проворность",
 "Minions summoned by the supported skill Reap # s of Damage Over Time on Critical Strikes for every #% their Critical Strike Damage": "Когда миньоны, призванные связанным навыком, наносят крит, за каждые {1}% урон от крита будет {0} сек. постепенного урона жатвы",
@@ -3831,6 +3874,7 @@
 "Molten Barrage:": "Вихрь жидкого огня:",
 "Moonblade forks up to # time(s)": "Лунный клинок может разветвляться максимум {0} раз",
 "Moonblade:": "Лунный клинок:",
+"Most believe activating three Traits is the absolute ceiling, but for me, that is merely the starting point. Once you systematically unlock those initial three Traits, you claim my exclusive privilege: mastery over a fourth Hero Trait. This chosen exception ascends instantly to its maximum power! While others are forced to choose, you and I can become the perfect superposition of all power across every parallel world.": "Все думают, что активация трёх черт - предел, но для меня это лишь начало. После последовательной активации первых трёх черт вы получаете мою привилегию: можете дополнительно управлять четвёртой чертой героя. Выбранная мной сверх правил характеристика сразу повышается до максимального уровня! Другим приходится выбирать, а мы с вами можем стать идеальным сочетанием сил всех параллельных миров.",
 "Move forward #m": "Движется вперед на {0} м.",
 "Movement Speed cannot be reduced to below the base value while Blur is active": "Скорость движения не может быть снижена ниже базовой, пока Затуманивание действует",
 "Movement Speed is fixed to #% of the base value": "Скорость движения зафиксирована на {0}% от базового значения",
@@ -3838,6 +3882,7 @@
 "Movement is not restricted when the skill is being channeled": "Во время наведения этого навыка можно двигаться.",
 "Movement is not restricted when the skill is being channeled.": "Наведение этого навыка возможно в движении.",
 "Movement is not restricted when this skill is being channeled.": "Наведение навыка возможно в движении.",
+"Moves in the target direction when casting Dark Gate": "При активации Темных врат совершает рывок в указанном направлении",
 "Multiple Chain Lightnings released by the supported skill can target the same enemy, but will prioritize different enemies. The Shotgun Effect falloff coefficient of the supported skill is #%": "Множественные цепные молнии, выпущенные связанным навыком, сначала будут нацелены на одного и того же врага, а затем на разных врагов, коэффициент ослабления эффекта дробовика связанного навыка составляет {0}%",
 "Multiple Comets from the same wave can hit the same enemy": "Несколько метеоритов из одной волны могут попасть в одного врага.",
 "Multiple Frost Bolts generated from a single cast can hit the same enemy. This skill's Shotgun Effect falloff coefficient is #%": "Несколько ледяных стрел, созданных за одно применение, могут попасть в одного и того же врага. Коэффициент затухания Эффекта дробовика этого навыка {0}%",
@@ -3897,11 +3942,14 @@
 "Non-Main Terra Skill cannot deal damage": "Не основной навык терры не может наносить урон",
 "Normal Projectiles will return after reaching their max range and will hit enemies on their path again": "Когда снаряд достигнет максимального расстояния полета, он вернется и еще раз атакует врагов по пути",
 "Not affected by beam quantity bonuses and refraction attempt bonuses.": "Не изменяется бонусами к количеству лучей и к числу преломлений.",
+"Nourishment applies additional base effects:": "Подпитка накладывает дополнительные базовые эффекты:",
+"Nourishment can be applied to Synthetic Troop Minions": "Подпитка может применяться к миньонам cинтетического отряда",
 "Nourishment: When using a skill, +#% additional damage dealt by this skill. Lasts # s and stacks up to # time(s).": "Подпитка: +{0}% доп. к урону, наносимому навыком при использовании. Длительность – {1} сек., суммируется до {2} раз.",
 "Obtain a Basic Scent Bottle, which can be used to concoct Elixir Skills. The second Active Skill slot is treated as the Basic Scent Bottle": "Получает Бутыль базового аромата, можно смешать навыки зелья, второй слот для активного навыка считается Бутылем базового аромата",
 "Obtain a Lv. # Precise: Rejuvenation buff": "Получает бафф точного омоложения уровня {0}",
 "Obtain a Special Scent Bottle, which can be used to concoct Elixir Skills. The third Active Skill slot is treated as the Special Scent Bottle": "Получает Бутыль особого аромата, можно смешивать навыки зелья, третий слот для активного навыка считается Бутылью особого аромата",
 "Off-Hand Weapons do not participate in Attacks while Dual Wielding": "Вспом. оружие не участвует в атаках с парным оружием руках",
+"On hit, Main Ranged Horizontal Projectile Skills have a #% chance to cast an additional Main Skill, whose projectiles fire in a ring and deal -#% additional damage. Interval: #s. Does not affect Sentry Skills, Vertical Skills, and Channeled Skills.": "При убийстве снарядом от основного навыка дальнего боя есть шанс {0}% доп. применения основного навыка: выпускает вокруг снаряды и наносит доп. -{1}% урона. Эффект имеет интервал в {2} сек. Нельзя активировать к навыкам Часовой, Обстрел и Наведение.",
 "On hit, Shadow Shot moves the existing Swamp Terra to the location of the hit and causes another explosion": "Попадания Теневого выстрела переносят существующую болотную терру к цели и вызывают повторный взрыв.",
 "On hit, inflicts Mark to the enemy": "Этот навык при попадании накладывает на врага Печать.",
 "On hit, spreads the Serpent Bind from the target to other enemies within #m": "Этот навык при попадании растушевывает на врага состояние метки Пламенной змеи в пределах до {0} м.",
@@ -4161,6 +4209,7 @@
 "Secondary Moonblades launched by this skill cannot return or be Recalled": "Вторичные лунные клинки, выпущенные этим навыком, не могут вернуться и отозваться",
 "Secondary Projectiles launched by this skill cannot return or be Recalled.": "Вторичные снаряды, выпущенные этим навыком, не могут вернуться и отозваться",
 "Seething Spirit consumes #% of current Life when using skills": "При использовании навыка Угрюмый дух расходуется {0}% текущей жизни.",
+"Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)": "Угрюмый дух теперь может использовать только навыки атак дальнего боя со снарядами (за исключением навыков наведения и навесного выстрела).",
 "Seething Spirit will always exist and attack automatically while Berserk is active": "В статусе берсерка злобный дух существует неограниченное время и автоматически атакует",
 "Self-Destruct now has the Parabolic and Projectile tags": "Самоуничтожение теперь имеет метки навесных снарядов и снарядов",
 "Sentries can activate Spell Burst": "Часовой может использовать Запуск заклинания",
@@ -4463,6 +4512,7 @@
 "Takes # Secondary Erosion Damage every second while a Restoration effect is active": "Вы ежесекундно получаете {0} ед. непрямого урона эрозией, пока эффект Восстановления действует",
 "Takes # True Damage every #s": "Каждые {1} сек. получает {0} ед. истинного урона",
 "Takes # True Damage every #s if you haven't used a Main Skill recently": "Если недавно не был использован основной навык, то кажд. {1} сек. принимает {0} оч. истинного урона",
+"Takes # True Damage when casting a skill. Interval: #s": "При использовании навыка получает {0} ед. истинного урона с интервалом {1} сек.",
 "Tanglable Main Active Spell Skills are supported by Clockwork Core, replacing the support skill in the second support skill slot of that skill": "Основной активный навык заклинания, доступный для сплетения, получает поддержку Заводного ядра вместо навыка поддержки во 2 слоте",
 "Taunts Nearby enemies.": "провоцирует врагов поблизости",
 "Teleports to a random enemy within #m, then triggers the Main Skill # time and +#% additional Attack Damage for the triggered skill.": "Телепортирует к случайному врагу в радиусе {0} метров, и вызывает {1} срабатывание основного навыка. Навыки, сработавшие от этого эффекта, наносят дополнительный урон в размере +{2}% от урона атаки.",
@@ -4517,6 +4567,7 @@
 "The Main Skill is supported by Lv. # Multistrike": "Поддержка основного навыка мультиударом {0} ур.",
 "The Main Skill is supported by Lv. # Projectile Penetration.": "Основной навык улучшается «Пронзающими снарядами» {0}-го ур.",
 "The Main Skill is supported by Lv. # Wind Projectiles.": "Основной навык улучшается «Ураганными снарядами» {0}-го ур.",
+"The Main Skill is supported by a Lv. # Advanced Elemental Impact": "Основной навык получает поддержку от выс. Натиска стихии {0} уровня.",
 "The Main Skill is supported by a Lv. # Cataclysm, -#% additional damage taken for enemies when their Affliction reaches the upper limit": "Основной навык улучшается «Катаклизмом» {0}-го ур.; -{1}% доп. к урону, получаемому врагами с макс. показателем бедствия",
 "The Main Skill is supported by a Lv. # Control Spell, non-Critical Strikes -#% additional Hit Damage": "Основной навык улучшается «Управляемым заклинанием» {0}-го ур.; -{1}% доп. к урону, наносимому не критическими попаданиями",
 "The Main Skill is supported by a Lv. # Critical Strike Damage Increase, -#% Critical Strike Damage": "Основной навык улучшается «Повышенным уроном от крита» {0}-го ур.; -{1}% к урону от крита",
@@ -4940,6 +4991,7 @@
 "Triggers Lv. # Timid Curse when Minions deal damage to enemies. Cooldown: # s": "Когда миньоны наносят урон врагам, срабатывает проклятье Трусость {0} ур. Перезарядка {1} сек.",
 "Triggers Lv. # Vulnerability Curse on hit. Cooldown: # s.": "При попадании во врага срабатывает проклятье Уязвимости {0}-го ур. Перезарядка – {1} сек.",
 "Triggers Lv. # Vulnerability Curse upon dealing damage to enemies. Cooldown: # s": "При нанесении урона врагам срабатывает проклятье Уязвимость {0} ур. Перезарядка {1} сек.",
+"Triggers Miraculous Gain when casting an Elixir Skill": "При использовании навыка Зелья срабатывает Чудесная находка",
 "Triggers a Main Skill once every # s while having at least # Max Blessing Stack(s). The interval is affected by Cast Speed": "При наличии как минимум {1} слоев максимума благословения раз в {0} сек. срабатывает основной навык, интервал зависит от скорости заклинания",
 "Triggers the Elixir Skill in the second slot when casting a Main Skill. Interval: # s": "При использовании Основного навыка срабатывает Зелье из второго слота с интервалом в {0} секунд",
 "Triggers the Main Active Skill #s after using an Attack Horizontal Projectile Skill. Interval: #s": "Через {0} сек. после использования навыка прямого выстрела снаряда основной активный навык будет срабатывать с интервалом в {1} сек.",
@@ -5005,6 +5057,7 @@
 "Upon taking fatal damage, you have a #% chance to keep at least # Life": "После получения смертельного урона есть шанс {0}% сохранить {1} ед. жизни",
 "Upon triggering Marks, deals True Damage equal to #% of the supported skill's Hit Damage dealt within # s to the enemy": "При детонации метки-триггера врагу будет нанесен истинный урон, равный {0}% от урона, нанесенного связанным навыком в течение {1} сек.",
 "Vendetta has no Cooldown when you have Hasten": "При проворности месть не перезаряжается",
+"Very Lucky Damage": "Очень везучий урон",
 "Voltage:": "Электропотенциал:",
 "Warcry Skills are supported by Lv. # Gladiator's Roar.": "Боевые кличи улучшаются «Рёвом гладиатора» {0}-го ур.",
 "Warcry is cast immediately": "Боевые кличи применяются мгновенно",
@@ -5063,6 +5116,7 @@
 "When Reconjuring or not Merged, Spirit Magi lose # stack(s) of Breeze every # s": "Маг духов теряет {0} слоев Ветерка каждые {1} сек. во время перерождение или когда не было слияния",
 "When Regaining, inflicts Paralysis on enemies within #m": "Во время восстановления, накладывает паралич на врагов вблизи радиуса {0} метров",
 "When Shadows' first thrust causes Trauma, the Trauma caused by their second thrust will also affect the target's nearby enemies.": "Если первый укол фантома накладывает ранение, то накладываемое вторым уколом ранение распространяется на врагов поблизости с целью.",
+"When Spacetime Illusion consumes Spell Burst, it also attempts to consume Spell Burst for Youga": "Когда Иллюзия пространства-времени расходует Запуск заклинания, она также пытается расходовать Запуск заклинания за Югу",
 "When Spell Burst is fully charged, triggers the supported skill on the nearest enemy within #m and attempts to trigger the supported skill's Spell Burst": "При накоплении максимума зарядов запуска заклинания связанный навык срабатывает против ближайшего врага в пределах {0}м. и пытается активировать запуск заклинания",
 "When Spirit Magi are present, +#% additional damage for Synthetic Troop Minions for every # Growth, up to +#%": "При наличии Мага духов: каждые {1} единицы показателя развития дают миньонам cинтетического отряда дополнительно +{0}% к урону, максимум +{2}%",
 "When Spirit Magi are present, -#% chance for Synthetic Troop Minions to lose Nourishment for every #% chance to use Enhanced Skills": "При наличии Мага духов: за каждые {1}% шанса применения усиленных навыков у миньонов cинтетического отряда -{0}% к шансу потерять Подпитку",
@@ -5071,6 +5125,7 @@
 "When Tenacity Blessing is at least at # stack(s), +# Attack Critical Strike Rating and +#% additional Attack Speed": "При наличии как минимум {0} стаков Благословения упорства, дает +{1} показателя крита, дополнительно +{2}% скорости атаки",
 "When Tenacity Blessing is at least at # stack(s), +#% additional damage. When Tenacity Blessing is at least at # stack(s), this effect becomes: Deals +#% additional damage to enemies at Low Life for every stack of Tenacity Blessing. Stacks up to # time(s)": "При наличии как минимум {0} слоев Благословения упорства наносится дополнительный урон в размере +{1}% ; при наличии как минимум {2} слоев Благословения упорства этот эффект изменяется следующим образом: за каждый слой Благословения упорства наносится дополнительный урон в размере +{3}% по врагам с низкой жизнью, с максимумом {4} слоев",
 "When Whimsy Essence reaches #, dealing Spell Damage to an enemy causes Inspiration Machines to use a Whimsy Explosion, inflicting Whimsy Signal on affected enemies": "Когда элемент задумчивости достигает {0}, после нанесения врагу урона от заклинаний, Генератор вдохновения использует Взрыв задумчивости, а попавший под взрыв враг получает Сигнал задумчивости",
+"When a Combo Finisher is in Multistrike, it is guaranteed to deal damage equal to the Max Multistrike Count": "Когда финальный навык комбо находится в состоянии «Мультиудар», будет гарантированно нанесен урон, равный макс. счётчику мультиударов",
 "When a Defensive Skill is equipped in the fifth slot, +#% Elemental Resistance": "При экипировке защитных навыков в пятом слоте +{0}% к сопротивлению стихиям",
 "When a Defensive Skill is equipped in the fourth slot, +#% Elemental Resistance": "При экипировке защитных навыков в четвертом слоте +{0}% к сопротивлению стихиям",
 "When a Defensive Skill is equipped in the second slot, +#% Elemental Resistance": "При экипировке защитных навыков во втором слоте +{0}% к сопротивлению стихиям",
@@ -5140,6 +5195,7 @@
 "When at Stage # or higher, this skill grants # stack of buff on Critical Strike. Interval: #s.\\n +#% Skill Area for # s for every stack of buff, stacking up to # time(s)": "Крит этим навыком дает {1} слой баффа, если ступень не ниже {0} . Интервал – {2} сек.\nк области навыка за каждый слой баффа +{3}% , длится {4} сек., суммируется до {5} слоев.",
 "When at Stage # or higher, triggers this skill after casting # other skills": "Если ступень не ниже {0}-й, этот навык срабатывает при каждом {1}-м применении других навыков",
 "When at full Energy Shield, removes all Energy Shields, +#% additional Max Mana, and +#% additional Spell Damage for #s": "При полном энергощите жертвует энергощит, дает +{0}% макс. маны и {1}% к урону от заклинаний на {2} сек.",
+"When bombs deal damage, they can generate # additional Spare Bomb(s), with a chance equal to #% of the bomb's Critical Strike Chance. -#% additional Spare Bomb Damage": "При нанесении урона бомбами дополнительно создаётся {0} запасных бомб; шанс создания равен {1}% от вероятности крита бомб; дополнительно -{2}% к урону запасных бомб",
 "When casting Combo Starters, Reverse Knocks Back enemies within # m by # m": "При использовании навыка начала комбо враги в радиусе {0} м подвергаются обратному отбрасыванию на расстояние {1} м.",
 "When casting Dark Gate, Minions summoned by the supported skill gain a buff for # s": "При использовании Темных врат миньоны, призванные связанным навыком, получат бафф на {0} сек.",
 "When casting Dark Gate, Minions summoned by the supported skill gain a buff: +#% additional damage for the next Onslaught Punch": "При использовании Темных врат миньоны, призванные связанным навыком, получат бафф: следующее применение Стального кулака нанесет доп. +{0}% урона",
@@ -5183,13 +5239,16 @@
 "When contacting a Tide, gains the following Tide Effect: Ignore physical collisions with enemies and +#% additional damage for # s": "Прикосновение к волне дает эффект волны: игнорирование столкновение объектов и врагов, доп. +{0}% урона, длительность {1} сек.",
 "When dealing Cold Damage, triggers Cold Pulse at the enemy's location. Interval: # s": "При нанесении урона холодом на указанного врага срабатывает Ледяной импульс, интервал {0} сек.",
 "When dealing Fire, Lightning, or Cold Damage, inflicts Fire Infiltration, Lightning Infiltration, or Cold Infiltration respectively.": "При нанесении урона огнем, молнией или холодом накладывает соответствующие эффекты огненного проникновения, проникновения молнией, проникновения холода.",
+"When dealing damage to enemies in Twisted Spacetime, Reaps #s of Damage Over Time. This effect has a #s interval for the same target": "При нанесении урона врагам в Искривлении континуума накладывает постепенный урон от жатвы на {0} сек.; для одной и той же цели действует восполнение {1} сек.",
 "When dealing damage, inflicts Fire Infiltration. Interval for each enemy: # s": "При нанесении урона накладывает Огненное проникновение кажд. {0} сек. на каждого врага",
 "When dealing damage, inflicts Lightning Infiltration. Interval for each enemy: # s": "При нанесении урона накладывает Проникновение молнией кажд. {0} сек. на каждого врага",
+"When dealing damage, inflicts a random crowd control effect (except Freeze and Knockback), prioritizing effects that have not yet been inflicted. Interval: #s": "При нанесении урона применяется случайное состояние контроля (за исключением заморозки и отбрасывания), в первую очередь выбираются еще не наложенные состояния, интервал эффекта {0} сек.",
 "When defeating a Frostbitten enemy, - #% current cooldown of potion and Mobility skills": "При убийстве обмороженного врага текущая перезарядка навыков Восполнения и Мобильности сокращается на {0}%",
 "When defeating an enemy outside the Divine Realm while the Divine Realm is active, +#% Movement Speed for # s. Stacks up to # time(s)": "Если вы находитесь за пределами области Божественного царства, то при победе над врагом в период действия Божественного царства скорость движения увеличивается на +{0}% , продолжение действия составляет {1} секунд, Максимум слоев - {2}",
 "When defeating an enemy, this skill directly spreads the target's Mark to other enemies within #m": "Этот навык при побеждении во врага растушевывает на него состояние Печати в пределах до {0} м.",
 "When defeating an enemy, this skill spreads Serpent Bind from the enemy to other enemies within #m": "Когда этот навык убивает врага, растушевывает состояние Метка Пламенной змеи с врага на других врагов в радиусе {0} м",
 "When defeating the enemies, +#% chance to be triggered again where the enemy is; Each icy ring may only trigger once": "+{0}% к шансу повторного срабатывания этого навыка на позиции врага при убийстве этим навыком; для каждого Кольца льда возможно только 1 срабатывание этого эффекта",
+"When exiting Stand Still, gains # stack of buff that lasts for #s, up to # times": "При выходе из состояния неподвижности можно получить {0} слой баффа. Бафф длится {1} сек., макс. {2} слоев.",
 "When gaining any Blessing, Minions within #m also gain it": "При получении любого благословения миньоны в радиусе {0} метров также получают соответствующее благословение",
 "When having Agility Blessing, has Hasten": "При действии Благословения ловкости дается проворность",
 "When having Hasten, Vendetta has no Cooldown and Vendetta gains +#% additional Attack Speed": "При проворности месть не перезаряжается и месть доп. увеличивает скорость атаки на +{0}%",
@@ -5200,6 +5259,7 @@
 "When having at least # type(s) of Spirit Magus at the same time, Origin of Spirit Magus provided by the supported skill +#% Effect": "+{1}% к эффекту Энергии мага духов, если с вами не меньше {0} разных магов духов",
 "When in the Divine Realm, +#% additional damage to enemies in the Divine Realm": "Если вы находитесь в Божественном царстве, наносите врагам в этом Божественном царстве дополнительный урон в размере +{0}%",
 "When inflicting Desecration on an Elite for the first time, deals True Damage equal to #% of Max Life": "При первом наложении осквернения на элитного врага наносится {0}% истинного урона от его максимума жизни",
+"When inflicting Frostbite, gains Baptism: Impassive for #s": "При наложении Обморожения получает Крещение: Безразличие, продолжительность {0} сек.",
 "When inflicting Ignite, gains Baptism: Rage for #s": "При наложении Поджога получает Крещение: Свирепство, продолжительность {0} сек.",
 "When inflicting Numbed, gains Baptism: Indolent for #s": "При наложении Оцепенения получает Крещение: Нерадивость, продолжительность {0} сек.",
 "When moving, triggers a Lv. # Split Shot every #s": "При перемещении каждые {1} сек. срабатывает «Расщеплённый выстрел» {0}-го ур.",
@@ -5300,6 +5360,7 @@
 "While Magic Shot is active, for every Special Ammo consumed, extends Magic Shot's Duration by # s": "Во время Волшебного выстрела при каждом расходе особого боеприпаса Волшебный выстрел продлевается на {0} сек.",
 "While Magic Shot is active, using or triggering Projectile Skills consume all ammo in the magazine": "Пока Волшебный выстрел действует, применение навыка Снарядов расходует все боеприпасы в магазине",
 "While Main Terra Skill is active, additionally increases the damage taken by enemies within the Terra Skill Area by a percentage that equals #% of Movement Speed bonus, up to #%": "Пока действует основной навык терры враги в области навыка терры также получают дополнительный урон, равный значению {0}% от бонуса к скорости движения, максимум {1}%",
+"While Main Terra Skill is active, takes True Damage equal to a percentage of Max Life and Energy Shield. This percentage equals #% of Movement Speed bonus, up to #%": "Пока действует основной навык терры каждую сек. получает истинный урон в размере определенного процента от максимума жизни и энергощита, равный значению {0}% от бонуса к скорости движения, максимум {1}%",
 "While Mystic Mercury is active, +#% additional damage for Main-Hand Weapon": "Во время действия облика мифрила доп. +{0}% к урону основного оружия",
 "While Mystic Mercury is active, using non-Channeled Attack Skills grants Mercury Pts": "Во время действия облика мифрила При использовании не навыка наведения атаки даются очки мифрила",
 "While Realm of Mercury exists, +#% additional Attack Speed for every Mercury Baptism cast, lasts for # s, up to # stack(s) (multiplies)": "Пока действует Рай мифрила, каждое крещение мифрилом дает +{0}% дополнительной скорости атаки, продолжительность {1} секунд, максимальное количество {2} (перемножается)",
@@ -5326,6 +5387,7 @@
 "While having Spacetime Illusion, click the Trait Skill to recall Spacetime Illusion": "При наличии Иллюзии пространства-времени нажмите навык характеристики, чтобы отозвать Иллюзию пространства-времени",
 "While holding a Shield, -#% Defense, +#% additional Movement Speed, and +#% Attack and Spell Block Chance": "При использовании щита: -{0}% к показателям защиты, дополнительно +{1}% к скорости движения, +{2}% к шансу блока атак и заклинаний",
 "While in Vigilant, Iris -#% additional damage taken": "В режиме Хранитель доп. -{0}% к получаемому урону Ирис",
+"While in Vigilant, for every # use(s) of Enhanced Skills by Spirit Magi, triggers the Ultimate": "Во время состояния Хранитель, когда Маг духов использует {0} р. усиленный навык, срабатывает предельный навык.",
 "While in the Vigilant state, all Spirit Magi are considered Merged Spirit Magi": "В состоянии хранителя все маги духов считаются слитыми",
 "While in the Vigilant state, for every Spirit Magus there is, +#% additional damage (multiplies) for Merged Spirit Magi. +#% to the amount of Max Life they consume per second when not Reconjuring": "В состоянии хранитель за каждого присутствующего мага духов слитый маг духов наносит доп. +{0}% урона (перемножается). В состоянии отсутствия перерождения +{1}% к потреблению максимума жизни потребляется в секунду",
 "While inside the Holy Domain, +#% Block Ratio and Block Ratio Upper Limit": "В области Святого Света +{0}% к коэффициенту блокирования и макс. коэффициента блокирования",
@@ -5410,6 +5472,7 @@
 "You have a Lv. # Precise Cruelty.": "Вы получаете Точность Тирания ур. {0}",
 "You have a Lv. # Precise Deep Pain.": "Наделяет «Глубокой болью: точная» {0}-го ур.",
 "You have a Lv. # Precise Spell Amplification.": "Наделяет «Усиление Заклинания: точное» {0} ур.",
+"You have a Lv. # Precise: Magical Source": "У вас есть {0} уровень Источника Магии: Точность.",
 "You have a Lv. # Precise: Radical Order": "Вы наделены Приказом экстремизма: точный ур. {0}",
 "You have a Lv. # Precise: Swiftness": "Вы получаете {0} ур. «Быстрота: точная»",
 "You have a Lv. # Spell Amplification when at Full Mana": "При полной мане вы обладаете {0} ур. Усиления заклинаний",
@@ -6373,6 +6436,15 @@ null,
 "вызывает 1 взрыв, каждый взрыв наносит {1}-{2} ЗаклинаниеОгонь урона, исчезает после 1 попадания"
 ]
 ],
+"Changes the base effect of all Blessings to: +#% additional damage and -#% additional damage taken (multiplies)": [
+[
+[
+"4",
+"4"
+],
+"Базовый эффект всех благословений заменяется на: дополнительно +4% к урону, дополнительно -4% к получаемому урону (перемножается)."
+]
+],
 "Click the Trait Skill to use Divine Realm on the closest enemy for # s. Cooldown: # s": [
 [
 [
@@ -6569,6 +6641,17 @@ null,
 "1"
 ],
 "На каждую 1 ед. прыжка связанный навык выпускает доп. цепную молнию (она не будет нацелена на одного и того же врага). Каждая цепная молния может отскакивать только 1 р."
+]
+],
+"For every # casts of Vendetta, generates # Phantom that casts Vendetta # additional time on a random target within #m": [
+[
+[
+"3",
+"1",
+"1",
+null
+],
+"Каждые три применения Мести создают Фантом, который наносит дополнительный удар Мести по случайной цели в радиусе {3} м"
 ]
 ],
 "For every # s duration of the supported skill, #% additional damage and #% base radius. Stacks up to # time(s)": [
@@ -6963,6 +7046,15 @@ null
 "За каждый 1 коррозионный аффикс в надетом легендарном снаряжении можно получить 1 слой созвездия Геркулес. При наличии как минимум {1} слоев созвездия Геркулес можно получить Звездный свет созвездия Геркулес"
 ]
 ],
+"Gains # stack of Interest upon dealing damage to an Elite enemy. Interval: #s": [
+[
+[
+"1",
+"1"
+],
+"При нанесении урона элитному врагу получаете один уровень Игривости, с интервалом в 1 сек."
+]
+],
 "Gains # stack of Renown every # s while inside the Arena. Renown lasts for # s": [
 [
 [
@@ -7278,6 +7370,17 @@ null
 null
 ],
 "Пока снаряжено только одно кольцо, основной навык улучшается «Добавленной молнией» {1}-го ур."
+]
+],
+"If you have moved #m or more in the last #s, +#% additional Attack Speed and +#% Movement Speed": [
+[
+[
+null,
+null,
+"15",
+"15"
+],
+"Если за последние {1} секунд пройдено не менее {0} метров, получите дополнительно +15% к скорости атаки и +15% к скорости передвижения."
 ]
 ],
 "If you have moved less than #m in the last #s, +#% additional damage and +#% Physique": [
@@ -8152,6 +8255,16 @@ null,
 "При наличии снарядов за каждый израсходованный снаряд будет получен слой разогрева."
 ]
 ],
+"While in Vigilant, for every # use(s) of the Ultimate by Spirit Magi, +# to Max Breeze Stacks, up to # Stacks, lasting until Reconjuring": [
+[
+[
+"1",
+"1",
+null
+],
+"Во время состояния Хранитель, когда Маг духов использует 1 р. предельный навык, максимум уровней Ветерка увеличивается на +1 , максимум {2} уровней. Продолжается до перехода в состояние Перерождение."
+]
+],
 "While in the Vigilant state, Merged Spirit Magi gain # stack of Breeze every # s when not Reconjuring, up to # stack(s)": [
 [
 [
@@ -8949,6 +9062,7 @@ null
 "Echo of the Gods": "Эхо божеств",
 "Eeeendless Mana": "Подкопить силы",
 "Effectiveness of added damage": "Эффективность добавочного урона",
+"Effortless Command": "Мудрая стратегия",
 "Elder Sage Girdle": "Ремень старшего мудреца",
 "Elder Sage's Chapeau": "Заколка просветлённого",
 "Elder Sage's Long Gloves": "Длинные перчатки просветлённого",

@@ -1533,6 +1533,37 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>InverseDialog</name>
+    <message>
+        <source>Inverse Image affixes</source>
+        <translation type="unfinished">逆像词缀</translation>
+    </message>
+    <message>
+        <source>Reflected talents&apos; effect: -100% (nothing) unless the affix is Tempered.</source>
+        <translation type="unfinished">映射后天赋的效果：词缀未淬亮时为 -100%（无效果）。</translation>
+    </message>
+    <message>
+        <source>Reflected Micro talents</source>
+        <translation type="unfinished">映射后的小型天赋</translation>
+    </message>
+    <message>
+        <source>Reflected Medium talents</source>
+        <translation type="unfinished">映射后的中型天赋</translation>
+    </message>
+    <message>
+        <source>Reflected Legendary Medium talents</source>
+        <translation type="unfinished">映射后的传奇中型天赋</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">淬亮</translation>
+    </message>
+    <message>
+        <source>%1%2%  (-100 to %3)</source>
+        <translation type="unfinished">%1%2%（-100 至 %3）</translation>
+    </message>
+</context>
+<context>
     <name>ItemCardPopup</name>
     <message>
         <source>(Inactive)</source>
@@ -3281,6 +3312,156 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>PrismDialog</name>
+    <message>
+        <source>Craft an Ethereal Prism</source>
+        <translation type="unfinished">制作异度棱镜</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism affixes</source>
+        <translation type="unfinished">异度棱镜词缀</translation>
+    </message>
+    <message>
+        <source>Rare (purple): slots 1 and 2</source>
+        <translation type="unfinished">稀有（紫色）：第 1、2 栏</translation>
+    </message>
+    <message>
+        <source>Legendary: slots 1, 2 and 3</source>
+        <translation type="unfinished">传奇：第 1、2、3 栏</translation>
+    </message>
+    <message>
+        <source>Rarity</source>
+        <translation type="unfinished">稀有度</translation>
+    </message>
+    <message>
+        <source>Base affix</source>
+        <translation type="unfinished">基础词缀</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">（无）</translation>
+    </message>
+    <message>
+        <source>%1 (columns x rows)</source>
+        <translation type="unfinished">%1（列 x 行）</translation>
+    </message>
+    <message>
+        <source>Slot 1: area</source>
+        <translation type="unfinished">第 1 栏：范围</translation>
+    </message>
+    <message>
+        <source>Slot 2: effect in the area</source>
+        <translation type="unfinished">第 2 栏：范围内的效果</translation>
+    </message>
+    <message>
+        <source>Slot 3: legendary effect</source>
+        <translation type="unfinished">第 3 栏：传奇效果</translation>
+    </message>
+    <message>
+        <source>Other affixes (uncrafted prisms)</source>
+        <translation type="unfinished">其他词缀（未制作的棱镜）</translation>
+    </message>
+    <message>
+        <source>(None / not crafted)</source>
+        <translation type="unfinished">（无 / 未制作）</translation>
+    </message>
+    <message>
+        <source>Replace core talent with %1</source>
+        <translation type="unfinished">将核心天赋替换为%1</translation>
+    </message>
+    <message>
+        <source>Add to core talent: %1</source>
+        <translation type="unfinished">为核心天赋添加：%1</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism</source>
+        <translation type="unfinished">异度棱镜</translation>
+    </message>
+    <message>
+        <source>Rare prism</source>
+        <translation type="unfinished">稀有棱镜</translation>
+    </message>
+    <message>
+        <source>Legendary prism</source>
+        <translation type="unfinished">传奇棱镜</translation>
+    </message>
+    <message>
+        <source>Effect Area: %1</source>
+        <translation type="unfinished">影响范围：%1</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation type="unfinished">无</translation>
+    </message>
+    <message>
+        <source>Base: %1</source>
+        <translation type="unfinished">基础：%1</translation>
+    </message>
+    <message>
+        <source>Replaces the core talent: %1</source>
+        <translation type="unfinished">替换核心天赋：%1</translation>
+    </message>
+    <message>
+        <source>Core talent gains: %1</source>
+        <translation type="unfinished">核心天赋获得：%1</translation>
+    </message>
+</context>
+<context>
+    <name>PrismInventoryDialog</name>
+    <message>
+        <source>Select the Inverse Image</source>
+        <translation type="unfinished">选择逆像</translation>
+    </message>
+    <message>
+        <source>Select the Prism</source>
+        <translation type="unfinished">选择棱镜</translation>
+    </message>
+    <message>
+        <source>Pick an Inverse Image and press Install, then click a talent to place it.</source>
+        <translation type="unfinished">选择一个逆像并点击“安装”，然后点击天赋进行放置。</translation>
+    </message>
+    <message>
+        <source>Pick a prism and press Install, then click a talent to place it.</source>
+        <translation type="unfinished">选择一个棱镜并点击“安装”，然后点击天赋进行放置。</translation>
+    </message>
+    <message>
+        <source>Add an Inverse Image...</source>
+        <translation type="unfinished">添加逆像…</translation>
+    </message>
+    <message>
+        <source>Craft a new prism...</source>
+        <translation type="unfinished">制作新棱镜…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>No Inverse Images yet. Add one to install it.</source>
+        <translation type="unfinished">还没有逆像。添加后即可安装。</translation>
+    </message>
+    <message>
+        <source>No prisms yet. Craft one to install it.</source>
+        <translation type="unfinished">还没有棱镜。制作后即可安装。</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">棱镜</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation type="unfinished">编辑</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation type="unfinished">安装</translation>
+    </message>
+</context>
+<context>
     <name>RollEditor</name>
     <message>
         <source>%1  (%2 to %3)</source>
@@ -3705,8 +3886,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>
@@ -4125,6 +4306,485 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">%1 的辅助技能</translation>
+    </message>
+</context>
+<context>
+    <name>TalentEditor</name>
+    <message>
+        <source>Replacement core talent</source>
+        <translation type="unfinished">替换的核心天赋</translation>
+    </message>
+    <message>
+        <source>Prism: </source>
+        <translation type="unfinished">棱镜：</translation>
+    </message>
+    <message>
+        <source>Level required:</source>
+        <translation type="unfinished">需要等级：</translation>
+    </message>
+    <message>
+        <source>%1 (needs %2 points)</source>
+        <translation type="unfinished">%1（需要 %2 点）</translation>
+    </message>
+    <message>
+        <source>Core talent in %1 not selected (%2-point tier)</source>
+        <translation type="unfinished">%1未选择核心天赋（%2 点档）</translation>
+    </message>
+    <message>
+        <source>%1: points in the %2 slot (column %3, row %4)</source>
+        <translation type="unfinished">%1：%2栏位中有天赋点（第 %3 列，第 %4 行）</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">棱镜</translation>
+    </message>
+    <message>
+        <source>%1: no talent at column %2, row %3</source>
+        <translation type="unfinished">%1：第 %2 列第 %3 行没有天赋</translation>
+    </message>
+    <message>
+        <source>column %1, row %2</source>
+        <translation type="unfinished">第 %1 列第 %2 行</translation>
+    </message>
+    <message>
+        <source>%1: too many points in %2 (%3 of %4)</source>
+        <translation type="unfinished">%1：%2的点数过多（%3/%4）</translation>
+    </message>
+    <message>
+        <source>%1: not enough points for column %2 (needs %3 in earlier columns, has %4)</source>
+        <translation type="unfinished">%1：第 %2 列点数不足（前面各列需要 %3 点，现有 %4 点）</translation>
+    </message>
+    <message>
+        <source>%1: %2 needs column %3, row %4 fully allocated</source>
+        <translation type="unfinished">%1：%2需要先点满第 %3 列第 %4 行</translation>
+    </message>
+    <message>
+        <source>%1: too many core talents</source>
+        <translation type="unfinished">%1：核心天赋过多</translation>
+    </message>
+    <message>
+        <source>%1: not enough points for core talent %2 (needs %3, has %4)</source>
+        <translation type="unfinished">%1：核心天赋%2点数不足（需要 %3 点，现有 %4 点）</translation>
+    </message>
+    <message>
+        <source>%1: two core talents from the %2-point tier (pick one at 12 and one at 24)</source>
+        <translation type="unfinished">%1：在 %2 点档选择了两个核心天赋（12 点档和 24 点档各选一个）</translation>
+    </message>
+    <message>
+        <source>Base Talent Panel</source>
+        <translation type="unfinished">基础天赋板</translation>
+    </message>
+    <message>
+        <source>Advanced Talent Panel of %1</source>
+        <translation type="unfinished">%1的进阶天赋板</translation>
+    </message>
+    <message>
+        <source>Core Talents</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>On another Talent Page</source>
+        <translation type="unfinished">已在其他天赋板使用</translation>
+    </message>
+    <message>
+        <source>Not available on this Talent Page</source>
+        <translation type="unfinished">此天赋板不可用</translation>
+    </message>
+    <message>
+        <source>Select a Base Talent Panel</source>
+        <translation type="unfinished">选择基础天赋板</translation>
+    </message>
+    <message>
+        <source>Select an Advanced Talent Panel</source>
+        <translation type="unfinished">选择进阶天赋板</translation>
+    </message>
+    <message>
+        <source>Select any Talent Panel</source>
+        <translation type="unfinished">选择任意天赋板</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation type="unfinished">核心</translation>
+    </message>
+    <message>
+        <source>Core talent</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Selected</source>
+        <translation type="unfinished">已选择</translation>
+    </message>
+    <message>
+        <source>Needs %1 points on this page</source>
+        <translation type="unfinished">需要在此页投入 %1 点</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation type="unfinished">选择</translation>
+    </message>
+    <message>
+        <source>Remove core talent</source>
+        <translation type="unfinished">移除核心天赋</translation>
+    </message>
+    <message>
+        <source>Row %1: unknown panel %2</source>
+        <translation type="unfinished">第 %1 行：未知天赋板 %2</translation>
+    </message>
+    <message>
+        <source>Talent Page %1</source>
+        <translation type="unfinished">天赋板 %1</translation>
+    </message>
+    <message>
+        <source>%1 must be a god</source>
+        <translation type="unfinished">%1必须是神格</translation>
+    </message>
+    <message>
+        <source>%1 must be one of the main god&apos;s professions</source>
+        <translation type="unfinished">%1必须是主神格下的职业</translation>
+    </message>
+    <message>
+        <source>%1 must be a profession</source>
+        <translation type="unfinished">%1必须是职业</translation>
+    </message>
+    <message>
+        <source>%1 is used twice</source>
+        <translation type="unfinished">%1重复使用</translation>
+    </message>
+    <message>
+        <source>%1 opens at character level %2 (level %3)</source>
+        <translation type="unfinished">%1在角色 %2 级开启（当前 %3 级）</translation>
+    </message>
+    <message>
+        <source>Prisms only go in profession pages</source>
+        <translation type="unfinished">棱镜只能安装在职业天赋板上</translation>
+    </message>
+    <message>
+        <source>An Inverse Image only goes in a profession page</source>
+        <translation type="unfinished">逆像只能安装在职业天赋板上</translation>
+    </message>
+    <message>
+        <source>Talent Page %1: an Inverse Image cannot go in column %2, row %3 (its reflection would overlap it)</source>
+        <translation type="unfinished">天赋板 %1：逆像不能放在第 %2 列第 %3 行（映射区域会与其重叠）</translation>
+    </message>
+    <message>
+        <source>%1 Ethereal Prisms installed (one allowed)</source>
+        <translation type="unfinished">已安装 %1 个异度棱镜（最多一个）</translation>
+    </message>
+    <message>
+        <source>%1 Inverse Images installed (one allowed)</source>
+        <translation type="unfinished">已安装 %1 个逆像（最多一个）</translation>
+    </message>
+    <message>
+        <source>Too many points: %1 spent, %2 at most</source>
+        <translation type="unfinished">天赋点过多：已用 %1 点，上限 %2 点</translation>
+    </message>
+    <message>
+        <source> %1 talent points need character level %2 (level %3 gives %4)</source>
+        <translation type="unfinished">%1 点天赋需要角色 %2 级（%3 级提供 %4 点）</translation>
+    </message>
+    <message>
+        <source>Character level</source>
+        <translation type="unfinished">角色等级</translation>
+    </message>
+    <message>
+        <source>Talent Pages open at levels %1, %2, %3 and %4</source>
+        <translation type="unfinished">天赋板分别在 %1、%2、%3 和 %4 级开启</translation>
+    </message>
+    <message>
+        <source>Left-click a talent to add a point, right-click to remove one. Hover for details.</source>
+        <translation type="unfinished">左键点击天赋加点，右键减点。悬停查看详情。</translation>
+    </message>
+    <message>
+        <source>Cancel placing</source>
+        <translation type="unfinished">取消放置</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation type="unfinished">重新选择</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished">重置</translation>
+    </message>
+    <message>
+        <source>Install Prism</source>
+        <translation type="unfinished">安装棱镜</translation>
+    </message>
+    <message>
+        <source>Inverse Image</source>
+        <translation type="unfinished">逆像</translation>
+    </message>
+    <message>
+        <source>Talent Page %1 opens at character level %2 (level %3)</source>
+        <translation type="unfinished">天赋板 %1 在角色 %2 级开启（当前 %3 级）</translation>
+    </message>
+    <message>
+        <source>Not allowed: </source>
+        <translation type="unfinished">不允许：</translation>
+    </message>
+    <message>
+        <source>Core talent removed from Talent Page %1: %2</source>
+        <translation type="unfinished">已从天赋板 %1 移除核心天赋：%2</translation>
+    </message>
+    <message>
+        <source>An Inverse Image</source>
+        <translation type="unfinished">逆像</translation>
+    </message>
+    <message>
+        <source>%1 is installed on Talent Page %2; one is installed at a time. Click it on the tree to edit it or take it off.</source>
+        <translation type="unfinished">%1已安装在天赋板 %2 上；同时只能安装一个。在天赋树上点击它即可编辑或取下。</translation>
+    </message>
+    <message>
+        <source>%1 Rectangle</source>
+        <translation type="unfinished">%1 矩形</translation>
+    </message>
+    <message>
+        <source>Effect Area: %1</source>
+        <translation type="unfinished">影响范围：%1</translation>
+    </message>
+    <message>
+        <source>Base Affix</source>
+        <translation type="unfinished">基础词缀</translation>
+    </message>
+    <message>
+        <source>Empty affix</source>
+        <translation type="unfinished">空词缀</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot. Click for its menu.</source>
+        <translation type="unfinished">替换此栏位的天赋。点击打开菜单。</translation>
+    </message>
+    <message>
+        <source>Reflects the 3x3 around this slot. Click for its menu.</source>
+        <translation type="unfinished">映射此栏位周围的 3x3 区域。点击打开菜单。</translation>
+    </message>
+    <message>
+        <source>Allocating &lt;b&gt;one&lt;/b&gt; point: %1 DPS</source>
+        <translation type="unfinished">投入&lt;b&gt;一&lt;/b&gt;点：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Allocating &lt;b&gt;all&lt;/b&gt; points: %1 DPS</source>
+        <translation type="unfinished">投入&lt;b&gt;全部&lt;/b&gt;点数：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Unallocating &lt;b&gt;one&lt;/b&gt; point: %1 DPS</source>
+        <translation type="unfinished">取消&lt;b&gt;一&lt;/b&gt;点：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Unallocating &lt;b&gt;all&lt;/b&gt; points: %1 DPS</source>
+        <translation type="unfinished">取消&lt;b&gt;全部&lt;/b&gt;点数：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing this core talent: %1 DPS</source>
+        <translation type="unfinished">移除此核心天赋：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Selecting this core talent: %1 DPS</source>
+        <translation type="unfinished">选择此核心天赋：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Talent points: %1 spent of %2 (level %3 + %4)</source>
+        <translation type="unfinished">天赋点：已用 %1 / %2（等级 %3 + %4）</translation>
+    </message>
+    <message>
+        <source>%1 Talent Points spent in current panel</source>
+        <translation type="unfinished">当前天赋板已投入 %1 点</translation>
+    </message>
+    <message>
+        <source>Choose a god</source>
+        <translation type="unfinished">选择神格</translation>
+    </message>
+    <message>
+        <source>Choose a profession</source>
+        <translation type="unfinished">选择职业</translation>
+    </message>
+    <message>
+        <source>  Talent Page %1%2
+  %3</source>
+        <translation type="unfinished">  天赋板 %1%2
+  %3</translation>
+    </message>
+    <message>
+        <source>  (opens at level %1)</source>
+        <translation type="unfinished">（%1 级开启）</translation>
+    </message>
+    <message>
+        <source>Core
+%1</source>
+        <translation type="unfinished">核心
+%1</translation>
+    </message>
+    <message>
+        <source>Click to choose the core talent.</source>
+        <translation type="unfinished">点击选择核心天赋。</translation>
+    </message>
+    <message>
+        <source>Mirrors the 3x3 around this slot to the opposite corner.</source>
+        <translation type="unfinished">将此栏位周围的 3x3 区域映射到对角。</translation>
+    </message>
+    <message>
+        <source>Micro %1%, Medium %2%, Legendary Medium %3% effect</source>
+        <translation type="unfinished">效果：小型 %1%，中型 %2%，传奇中型 %3%</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Points: %1 / %2</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;点数：%1 / %2</translation>
+    </message>
+    <message>
+        <source>Next level</source>
+        <translation type="unfinished">下一级</translation>
+    </message>
+    <message>
+        <source>Needs %1 points in earlier columns</source>
+        <translation type="unfinished">需要在前面各列投入 %1 点</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Reflected from column %1, row %2 at %3% effect; no prerequisites</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;映射自第 %1 列第 %2 行，效果 %3%；无前置需求</translation>
+    </message>
+    <message>
+        <source>Reflected from column %1, row %2 at %3% effect; no prerequisites</source>
+        <translation type="unfinished">映射自第 %1 列第 %2 行，效果 %3%；无前置需求</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;In the prism&apos;s area</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;在棱镜的影响范围内</translation>
+    </message>
+    <message>
+        <source>In the prism&apos;s area</source>
+        <translation type="unfinished">在棱镜的影响范围内</translation>
+    </message>
+    <message>
+        <source>; per allocated point it also gains:</source>
+        <translation type="unfinished">；每投入一点还会获得：</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;With %1 point(s): %2</source>
+        <translation type="unfinished">&lt;br&gt;投入 %1 点时：%2</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;Needs column %1, row %2 fully allocated</source>
+        <translation type="unfinished">&lt;br&gt;需要先点满第 %1 列第 %2 行</translation>
+    </message>
+    <message>
+        <source>Area</source>
+        <translation type="unfinished">范围</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot</source>
+        <translation type="unfinished">替换此栏位的天赋</translation>
+    </message>
+    <message>
+        <source>the Inverse Image</source>
+        <translation type="unfinished">逆像</translation>
+    </message>
+    <message>
+        <source>Click a talent on Talent Page %1 to install %2 there (hover to see %3). Right-click or Cancel to stop.</source>
+        <translation type="unfinished">点击天赋板 %1 上的天赋以安装%2（悬停查看%3）。右键点击或按“取消放置”退出。</translation>
+    </message>
+    <message>
+        <source>what it reflects; installing resets the page</source>
+        <translation type="unfinished">映射的天赋；安装会重置此页</translation>
+    </message>
+    <message>
+        <source>its area</source>
+        <translation type="unfinished">影响范围</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished">（空）</translation>
+    </message>
+    <message>
+        <source>The Inverse Image cannot go here</source>
+        <translation type="unfinished">逆像不能放在这里</translation>
+    </message>
+    <message>
+        <source>In the middle of the page its reflection would overlap it.</source>
+        <translation type="unfinished">放在页面中央时，映射区域会与其重叠。</translation>
+    </message>
+    <message>
+        <source>Install %1 here</source>
+        <translation type="unfinished">在此安装%1</translation>
+    </message>
+    <message>
+        <source>Replaces: </source>
+        <translation type="unfinished">替换：</translation>
+    </message>
+    <message>
+        <source> (its %1 points come back)</source>
+        <translation type="unfinished">（返还其 %1 点）</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Reflects, row by row:</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;逐行映射：</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;Row %1: %2</source>
+        <translation type="unfinished">&lt;br&gt;第 %1 行：%2</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;br&gt;Installing resets this page (all its points come back).</source>
+        <translation type="unfinished">&lt;br&gt;&lt;br&gt;安装会重置此页（返还全部点数）。</translation>
+    </message>
+    <message>
+        <source>Effect Area %1 covers:</source>
+        <translation type="unfinished">影响范围 %1 覆盖：</translation>
+    </message>
+    <message>
+        <source>Allocated (%1) talents there gain: </source>
+        <translation type="unfinished">其中已投入点数（%1）的天赋获得：</translation>
+    </message>
+    <message>
+        <source>an Inverse Image cannot go in the middle of the page (its reflection would overlap it)</source>
+        <translation type="unfinished">逆像不能放在页面中央（映射区域会与其重叠）</translation>
+    </message>
+    <message>
+        <source>the Ethereal Prism is in that slot</source>
+        <translation type="unfinished">该栏位已有异度棱镜</translation>
+    </message>
+    <message>
+        <source>the Inverse Image is in that slot</source>
+        <translation type="unfinished">该栏位已有逆像</translation>
+    </message>
+    <message>
+        <source>Inverse Image installed on Talent Page %1; the page was reset.</source>
+        <translation type="unfinished">逆像已安装在天赋板 %1 上；该页已重置。</translation>
+    </message>
+    <message>
+        <source>%1 installed on Talent Page %2.</source>
+        <translation type="unfinished">%1已安装在天赋板 %2 上。</translation>
+    </message>
+    <message>
+        <source> Core talent removed: </source>
+        <translation type="unfinished">已移除核心天赋：</translation>
+    </message>
+    <message>
+        <source>You can&apos;t remove the %1 until you&apos;ve fully allocated the prerequisite Talent Nodes</source>
+        <translation type="unfinished">在点满前置天赋之前无法移除%1</translation>
+    </message>
+    <message>
+        <source>Edit affixes...</source>
+        <translation type="unfinished">编辑词缀…</translation>
+    </message>
+    <message>
+        <source>Remove (back to the Inverse Image inventory)</source>
+        <translation type="unfinished">移除（放回逆像库存）</translation>
+    </message>
+    <message>
+        <source>Remove (back to the prism inventory)</source>
+        <translation type="unfinished">移除（放回棱镜库存）</translation>
+    </message>
+    <message>
+        <source>Replaces the talent in this slot.</source>
+        <translation type="unfinished">替换此栏位的天赋。</translation>
+    </message>
+    <message>
+        <source>Reflects the 3x3 around this slot.</source>
+        <translation type="unfinished">映射此栏位周围的 3x3 区域。</translation>
     </message>
 </context>
 <context>

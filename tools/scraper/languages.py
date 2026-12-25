@@ -41,7 +41,6 @@ TOKEN = re.compile(rf"{NUMBER}{RANGE}|{RANGE}|{NUMBER}")   # "52(43–60)", "(43
 
 
 NUMBERS = re.compile(rf"(?<!\{{){NUMBER}(?!\}})")   # not a "{0}"
-BRACKETS = re.compile(r"\[([^\]]+)\]")
 
 
 def key(line: str) -> str:
@@ -316,6 +315,26 @@ def tree_pairs(fetcher: tlidb.Fetcher) -> Pairs:
     return named, [], left
 
 
+def named_tail(line: str) -> tuple[str, str] | None:
+    """The core talent a prism's mutation or a Blending Ritual names, and the line it adds: "...current Talent Panel:
+    [Dark Advance] Moves in the target direction ...". The core talent's own line stands nowhere else."""
+    m = re.match(r"(?:.*[:：]\s*)?\[([^\]]+)\]\s*(\S.*)$", line)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def core_pairs(fetcher: tlidb.Fetcher) -> Pairs:
+    """Effortless Command: its mutation is a bare id on every page (tlidb_scraper._named_mutation), so its name and line are
+    read from its own page, where they stand between its title and its prism."""
+    core = "Effortless Command"
+    ours = json.loads((tlidb.JSON_DIR / "prisms.json").read_text(encoding="utf-8"))["replacements"][core]
+    soup = BeautifulSoup(fetcher.get(core.replace(" ", "_")), "html.parser")
+    text = [" ".join(t.split()) for t in soup.get_text("\n", strip=True).split("\n")]
+    start = next((i for i in range(1, len(text) - 2) if text[i] == text[i - 1] and re.search("[:：]\\s*" + re.escape(text[i]) + "$", text[i + 2])), None)
+    if start is None or len(ours) != 1:
+        return [], [], [f"core talent: {core}"]
+    return [(core, text[start])], [(ours[0], text[start + 1])], []
+
+
 def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
     """The pages of a json file's entries (hero traits, talent boards), each read beside its English entry."""
     entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
@@ -334,6 +353,7 @@ def main() -> int:
     slugs = list(dict.fromkeys(pages()))
     lines: dict[str, collections.Counter] = {}
     named: dict[str, collections.Counter] = {}
+    tails: list[tuple[str, str]] = []
     unmatched: list[str] = []
     missing = []
     for i, slug in enumerate(slugs, 1):
@@ -362,11 +382,10 @@ def main() -> int:
                     if made is None:
                         unmatched.append(en)
                     else:
-                        whole = line
+                        if (a := named_tail(en)) and (b := named_tail(line)):
+                            named.setdefault(a[0], collections.Counter())[b[0]] += 1
+                            tails.append((a[1], b[1]))
                         holds, line = made
-                        # A Blending Ritual named after a core talent: "[Affliction] +30 Affliction ...".
-                        if (a := BRACKETS.match(en)) and (b := BRACKETS.match(whole)):
-                            named.setdefault(a.group(1), collections.Counter())[b.group(1)] += 1
                         lines.setdefault((key(en), holds), collections.Counter())[line] += 1
         links = names(other)
         for href, texts in names(english).items():
@@ -391,6 +410,7 @@ def main() -> int:
             print(f"[{i}/{len(skills)}] {skill['slug']}", flush=True)
     if args.fetch_only:
         tree_pairs(fetcher)
+        core_pairs(fetcher)
         for file in ("hero_traits.json", "talent_boards.json"):
             page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
@@ -402,7 +422,7 @@ def main() -> int:
         with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
-        trees = [tree_pairs(fetcher)] + page_pairs(fetcher, "hero_traits.json", trait_pairs) + page_pairs(fetcher, "talent_boards.json", board_pairs)
+        trees = [tree_pairs(fetcher), core_pairs(fetcher)] + page_pairs(fetcher, "hero_traits.json", trait_pairs) + page_pairs(fetcher, "talent_boards.json", board_pairs)
         skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]
         for page, (pairs, texts, left) in enumerate([*skill_pages, *trees]):
             unmatched += left
@@ -425,8 +445,12 @@ def main() -> int:
                 unmatched.append(en)
             else:
                 skill_lines.setdefault((key(en), made[0]), collections.Counter())[made[1]] += 1
-    # A line gear has too keeps the words matched by its id.
-    lines = skill_lines | lines
+    # A core talent's line known only from what names it; and a line gear has too keeps the words matched by its id.
+    tail_lines: dict[tuple, collections.Counter] = {}
+    for en, line in tails:
+        if made := template(en, line):
+            tail_lines.setdefault((key(en), made[0]), collections.Counter())[made[1]] += 1
+    lines = tail_lines | skill_lines | lines
     if missing:
         print("not fetched:", *missing, sep="\n  ")
     if args.fetch_only:

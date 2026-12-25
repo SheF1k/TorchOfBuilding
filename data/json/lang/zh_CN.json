@@ -375,6 +375,10 @@
 "#% of the bonuses to Skill Area apply to this skill's Area, up to #%": "对技能范围加成的 {0}% 作用于该技能的范围，上限 {1}%",
 "#% of the bonuses to Skill Area is also applied to Vendetta, up to #%": "对技能范围加成的 {0}% 同样作用于寻仇，上限 {1}%",
 "#% of the damage increase per Barrage Wave of this skill is also applied to Comet's Hit Damage": "对该技能轰炸每波伤害递增的 {0}% 同样作用于彗星的击中伤害",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Cruelty's Aura Effect bonus": "对魔灵之源效果最终加成的 {0}% 同样作用于暴虐的光环效果加成",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Deep Pain's Aura Effect bonus": "对魔灵之源效果最终加成的 {0}% 同样作用于深层苦痛的光环效果加成",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Radical Order's Aura Effect bonus": "对魔灵之源效果最终加成的 {0}% 同样作用于激进号令的光环效果加成",
+"#% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Spell Amplification's Aura Effect bonus": "对魔灵之源效果最终加成的 {0}% 同样作用于法术增幅的光环效果加成",
 "#% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo": "对于攻击和施法速度增加或减少的 {0}% 同样作用于特殊弹药的装填几率",
 "#% of the increase/decrease on Critical Strike Rating is also applied to Terra Skill Duration": "暴击值增加和减少的 {0}% 同样作用于地面技能持续时间",
 "#% of the increase/decrease on Knockback distance is also applied to damage bonuses, up to +#% damage": "对于击退距离的增加或减少的 {0}% 同样作用于伤害的加成，最多 +{1}% 伤害",
@@ -486,6 +490,7 @@
 "+# Max Charges for the supported skill": "被辅助技能 +{0} 充能点数上限",
 "+# Max Deflection stacks": "+{0} 偏斜层数上限",
 "+# Max Electric Field Quantity for the supported skill": "被辅助技能 +{0} 电场数量上限",
+"+# Max Energy": "+{0} 最大能量值",
 "+# Max Energy Shield": "+{0} 最大护盾",
 "+# Max Energy Shield per # Intelligence": "每 {1} 点智慧， +{0} 最大护盾",
 "+# Max Energy Shield, and +#% additional Max Energy Shield.": "+{0} 最大护盾，额外 +{1}% 最大护盾。",
@@ -605,6 +610,7 @@
 "+# to Reload Quantity for every #% Projectile Speed": "每 {1}% 投射物速度，+{0} 装弹数量",
 "+# to Shadow Quantity for this skill": "该技能 +{0} 幻影数量",
 "+# to Terra Skill Level for every +#% Fire Resistance, up to +#": "每 +{1}% 的火焰抗性，+{0} 地面技能等级，最多 +{2}",
+"+# to Whimsy Explosion Projectile Quantity, +#% Whimsy Effect, +#% Whimsy Signal Effect": "+{0} 奇思爆破投射物数量，+{1}% 奇思效果，+{2}% 奇思讯号效果",
 "+# to all skills' level": "+{0} 全部技能等级",
 "+# to corresponding Elemental Skill Level for every #% Effective Elemental Resistance you have": "每拥有 {1}% 有效元素抗性，+{0} 对应元素的技能等级",
 "+# to max stacks of all Blessings while outside the Divine Realm": "在神域外时，+{0} 所有祝福层数上限",
@@ -1231,6 +1237,7 @@
 "+#% additional Attack Damage after standing still for #s. -#% additional Attack Speed": "静止 {1} 秒后，额外 +{0}% 攻击伤害；额外 -{2}% 攻击速度",
 "+#% additional Attack Damage and Ailment Damage dealt by attacks when there are Elites within #m nearby": "周围 {1} 米内有劲敌时，额外 +{0}% 攻击伤害与攻击造成的异常伤害",
 "+#% additional Attack Damage at Low Life": "生命濒危时，额外 +{0}% 攻击伤害",
+"+#% additional Attack Damage for each different Warcry cast for # s": "每释放一个不同的战吼，额外 +{0}% 攻击伤害， 持续 {1} 秒",
 "+#% additional Attack Damage for each unique type of weapon equipped while Dual Wielding": "双持时，每装备一把不同类型的武器，额外 +{0}% 攻击伤害",
 "+#% additional Attack Damage for skills triggered by Vendetta": "被寻仇触发的技能额外 +{0}% 攻击伤害",
 "+#% additional Attack Damage for the next Main Skill every # s. Refreshes the interval on defeat.": "每隔 {1} 秒，下一次核心技能额外 +{0}% 攻击伤害；击败时，刷新此间隔",
@@ -1361,6 +1368,7 @@
 "+#% additional Erosion Damage": "额外 +{0}% 腐蚀伤害",
 "+#% additional Erosion Damage (multiplies) for every stack of buffs": "每层增益使该技能额外 +{0}% 腐蚀伤害（叠乘）",
 "+#% additional Erosion Damage for Minions summoned by this skill": "该技能召唤的召唤物额外 +{0}% 腐蚀伤害",
+"+#% additional Erosion Damage to an enemy for each type of Crowd Control Effect they are under": "敌人每拥有一种控制类状态，额外 +{0}% 对其造成的腐蚀伤害",
 "+#% additional Erosion Damage when you have Desecration": "拥有亵渎时，额外 +{0}% 腐蚀伤害",
 "+#% additional Erosion Damage.": "额外 +{0}% 腐蚀伤害。",
 "+#% additional Erosion Hit Damage taken while the debuff is active": "减益持续时，额外 +{0}% 受到的腐蚀击中伤害",
@@ -1388,6 +1396,7 @@
 "+#% additional Focus Skill Damage": "额外 +{0}% 贯注技能伤害",
 "+#% additional Focus Speed and +#% Focus Skill Area while Transcendence is active": "超凡状态下，额外 +{0}% 贯注速度，+{1}% 贯注技能范围",
 "+#% additional Focus Speed for the supported skill": "被辅助技能额外 +{0}% 贯注速度",
+"+#% additional Heat Up Effect after stopping movement. Lasts #s": "停止移动后，额外 +{0}% 升温效果，持续 {1} 秒",
 "+#% additional Helmet, Glove, and Boot Defense": "额外 +{0}% 头、手、鞋防御值",
 "+#% additional Hit Damage": "额外 +{0}% 击中伤害",
 "+#% additional Hit Damage (multiplies) for each wave of Ice Spikes.": "每波冰刺额外 +{0}% 击中伤害（叠乘）",
@@ -1413,8 +1422,10 @@
 "+#% additional Ignite Damage": "额外 +{0}% 点燃伤害",
 "+#% additional Ignite Damage for this skill": "该技能额外 +{0}% 点燃伤害",
 "+#% additional Ignite Damage taken": "额外 +{0}% 受到点燃伤害",
+"+#% additional Ignite Damage, up to +#% , for every +#% Ignite Chance above #%": "每拥有 +{2}% 超过 {3}% 的点燃几率，额外 +{0}% 点燃伤害，最多额外 +{1}%",
 "+#% additional Ignite Duration for the supported skill": "被辅助技能额外 +{0}% 造成的点燃持续时间",
 "+#% additional Incisive Duration. +#% Incisive Effect": "额外 +{0}% 凌厉持续时间，+{1}% 凌厉效果",
+"+#% additional Ingredient Effect applied to Basic Scent Bottle": "额外 +{0}% 基础药香瓶附加的药材效果",
 "+#% additional Knockback distance": "额外 +{0}% 击退距离",
 "+#% additional Life Regain Interval": "额外 +{0}% 生命返还间隔",
 "+#% additional Life Regeneration Speed when at Low Life": "生命濒危时，额外 +{0}% 生命自然回复速度",
@@ -1482,6 +1493,7 @@
 "+#% additional Origin of Spirit Magus Effect": "额外 +{0}% 魔灵之源效果",
 "+#% additional Overload Duration": "额外 +{0}% 超载持续时间",
 "+#% additional Overload Effect": "额外 +{0}% 超载效果",
+"+#% additional Overload Effect on hit. Stacks up to # time(s) (multiplies). Removes all stacks when casting a Trait Skill": "击中时，额外 +{0}% 超载效果，最多叠加 {1} 层（叠乘），释放特性技能时清空层数",
 "+#% additional Overload Effect when a Minion gains Overload for the first time": "召唤物首次获得的超载额外 +{0}% 超载效果",
 "+#% additional Phantom Damage": "额外+ {0}% 生成幻影的伤害",
 "+#% additional Phantom Damage when the supported skill hits a Frozen enemy": "被辅助技能击中冰封的敌人时，额外 +{0}% 幻影伤害",
@@ -1568,6 +1580,7 @@
 "+#% additional Trauma Damage for every +#% Critical Strike Damage": "每拥有 +{1}% 暴击伤害，额外 +{0}% 创伤伤害",
 "+#% additional Trauma Damage for the supported skill": "被辅助技能额外 +{0}% 创伤伤害",
 "+#% additional Trauma Damage, up to +#% , for every +#% Trauma Chance above #%": "每拥有 +{2}% 超过 {3}% 的创伤几率，额外 +{0}% 创伤伤害，最多额外 +{1}%",
+"+#% additional Twisted Spacetime Skill Area": "额外 +{0}% 扭曲时空技能范围",
 "+#% additional Ultimate Damage and Ailment Damage dealt by Ultimate (multiplies) for all Spirit Magi for every Ultimate used by a Spirit Magus recently. Stacks up to # times": "魔灵最近每使用一次终极技能，使所有魔灵额外 +{0}% 终极技能伤害和终极技能造成的异常伤害（叠乘），可以叠加 {1} 层",
 "+#% additional Warcry Effect and +#% additional Warcry Cooldown Recovery Speed for each different Warcry cast for # s (multiplies)": "每释放一个不同的战吼，额外 +{0}% 战吼技能的效果，额外 +{1}% 战吼技能冷却回复速度，持续 {2} 秒（叠乘）",
 "+#% additional Wilt Damage": "额外 +{0}% 凋零伤害",
@@ -2001,7 +2014,9 @@
 "-#% Whimsy Essence Recovery Speed": "-{0}% 奇思素回复速度",
 "-#% additional Active Skill Damage.": "额外 -{0}% 主动技能伤害",
 "-#% additional Ailment Damage": "额外 -{0}% 异常伤害",
+"-#% additional Ailment Duration. Additionally settles #% of the remaining total Damage Over Time when Reaping, then removes all Damage Over Time acting on the target": "额外 -{0}% 异常状态持续时间；收割时，额外结算 {1}% 的剩余总持续伤害，然后移除目标具有的所有持续伤害",
 "-#% additional Armor": "额外 -{0}% 护甲值",
+"-#% additional Armor and -#% Elemental and Erosion Resistance for enemies on Critical Strike for # s. Stacks up to # times": "暴击时，使敌人额外 -{0}% 护甲、-{1}% 元素抗性和腐蚀抗性，持续 {2} 秒，最多叠加 {3} 层",
 "-#% additional Armor when you don't have a Barrier": "未拥有屏障时，额外 -{0}% 护甲",
 "-#% additional Attack Speed for the Combo Finisher of the supported skill": "被辅助技能的连携终结技额外 -{0}% 攻击速度",
 "-#% additional Attack Speed for the Combo Finisher of this skill": "该技能的连携终结技额外 -{0}% 攻击速度",
@@ -2050,6 +2065,7 @@
 "-#% additional Explosion Area for the supported skill": "被辅助技能额外 -{0}% 爆炸范围",
 "-#% additional Fearless Sealed Mana Compensation": "额外 -{0}% 狂猛魔力封印补偿",
 "-#% additional Fire Damage taken while the skill lasts": "技能持续时，额外 -{0}% 受到的火焰伤害",
+"-#% additional Frostbite Effect": "额外 -{0}% 冰结效果",
 "-#% additional Hit Damage": "额外 -{0}% 击中伤害",
 "-#% additional Hit Damage for Minions summoned by the supported skill": "被辅助技能召唤的召唤物额外 -{0}% 击中伤害",
 "-#% additional Hit Damage for skills cast by Spell Burst": "法术迸发释放的技能额外 -{0}% 击中伤害",
@@ -2093,6 +2109,7 @@
 "-#% additional Spirit Magus Skill Damage": "额外 -{0}% 魔灵技能伤害",
 "-#% additional Sweep Slash Attack Speed": "额外 -{0}% 挥击攻击速度",
 "-#% additional Tangle Duration": "额外 -{0}% 纠缠持续时间",
+"-#% additional Tenacity Blessing, Agility Blessing, and Focus Blessing Effect": "额外 -{0}% 坚韧祝福、灵动祝福、聚能祝福效果",
 "-#% additional Terra Skill Damage": "额外 -{0}% 地面技能伤害",
 "-#% additional Trauma Damage": "额外 -{0}% 创伤伤害",
 "-#% additional Warcry effect (multiplies) for every # uses of the Warcry Skill recently": "最近每使用 {1} 次战吼技能，额外 -{0}% 战吼效果（叠乘）",
@@ -2176,6 +2193,7 @@
 "Acute Strike:": "锐利打击：",
 "Additional -#% Skill Effect Duration": "额外 -{0}% 技能效果持续时间",
 "Additional Hit Damage Boost per Target Hit by Currents: #%. Stacks up to # time(s)": "电流击中每个目标额外增加击中伤害：{0}%，最多叠加 {1} 次",
+"Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -#%": "对护盾返还间隔的额外加成也会作用于生命返还间隔，上限 -{0}%",
 "Additionally generates a Beam that shoots in the opposite direction when channeling the supported skill": "引导被辅助技能时，额外生成方向相反的射线",
 "Additionally increases Ignited enemies' Fire Resistance by #%": "被点燃的敌人额外提高 {0}% 火焰抗性",
 "Additionally increases damage by #% (stacks) for every unique Kismet installed": "每安装一个不同名天命，额外伤害提高 {0}% （叠加）",
@@ -2261,13 +2279,16 @@
 "Adds #% of Physical Damage to Cold Damage": "附加 {0}% 物理伤害的冰冷伤害",
 "Adds #% of Sealed Life as Energy Shield": "附加 {0}% 已封印生命的护盾",
 "Adds #% of Sealed Mana as Energy Shield": "附加 {0}% 已封印魔力的护盾",
+"Adds #% of the Main-Hand Weapon damage to Spells": "附加主手武器伤害的 {0}% 至法术",
 "Adds #% of the damage of the Off-Hand Weapon to the final damage of the Main-Hand Weapon": "附加 {0}% 副手武器伤害至主手武器最终伤害",
 "Adds #% of the player's Max Energy Shield to the Base Energy Shield of Synthetic Troop": "智械召唤物附加玩家 {0}% 最大护盾的基础护盾",
+"Adds #% of the player's Max Life to the Base Life of Synthetic Troop Minions": "智械召唤物附加玩家 {0}% 最大生命的基础生命",
 "Adds -#% additional Base Ailment Damage": "额外 -{0}% 附加的异常基础伤害",
 "Adds Elemental Damage equal to #% of Max Energy Shield to Attacks and Spells": "攻击和法术附加相当于最大护盾 {0}% 点的元素伤害",
 "Adds Intimidated when you or Minions deal damage": "你和召唤物造成伤害时， 附加震慑",
 "Adds a stack of Slow for # s on hit": "击中敌人时，附加一层减速，持续 {0} 秒",
 "Adds an additional effect to the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/Goddess of Deception/God of Machines Advanced Talent Panel:": "为巨力之神/狩猎之神/知识之神/征战之神/欺诈之神/机械之神进阶天赋板的核心天赋附加额外效果：",
+"Adds the unselected Ingredient effects to Scent Bottles, and the selected Ingredients and their effects will no longer take effect": "药香瓶附加未选择的药材效果，已选择的药材及其效果不再生效",
 "Affliction gains an additional effect: + #% additional Hit Fire Damage taken, up to +#%": "加剧获得额外效果：额外 +{0}% 受到的击中火焰伤害，上限 +{1}%",
 "Affliction grants an additional #% effect to the supported skill": "加剧对被辅助技能额外 {0}% 效果",
 "Affliction grants an additional +#% effect to the supported skill": "加剧对被辅助技能额外 +{0}% 效果",
@@ -2473,6 +2494,7 @@
 "Attack Projectiles have a #% chance to explode when defeating non-Elite enemies, dealing True Damage equal to #% of the defeated enemies' Max Life to enemies within a # m radius": "攻击投射物击败非劲敌 {0}% 几率爆炸，对半径 {2} 米内的敌人造成被击败的敌人最大生命 {1}% 的真实伤害",
 "Attack Speed bonus and #% of additional bonus are also applied to Attack Sentries' Cast Frequency": "对于攻击速度的加成和额外加成的 {0}% 同样作用于攻击哨卫的释放频率",
 "Attacks eliminate enemies under #% Life on hit": "攻击击中时，淘汰生命值低于 {0}% 的敌人",
+"Attacks trigger Burst once on Critical Strike while Berserk is active. Cooldown: #s": "暴气状态下，攻击暴击时，触发一次爆裂，冷却 {0} 秒",
 "Attacks trigger Burst once on hit while Berserk is active. Cooldown: # s": "暴气状态下，攻击击中时，触发一次爆裂，冷却时间为 {0} 秒",
 "Attempts to auto-cast Purgatory when you are not in Purgatory and enemies are present within #m. Interval: #s": "当你不在炼狱内且{0}米范围内存在敌人时，尝试自动使用炼狱，间隔{1}秒",
 "Auric Shot:": "流金弹：",
@@ -2501,6 +2523,9 @@
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Discipline Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "基础特性新增基础特性槽位，可以安装稀有及以下品质的守己追忆，该槽位安装的追忆，其基础属性和随机词缀数值{0}%",
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Origin Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "基础特性新增基础特性槽位，可以安装稀有及以下品质的本源追忆，该槽位安装的追忆，其基础属性和随机词缀数值{0}%",
 "Base Traits now have Base Trait slots that can be installed with a Rare or lower Progress Memory. Base Stats and the value of Random Affixes of the Memory installed in this slot: #%": "基础特性新增基础特性槽位，可以安装稀有及以下品质的奋进追忆，该槽位安装的追忆，其基础属性和随机词缀数值{0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "基础特性新增特殊追忆槽位，可以安装至臻及以下品质的守己追忆，该槽位安装的追忆，其基础属性和随机词缀数值减少 {0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Origin Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "基础特性新增特殊追忆槽位，可以安装至臻及以下品质的本源追忆，该槽位安装的追忆，其基础属性和随机词缀数值减少 {0}%",
+"Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Progress Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by #%": "基础特性新增特殊追忆槽位，可以安装至臻及以下品质的奋进追忆，该槽位安装的追忆，其基础属性和随机词缀数值减少 {0}%",
 "Base condensation time: #s": "基础凝聚时间为 {0} 秒",
 "Base reloading time is # s": "基础装填时间为 {0} 秒",
 "Beams fired by the skill are not affected by any bonuses.": "该技能发射的射线不受任何加成影响",
@@ -2547,6 +2572,7 @@
 "Buffs grant +#% character Movement Speed": "增益使人物 +{0}% 移动速度",
 "Burning Shot:": "燃烧射击：",
 "Burst Hammer:": "爆裂锤：",
+"Burst becomes Burst Blast and can activate Spell Burst": "爆裂更改为爆裂术，且允许激活法术迸发",
 "Can obtain Bond": "可以获得纽带",
 "Can only be used when a non-Channeled, non-Mobility, or Main Melee Attack Skill is equipped.": "仅限装备非引导、非位移、核心近战攻击技能时使用。",
 "Can still undergo Darkest Corrosion when already corroded": "已侵蚀时仍可至暗侵蚀",
@@ -2815,6 +2841,7 @@
 "Changes the base effect of Numbed to: +#% additional Lightning Damage taken": "麻痹基础效果转换为：额外 +{0}% 受到的闪电伤害",
 "Changes the base effect of Tenacity Blessing to: +#% additional damage": "坚韧祝福的基础效果转换为：额外 +{0}% 伤害",
 "Changes the buff effect of the supported skill to: +#% additional Deterioration Damage": "被辅助技能的增益效果转换为：额外 +{0}% 恶化伤害",
+"Changes the effect of each point of Affliction to: #% - +#% additional Damage Over Time taken. Refreshes every #s and is affected by Lucky Damage bonuses": "每点加剧值效果替换为：额外 {0}% - +{1}% 受到的持续伤害，且每隔 {2} 秒刷新一次，受到伤害幸运加成",
 "Changes the initially inflicted Affliction to #": "施加的初始加剧值改为 {0} 点",
 "Changes the supported skill's Currents to +#% additional Hit Damage for each enemy hit": "被辅助技能生成的电流改为每击中一个敌人额外 +{0}% 击中伤害",
 "Channeled stacks will increase the Duration and Attack Frequency of Thundercloud.": "引导层数使该技能的雷云持续时间增长，打击频率提高。",
@@ -2867,6 +2894,7 @@
 "Consumes all Focus Blessing and Tenacity Blessing stacks and deals Spell Cold Damage": "消耗所有聚能祝福和坚韧祝福同时造成法术冰冷伤害",
 "Consumes half of current Fervor Rating when hit. -#% additional damage per # point consumed": "受击时消耗一半当前的战意值，每消耗 {1} 点，额外 -{0}% 该次伤害",
 "Continuously inflicts enemies within # m of the bomb with Paralysis and Slow": "炸弹附近 {0} 米内敌人持续受到瘫痪和减速",
+"Converts #% Fire Damage to Erosion Damage": "{0}% 火焰伤害转化为腐蚀伤害",
 "Converts #% of Cold Damage to Fire Damage": "{0}% 冰冷伤害转化为火焰伤害",
 "Converts #% of Cold and Lightning Damage taken to Fire Damage": "{0}% 受到的冰冷和闪电伤害转化为火焰伤害",
 "Converts #% of Erosion Damage taken to Cold Damage": "{0}% 受到的腐蚀伤害转化为冰冷伤害",
@@ -3036,6 +3064,7 @@
 "Deals more Wilt Damage to enemies with more Life, up to +#% additional Wilt Damage": "敌人生命值越多，对其造成的凋零伤害就越多，至多额外 +{0}% 凋零伤害",
 "Deals up to +#% additional Attack Damage to enemies in proximity, and this damage reduces as the distance from the enemy grows": "对近处的敌人至多额外 +{0}% 攻击伤害，该效果随与敌人距离增加而递减",
 "Debuffs inflicted when the supported skill hits are now affected by Empower Effect": "被辅助技能击中时施加的减益现在会受到激发效果影响",
+"Deemed to be in the Loud Song state while in the Bard state": "吟游状态下，视为处于高歌状态",
 "Defeating enemies will grant Charge.": "击败敌人可获得充能。",
 "Deflection is no longer consumed when hit, but Deflection now only lasts for #s": "受击时，不再消耗偏斜，但是偏斜现在只持续 {0} 秒",
 "Deflection is not consumed immediately when hit, but after #s instead": "被击中时，不会立即消耗偏斜，而是在 {0} 秒后消耗",
@@ -3186,6 +3215,7 @@
 "Extends the duration of Burning Red by # s and restores #% Max Life and Energy Shield when defeating an Elite": "击败劲敌时，延长{0}秒红温持续时间，并回复 {1}% 最大生命和护盾",
 "Extreme Coldness": "刺骨极寒",
 "Falling Star Field rains down # Comet(s) on enemies within every #s, dealing #-# Spell Physical Damage": "陨星之域每隔 {1} 秒，会落下 {0} 道彗星，造成 {2}-{3} 法术物理伤害。",
+"Feline Figure can now land Critical Strikes": "猫猫灵影现在可以暴击",
 "Feline Figure is triggered when inflicting Numbed on enemies. Cooldown for each enemy: # s": "猫猫灵影转而在对敌人施加麻痹时触发，对每个敌人有 {0} 秒冷却",
 "Fervor gains an additional base effect: +#% Movement Speed for every # points of Fervor Rating": "战意获得额外基础效果：每 {1} 点战意值，+{0}% 移动速度",
 "Fervor gains an additional base effect: +#% Skill Area for every # Fervor Rating": "战意获得额外基础效果：每 {1} 点战意值，+{0}% 技能范围",
@@ -3284,6 +3314,7 @@
 "For every #% Life lost by a Synthetic Troop Minion in the last second, +#% additional damage. Stacks up to # time(s)": "智械召唤物最近 1 秒内每消耗 {0}% 生命，额外 +{1}% 伤害，最多叠加 {2} 次",
 "For every #% Life lost, +#% additional damage for the supported skill, up to #% additional damage": "每损失 {0}% 生命，被辅助技能额外 +{1}% 伤害，最多额外 {2}% 伤害",
 "For every #% Lightning Resistance, +#% Attack and Cast Speed, up to +#%": "每 {0}% 闪电抗性， +{1}% 攻击和施法速度，最多+{2}%",
+"For every #% excess chance to avoid Elemental Ailments, +#% chance to deem your Max Elemental Resistance as the effective Elemental Resistance when taking Elemental Damage": "每拥有 {0}% 溢出的避免元素异常几率，+{1}% 几率受到元素伤害时，将元素抗性上限视为有效元素抗性",
 "For every #% excess chance to avoid Elemental Ailments, +#% chance to inflict Elemental Resistance Reversal on enemies when dealing Elemental Damage": "每拥有 {0}% 溢出的避免元素异常几率，+{1}% 几率造成元素伤害时，使敌人元素抗性反转",
 "For every #m moved, this skill gains # Focus Pts. Upon reaching # Focus Pts, using a non-Mobility Attack Skill will consume all Focus Pts and trigger this skill, summoning a Thunderstrike that deals #% Weapon Attack Damage to all enemies within a certain area.": "每移动 {0} 米，该技能获得 {1} 点贯注值。贯注值达到 {2} 后，使用非位移攻击技能会消耗全部贯注值并向前触发该技能，降下雷击打击一定范围内的每个敌人，造成 {3}% 武器攻击伤害。",
 "For every #m that Minions summoned by the supported skill Blink, +#% additional damage for the activated Self-Destruct Protocol": "被辅助技能召唤的召唤物每闪现 {0} 米，启动的自毁程序额外 +{1}% 伤害",
@@ -3300,6 +3331,7 @@
 "For every +#% Spell Burst Charge Speed, +#% additional Hit Damage for skills cast by Spell Burst, up to +#%": "每 +{0}% 法术迸发充能速度，法术迸发释放的技能额外 +{1}% 击中伤害，最多 +{2}%",
 "For every +#% Steep Strike chance, +#% additional Hit Damage for this skill's Steep Strike form": "每 +{0}% 斩击几率，该技能斩击形态额外 +{1}% 击中伤害",
 "For every Active Defensive Skill equipped, +#% additional Max Mana (multiplies)": "每装备一个主动防护技能，额外 +{0}% 最大魔力（叠乘）",
+"For every Active Empower Skill equipped, +#% additional Spell Damage (multiplies)": "每装备一个主动激发技能，额外 +{0}% 法术伤害（叠乘）",
 "For every Active Mobility Skill equipped, +#% additional Cast Speed (multiplies)": "每装备一个主动位移技能，额外 +{0}% 施法速度（叠乘）",
 "For every Attack Skill equipped in a non-Main Skill slot, +#% additional damage (multiplies)": "非核心技能栏位内每装备 1 个攻击技能，额外 +{0}% 伤害（叠乘）",
 "For every Attack Skill used by Seething Spirit within #s, +#% additional Hit Damage taken by you, up to #%": "愠怒之灵 {0} 秒内每使用一次攻击技能，额外 +{1}% 玩家自身受到的击中伤害，最多 {2}%",
@@ -3310,6 +3342,7 @@
 "For every Spell Skill equipped in a non-Main Skill slot, +#% additional damage (multiplies)": "非核心技能栏位内每装备 1 个法术技能，额外 +{0}% 伤害（叠乘）",
 "For every Temporary Life equal to #% of Base Max Life or Temporary Mana equal to Base Max Mana, #% additional damage, up to +#%": "每拥有 {0}% 相当于基础最大生命的临时生命，或相当于基础最大魔力的临时魔力，额外 {1}% 伤害，上限 +{2}%",
 "For every Temporary Life equal to #% of Base Max Life or Temporary Mana equal to Base Max Mana, +#% additional damage, up to +#%": "每拥有 {0}% 相当于基础最大生命的临时生命，或相当于基础最大魔力的临时魔力，额外 +{1}% 伤害，上限 +{2}%",
+"For every activated Magnificent Support Skill, +#% Projectile Speed, up to #%": "每激活一个华贵辅助，+{0}% 投射物速度，上限 {1}%",
 "For every activated Noble Support Skill, +#% additional Projectile Damage, up to #%": "每激活一个崇高辅助，额外 +{0}% 投射物伤害，上限 {1}%",
 "For every enemy inside Realm of Mercury, +#% additional Elemental Damage, up to +#% additional damage": "秘银净土中每存在一个敌人，额外 +{0}% 元素伤害，最多额外 +{1}%",
 "For every enemy within # m nearby, +#% Affliction Effect, up to +#%": "周围 {0} 米内每有一个敌人，+{1}% 加剧效果，上限 +{2}%",
@@ -3409,6 +3442,8 @@
 "Gains Blur per # stacks of Wilt inflicted": "每造成 {0} 层凋零，获得迷踪",
 "Gains Blur when Energy Shield starts to Charge": "护盾开始充能时，获得迷踪",
 "Gains Blur when the supported skill deals Damage Over Time": "被辅助技能造成持续伤害时，获得迷踪",
+"Gains Bulwark equal to #% of Armor and reduces #% Non-True Damage taken every #s. Bulwark is refreshed when gained again": "每隔 {2} 秒，获得等同于护甲值 {0}% 的抵御，抵扣 {1}% 受到的非真实伤害，再次获得时刷新抵御值",
+"Gains Cold and Lightning Resistance equal to #% of Fire Resistance": "获得 {0}% 火焰抗性的冰冷与闪电抗性",
 "Gains Demolisher Charge when using Sentry Skills. Interval: #s": "使用哨卫技能时， 获得破击蓄能，间隔 {0} 秒",
 "Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance": "获得等同于自身的最低有效元素抗性的元素抗性穿透",
 "Gains Euphoria upon casting the skill:": "释放该技能获得亢奋：",
@@ -3419,6 +3454,7 @@
 "Gains Ferocity when dealing Physical Damage": "造成物理伤害时，获得刚猛",
 "Gains Fervor when there are enemies Nearby": "周围有敌人时，获得战意",
 "Gains Fervor when this skill hits": "该技能击中时，获得战意",
+"Gains Growth equal to #% of the nearest Spirit Magus every #s, and Growth gains Return Speed equal to Command": "每隔 {1} 秒，获得等同于距离自身最近的魔灵 {0}% 的生长值，且生长值获得与统御值相同的回归速度",
 "Gains Hasten when Minions land a Critical Strike": "召唤物暴击时，获得迅捷",
 "Gains Hunting Instinct when having # stack(s) of Interest": "拥有 {0} 层游兴时，获得狩猎本能",
 "Gains Incisive after casting Vendetta": "释放寻仇后，获得凌厉",
@@ -3432,6 +3468,7 @@
 "Gains Origin of Thunder: +#% additional Attack and Cast Speed and +#% additional damage to the summoner": "获得雷霆之源，使召唤者额外 +{0}% 攻击和施法速度，额外 +{1}% 伤害",
 "Gains Overload for # s after a Synthetic Troop Minion is spawned": "智械召唤物出生时，获得持续 {0} 秒的超载",
 "Gains Profane when inflicting Wilt or Deterioration": "造成凋零或恶化时，获得邪祟",
+"Gains Repent to the Light for #s after casting the Trait Skill": "释放特性技能后，获得向圣光忏悔，持续 {0} 秒",
 "Gains Spell Aggression when Minion Spells land a Critical Strike": "召唤物法术暴击时，获得法术激进",
 "Gains Spell Aggression when casting a Spell Skill": "释放法术技能时，获得法术激进",
 "Gains Synergy Shift while this skill lasts": "该技能持续时，获得相性偏移",
@@ -3598,6 +3635,7 @@
 "If you have recently moved more than # m, Spirit Magi +# initial Growth": "如果最近移动了超过 {0} 米，魔灵 +{1} 初始生长值",
 "If you have recently moved more than # m, Wilted enemies defeated by you have a #% chance to explode, dealing True Damage equal to #% of their Max Life to enemies within a # m radius": "如果最近移动了超过 {0} 米，被你击败的凋零敌人有 {1}% 几率爆炸，对半径 {3} 米内的敌人造成被击败的敌人最大生命 {2}% 的真实伤害",
 "If you have recently moved more than # m, gains Barrier when using a Mobility skill": "如果最近移动了超过 {0} 米，使用位移技能时， 获得屏障",
+"If you haven't been hit recently, +#% Injury Buffer. This effect lasts for another #s when you are hit": "如果最近未被击中， +{0}% 受伤缓冲。被击中时，该效果继续生效 {1} 秒",
 "Ignores Armor when an Elite is Nearby": "周围存在劲敌时， 无视护甲",
 "Ignores enemy Armor when you have at least # stack(s) of Renown": "至少拥有 {0} 层威名时，无视敌人的护甲",
 "Ill Omen Effect is converted to: Enemies take True Damage equal to #% of Max Life when gaining # stack of Ill Omen": "恶兆的效果转化为：敌人获得 {1} 层恶兆时，受到 {0}% 最大生命值的真实伤害",
@@ -3608,6 +3646,7 @@
 "Immune to Ailment": "免疫异常状态",
 "Immune to Ailments when there are at least # excess stack(s) of Min Channeled Stacks": "至少溢出 {0} 层引导层数下限时，免疫异常状态",
 "Immune to Blinding": "免疫致盲",
+"Immune to Crowd Control Effects and Curses while inside the Divine Realm": "在神域内时，免疫控制类状态和诅咒",
 "Immune to Elemental Ailments": "免疫元素异常状态",
 "Immune to Freeze": "免疫冰封",
 "Immune to Freeze when Focus Blessing reaches max stacks": "聚能祝福达到上限时，免疫冰封",
@@ -3659,6 +3698,7 @@
 "Inflicts Cold Infiltration when dealing damage to Frostbitten enemies": "对冰结敌人造成伤害时，施加 冰冷渗透",
 "Inflicts Cold Infiltration when dealing damage to enemies with a Frostbite Rating of # or above": "对冰结值达到 {0} 及以上的敌人，造成伤害时施加冰冷渗透",
 "Inflicts Cold Infiltration when dealing damage. Interval for each enemy: # s": "造成伤害时，施加冰冷渗透，对每个敌人拥有 {0} 秒间隔时间",
+"Inflicts Desecration on yourself when inflicting Desecration on enemies": "对敌人施加亵渎时，同时对自己施加亵渎",
 "Inflicts Enhanced Mark when the supported skill hits": "被辅助技能击中时，施加强化标记",
 "Inflicts Fire Infiltration on hit": "击中时，施加火焰渗透",
 "Inflicts Fire Infiltration when Minions summoned by this skill deal Fire Damage": "该技能召唤的召唤物造成火焰伤害时，施加火焰渗透",
@@ -3681,6 +3721,7 @@
 "Inflicts Numbed when this skill deals Hit Lightning Damage": "该技能造成击中闪电伤害时，施加麻痹",
 "Inflicts Paralysis and Weaken when you or Minions deal damage": "你和召唤物造成伤害时，使目标瘫痪和虚弱",
 "Inflicts Paralysis, Blind, Weaken, Slow, Taunt, and Frostbite on hit": "击中时，造成瘫痪，致盲，虚弱，减速，嘲讽和冰结",
+"Inflicts Scorch instead of Ignite": "施加烧灼代替点燃",
 "Inflicts Serpent Bind on hit": "该技能击中时，对敌人施加炎蛇缚",
 "Inflicts Trauma that deals # Damage on yourself on Critical Strike": "暴击时，对自身造成 {0} 点伤害的创伤",
 "Inflicts Turmoil on enemies within a certain area around the target when the supported skill cast by Spell Burst hits. Interval: # s": "法术迸发释放的被辅助技能击中时，对目标一定范围内的敌人施加紊乱，间隔 {0} 秒",
@@ -3783,6 +3824,7 @@
 "Main Skill is supported by Lv. # Weakness Infiltration": "核心技能被 {0} 级的弱点渗透辅助",
 "Main Skills cannot be supported by Activation Medium": "核心技能无法被触媒辅助",
 "Main Skills cannot be supported by other Activation Mediums": "核心技能无法被其他触媒辅助",
+"Main Spell Skills on hit have a #% chance to spawn a Pulse, dealing True Damage equal to #% of Hit Damage. Interval: #s": "核心法术技能击中时，有 {0}% 几率生成一道脉冲，造成 {1}% 击中伤害的真实伤害，该效果有 {2} 秒间隔",
 "Malice Chain:": "恶意锁链：",
 "Mana can be consumed via methods other than Mystic Mercury. Gains #% Mercury Pts for every # Mana consumed": "可以通过秘银姿态以外的方式消耗魔力，每消耗 {1} 点魔力固定获得 {0}% 秘银值",
 "Mana can only be consumed by Mystic Mercury. At the same time, Mana can only be restored by Realm of Mercury": "只能通过秘银姿态消耗魔力，同时只能通过秘银净土回复魔力",
@@ -3823,6 +3865,7 @@
 "Minions can cast # additional Curse(s)": "召唤物可以施加 {0} 个额外诅咒",
 "Minions deal #% additional damage to Life": "召唤物对生命造成额外 {0}% 伤害",
 "Minions gain Lucky upon a Critical Strike": "召唤物暴击幸运",
+"Minions gain the Belt's bonuses.": "召唤物获得腰带的加成",
 "Minions gain the Main-Hand Weapon's bonuses.": "召唤物获得主手武器的加成",
 "Minions have Hasten": "召唤物拥有迅捷",
 "Minions summoned by the supported skill Reap # s of Damage Over Time on Critical Strikes for every #% their Critical Strike Damage": "被辅助技能召唤的召唤物暴击时，每有 {1}% 暴击伤害，收割 {0} 秒持续伤害",
@@ -3860,6 +3903,7 @@
 "Molten Barrage:": "熔火旋弹：",
 "Moonblade forks up to # time(s)": "月刃至多分叉 {0} 次",
 "Moonblade:": "月刃：",
+"Most believe activating three Traits is the absolute ceiling, but for me, that is merely the starting point. Once you systematically unlock those initial three Traits, you claim my exclusive privilege: mastery over a fourth Hero Trait. This chosen exception ascends instantly to its maximum power! While others are forced to choose, you and I can become the perfect superposition of all power across every parallel world.": "世人以为激活三个特性就是极限，但这只是我的起点。当你按部就班激活了前三个特性，就能拥有我的特权：额外支配第四个英雄特性。这个被我破格选中的特性，直接荣升到满级！其他人才做选择题，你我，可以是所有平行世界力量的完美叠加态",
 "Move forward #m": "向前位移 {0} 米",
 "Movement Speed cannot be reduced to below the base value while Blur is active": "具有迷踪时，移动速度无法降低至基础值以下",
 "Movement Speed is fixed to #% of the base value": "移动速度固定为基础值的 {0}%",
@@ -3867,6 +3911,7 @@
 "Movement is not restricted when the skill is being channeled": "该技能引导时可以移动",
 "Movement is not restricted when the skill is being channeled.": "引导该技能时可以移动。",
 "Movement is not restricted when this skill is being channeled.": "引导该技能时可以移动。",
+"Moves in the target direction when casting Dark Gate": "释放黑暗之门时，向指定方向位移一段距离",
 "Multiple Chain Lightnings released by the supported skill can target the same enemy, but will prioritize different enemies. The Shotgun Effect falloff coefficient of the supported skill is #%": "被辅助技能释放的多条闪电链会以同一个敌人为目标，优先瞄准不同的敌人；被辅助技能的霰弹效应衰减系数为 {0}%",
 "Multiple Comets from the same wave can hit the same enemy": "同一次落下的多道彗星可以击中同一个敌人。",
 "Multiple Frost Bolts generated from a single cast can hit the same enemy. This skill's Shotgun Effect falloff coefficient is #%": "单次生成的多个冰矢可以击中同一个敌人，该技能的霰弹效应衰减系数为 {0}%",
@@ -3927,11 +3972,14 @@
 "Non-Main Terra Skill cannot deal damage": "非核心地面技能无法造成伤害",
 "Normal Projectiles will return after reaching their max range and will hit enemies on their path again": "投射物达到最大飞行距离后，会返回自身，并且可以再次击中路径上的敌人",
 "Not affected by beam quantity bonuses and refraction attempt bonuses.": "不受射线条数加成和折射次数加成影响",
+"Nourishment applies additional base effects:": "润物附加额外基础效果：",
+"Nourishment can be applied to Synthetic Troop Minions": "润物可以施加给智械召唤物",
 "Nourishment: When using a skill, +#% additional damage dealt by this skill. Lasts # s and stacks up to # time(s).": "润物：使用技能时额外 +{0}% 该次技能伤害，持续 {1} 秒，上限 {2} 层。",
 "Obtain a Basic Scent Bottle, which can be used to concoct Elixir Skills. The second Active Skill slot is treated as the Basic Scent Bottle": "获得基础药香瓶，可以调配灵药技能，第二个主动技能栏位视为基础药香瓶",
 "Obtain a Lv. # Precise: Rejuvenation buff": "获得 {0} 级精密再生增益",
 "Obtain a Special Scent Bottle, which can be used to concoct Elixir Skills. The third Active Skill slot is treated as the Special Scent Bottle": "获得特殊药香瓶，可以调配灵药技能，第三个主动技能栏位视为特殊药香瓶",
 "Off-Hand Weapons do not participate in Attacks while Dual Wielding": "双持时，副手武器不参与攻击",
+"On hit, Main Ranged Horizontal Projectile Skills have a #% chance to cast an additional Main Skill, whose projectiles fire in a ring and deal -#% additional damage. Interval: #s. Does not affect Sentry Skills, Vertical Skills, and Channeled Skills.": "核心远程直射投射物技能击中时，有{0}%几率额外释放核心技能，额外释放的技能投射物环形发射，且额外 -{1}% 伤害，该效果有 {2} 秒间隔。无法对哨卫、坠落和引导技能生效。",
 "On hit, Shadow Shot moves the existing Swamp Terra to the location of the hit and causes another explosion": "暗影弹击中时将已存在的沼泽地面移动至击中位置并再次产生爆炸",
 "On hit, inflicts Mark to the enemy": "该技能击中时，对敌人施加印记",
 "On hit, spreads the Serpent Bind from the target to other enemies within #m": "该技能击中时，扩散敌人的炎蛇缚状态至 {0} 米内的其他敌人",
@@ -4191,6 +4239,7 @@
 "Secondary Moonblades launched by this skill cannot return or be Recalled": "该技能发射的的次级月刃无法返回，无法召还",
 "Secondary Projectiles launched by this skill cannot return or be Recalled.": "该技能发射的的次级投射物无法返回，无法召还",
 "Seething Spirit consumes #% of current Life when using skills": "愠怒之灵使用技能时，消耗 {0}% 当前生命",
+"Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)": "愠怒之灵现在可以并且只会使用远程攻击投射物技能（引导和抛射技能除外）",
 "Seething Spirit will always exist and attack automatically while Berserk is active": "暴气状态下，愠怒之灵一直存在，自动攻击",
 "Self-Destruct now has the Parabolic and Projectile tags": "自爆现在拥有抛射和投射物标签",
 "Sentries can activate Spell Burst": "哨卫可以进行法术迸发",
@@ -4494,6 +4543,7 @@
 "Takes # Secondary Erosion Damage every second while a Restoration effect is active": "回复效果持续期间，每秒受到 {0} 点间接腐蚀伤害",
 "Takes # True Damage every #s": "每 {1} 秒受到 {0} 点真实伤害",
 "Takes # True Damage every #s if you haven't used a Main Skill recently": "若最近未使用过核心技能，每 {1} 秒承受 {0} 点真实伤害",
+"Takes # True Damage when casting a skill. Interval: #s": "释放技能时，受到 {0} 点真实伤害，间隔 {1} 秒",
 "Tanglable Main Active Spell Skills are supported by Clockwork Core, replacing the support skill in the second support skill slot of that skill": "可纠缠化的核心主动法术技能获得发条核心辅助，替代该技能的第二个辅助技能槽位的辅助技能",
 "Taunts Nearby enemies.": "嘲讽周围敌人",
 "Teleports to a random enemy within #m, then triggers the Main Skill # time and +#% additional Attack Damage for the triggered skill.": "传送至 {0} 米内的随机敌人身边，随后触发 {1} 次核心技能，被其触发的技能额外 +{2}% 攻击伤害。",
@@ -4550,6 +4600,7 @@
 "The Main Skill is supported by Lv. # Multistrike": "核心技能被 {0} 级的连续攻击辅助",
 "The Main Skill is supported by Lv. # Projectile Penetration.": "核心技能被 {0} 级投射物穿透辅助",
 "The Main Skill is supported by Lv. # Wind Projectiles.": "核心技能被 {0} 级的疾风投射辅助",
+"The Main Skill is supported by a Lv. # Advanced Elemental Impact": "核心技能被 {0} 级高阶元素冲击辅助",
 "The Main Skill is supported by a Lv. # Cataclysm, -#% additional damage taken for enemies when their Affliction reaches the upper limit": "核心技能被 {0} 级的催化剂辅助，敌人的加剧值达到上限时，额外 -{1}% 受到的伤害",
 "The Main Skill is supported by a Lv. # Control Spell, non-Critical Strikes -#% additional Hit Damage": "核心技能被 {0} 级的法术控制辅助，非暴击额外 -{1}% 击中伤害",
 "The Main Skill is supported by a Lv. # Critical Strike Damage Increase, -#% Critical Strike Damage": "核心技能被 {0} 级的提高暴击伤害辅助，-{1}% 暴击伤害",
@@ -4981,6 +5032,7 @@
 "Triggers Lv. # Timid Curse when Minions deal damage to enemies. Cooldown: # s": "召唤物对敌人造成伤害时，触发 {0} 级胆怯诅咒，冷却时间为 {1} 秒",
 "Triggers Lv. # Vulnerability Curse on hit. Cooldown: # s.": "击中敌人时，触发 {0} 级易伤诅咒，冷却时间为 {1} 秒",
 "Triggers Lv. # Vulnerability Curse upon dealing damage to enemies. Cooldown: # s": "对敌人造成伤害时，触发 {0} 级易伤诅咒，冷却时间为 {1} 秒",
+"Triggers Miraculous Gain when casting an Elixir Skill": "释放灵药技能时，触发妙手偶得",
 "Triggers a Main Skill once every # s while having at least # Max Blessing Stack(s). The interval is affected by Cast Speed": "至少拥有 {1} 层祝福上限时，每 {0} 秒触发一次核心技能，间隔受施法速度影响",
 "Triggers the Elixir Skill in the second slot when casting a Main Skill. Interval: # s": "释放核心技能时，触发第二栏位的灵药技能，间隔 {0} 秒",
 "Triggers the Main Active Skill #s after using an Attack Horizontal Projectile Skill. Interval: #s": "使用攻击直射投射物技能 {0} 秒后，触发核心主动技能，间隔 {1} 秒",
@@ -5046,6 +5098,7 @@
 "Upon taking fatal damage, you have a #% chance to keep at least # Life": "受到巨额伤害后，{0}% 几率保留 {1} 点生命",
 "Upon triggering Marks, deals True Damage equal to #% of the supported skill's Hit Damage dealt within # s to the enemy": "引爆标记时，对敌人造成等同于{1} 秒内，受到被辅助技能击中伤害的 {0}% 的真实伤害",
 "Vendetta has no Cooldown when you have Hasten": "拥有迅捷时，寻仇无冷却时间",
+"Very Lucky Damage": "伤害非常幸运",
 "Voltage:": "电势：",
 "Warcry Skills are supported by Lv. # Gladiator's Roar.": "战吼技能被 {0} 级角斗怒吼辅助",
 "Warcry is cast immediately": "战吼立即释放",
@@ -5104,6 +5157,7 @@
 "When Reconjuring or not Merged, Spirit Magi lose # stack(s) of Breeze every # s": "魔灵在重聚期间或非融合状态时，每隔 {1} 秒失去 {0} 层暖风",
 "When Regaining, inflicts Paralysis on enemies within #m": "返还时，对周围 {0} 米内的敌人施加瘫痪",
 "When Shadows' first thrust causes Trauma, the Trauma caused by their second thrust will also affect the target's nearby enemies.": "幻影第一次突刺造成创伤时，第二次突刺造成的创伤扩散至目标周围的敌人。",
+"When Spacetime Illusion consumes Spell Burst, it also attempts to consume Spell Burst for Youga": "时空幻象消耗法术迸发时，也会尝试为尤加消耗法术迸发",
 "When Spell Burst is fully charged, triggers the supported skill on the nearest enemy within #m and attempts to trigger the supported skill's Spell Burst": "法术迸发充能达到上限时，对 {0} 米内最近的敌人触发被辅助技能，并尝试激活被辅助技能的法术迸发",
 "When Spirit Magi are present, +#% additional damage for Synthetic Troop Minions for every # Growth, up to +#%": "存在魔灵时，每 {1} 点生长值使智械召唤物额外 +{0}% 伤害，上限 +{2}%",
 "When Spirit Magi are present, -#% chance for Synthetic Troop Minions to lose Nourishment for every #% chance to use Enhanced Skills": "存在魔灵时，每 {1}% 强化技能使用几率，智械召唤物 -{0}% 几率失去润物",
@@ -5112,6 +5166,7 @@
 "When Tenacity Blessing is at least at # stack(s), +# Attack Critical Strike Rating and +#% additional Attack Speed": "至少拥有 {0} 层坚韧祝福时，+{1} 攻击暴击值，额外 +{2}% 攻击速度",
 "When Tenacity Blessing is at least at # stack(s), +#% additional damage. When Tenacity Blessing is at least at # stack(s), this effect becomes: Deals +#% additional damage to enemies at Low Life for every stack of Tenacity Blessing. Stacks up to # time(s)": "至少拥有 {0} 层坚韧祝福时，额外 +{1}% 伤害；若至少拥有 {2} 层坚韧祝福，该效果转化为：每拥有一层坚韧祝福，对生命濒危的敌人额外 +{3}% 伤害，上限 {4} 层",
 "When Whimsy Essence reaches #, dealing Spell Damage to an enemy causes Inspiration Machines to use a Whimsy Explosion, inflicting Whimsy Signal on affected enemies": "奇思素达到 {0} 时，对敌人造成法术伤害后，灵感机会使用奇思爆破并对受影响的敌人施加奇思讯号",
+"When a Combo Finisher is in Multistrike, it is guaranteed to deal damage equal to the Max Multistrike Count": "连携技能的终结技处于连续攻击状态时，必定造成相当于最大连续攻击计数的伤害",
 "When a Defensive Skill is equipped in the fifth slot, +#% Elemental Resistance": "第五栏位装备防护技能时，+{0}% 元素抗性",
 "When a Defensive Skill is equipped in the fourth slot, +#% Elemental Resistance": "第四栏位装备防护技能时，+{0}% 元素抗性",
 "When a Defensive Skill is equipped in the second slot, +#% Elemental Resistance": "第二栏位装备防护技能时，+{0}% 元素抗性",
@@ -5191,6 +5246,7 @@
 "When at Stage # or higher, triggers this skill after casting # other skills": "至少为 {0} 阶时，每释放 {1} 次其他技能，触发该技能",
 "When at Stage # or higher, while the skill lasts, hitting an enemy affected by this skill grants a stack of buff. Interval: #s.": "至少为 {0} 阶时，技能持续时，击中被该技能影响的敌人时获得 1 层增益，间隔 {1} 秒",
 "When at full Energy Shield, removes all Energy Shields, +#% additional Max Mana, and +#% additional Spell Damage for #s": "护盾满时，移除所有护盾，额外+{0}%最大魔力，额外+{1}%法术伤害，持续{2}秒",
+"When bombs deal damage, they can generate # additional Spare Bomb(s), with a chance equal to #% of the bomb's Critical Strike Chance. -#% additional Spare Bomb Damage": "炸弹造成伤害时可额外生成 {0} 个备用炸弹，生成几率为炸弹暴击率的 {1}%；额外 -{2}% 备用炸弹伤害",
 "When casting Combo Starters, Reverse Knocks Back enemies within # m by # m": "释放连携起手技时，反向击退 {0} 米内的敌人，击退距离为 {1} 米",
 "When casting Dark Gate, Minions summoned by the supported skill gain a buff for # s": "释放黑暗之门时使被辅助技能召唤的召唤物获得增益，持续 {0} 秒",
 "When casting Dark Gate, Minions summoned by the supported skill gain a buff: +#% additional damage for the next Onslaught Punch": "释放黑暗之门时使被辅助技能召唤的召唤物获得增益：下次释放的进击之拳额外 +{0}% 伤害",
@@ -5234,13 +5290,16 @@
 "When contacting a Tide, gains the following Tide Effect: Ignore physical collisions with enemies and +#% additional damage for # s": "接触海潮时，获得海潮效果：无视与敌人的体积碰撞，额外 +{0}% 伤害，持续 {1} 秒",
 "When dealing Cold Damage, triggers Cold Pulse at the enemy's location. Interval: # s": "造成冰冷伤害时，在敌人位置触发冰霜脉冲，有 {0} 秒间隔",
 "When dealing Fire, Lightning, or Cold Damage, inflicts Fire Infiltration, Lightning Infiltration, or Cold Infiltration respectively.": "造成火焰、闪电、冰冷伤害时，分别施加火焰渗透、闪电渗透、冰冷渗透",
+"When dealing damage to enemies in Twisted Spacetime, Reaps #s of Damage Over Time. This effect has a #s interval for the same target": "对扭曲时空中的敌人造成伤害时，收割 {0} 秒持续伤害，该效果对同一目标有 {1} 秒回复时间",
 "When dealing damage, inflicts Fire Infiltration. Interval for each enemy: # s": "造成伤害时，施加火焰渗透，对每个敌人拥有 {0} 秒间隔时间",
 "When dealing damage, inflicts Lightning Infiltration. Interval for each enemy: # s": "造成伤害时，施加闪电渗透，对每个敌人拥有 {0} 秒间隔时间",
+"When dealing damage, inflicts a random crowd control effect (except Freeze and Knockback), prioritizing effects that have not yet been inflicted. Interval: #s": "造成伤害时，随机施加一种控制类状态（冰封和击退除外），且优先施加未施加的状态，该效果有 {0} 秒间隔",
 "When defeating a Frostbitten enemy, - #% current cooldown of potion and Mobility skills": "击败冰结状态下的敌人时，回复技能和位移技能 -{0}% 当前冷却时间",
 "When defeating an enemy outside the Divine Realm while the Divine Realm is active, +#% Movement Speed for # s. Stacks up to # time(s)": "若不在神域范围内，神域持续时，击败敌人时，+{0}% 移动速度，持续 {1} 秒，上限 {2} 层",
 "When defeating an enemy, this skill directly spreads the target's Mark to other enemies within #m": "该技能击败敌人时，直接扩散敌人的印记状态至 {0} 米内的其他敌人",
 "When defeating an enemy, this skill spreads Serpent Bind from the enemy to other enemies within #m": "该技能击败敌人时，直接扩散敌人的炎蛇缚状态至 {0} 米内的其他敌人",
 "When defeating the enemies, +#% chance to be triggered again where the enemy is; Each icy ring may only trigger once": "该技能击败敌人时， +{0}% 几率在敌人的位置再次触发该技能；每圈冰环只能触发一次该效果",
+"When exiting Stand Still, gains # stack of buff that lasts for #s, up to # times": "离开静止状态时，获得 {0} 层增益，增益持续 {1} 秒，上限 {2} 层",
 "When gaining any Blessing, Minions within #m also gain it": "获得任意祝福时，周围 {0} 米内的召唤物也获得对应祝福",
 "When having Agility Blessing, has Hasten": "拥有灵动祝福时，拥有迅捷",
 "When having Hasten, Vendetta has no Cooldown and Vendetta gains +#% additional Attack Speed": "拥有迅捷时，寻仇无冷却时间，且寻仇额外 +{0}% 攻击速度",
@@ -5251,6 +5310,7 @@
 "When having at least # type(s) of Spirit Magus at the same time, Origin of Spirit Magus provided by the supported skill +#% Effect": "同时拥有至少 {0} 种魔灵时，被辅助技能 +{1}% 提供的魔灵之源效果",
 "When in the Divine Realm, +#% additional damage to enemies in the Divine Realm": "若在神域内，对神域内的敌人，额外 +{0}% 伤害",
 "When inflicting Desecration on an Elite for the first time, deals True Damage equal to #% of Max Life": "对劲敌首次施加亵渎时，对其造成 {0}% 最大生命的真实伤害",
+"When inflicting Frostbite, gains Baptism: Impassive for #s": "施加冰结时，获得圣洗：冷漠，持续 {0} 秒",
 "When inflicting Ignite, gains Baptism: Rage for #s": "施加点燃时，获得圣洗：暴怒，持续 {0} 秒",
 "When inflicting Numbed, gains Baptism: Indolent for #s": "施加麻痹时，获得圣洗：怠惰，持续 {0} 秒",
 "When moving, triggers a Lv. # Split Shot every #s": "移动时，每隔 {1} 秒，触发 {0} 级分裂射击",
@@ -5353,6 +5413,7 @@
 "While Magic Shot is active, for every Special Ammo consumed, extends Magic Shot's Duration by # s": "魔术射击期间，每消耗一枚特殊弹药，延长 {0} 秒魔术射击的持续时间",
 "While Magic Shot is active, using or triggering Projectile Skills consume all ammo in the magazine": "魔术射击期间，每次使用、触发投射物技能会消耗弹匣的所有弹药",
 "While Main Terra Skill is active, additionally increases the damage taken by enemies within the Terra Skill Area by a percentage that equals #% of Movement Speed bonus, up to #%": "核心地面技能持续期间，地面技能范围内的敌人额外提高受到的伤害，数值等同于移动速度加成的 {0}%，上限 {1}%",
+"While Main Terra Skill is active, takes True Damage equal to a percentage of Max Life and Energy Shield. This percentage equals #% of Movement Speed bonus, up to #%": "核心地面技能持续期间，每秒受到一定百分比最大生命和护盾的真实伤害，数值等同于移动速度加成的 {0}% ，上限 {1}%",
 "While Mystic Mercury is active, +#% additional damage for Main-Hand Weapon": "秘银姿态存在期间，额外 +{0}% 主手武器伤害",
 "While Mystic Mercury is active, using non-Channeled Attack Skills grants Mercury Pts": "秘银姿态存在期间，使用非引导攻击技能时获得秘银值",
 "While Realm of Mercury exists, +#% additional Attack Speed for every Mercury Baptism cast, lasts for # s, up to # stack(s) (multiplies)": "秘银净土存在期间，每进行一次秘银洗礼，+{0}% 额外攻击速度，持续 {1} 秒，上限 {2} 层（叠乘）",
@@ -5379,6 +5440,7 @@
 "While having Spacetime Illusion, click the Trait Skill to recall Spacetime Illusion": "存在时空幻象时，点击特性技能召回时空幻象",
 "While holding a Shield, -#% Defense, +#% additional Movement Speed, and +#% Attack and Spell Block Chance": "持盾时，-{0}% 防御值、额外 +{1}% 移动速度， +{2}% 攻击与法术格挡率",
 "While in Vigilant, Iris -#% additional damage taken": "守望状态期间，伊瑞斯额外 -{0}% 受到的伤害",
+"While in Vigilant, for every # use(s) of Enhanced Skills by Spirit Magi, triggers the Ultimate": "守望状态期间，魔灵每使用 {0} 次强化技能，触发终极技能",
 "While in the Vigilant state, all Spirit Magi are considered Merged Spirit Magi": "守望状态期间，所有魔灵都视为被融合的魔灵",
 "While in the Vigilant state, for every Spirit Magus there is, +#% additional damage (multiplies) for Merged Spirit Magi. +#% to the amount of Max Life they consume per second when not Reconjuring": "守望状态期间，每有一个魔灵，被融合的魔灵额外 +{0}% 伤害（叠乘），在非重聚状态 +{1}% 每秒消耗的最大生命",
 "While inside the Holy Domain, +#% Block Ratio and Block Ratio Upper Limit": "在圣光领域中时，+{0}% 格挡比例与格挡比例上限",
@@ -5465,6 +5527,7 @@
 "You have a Lv. # Precise Cruelty.": "你拥有 {0} 级精密 暴虐",
 "You have a Lv. # Precise Deep Pain.": "你拥有 {0} 级精密 深层苦痛",
 "You have a Lv. # Precise Spell Amplification.": "你拥有 {0} 级精密 法术增幅",
+"You have a Lv. # Precise: Magical Source": "你拥有 {0} 级精密 魔源",
 "You have a Lv. # Precise: Radical Order": "你拥有 {0} 级精密 激进号令",
 "You have a Lv. # Precise: Swiftness": "你拥有 {0} 级精密 疾速",
 "You have a Lv. # Spell Amplification when at Full Mana": "满魔时，你拥有 {0} 级法术增幅",
@@ -6380,6 +6443,15 @@ null,
 "产生 1 次爆炸，每次爆炸造成 {1}-{2} 法术火焰伤害，被击中 1 次后消失"
 ]
 ],
+"Changes the base effect of all Blessings to: +#% additional damage and -#% additional damage taken (multiplies)": [
+[
+[
+"4",
+"4"
+],
+"所有祝福的基础效果转换为：额外 +4% 伤害，额外 -4% 受到伤害（叠乘）"
+]
+],
 "Click the Trait Skill to use Divine Realm on the closest enemy for # s. Cooldown: # s": [
 [
 [
@@ -6566,6 +6638,17 @@ null,
 "1"
 ],
 "每 1 弹射次数，被辅助技能额外释放 1 条闪电链（不会以同一个敌人为目标）；每条闪电链能且仅能够弹射 1 次"
+]
+],
+"For every # casts of Vendetta, generates # Phantom that casts Vendetta # additional time on a random target within #m": [
+[
+[
+"3",
+"1",
+"1",
+null
+],
+"每释放三次寻仇，生成一个幻影对 {3} 米内的随机目标额外释放一次寻仇"
 ]
 ],
 "For every # s duration of the supported skill, #% additional damage and #% base radius. Stacks up to # time(s)": [
@@ -6958,6 +7041,15 @@ null
 "装备的传奇装备中每包含 1 条侵蚀词缀，获得 1 层武仙座；至少拥有 {1} 层武仙座时，获得武仙座星耀"
 ]
 ],
+"Gains # stack of Interest upon dealing damage to an Elite enemy. Interval: #s": [
+[
+[
+"1",
+"1"
+],
+"对劲敌造成伤害时，获得一层游兴，间隔 1 秒"
+]
+],
 "Gains # stack of Laceration when inflicting Trauma": [
 [
 [
@@ -7280,6 +7372,17 @@ null
 "15"
 ],
 "释放该技能时，如果十五米内存在聚焰之核，则在一秒后再次触发该技能。"
+]
+],
+"If you have moved #m or more in the last #s, +#% additional Attack Speed and +#% Movement Speed": [
+[
+[
+null,
+null,
+"15",
+"15"
+],
+"如果最近 {1} 秒内移动不低于 {0} 米，额外 +15% 攻击速度，+15% 移动速度"
 ]
 ],
 "If you have moved less than #m in the last #s, +#% additional damage and +#% Physique": [
@@ -8053,6 +8156,16 @@ null,
 "1"
 ],
 "拥有弹药期间，每消耗一枚弹药，获得一层升温"
+]
+],
+"While in Vigilant, for every # use(s) of the Ultimate by Spirit Magi, +# to Max Breeze Stacks, up to # Stacks, lasting until Reconjuring": [
+[
+[
+"1",
+"1",
+null
+],
+"守望状态期间，魔灵每使用 1 次终极技能，+1 暖风层数上限，上限 {2} 层，持续至进入重聚状态"
 ]
 ],
 "While in the Vigilant state, Merged Spirit Magi gain # stack of Breeze every # s when not Reconjuring, up to # stack(s)": [
@@ -8842,6 +8955,7 @@ null
 "Echo of the Gods": "万神的回声",
 "Eeeendless Mana": "去码头整点蓝条",
 "Effectiveness of added damage": "伤害倍率",
+"Effortless Command": "运筹帷幄",
 "Elder Sage Girdle": "大贤者束带",
 "Elder Sage's Chapeau": "大贤者之冠",
 "Elder Sage's Long Gloves": "大贤者的长手套",
