@@ -2,6 +2,7 @@
 // parser and writes a Markdown summary plus a ranked list of unsupported wordings.
 //
 // Usage: tob_coverage <data dir> <output.md>
+// One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
 
@@ -11,6 +12,8 @@
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
+
+#include "json_report.h"
 
 #include <nlohmann/json.hpp>
 
@@ -25,6 +28,7 @@
 #include <memory>
 #include <regex>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -275,9 +279,7 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
             continue;
         }
         if (l.inert) continue;
-        std::set<std::string> stats;
-        for (const tob::Mod& m : tob::parseModLine(l.line).mods)
-            if (!tob::isModelledStat(m.stat)) stats.insert(m.stat);
+        const std::set<std::string> stats = coverage::unusedStats(l.line);
         if (stats.empty()) continue;
         std::string list;
         for (const std::string& s : stats) list += (list.empty() ? "" : ", ") + s;
@@ -369,15 +371,7 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
             tob::EvalContext mctx = ctx;
             if (!m.skillScope.empty()) mctx.skillName = m.skillScope;
             if (m.damageTypes) mctx.damageTypes = m.damageTypes;
-            std::string when;
-            for (const tob::Condition& c : m.conditions)
-                when += " [" + (c.var.empty() ? (c.negate ? "not " : "") + c.flag
-                                              : c.var + " >= " + std::to_string(c.atLeast)) + "]";
-            if (m.per) when += " [per " + m.per->var + "]";
-            if (m.requiredTags) when += " [" + tob::tagMaskToString(m.requiredTags) + "]";
-            if (!m.skillScope.empty()) when += " (" + m.skillScope + ")";
-            if (!m.group.empty()) when += " {" + m.group + "}";
-            if (!m.effectStat.empty()) when += " <" + m.effectStat + ">";
+            const std::string when = coverage::modWhen(m);
             const bool applies = b.mods.applies(m, mctx);
             std::cout << "  MOD " << (applies ? "yes" : "NO ") << " " << m.stat << " " << tob::toString(m.type) << " "
                       << (applies ? b.mods.effectiveValue(m, mctx) : m.value) << "  " << m.source << when << "\n";
@@ -410,6 +404,21 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
         }
     }
     return 0;
+}
+
+// --build <build.json> --json. Nothing is written to the standard output until the whole report is ready.
+int jsonBuild(const std::string& dataDir, const std::string& buildFile) {
+    try {
+        std::ifstream in(buildFile);
+        if (!in) throw std::runtime_error("cannot open " + buildFile);
+        const nlohmann::json build = nlohmann::json::parse(in);
+        const tob::GameData data = tob::GameData::load(dataDir);
+        std::cout << coverage::dumpReport(coverage::buildReport(data, build, TOB_VERSION)) << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
 }
 
 // --parse <lines.txt>: one line of text per row -> "status <tab> stats <tab> line" (status ok, inert or fail).
@@ -544,6 +553,12 @@ int main(int argc, char** argv) {
     if (argc == 4 && std::string(argv[2]) == "--pin-dps") return pinDps(argv[1], argv[3]);
     if (argc == 3 && std::string(argv[1]) == "--parse") return parseLines(argv[2]);
     if (argc == 3 && std::string(argv[1]) == "--parse-vars") return parseLines(argv[2], true);
+    if (argc >= 3 && std::any_of(argv + 2, argv + argc, [](const char* a) { return std::string(a) == "--json"; })) {
+        if (argc == 5 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--json") return jsonBuild(argv[1], argv[3]);
+        std::cerr << "tob_coverage: use <data dir> --build <build.json> --json, with no other option (the JSON already holds "
+                     "what --stat inert, all and sheet print)\n";
+        return 2;
+    }
     if (argc == 4 && std::string(argv[2]) == "--build") return reportBuild(argv[1], argv[3]);
     if (argc == 6 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--stat" && std::string(argv[5]) == "impact") {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
@@ -578,7 +593,8 @@ int main(int argc, char** argv) {
         return reportBuild(argv[1], argv[3], argv[5]);
     if (argc < 3 || std::string(argv[2]).starts_with("--")) {   // an unknown option is not an output file name
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
-                     "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n";
+                     "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
+                     "       tob_coverage <data dir> --build <build.json> --json\n";
         return 2;
     }
     const std::string dir = std::string(argv[1]) + "/json/";
