@@ -29,7 +29,13 @@ struct MapLine {
     std::vector<std::string> lines;   // what the build gets, in the parser's wording
     double damageFactor = 1.0;        // "monsters take -30% additional damage": all your damage, minions' too
     double lifeFactor = 1.0;          // "+10% additional Max Life" of the monsters
-    bool frosted = false;             // it puts Frosted on you: nothing on a build that is immune (netherrealmReport)
+    // The ailments it puts on you, whose lines are in `lines`: netherrealmReport takes out those the build is immune to.
+    struct Ailment {
+        std::vector<std::string> lines;
+        std::vector<std::string> immunities;   // the stats that make a build immune to it
+    };
+    std::vector<Ailment> ailments;
+    bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
     std::string note;
 };
 MapLine readMapLine(const std::string& text);
@@ -56,6 +62,7 @@ struct MapReport {
     struct Row {
         MapLine line;                 // as it stands on this build: an immunity takes its lines away
         double damage = 0.0;          // DPS before the cap with this line alone / without it - 1
+        bool other = false;           // it changes another defence the tab lists: Regain, Regeneration, a resistance ...
         double toughness = 0.0;       // the worst change of max hit or damage over time survived, the same way
     };
     std::vector<Row> rows;            // in the setup's order

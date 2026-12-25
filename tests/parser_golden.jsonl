@@ -3161,7 +3161,7 @@
 {"in":"Ill Omen gains an additional effect: +9% additional damage taken","mods":[{"per":{"exact":false,"multiplies":false,"per":0.001,"var":"ill omen stacks"},"stat":"DamageTaken","type":"Additional","value":0.009}],"ok":true}
 {"in":"Immediately starts Charging Energy Shield when Tangle casts a skill. Interval: 2 s(Max Active Divinity: 1)","inert":true,"interval":2.0,"ok":true}
 {"in":"Immediately starts Energy Shield Charge upon entering Low Energy Shield status(Max Active Divinity: 1)","inert":true,"ok":true}
-{"in":"Immune to Elemental Ailments","mods":[{"stat":"ImmuneToFrosted","type":"Flag","value":1.0}],"ok":true}
+{"in":"Immune to Elemental Ailments","mods":[{"stat":"ImmuneToElementalAilments","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to Ignite","inert":true,"ok":true}
 {"in":"Immune to Slow","inert":true,"ok":true}
 {"in":"Immune to Trauma","inert":true,"ok":true}

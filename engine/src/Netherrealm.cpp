@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <format>
@@ -136,6 +137,7 @@ std::optional<MapLine> plainLine(const MapLine& line) {
         wording(R"(^([+-][\d.]+)% additional player damage\.?$)", "% additional damage", ""),
         wording(R"(^the player ([+-][\d.]+)% additional aura effect\.?$)", "% additional Aura Effect", ""),
         wording(R"(^([+-][\d.]+)% additional curse effect against monsters\.?$)", "% additional Curse Effect", ""),
+        wording(R"(^([+-][\d.]+)% additional life regain and energy shield regain interval for you\.?$)", "% additional Regain Interval", ""),
         wording(R"(^([+-][\d.]+)% fervor effect\.?$)", "% Fervor effect", ""),
         wording(R"(^([+-][\d.]+)% elemental resistance within [\d.]+ ?s when you receive damage\.?(?: stacks up to (\d+) times?\.?)?$)", "% Elemental Resistance", kHit),
         wording(R"(^([+-][\d.]+)% erosion resistance within [\d.]+ ?s when you receive damage\.?(?: stacks up to (\d+) times?\.?)?$)", "% Erosion Resistance", kHit),
@@ -159,23 +161,65 @@ std::optional<MapLine> plainLine(const MapLine& line) {
     return std::nullopt;
 }
 
-// "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s": always up while
-// clearing (owner, 2026-12-25). tlidb Frosted: 20% less Attack, Cast and Movement Speed, ASSUMED as an additional -20%;
-// Frozen for 2 s at 5 stacks is not counted.
-std::optional<MapLine> frostedLine(MapLine line) {
+// Lines that put an ailment on you: always up while clearing, and nothing on a build that is immune (owner, 2026-12-25).
+// "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you", the same with Numbed; "Gets
+// Weakened for 8 s if you have moved more than 17 m recently"; "You will be Blinded for 8 s when you have lost 20% of Life"
+// (ASSUMED: you are being hit); "+50% chance for Magic and Rare monsters to inflict Blind and Paralysis for 4 s on hit".
+// tlidb: Frosted, a Frostbite, 20% less Attack, Cast and Movement Speed (ASSUMED as an additional -20%; Frozen for 2 s at 5
+// stacks is not counted); Numbed +5% Lightning Damage taken a stack, up to 10, here always at 10 (owner), times the line's
+// own Numbed Effect; Weaken 10% less damage; Paralysis 15% more damage taken. Blind: 20% of your damage misses, all of it
+// and not only attacks (the game's hover, owner). Crowd control: Frostbite, Weaken, Blinding and Paralysis (tlidb).
+std::optional<MapLine> ailmentLine(MapLine line) {
     static const std::regex kFrosted(R"(\bchance to inflict frosted on you\b)", kFlags);
-    if (!has(line.text, kFrosted)) return std::nullopt;
+    static const std::regex kNumbed(R"(\bchance to inflict numbed on you\b(?:.*?([+-][\d.]+)% additional numbed effect for you)?)", kFlags);
+    static const std::regex kWeakened(R"(\b(?:gets|be) weakened for [\d.]+ ?s if you have moved more than\b)", kFlags);
+    static const std::regex kBlinded(R"(\b(?:gets|be) blinded for [\d.]+ ?s when you have lost\b)", kFlags);
+    static const std::regex kBlindParalysis(R"(\bmonsters to inflict blind and paralysis for [\d.]+ ?s on hit\b)", kFlags);
+    constexpr double kNumbedAtMax = 5.0 * 10.0;
+    const MapLine::Ailment blind{{"-20% additional damage"}, {"ImmuneToBlinding", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}};
+    std::smatch m;
+    if (has(line.text, kFrosted)) {
+        line.ailments = {{{"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"},
+                          {"ImmuneToFrostbite", "ImmuneToElementalAilments", "ImmuneToCrowdControl"}}};
+        line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
+    } else if (std::regex_search(line.text, m, kNumbed)) {
+        const double effect = m[1].matched ? std::max(0.0, 1.0 + std::stod(m[1]) / 100.0) : 1.0;
+        const std::string percent = std::format("{:+g}%", kNumbedAtMax * effect);
+        line.ailments = {{{percent + " additional Lightning damage taken"}, {"ImmuneToNumbed", "ImmuneToElementalAilments"}}};
+        line.note = "Always Numbed at 10 stacks: " + percent + " additional Lightning Damage taken";
+    } else if (has(line.text, kWeakened)) {
+        line.ailments = {{{"-10% additional damage"}, {"ImmuneToWeaken", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}}};
+        line.note = "Always Weakened: 10% less damage";
+    } else if (has(line.text, kBlinded)) {
+        line.ailments = {blind};
+        line.note = "Always Blinded: 20% of your damage misses";
+    } else if (has(line.text, kBlindParalysis)) {
+        line.ailments = {blind, {{"+15% additional damage taken"}, {"ImmuneToParalysis", "ImmuneToCrowdControl"}}};
+        line.note = "Always Blinded and Paralysed: 20% of your damage misses, and you take 15% more";
+    } else {
+        return std::nullopt;
+    }
+    for (const MapLine::Ailment& a : line.ailments) line.lines.insert(line.lines.end(), a.lines.begin(), a.lines.end());
     line.kind = Kind::Counted;
-    line.frosted = true;
-    line.lines = {"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"};
-    line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
     return line;
 }
 
-// Frostbite, Elemental Ailment, Ailment or crowd control immunity (owner, 2026-12-25).
-bool immuneToFrosted(const GameData& data, const nlohmann::json& build) {
+// Takes out the ailments a build is immune to, conditions included ("Immune to Frostbite when ...").
+void applyImmunities(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
+    if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.ailments.empty(); })) return;
     const BuildState state = loadBuild(data, build);
-    return state.mods.flag("ImmuneToFrosted", EvalContext{0, 0, &state.config, "", nullptr});
+    const EvalContext character{0, 0, &state.config, "", nullptr};
+    for (MapReport::Row& row : rows) {
+        if (row.line.ailments.empty()) continue;
+        row.line.lines.clear();
+        std::size_t stopped = 0;
+        for (const MapLine::Ailment& a : row.line.ailments) {
+            if (std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); })) ++stopped;
+            else row.line.lines.insert(row.line.lines.end(), a.lines.begin(), a.lines.end());
+        }
+        if (stopped == row.line.ailments.size()) row.line.note = "This build is immune to it";
+        else if (stopped > 0) row.line.note += ". This build is immune to one of the two";
+    }
 }
 
 // Lines about the monsters: the damage they take and deal, their Life, what they put on you.
@@ -203,6 +247,12 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
     if (std::regex_search(text, m, kDealFor)) return asMod(line, m[1].str() + "% additional " + m[2].str() + "damage taken");
     if (std::regex_search(text, m, kPenetration))
         return asMod(line, "+" + m[1].str() + "% monster " + m[2].str() + " resistance penetration", m[3].matched ? "Against Rare monsters" : "");
+    // "-35% additional damage taken for Rare monsters affected by control effects": on a build that puts one on the enemy
+    // (owner, 2026-12-25: every monster is taken as Rare, as for Affliction).
+    static const std::regex kControlled(R"(^([+-][\d.]+)% additional damage taken for rare monsters affected by (?:crowd )?control effects\.?$)", kFlags);
+    if (std::regex_search(text, m, kControlled))
+        return asMod(line, "Enemies " + m[1].str() + "% additional damage taken when having at least 1 crowd control types",
+                     "Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)");
     if (has(text, kResistance)) return asMod(line, text);
     // tlidb Affliction: 1% additional Damage Over Time taken for each point, at most 100. ASSUMED: it has built up.
     if (has(text, kAffliction)) return asMod(line, "+100% additional Damage Over Time taken", "At 100 Affliction, near Rare monsters");
@@ -211,14 +261,15 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
 
 } // namespace
 
-MapLine readMapLine(const std::string& given) {
+static MapLine readLine(const std::string& given) {
     static const std::regex kKey(R"(^[a-z_]+\|[a-z_]+\|\d+$)", kFlags);
     static const std::regex kStage(R"(^in netherrealm stages, )", kFlags);
     static const std::regex kElsewhere(R"(\bin tartarus in riot\b|\bin the overrealm\b|\boperating theater\b)", kFlags);
     static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
-        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|aura|blur|weakened|paralysis|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+    static const std::regex kMonsters(R"(\bmonsters?\b)", kFlags);
     MapLine line;
     line.text = given;
     if (given.empty() || has(given, kKey)) {
@@ -236,7 +287,7 @@ MapLine readMapLine(const std::string& given) {
     // target's Fervor Rating by 50").
     static const std::regex kLoot(
         R"(\bdrop\w*\b|\bappear\w*\b|\breplicat\w*\b|\bchests?\b|\brewards?\b|\bstage\b|\bgroups?\b|\bchance to have\b|\bcube of rapacity\b|\btrial\b|\bwandering around\b|\badditional rare monsters\b|\bdrones?\b|\bnexus\w*\b)", kFlags);
-    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, "The calculation does not read this wording");
+    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? "Depends on the monster" : "The calculation does not read this wording");
     // "The stage has 1 more Rare monsters with Cold Blessing": who else is there, named after a combat word.
     static const std::regex kMore(R"(^the stage has \d+ more )", kFlags);
     if (has(given, kMore)) return line;
@@ -244,7 +295,7 @@ MapLine readMapLine(const std::string& given) {
     const std::string text = std::regex_replace(given, kStage, "");
     if (auto read = stackingLine(line)) return *read;
     if (auto read = stateLine(line)) return *read;
-    if (auto read = frostedLine(line)) return *read;
+    if (auto read = ailmentLine(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = plainLine(line)) return *read;
     if (auto read = monsterLine(line, text)) return *read;
@@ -256,6 +307,14 @@ MapLine readMapLine(const std::string& given) {
         return asMod(line, mod);
     }
     return notCounted(line, has(text, kPlayers) ? "The calculation does not read this wording" : "Depends on the monster");
+}
+
+MapLine readMapLine(const std::string& given) {
+    // What starts when one of them dies stays with you in every fight.
+    static const std::regex kRare(R"(\brare monsters?\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
+    MapLine line = readLine(given);
+    line.elites = line.kind == Kind::Counted && has(given, kRare) && !has(given, kDefeated);
+    return line;
 }
 
 namespace {
@@ -362,6 +421,17 @@ double toughnessChange(const Defences& before, const Defences& after) {
     return worst;
 }
 
+// Any other defence of the tab's list.
+bool otherChange(const Defences& a, const Defences& b) {
+    const auto stats = [](const Defences& d) {
+        return std::array{d.maxLife, d.maxEnergyShield, d.armorReduction, d.evadeChance, d.spellEvadeChance, d.attackBlock, d.spellBlock,
+                          d.fire.effective, d.cold.effective, d.lightning.effective, d.erosion.effective, d.lifeRegain, d.shieldRegain,
+                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond};
+    };
+    const auto before = stats(a), after = stats(b);
+    return !std::ranges::equal(before, after, [](double x, double y) { return std::abs(x - y) < 1e-9; });
+}
+
 } // namespace
 
 MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, const MapSetup& setup) {
@@ -370,12 +440,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     double damageFactor = 1.0;
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
-    if (std::ranges::any_of(report.rows, [](const MapReport::Row& row) { return row.line.frosted; }) && immuneToFrosted(data, build))
-        for (MapReport::Row& row : report.rows)
-            if (row.line.frosted) {
-                row.line.lines.clear();
-                row.line.note = "This build is immune to it";
-            }
+    applyImmunities(data, build, report.rows);
     for (const MapReport::Row& row : report.rows) {
         if (!row.line.lines.empty()) mods.push_back(&row.line);
         damageFactor *= row.line.damageFactor;
@@ -398,6 +463,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
         const MapSide with = sideOf(data, onMap(build, setup.level, {&row.line}), 1.0, false);
         if (bare.uncappedDps > 0.0) row.damage = with.uncappedDps / bare.uncappedDps - 1.0;
         row.toughness = toughnessChange(bare.defences, with.defences);
+        row.other = otherChange(bare.defences, with.defences);
     }
     return report;
 }
