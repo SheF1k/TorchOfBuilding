@@ -34,8 +34,11 @@ struct Contribution {
 
 // Full DPS of a build file: the main skill and the skills marked "full_dps" (0 when it has no main skill).
 double buildDps(const GameData& data, const nlohmann::json& build);
-// The same, for a caller that needs the build's defences too (loading it is most of the time, and one load gives both):
-// `look` gets them first, and the DPS is left out (NaN) when it returns false.
+// A build file's defences as the Main tab shows them: with what its main skill's calculation finds (Blessing stacks,
+// Fortitude, buffs), which calculateDefences alone does not know.
+Defences buildDefences(const GameData& data, const nlohmann::json& build);
+// The DPS, for a caller that needs those defences too: `look` gets them once the main skill is worked out, and the other
+// Full DPS skills are left out (the DPS is NaN) when it returns false.
 double buildDps(const GameData& data, const nlohmann::json& build, const std::function<bool(const Defences&)>& look);
 // From now on this thread works builds out on its own: Full DPS starts no helper threads for it. For the workers of a pass
 // that already runs a build on every core.

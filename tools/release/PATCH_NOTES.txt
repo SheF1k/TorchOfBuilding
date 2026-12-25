@@ -41,6 +41,9 @@ Defences and recovery
 - The Sheet also shows Energy Shield Charge Speed and Interval, Life and Energy Shield restored on Block, and what a
   skill takes from both when cast.
 
+Upgrades
+- "Max hit at least" and the other rules use the same defences as the Main tab, with Tenacity Blessing, Fortitude and buffs.
+
 Crafting
 - 94 lower affix tiers with bigger numbers than a better tier are gone, such as +43 to +50 Cold Skill Level on boots.
 - Haze prisms you craft or import have their own name and picture.

@@ -252,7 +252,7 @@ Json upgradeReport(const tob::GameData& data, const json& request, int threads, 
         fail("\"seconds\" must be above 0 and at most 86400");
 
     tob::useOneThread();
-    const auto now = tob::calculateDefences(tob::loadBuild(data, build));
+    const auto now = tob::buildDefences(data, build);
     if (!(tob::buildDps(data, build) > 0.0)) fail("the build has no DPS to improve");
 
     tob::UpgradeSearch search;

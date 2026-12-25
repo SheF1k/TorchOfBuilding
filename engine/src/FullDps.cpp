@@ -252,10 +252,12 @@ FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const Sk
             const SharedPasses shared(passes);
             BuildState state = loadBuild(data, build);
             if (noMain) *noMain = state.main.name.empty();
-            if (look && !look(calculateDefences(state)) && noMain) *noMain = true;
             stop = noMain && *noMain;
-            if (!first || (noMain && *noMain)) return;
+            if (stop && look) look(calculateDefences(state));
+            if (!first || stop) return;
             out.parts[0].result = calculateMainSkillDps(state);
+            // The finished defences, as the Main tab shows them: Tenacity, Fortitude and buffs are only known here.
+            if (look && !look(out.parts[0].result.defences) && noMain) stop = *noMain = true;
             loaded[0] = std::move(state);
         });
     for (std::size_t k = 0; k < ticked.size(); ++k)
@@ -288,6 +290,12 @@ FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& build
 }
 
 void useOneThread() { tOneThread = true; }
+
+Defences buildDefences(const GameData& data, const nlohmann::json& build) {
+    const DpsOnly dpsOnly;
+    const BuildState state = loadBuild(data, build);
+    return state.main.name.empty() ? calculateDefences(state) : calculateMainSkillDps(state).defences;
+}
 
 double buildDps(const GameData& data, const nlohmann::json& build) {
     const DpsOnly dpsOnly;   // a number only: no sheet (DpsOnly.h)

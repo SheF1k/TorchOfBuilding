@@ -91,7 +91,7 @@ int searchThreads() { return std::clamp(static_cast<int>(std::thread::hardware_c
 
 std::optional<tob::Defences> defencesOf(const tob::GameData& data, const nlohmann::json& build) {
     try {
-        return tob::calculateDefences(tob::loadBuild(data, build));
+        return tob::buildDefences(data, build);
     } catch (const std::exception&) {
         return std::nullopt;
     }

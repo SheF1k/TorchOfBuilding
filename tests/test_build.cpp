@@ -230,13 +230,17 @@ TEST_CASE("Extra modifier lines count like any other source") {
 }
 
 // The Upgrades tab's searches ask for a build's defences and DPS from one load, and can do without the DPS.
-TEST_CASE("buildDps shows the build's defences first, and stops when they are not wanted") {
+TEST_CASE("buildDps shows the build's finished defences, and stops when they are not wanted") {
     for (const char* name : {"Girth_Rosa", "Mia_Sage_2"}) {
         CAPTURE(name);
         std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/" + name + ".json");
         REQUIRE(in);
         const nlohmann::json build = nlohmann::json::parse(in);
-        const Defences alone = calculateDefences(loadBuild(gameData(), build));
+        const BuildState state = loadBuild(gameData(), build);
+        const Defences alone = calculateMainSkillDps(state).defences;   // as the Main tab shows them
+        // What makes them survive more than the lines alone say (Girth_Rosa's Tenacity Blessing stacks) is only known there.
+        CHECK(alone.physicalEhp.maxHit > calculateDefences(state).physicalEhp.maxHit * 1.01);
+        CHECK(buildDefences(gameData(), build).physicalEhp.maxHit == alone.physicalEhp.maxHit);
         int looks = 0;
         Defences seen;
         const auto look = [&](bool wanted) { return [&, wanted](const Defences& d) { ++looks; seen = d; return wanted; }; };

@@ -220,7 +220,7 @@ void checkCosts() {
 // makes up for what it takes.
 void checkRules(const Selftest& self, const char* file) {
     Tabs tabs(self, file);
-    const auto defences = [&](const nlohmann::json& b) { return tob::calculateDefences(tob::loadBuild(self.game, b)); };
+    const auto defences = [&](const nlohmann::json& b) { return tob::buildDefences(self.game, b); };
     const tob::Defences was = defences(tabs.build);
     const auto lowest = [](const tob::Defences& d) {   // of the elemental ones, below (-) or above their max
         return std::min({d.fire.total - d.fire.max, d.cold.total - d.cold.max, d.lightning.total - d.lightning.max});
