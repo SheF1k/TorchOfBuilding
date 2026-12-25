@@ -246,6 +246,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
         {"-10% additional Evasion for you for 2 s when you are hit", "-10% additional Evasion"},
         {"-10% Block Ratio for you for 5 s when you block", "-10% Block Ratio"},
         {"Rare monsters make the target take +10% additional damage for 4 s. Stacks up to 3 times.", "+30% additional damage taken"},
+        {"The player takes 30% additional damage when at Low Life", "+30% additional damage taken when at Low Life"},   // the owner's fifth map
         {"The player +10% additional damage taken when at Low Mana", "+10% additional damage taken when at Low Mana"},
         {"Upon entering the Low Life status, you receive +10% additional damage for 5 s", "+10% additional damage taken when at Low Life"},
         {"Upon leaving the Full Life status, you receive +10% additional damage for 5s.", "+10% additional damage taken when not at Full Life"},

@@ -29,8 +29,9 @@ struct MapEntry {
         long long id = 0;
         std::string text;     // without its markup; empty or a key when the log has none
         int danger = 0;       // its colour in game: 1 amber (DangerNumbers 4302), 2 red (4301); the owner's screenshots, 2026-12-25
-        // One of the game's Base Affix list: 5xxxxxx, or 3xxxxxx on Profound maps (the Frosted one).
-        bool base() const { return id / 1000000 == 5 || id / 1000000 == 3; }
+        // One of the game's Base Affix list: 5xxxxxx, or 35xxxxx on Profound maps (the Frosted one).
+        // 3300000 is a game activity ("There are tarot cards that can be revealed in this stage"; owner, 2026-12-25).
+        bool base() const { return id / 1000000 == 5 || id / 100000 == 35; }
     };
     std::vector<Modifier> modifiers;
 };

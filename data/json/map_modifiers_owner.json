@@ -1,8 +1,9 @@
 {
-  "_comment": "Hand-kept: Netherrealm map modifiers as the owner's game log wrote them on entering a map (two TM8 maps and two Profound TM8 ones, 2026-12-25). No list of them was found on tlidb; the Netherrealm tab adds the ones it reads from the player's own log on that PC. \"danger\": the colour the game gives it, 1 amber, 2 red.",
+  "_comment": "Hand-kept: Netherrealm map modifiers as the owner's game log wrote them on entering a map (two TM8 maps and three Profound TM8 ones, 2026-12-25). No list of them was found on tlidb; the Netherrealm tab adds the ones it reads from the player's own log on that PC. \"danger\": the colour the game gives it, 1 amber, 2 red.",
   "modifiers": [
     {"id": 3500302, "text": "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s", "danger": 2},
     {"id": 5111002, "text": "-26% additional player Armor"},
+    {"id": 5111007, "text": "-12% Max Erosion Resistance for you"},
     {"id": 5112005, "text": "-30% additional Cold Damage for you"},
     {"id": 5121003, "text": "+30% additional Fire Damage for monsters"},
     {"id": 5122003, "text": "+30% Monster Fire Resistance"},
@@ -14,14 +15,18 @@
     {"id": 5311004, "text": "Upon receiving damage beyond 20% Max Energy Shield recently, you have -12% additional Max Energy Shield. (Can be triggered up to 3 times.)"},
     {"id": 5311006, "text": "-50% additional Mana Regeneration Speed for you", "danger": 1},
     {"id": 5311014, "text": "-25% Block Chance for you for 5 s when you block"},
+    {"id": 5311016, "text": "Every 3 stack(s) of Tenacity Blessing removes 1 stack(s) of Tenacity Blessing."},
     {"id": 5422011, "text": "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)"},
+    {"id": 5422013, "text": "Rare monsters gain  3% Damage Avoidance Chance (up to 10 time(s)) every 4 s with - 3% Damage Avoidance Chance when hit", "danger": 1},
     {"id": 5422015, "text": "Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.", "danger": 1},
     {"id": 5422019, "text": "Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s", "danger": 1},
     {"id": 5422035, "text": "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.", "danger": 2},
+    {"id": 5521015, "text": "The player takes 30% additional damage when at Low Life"},
     {"id": 5521018, "text": "+25% Erosion Resistance Penetration for Rare monsters"},
     {"id": 5521026, "text": "Rare monsters inflict 3 Affliction inflicted per second"},
     {"id": 5521033, "text": "When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain by -2% for 5 s, up to 5 stacks."},
     {"id": 5521037, "text": "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50"},
-    {"id": 5634006, "text": "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.", "danger": 2}
+    {"id": 5634006, "text": "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.", "danger": 2},
+    {"id": 5634009, "text": "The stage has 1 more sets of Attack Speed-up Aember Shooters", "danger": 2}
   ]
 }

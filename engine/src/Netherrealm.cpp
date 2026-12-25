@@ -90,7 +90,9 @@ std::optional<MapLine> stateLine(const MapLine& line) {
     };
     static const std::regex kEntering(R"(^upon entering the low (life|mana) status, you (deal|take|receive) ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\b)", kFlags);
     static const std::regex kWhenAt(R"(^the player ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage( taken)? when at (low|full) (life|mana|energy shield)\.?$)", kFlags);
+    static const std::regex kTakesAt(R"(^the player takes ([+-]?[\d.]+)% additional ((?:[a-z]+ )*)damage when at (low|full) (life|mana|energy shield)\.?$)", kFlags);
     std::smatch m;
+    if (std::regex_search(line.text, m, kTakesAt)) return during(std::format("{:+g}", std::stod(m[1])), m[2], true, title(m[3]) + " " + title(m[4]));
     // One always at Low Life has entered it for good.
     if (std::regex_search(line.text, m, kEntering)) return during(m[3], m[4], lower(m[2]) != "deal", "Low " + title(m[1]));
     if (std::regex_search(line.text, m, kWhenAt)) return during(m[1], m[2], m[3].matched, title(m[4]) + " " + title(m[5]));
