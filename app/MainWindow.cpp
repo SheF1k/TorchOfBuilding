@@ -18,6 +18,7 @@
 #include "ShareCode.h"
 #include "ShareIds.h"
 #include "DummyPage.h"
+#include "NetherrealmPage.h"
 #include "UpgradesPage.h"
 #include "LoadoutBar.h"
 #include "NotesPage.h"
@@ -1983,6 +1984,9 @@ void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
     dummy_->setObjectName("dummyPage");
     dummy_->beforeRun = [this] { ensureResults(); };
     tabs->addTab(dummy_, "Dummy");
+    netherrealm_ = new NetherrealmPage(data_, dataDir_);
+    netherrealm_->setObjectName("netherrealmPage");
+    tabs->addTab(netherrealm_, "Netherrealm");
 }
 
 // The Advanced Dummy (owner, 2026-11-09): the Dummy tab's page with the start (Pre-buffed or Cold Start) and the timeline,
@@ -2266,6 +2270,7 @@ void MainWindow::calculateBuild() {
         if (full.parts.empty()) skills.push_back(r);
         for (const FullDpsPart& part : full.parts) skills.push_back(part.result);
         dummy_->setBuild(&data_, build_);
+        netherrealm_->setBuild(build_);
         if (advancedDummy_) {
             advancedDummy_->setBuild(&data_, build_);
             advancedDummy_->setResults(skills);
@@ -2380,6 +2385,7 @@ void MainWindow::clearDetails() {
     calcs_->clear();
     sheetStale_ = calcsStale_ = false;
     dummy_->setResults({});
+    netherrealm_->setBuild(build_);
 }
 
 // Fills the open results tab when a calculation (or another skill picked) came since it was last filled.

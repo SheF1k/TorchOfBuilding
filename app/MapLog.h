@@ -1,0 +1,45 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Netherrealm maps in the game's log (the owner's Singing Sand run, 2026-12-25). Entering an area writes:
+//
+//   [...]TLShipping: Display: [Game] LevelMgr@ LevelUid, LevelType, LevelId = 1091001 3 5001     (type 0: town)
+//   [...]TLLua: Display: [Game] AttrUtils:SetSceneLv = 86
+//   |         +2+value [1000]
+//   |         | +KeyType [SpAreaId]          the plane: 1000 Glacial Abyss, 2000 Deep Space
+//   |         +3+value [9]
+//   |         | +KeyType [SpAreaLevel]       the Timemark, from 0 (netherrealm.json "timemarks")
+//   [...]TLLua: Display: [Game] AffixInfos
+//   +Id [5112005]                            one block a modifier (the tree dump before them stops at 30)
+//   +Description [<p>-30</p>% additional Cold Damage for you]
+//   [...]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()
+namespace gamelog {
+
+struct MapEntry {
+    bool town = false;        // left for town; the rest is then empty
+    int plane = 0;            // SpAreaId, 0 when not written
+    int timemark = -1;        // SpAreaLevel, -1 when not written
+    int level = 0;            // the monsters' level
+    std::vector<std::string> modifiers;   // each one's text without its markup
+};
+
+// Reads the log line by line, whatever pieces it arrives in.
+class MapReader {
+public:
+    // The area entered, once its last line is read.
+    std::optional<MapEntry> feed(std::string_view line);
+    void reset() { *this = {}; }
+
+private:
+    bool entering_ = false, modifiers_ = false;
+    MapEntry entry_;
+    std::string value_;   // the last "value [...]" of the tree
+};
+
+std::string withoutMarkup(std::string_view text);   // "<p>-30</p>% additional" -> "-30% additional"
+
+}  // namespace gamelog

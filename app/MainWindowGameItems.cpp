@@ -8,6 +8,7 @@
 #include "GameItemsDialog.h"
 #include "FollowerEditor.h"
 #include "GameLogWatcher.h"
+#include "NetherrealmPage.h"
 #include "HeroEditor.h"
 #include "Preferences.h"
 #include "PriceCheck.h"
@@ -24,6 +25,15 @@ void MainWindow::setUpGameItems() {
     gameItems_ = new std::vector<PriceCheckedItem>;
     gameLog_ = new GameLogWatcher([this] { return gameLogPath(false); }, prefs::watchGameLog(), this);
     connect(gameLog_, &GameLogWatcher::priceChecked, this, &MainWindow::priceChecked);
+    auto showMap = [this] {
+        if (gameLog_->map()) netherrealm_->mapEntered(*gameLog_->map(), gameLog_->onMap());
+    };
+    connect(gameLog_, &GameLogWatcher::areaEntered, this, showMap);
+    netherrealm_->logState = [this]() -> QString {
+        if (!prefs::watchGameLog()) return "Reading the game's log is off (Settings, General)";
+        return gameLogPath(false).isEmpty() ? "Game folder not set (Settings, General)" : QString();
+    };
+    showMap();   // a map entered before the app opened
     connect(gearEditor_, &GearEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Gear); });
     connect(heroEditor_, &HeroEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Memory); });
     connect(slateEditor_, &SlateEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Slate); });

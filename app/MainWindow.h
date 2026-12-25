@@ -28,6 +28,7 @@ class TalentEditor;
 class ConfigPage;
 class UpgradesPage;
 class DummyPage;
+class NetherrealmPage;
 class QTabWidget;
 class DefenceGlance;
 class QPushButton;
@@ -242,6 +243,7 @@ private:
     UpgradesPage* upgrades_ = nullptr;
     LoadoutBar* loadouts_ = nullptr;
     DummyPage* dummy_ = nullptr;
+    NetherrealmPage* netherrealm_ = nullptr;
     DummyPage* advancedDummy_ = nullptr;   // the Advanced Dummy window's page, once opened
     void openAdvancedDummy();
     ConfigPage* configPage_ = nullptr;

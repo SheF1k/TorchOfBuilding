@@ -21,6 +21,23 @@ void GameLogWatcher::setWatching(bool on) {
     poll();   // the log's end now: checks made before are not this session's
 }
 
+bool GameLogWatcher::readMaps(const QByteArray& added) {
+    bool entered = false;
+    mapLine_ += added;
+    qsizetype from = 0;
+    for (qsizetype end; (end = mapLine_.indexOf('\n', from)) >= 0; from = end + 1) {
+        std::string_view line(mapLine_.constData() + from, static_cast<std::size_t>(end - from));
+        if (line.ends_with('\r')) line.remove_suffix(1);
+        if (auto area = maps_.feed(line)) {
+            entered = true;
+            onMap_ = !area->town;
+            if (onMap_) map_ = std::move(area);
+        }
+    }
+    mapLine_.remove(0, from);
+    return entered;
+}
+
 void GameLogWatcher::poll() {
     if (!watching_) return;
     const QString path = path_ ? path_() : QString();
@@ -35,11 +52,17 @@ void GameLogWatcher::poll() {
     const qint64 size = file.size();
     if (offset_ < 0) {
         offset_ = size;
+        constexpr qint64 kLookBack = 8LL << 20;
+        maps_.reset();
+        mapLine_.clear();
+        if (file.seek(std::max<qint64>(0, size - kLookBack)) && readMaps(file.read(kLookBack))) emit areaEntered();
         return;
     }
     if (size < offset_) {   // the game started again and rewrote its log
         offset_ = 0;
         pending_.clear();
+        maps_.reset();
+        mapLine_.clear();
     }
     if (size == offset_ || !file.seek(offset_)) return;
     // A burst of logging (a map loading) can be megabytes; a price check is a few kB, so only the last 4 MB of a big
@@ -49,9 +72,12 @@ void GameLogWatcher::poll() {
     if (from > offset_) {
         file.seek(from);
         pending_.clear();
+        maps_.reset();
+        mapLine_.clear();
     }
     const QByteArray added = file.read(size - from);
     offset_ = from + added.size();
+    const bool entered = readMaps(added);
     pending_.append(added.constData(), static_cast<std::size_t>(added.size()));
 
     // Complete searches are read; one still being written stays pending, with what follows it.
@@ -67,5 +93,6 @@ void GameLogWatcher::poll() {
         }
     for (const gamelog::PriceCheck& check : gamelog::priceChecks(pending_.substr(0, keep))) emit priceChecked(check);
     pending_.erase(0, keep);
+    if (entered) emit areaEntered();
     if (pending_.size() > static_cast<std::size_t>(kMaxStep)) pending_.clear();   // a search that never ended
 }

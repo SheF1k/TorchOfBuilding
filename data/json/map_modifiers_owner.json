@@ -1,0 +1,10 @@
+{
+  "_comment": "Hand-kept: Netherrealm map modifiers as the owner's game log wrote them on entering a map (Singing Sand, TM8, 2026-12-25). No list of them was found on tlidb; the Netherrealm tab adds the ones it reads from the player's own log on that PC.",
+  "modifiers": [
+    {"id": 5112005, "text": "-30% additional Cold Damage for you"},
+    {"id": 5212005, "text": "At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times."},
+    {"id": 5311006, "text": "-50% additional Mana Regeneration Speed for you"},
+    {"id": 5422015, "text": "Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time."},
+    {"id": 5521026, "text": "Rare monsters inflict 3 Affliction inflicted per second"}
+  ]
+}

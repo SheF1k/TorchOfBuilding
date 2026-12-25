@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MapLog.h"
 #include "PriceCheck.h"
 
 #include <QObject>
@@ -7,11 +8,14 @@
 #include <QTimer>
 
 #include <functional>
+#include <optional>
 #include <string>
 
 // Reads the game's log while the app is open (owner, 2026-12-06) for price checks: every second, what the game added
 // since the last look. It starts at the log's end, so only checks made while the app runs count; a log the game
-// rewrote (it does at each start) is read from its top. Nothing but the price checks is kept.
+// rewrote (it does at each start) is read from its top. It also reads the areas entered (MapLog.h; owner, 2026-12-25), for
+// the Netherrealm tab: with the log opened, its last few MB too, so a map entered before the app started is known. Nothing
+// but the price checks and the last area is kept.
 class GameLogWatcher : public QObject {
     Q_OBJECT
 
@@ -21,15 +25,25 @@ public:
     // Off, the log is not read at all; on again, it starts at the log's end as when the app opens.
     void setWatching(bool on);
     void poll();   // one look now (the timer's; the window check calls it too)
+    // The Netherrealm map entered last, and whether the character is still there (false: back in town).
+    const std::optional<gamelog::MapEntry>& map() const { return map_; }
+    bool onMap() const { return onMap_; }
 
 signals:
     void priceChecked(const gamelog::PriceCheck& check);
+    void areaEntered();   // map() or onMap() changed
 
 private:
+    bool readMaps(const QByteArray& added);   // true: an area was entered
+
     std::function<QString()> path_;
     bool watching_ = true;
     QString file_;          // the log being read
     qint64 offset_ = -1;    // bytes read so far (-1: not opened yet)
     std::string pending_;   // read but not yet complete (a line, or a search still being written)
+    gamelog::MapReader maps_;
+    QByteArray mapLine_;    // the last line, not yet whole
+    std::optional<gamelog::MapEntry> map_;
+    bool onMap_ = false;
     QTimer timer_;
 };

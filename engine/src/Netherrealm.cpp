@@ -1,0 +1,262 @@
+// Netherrealm maps (tob/Netherrealm.h): reads the map lines and works the build out with them.
+#include "tob/Netherrealm.h"
+
+#include "DpsOnly.h"
+#include "tob/Build.h"
+#include "tob/Constants.h"
+#include "tob/Dummy.h"
+#include "tob/GameData.h"
+#include "tob/ModParser.h"
+#include "tob/SkillDps.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <limits>
+#include <regex>
+
+namespace tob {
+
+namespace {
+
+using Kind = MapLine::Kind;
+
+const auto kFlags = std::regex::icase | std::regex::optimize;
+
+bool has(const std::string& text, const std::regex& pattern) { return std::regex_search(text, pattern); }
+
+MapLine notCounted(MapLine line, std::string note) {
+    line.kind = Kind::NotCounted;
+    line.note = std::move(note);
+    return line;
+}
+
+// The build gets `mod`, if the calculation reads it.
+MapLine asMod(MapLine line, const std::string& mod, std::string note = {}) {
+    const ParseResult parsed = parseModLine(mod, "Netherrealm");
+    if (!parsed.ok || parsed.inert) return notCounted(std::move(line), "The calculation does not have this effect");
+    line.kind = Kind::Counted;
+    line.lines = {mod};
+    line.note = std::move(note);
+    return line;
+}
+
+// "you deal -9% additional damage every 3 s. Stacks up to 3 times.", "-2% additional damage dealt by you. Stacks up to 30
+// time(s)": at full stacks. ASSUMED: the stacks add up before they multiply.
+std::optional<MapLine> stackingLine(const MapLine& line) {
+    static const std::regex kEvery(R"(^(at low life, )?you deal ([+-]?[\d.]+)% additional ((?:[a-z]+ )*)damage every [\d.]+ s\. stacks up to (\d+) times?)", kFlags);
+    static const std::regex kDealt(R"(([+-][\d.]+)% additional damage dealt by you\. stacks up to (\d+) time)", kFlags);
+    std::smatch m;
+    if (std::regex_search(line.text, m, kEvery)) {
+        const double total = std::stod(m[2]) * std::stod(m[4]);
+        return asMod(line, std::format("{:+g}% additional {}damage{}", total, m[3].str(), m[1].matched ? " when at Low Life" : ""),
+                     "At " + m[4].str() + " stacks" + (m[1].matched ? ", when the build is at Low Life" : ""));
+    }
+    if (std::regex_search(line.text, m, kDealt))
+        return asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])), "At " + m[2].str() + " stacks");
+    return std::nullopt;
+}
+
+// Lines about the monsters: the damage they take and deal, their Life, what they put on you.
+std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
+    static const std::regex kTake(R"(^monsters take ([+-][\d.]+)% additional damage\.?$)", kFlags);
+    static const std::regex kLife(R"(^monsters in the stage ([+-][\d.]+)% additional max life\.?$)", kFlags);
+    static const std::regex kDeal(R"(^monsters (?:in the stage )?(?:deal )?([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\.?$)", kFlags);
+    static const std::regex kAffliction(R"(^rare monsters inflict [\d.]+ affliction inflicted per second\.?$)", kFlags);
+    std::smatch m;
+    if (std::regex_search(text, m, kTake)) {
+        line.kind = Kind::Counted;
+        line.damageFactor = std::max(0.0, 1.0 + std::stod(m[1]) / 100.0);
+        return line;
+    }
+    if (std::regex_search(text, m, kLife)) {
+        line.kind = Kind::Counted;
+        line.lifeFactor = std::max(0.0, 1.0 + std::stod(m[1]) / 100.0);
+        line.note = "Longer kills, the same DPS";
+        return line;
+    }
+    if (std::regex_search(text, m, kDeal)) return asMod(line, m[1].str() + "% additional " + m[2].str() + "damage taken");
+    // tlidb Affliction: 1% additional Damage Over Time taken for each point, at most 100. ASSUMED: it has built up.
+    if (has(text, kAffliction)) return asMod(line, "+100% additional Damage Over Time taken", "At 100 Affliction, near Rare monsters");
+    return std::nullopt;
+}
+
+} // namespace
+
+MapLine readMapLine(const std::string& given) {
+    static const std::regex kKey(R"(^[a-z_]+\|[a-z_]+\|\d+$)", kFlags);
+    static const std::regex kStage(R"(^in netherrealm stages, )", kFlags);
+    static const std::regex kElsewhere(R"(\bin tartarus in riot\b|\bin the overrealm\b|\boperating theater\b)", kFlags);
+    static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
+    static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
+    static const std::regex kCombat(
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+    MapLine line;
+    line.text = given;
+    if (has(given, kKey)) {
+        line.kind = Kind::Unreadable;
+        line.note = "The game's log has no text for it";
+        return line;
+    }
+    // The game in Chinese, Russian, ...: only the English wording is known, so it must not pass for a drop line.
+    if (std::ranges::any_of(given, [](char c) { return static_cast<unsigned char>(c) >= 0x80; })) {
+        line.kind = Kind::Unreadable;
+        line.note = "Only the game's English text is read";
+        return line;
+    }
+    if (!has(given, kCombat)) return line;
+    if (has(given, kElsewhere)) return notCounted(line, "Only in its own part of the map");
+    const std::string text = std::regex_replace(given, kStage, "");
+    if (auto read = stackingLine(line)) return *read;
+    if (auto read = monsterLine(line, text)) return *read;
+    // "-30% additional Cold Damage for you": the build's own line. Anything with a clause around it is not guessed at.
+    static const std::regex kPlain(R"(^[+-][\d.]+%? [a-z ,]+ for you\.?$)", kFlags);
+    if (has(text, kPlain)) {
+        std::string mod = std::regex_replace(text, kYou, "");
+        while (!mod.empty() && mod.back() == ' ') mod.pop_back();
+        return asMod(line, mod);
+    }
+    return notCounted(line, has(text, kPlayers) ? "The calculation does not read this wording" : "Depends on the monster");
+}
+
+namespace {
+
+nlohmann::json onMap(nlohmann::json build, int level, const std::vector<const MapLine*>& lines) {
+    if (level > 0) {
+        nlohmann::json& config = build["config"];
+        if (!config.is_object()) config = nlohmann::json::object();
+        nlohmann::json& vars = config["vars"];
+        if (!vars.is_object()) vars = nlohmann::json::object();
+        vars["enemy level"] = level;
+        vars.erase("enemy accuracy");   // the level's own
+    }
+    if (!build.contains("extra_lines") || !build["extra_lines"].is_array()) build["extra_lines"] = nlohmann::json::array();
+    for (const MapLine* line : lines)
+        for (const std::string& mod : line->lines) build["extra_lines"].push_back(mod);
+    return build;
+}
+
+// The build without its Config's damage caps: they lower each skill on its own, the game all of them together.
+nlohmann::json withoutCaps(nlohmann::json build) {
+    if (!build.contains("config") || !build["config"].is_object()) return build;
+    const auto flags = build["config"].find("flags");
+    if (flags == build["config"].end() || !flags->is_array()) return build;
+    nlohmann::json kept = nlohmann::json::array();
+    for (const auto& flag : *flags)
+        if (flag != "damage cap" && flag != "damage cap per window") kept.push_back(flag);
+    *flags = std::move(kept);
+    return build;
+}
+
+// The game's damage cap on all the skills together: each skill's hits played frame by frame as the Dummy tab plays them
+// (five minutes, always the same rolls), scaled, added up and cut to 3T in every 6 frames. Where the windows start is
+// unknown, so it is the average over the six starts. The share kept scales the exact average, so an uncapped build keeps
+// its DPS to the digit. Ill Omen's and Onset of Depravity's True Damage is not capped (withDamageCap, SkillDps.cpp).
+// ASSUMED: skills that share your time in a rotation are spread evenly over it.
+void capDps(MapSide& side, const FullDpsResult& full, const Config& config, double damageFactor) {
+    using namespace constants;
+    side.dps = side.uncappedDps = full.dps * damageFactor;
+    constexpr double kSeconds = 300.0;
+    if (side.uncappedDps * kSeconds <= kDamageCapPerWindow) return;   // all of it together would not fill one window
+    std::vector<double> frames;
+    double free = 0.0;
+    for (const FullDpsPart& part : full.parts) {
+        const double scale = part.result.dps > 0.0 ? part.dps / part.result.dps * damageFactor : 0.0;
+        if (scale <= 0.0) continue;
+        const double open = std::min(part.result.dps, (config.flag("ill omen") ? part.result.illOmenDps : 0.0) +
+                                                          (config.flag("onset of depravity") ? part.result.depravityDps : 0.0));
+        free += open * scale;
+        DummySettings settings;
+        settings.seconds = kSeconds;
+        const std::vector<double> own = simulateDummyRun({&part.result}, settings, 0).frames;
+        frames.resize(std::max(frames.size(), own.size()), 0.0);
+        const double capped = scale * (1.0 - open / part.result.dps);
+        for (std::size_t f = 0; f < own.size(); ++f) frames[f] += own[f] * capped;
+    }
+    double kept = 0.0, total = 0.0;
+    long windows = 0, over = 0;
+    const auto size = static_cast<std::size_t>(kDamageCapFrames);
+    for (std::size_t start = 0; start < size; ++start)
+        for (std::size_t f = start; f + size <= frames.size(); f += size) {
+            double sum = 0.0;
+            for (std::size_t k = f; k < f + size; ++k) sum += frames[k];
+            total += sum;
+            kept += std::min(sum, kDamageCapPerWindow);
+            over += sum >= kDamageCapPerWindow;
+            ++windows;
+        }
+    if (total <= 0.0) return;
+    side.dps = free + std::min((side.uncappedDps - free) * kept / total, kDamageCapPerSecond);
+    side.cappedWindows = static_cast<double>(over) / static_cast<double>(windows);
+}
+
+// `cap`: the capped DPS too (a line's own row does not need it).
+MapSide sideOf(const GameData& data, const nlohmann::json& given, double damageFactor, bool cap) {
+    MapSide side;
+    const nlohmann::json build = withoutCaps(given);
+    const BuildState state = loadBuild(data, build);
+    if (state.main.name.empty()) {
+        side.defences = calculateDefences(state);
+        return side;
+    }
+    const DpsOnly dpsOnly;   // no sheet
+    const SkillDpsResult main = calculateMainSkillDps(state);
+    side.defences = main.defences;
+    const FullDpsResult full = calculateFullDps(data, build, &main);
+    if (cap) capDps(side, full, state.config, damageFactor);
+    else side.dps = side.uncappedDps = full.dps * damageFactor;
+    return side;
+}
+
+// The worst change of a damage type's max hit or damage over time survived.
+double toughnessChange(const Defences& before, const Defences& after) {
+    double worst = 0.0;
+    auto compare = [&](double a, double b) {
+        if (!(a > 0.0) || std::isinf(a)) return;
+        const double change = b / a - 1.0;
+        if (std::abs(change) > 1e-9 && (worst == 0.0 || change < worst)) worst = change;
+    };
+    for (const auto type : {&Defences::physicalEhp, &Defences::fireEhp, &Defences::coldEhp, &Defences::lightningEhp, &Defences::erosionEhp}) {
+        compare((before.*type).maxHit, (after.*type).maxHit);
+        compare((before.*type).dotEhp, (after.*type).dotEhp);
+    }
+    return worst;
+}
+
+} // namespace
+
+MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, const MapSetup& setup) {
+    MapReport report;
+    std::vector<const MapLine*> mods;
+    double damageFactor = 1.0;
+    report.rows.reserve(setup.lines.size());
+    for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
+    for (const MapReport::Row& row : report.rows) {
+        if (!row.line.lines.empty()) mods.push_back(&row.line);
+        damageFactor *= row.line.damageFactor;
+        report.lifeFactor *= row.line.lifeFactor;
+    }
+    report.town = sideOf(data, build, 1.0, true);
+    report.map = sideOf(data, onMap(build, setup.level, mods), damageFactor, true);
+    if (report.town.dps > 0.0)
+        report.killTime = report.map.dps > 0.0 ? report.lifeFactor * report.town.dps / report.map.dps
+                                               : std::numeric_limits<double>::infinity();
+    // Each line on its own, on the map's level.
+    if (mods.empty()) {
+        for (MapReport::Row& row : report.rows) row.damage = row.line.damageFactor - 1.0;
+        return report;
+    }
+    const MapSide bare = sideOf(data, onMap(build, setup.level, {}), 1.0, false);
+    for (MapReport::Row& row : report.rows) {
+        row.damage = row.line.damageFactor - 1.0;
+        if (row.line.lines.empty()) continue;
+        const MapSide with = sideOf(data, onMap(build, setup.level, {&row.line}), 1.0, false);
+        if (bare.uncappedDps > 0.0) row.damage = with.uncappedDps / bare.uncappedDps - 1.0;
+        row.toughness = toughnessChange(bare.defences, with.defences);
+    }
+    return report;
+}
+
+} // namespace tob

@@ -1,0 +1,130 @@
+// Netherrealm maps: how the map lines are read, and what they do to a build (tob/Netherrealm.h).
+#include "build_fixtures.h"
+
+#include "tob/Netherrealm.h"
+
+using namespace tob;
+using namespace buildtest;
+using Catch::Approx;
+using Kind = MapLine::Kind;
+
+TEST_CASE("Netherrealm: the owner's Singing Sand modifiers (game log, 2026-12-25)") {
+    const MapLine cold = readMapLine("-30% additional Cold Damage for you");
+    CHECK(cold.kind == Kind::Counted);
+    CHECK(cold.lines == std::vector<std::string>{"-30% additional Cold Damage"});
+    const MapLine low = readMapLine("At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times.");
+    CHECK(low.kind == Kind::Counted);
+    CHECK(low.lines == std::vector<std::string>{"-27% additional damage when at Low Life"});
+    // Mana Regeneration and a monster's own Avoidance are not in the calculation: said, never dropped.
+    CHECK(readMapLine("-50% additional Mana Regeneration Speed for you").kind == Kind::NotCounted);
+    CHECK(readMapLine("Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.").kind == Kind::NotCounted);
+    CHECK(readMapLine("Rare monsters inflict 3 Affliction inflicted per second").lines ==
+          std::vector<std::string>{"+100% additional Damage Over Time taken"});
+    CHECK(readMapLine("+40% additional Drop Quantity").kind == Kind::NoEffect);
+    CHECK(readMapLine("Creation Engines will appear in the stage").kind == Kind::NoEffect);
+    CHECK(readMapLine("affix_class|description|1001200000").kind == Kind::Unreadable);
+    CHECK(readMapLine("\xE9\xA2\x9D\xE5\xA4\x96 -30%").kind == Kind::Unreadable);   // the game in Chinese
+}
+
+TEST_CASE("Netherrealm: Compass and Probe lines") {
+    CHECK(readMapLine("In Netherrealm stages, monsters take -30% additional damage").damageFactor == Approx(0.7));
+    CHECK(readMapLine("Monsters in the stage +70% additional Max Life").lifeFactor == Approx(1.7));
+    CHECK(readMapLine("When defeating Rare monsters, +3% additional Drop Quantity for Normal monsters and -2% additional damage "
+                      "dealt by you. Stacks up to 30 time(s)").lines == std::vector<std::string>{"-60% additional damage"});
+    // Another part of the map: not every monster's.
+    CHECK(readMapLine("Monsters take -45% additional damage in Tartarus in Riot").kind == Kind::NotCounted);
+    CHECK(readMapLine("+30% additional Max Life for monsters in the Overrealm").kind == Kind::NotCounted);
+}
+
+TEST_CASE("Netherrealm: a map's DPS, kill time and defences against the build in town") {
+    const nlohmann::json build = attackBuild(false, false);
+    const GameData data = attackData();
+    const MapReport r = netherrealmReport(data, build, {86, {"In Netherrealm stages, monsters take -30% additional damage",
+                                                              "Monsters in the stage +10% additional Max Life",
+                                                              "Monsters in the stage +30% additional Max Life",
+                                                              "Rare monsters inflict 3 Affliction inflicted per second",
+                                                              "+40% additional Drop Quantity"}});
+    REQUIRE(r.town.dps > 0.0);
+    CHECK(r.town.dps == Approx(buildDps(data, build)));
+    CHECK(r.map.dps == Approx(r.town.dps * 0.7));
+    CHECK(r.lifeFactor == Approx(1.1 * 1.3));
+    CHECK(r.killTime == Approx(1.1 * 1.3 / 0.7));
+    CHECK(r.map.defences.fireEhp.dotEhp == Approx(r.town.defences.fireEhp.dotEhp / 2.0));
+    CHECK(r.map.defences.fireEhp.maxHit == Approx(r.town.defences.fireEhp.maxHit));
+    REQUIRE(r.rows.size() == 5);
+    CHECK(r.rows[0].damage == Approx(-0.3));
+    CHECK(r.rows[1].damage == Approx(0.0));
+    CHECK(r.rows[3].toughness == Approx(-0.5));
+    CHECK(r.rows[4].toughness == Approx(0.0));
+}
+
+TEST_CASE("Netherrealm: the map's level replaces the Config's enemy level and accuracy") {
+    nlohmann::json build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {"+20000 Armor", "+20000 Evasion"}}});
+    build["config"]["vars"]["enemy accuracy"] = 5000;
+    const nlohmann::json before = build;
+    const GameData data = attackData();
+    const MapReport low = netherrealmReport(data, build, {58, {}});
+    const MapReport high = netherrealmReport(data, build, {90, {}});
+    CHECK(low.map.defences.armorReduction > high.map.defences.armorReduction);
+    CHECK(low.map.defences.evadeChance > high.map.defences.evadeChance);
+    CHECK(high.map.defences.evadeChance > high.town.defences.evadeChance);
+    CHECK(high.map.dps == Approx(high.town.dps));
+    CHECK(build == before);
+}
+
+TEST_CASE("Netherrealm: every Compass and Probe line that names damage or Life is read or named as not counted") {
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/json/netherrealm.json");
+    REQUIRE(file.good());
+    const nlohmann::json data = nlohmann::json::parse(file);
+    REQUIRE(data["timemarks"].size() == 14);
+    for (const auto& plane : data["planes"])
+        for (const auto& map : plane["maps"]) CHECK(map["levels"].size() == 14);
+    int life = 0, taken = 0;
+    for (const auto& item : data["items"])
+        for (const auto& text : item["lines"]) {
+            const MapLine line = readMapLine(text.get<std::string>());
+            life += line.lifeFactor != 1.0;
+            taken += line.damageFactor != 1.0;
+            INFO(line.text);
+            if (line.text.find("additional damage") != std::string::npos || line.text.find("Max Life") != std::string::npos)
+                CHECK(line.kind != Kind::NoEffect);
+        }
+    CHECK(life > 70);
+    CHECK(taken >= 15);
+}
+
+TEST_CASE("Netherrealm: DPS always meets the game's 3T per 6 frames cap, after the map's lines") {
+    const GameData& data = gameData();
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    nlohmann::json build = nlohmann::json::parse(file);
+    const MapReport plain = netherrealmReport(data, build, {});
+    CHECK(plain.town.uncappedDps == Approx(buildDps(data, build)));
+    CHECK(plain.town.dps <= plain.town.uncappedDps * (1.0 + 1e-9));
+    // Fifty times the damage: far over the cap, and still over it with 30% less.
+    build["extra_lines"].push_back("+4900% additional damage");
+    const std::string less = "In Netherrealm stages, monsters take -30% additional damage";
+    const MapReport r = netherrealmReport(data, build, {86, {less}});
+    INFO(r.town.uncappedDps << " -> " << r.town.dps << ", map " << r.map.uncappedDps << " -> " << r.map.dps);
+    CHECK(r.town.uncappedDps > 50e12);
+    CHECK(r.town.dps <= 15e12 * (1.0 + 1e-9));
+    CHECK(r.map.uncappedDps == Approx(r.town.uncappedDps * 0.7));
+    CHECK(r.map.dps > r.town.dps * 0.7);
+    CHECK(r.map.dps <= r.town.dps * (1.0 + 1e-9));
+    CHECK(r.town.cappedWindows > 0.0);
+    // The build's own Config cap changes nothing here: the tab always caps.
+    build["config"]["flags"].push_back("damage cap");
+    CHECK(netherrealmReport(data, build, {86, {less}}).map.dps == Approx(r.map.dps));
+}
+
+TEST_CASE("Netherrealm: every pinned build keeps its defences and its uncapped DPS in town") {
+    for (const char* name : {"Girth_Rosa", "Rehan2_FrostSpike"}) {
+        INFO(name);
+        std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/" + name + ".json");
+        REQUIRE(file.good());
+        nlohmann::json build = nlohmann::json::parse(file);
+        const MapReport r = netherrealmReport(gameData(), build, {});
+        CHECK(r.town.uncappedDps == Approx(buildDps(gameData(), build)));
+        CHECK(r.town.defences.ehpPool == Approx(calculateMainSkillDps(loadBuild(gameData(), build)).defences.ehpPool));
+    }
+}
