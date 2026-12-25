@@ -25,6 +25,8 @@
 
 namespace {
 
+const std::set<std::string> kGearOnly = {UpgradeOptions::kNoMemories, UpgradeOptions::kNoPacts, UpgradeOptions::kNoTalents};
+
 // A build as the window has it: the Skills and Gear tabs tidy it on loading.
 struct Tabs {
     SkillsEditor skills;
@@ -47,7 +49,7 @@ void checkItems(const Selftest& self, const char* file, bool hasSupports) {
     Tabs tabs(self, file);
     QElapsedTimer clock;
     clock.start();
-    const UpgradeOptions options(self.data, self.game.skills, tabs.build, tabs.supports(), {});
+    const UpgradeOptions options(self.data, self.game, tabs.build, tabs.supports(), kGearOnly);
     std::printf("    listed in %lld ms\n", static_cast<long long>(clock.elapsed()));
     // A corroded item's affixes cannot change (owner, 2026-12-25); a legendary can still take its place.
     nlohmann::json corroded = tabs.build;
@@ -56,7 +58,7 @@ void checkItems(const Selftest& self, const char* file, bool hasSupports) {
         if (slot.empty() && c.kind == UpgradeChange::Kind::Affix) slot = c.slot;
     for (auto& item : corroded["items"])
         if (item.value("slot", "") == slot) item["craft"]["corrosion"] = "arrogance";
-    const UpgradeOptions after(self.data, self.game.skills, corroded, {}, {});
+    const UpgradeOptions after(self.data, self.game, corroded, {}, kGearOnly);
     bool affix = false, legendary = false;
     for (const UpgradeChange& c : after.changes())
         if (c.slot == slot) (c.kind == UpgradeChange::Kind::Affix ? affix : legendary) = true;
@@ -323,7 +325,7 @@ void checkSupportCard(const Selftest& self) {
 // The owner's in-game cards (2026-12-25): one of each set of alternative lines, never both.
 void checkAlternatives(const Selftest& self) {
     Tabs tabs(self, "Mia_Sage_2.json");
-    const UpgradeOptions options(self.data, self.game.skills, tabs.build, {}, {});
+    const UpgradeOptions options(self.data, self.game, tabs.build, {}, kGearOnly);
     const std::vector<std::pair<const char*, std::vector<std::string>>> cards = {
         {"Revered Light", {"+4% Lightning Resistance", "+1 to Beam Skill Level", "+1 additional refraction(s) for the Beam Skill"}},
         {"Imperious Verdict", {"+2 Focus Skill Level", "+150 Max Energy Shield",
@@ -372,7 +374,7 @@ void checkAlternatives(const Selftest& self) {
 // The owner's in-game card (2026-12-25): one Fire, one Lightning and one Cold line, and a perfect roll takes the fewest points.
 void checkRoyalCycle(const Selftest& self) {
     Tabs tabs(self, "Mia_Sage_2.json");
-    const UpgradeOptions options(self.data, self.game.skills, tabs.build, {}, {});
+    const UpgradeOptions options(self.data, self.game, tabs.build, {}, kGearOnly);
     std::vector<const UpgradeChange*> found;
     for (const UpgradeChange& c : options.changes())
         if (c.title == "Royal Cycle") found.push_back(&c);

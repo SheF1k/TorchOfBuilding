@@ -235,6 +235,16 @@ std::vector<double> RollEditor::newRolls(const QString& text) {
     return out;
 }
 
+std::vector<double> RollEditor::inRange(const QString& text, const std::vector<double>& values) {
+    std::vector<double> out;
+    for (auto it = rangePattern().globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        const auto [lo, hi] = std::minmax({m.captured(1).toDouble(), m.captured(2).toDouble()});
+        out.push_back(std::clamp(out.size() < values.size() ? values[out.size()] : hi, lo, hi));
+    }
+    return out;
+}
+
 RollEditor::RollEditor(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);

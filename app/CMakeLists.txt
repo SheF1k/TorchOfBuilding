@@ -97,6 +97,11 @@ add_library(tob_app_ui STATIC
     CraftCost.cpp
     UpgradeOptions.h
     UpgradeOptions.cpp
+    UpgradeMoreOptions.cpp
+    UpgradeMoreCards.h
+    UpgradeMoreCards.cpp
+    UpgradeTalents.h
+    UpgradeTalents.cpp
     UpgradeCard.h
     UpgradeCard.cpp
     UpgradeRules.h
@@ -237,6 +242,7 @@ qt_add_executable(tob_craft_selftest
     craft_selftest_talents.cpp
     craft_selftest_undo.cpp
     craft_selftest_upgrades.cpp
+    craft_selftest_moreupgrades.cpp
 )
 target_link_libraries(tob_craft_selftest PRIVATE tob_app_ui)
 target_precompile_headers(tob_craft_selftest PRIVATE ${TOB_APP_PCH})

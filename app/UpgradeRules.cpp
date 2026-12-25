@@ -35,8 +35,19 @@ QStringList UpgradeRules::inWords() const {
     if (!affixes) out << "No new affixes";
     if (!legendaries) out << "No new legendaries";
     if (!supports) out << "No other supports";
+    QStringList more;
+    if (memories) more << "memories";
+    if (pacts) more << "Pactspirits";
+    if (talents) more << "talents";
+    if (!more.isEmpty()) out << "With " + more.join(", ");
     if (affixes && keepResistanceAffixes) out << "Resistance affixes kept";
     return out;
+}
+
+bool UpgradeRules::restricts() const {
+    UpgradeRules plain = *this;
+    plain.memories = plain.pacts = plain.talents = false;
+    return !plain.inWords().isEmpty();
 }
 
 std::set<std::string> UpgradeRules::kept() const {
@@ -44,6 +55,9 @@ std::set<std::string> UpgradeRules::kept() const {
     if (!affixes) out.insert(UpgradeOptions::kNoAffixes);
     if (!legendaries) out.insert(UpgradeOptions::kNoLegendaries);
     if (!supports) out.insert(UpgradeOptions::kNoSupports);
+    if (!memories) out.insert(UpgradeOptions::kNoMemories);
+    if (!pacts) out.insert(UpgradeOptions::kNoPacts);
+    if (!talents) out.insert(UpgradeOptions::kNoTalents);
     if (keepResistanceAffixes) out.insert(UpgradeOptions::kResistanceAffixes);
     return out;
 }
@@ -101,6 +115,9 @@ void eachRule(Rules& r, Do&& with) {
     with("affixes", r.affixes);
     with("legendaries", r.legendaries);
     with("supports", r.supports);
+    with("memories", r.memories);
+    with("pactspirits", r.pacts);
+    with("talents", r.talents);
     with("keepResistanceAffixes", r.keepResistanceAffixes);
 }
 
@@ -205,6 +222,13 @@ UpgradeRulesPanel::UpgradeRulesPanel(QWidget* keep, QWidget* parent) : QFrame(pa
     kinds->addWidget(supports_ = tick("Supports", "ruleSupports", "Swaps supports on the main skill and the Full DPS skills"));
     kinds->addStretch();
     v->addLayout(kinds);
+    auto* more = new QHBoxLayout;
+    more->setSpacing(12);
+    more->addWidget(memories_ = tick("Hero Memories", "ruleMemories", "Rolls other base stats and affixes on your worn memories. Their Memory Revival stays."));
+    more->addWidget(pacts_ = tick("Pactspirits", "rulePacts", "Swaps Pactspirits, at the level and with the Fates of the one replaced, and the Fates and Kismets on them"));
+    more->addWidget(talents_ = tick("Talents", "ruleTalents", "Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer."));
+    more->addStretch();
+    v->addLayout(more);
     v->addWidget(keepResistances_ = tick("Don't craft over resistance affixes", "ruleKeepResistances",
                                          "Leaves every affix with a resistance on it alone. A legendary can still replace the whole item."));
     auto* last = new QHBoxLayout;
@@ -255,6 +279,9 @@ void UpgradeRulesPanel::setRules(const UpgradeRules& rules) {
     set(affixes_, rules.affixes);
     set(legendaries_, rules.legendaries);
     set(supports_, rules.supports);
+    set(memories_, rules.memories);
+    set(pacts_, rules.pacts);
+    set(talents_, rules.talents);
     set(keepResistances_, rules.keepResistanceAffixes);
     keepResistances_->setEnabled(rules.affixes);
 }
@@ -269,6 +296,9 @@ void UpgradeRulesPanel::read() {
     rules_.affixes = affixes_->isChecked();
     rules_.legendaries = legendaries_->isChecked();
     rules_.supports = supports_->isChecked();
+    rules_.memories = memories_->isChecked();
+    rules_.pacts = pacts_->isChecked();
+    rules_.talents = talents_->isChecked();
     rules_.keepResistanceAffixes = keepResistances_->isChecked();
     keepResistances_->setEnabled(rules_.affixes);
     rules_.save();

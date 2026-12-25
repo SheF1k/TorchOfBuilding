@@ -104,6 +104,8 @@ public:
     // The rolls a new pick of `text` starts with, one per range; empty (every range at its top) at 100%.
     static std::vector<double> defaults(const QString& text);
     static std::vector<double> newRolls(const QString& text);   // the same with the tops written out, as a new pick is saved
+    // Saved values as setText takes them: each inside its range, a missing one at the top.
+    static std::vector<double> inRange(const QString& text, const std::vector<double>& values);
 
 signals:
     void changed();

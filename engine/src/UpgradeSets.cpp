@@ -10,6 +10,7 @@
 #include <map>
 #include <set>
 #include <thread>
+#include <tuple>
 
 namespace tob {
 namespace {
@@ -21,6 +22,7 @@ constexpr std::size_t kSmall = 30;   // affixes in the pool, by what they give o
 constexpr std::size_t kWoken = 16;   // and those that do nothing alone, but do with something else
 constexpr std::size_t kPlaces = 2;   // places tried for each
 constexpr std::size_t kBig = 40;     // items and supports in the pool
+constexpr std::size_t kMoreSmall = 12, kMoreWoken = 6, kMoreBig = 12;   // the same for each group after the first
 constexpr std::size_t kVersions = 2; // of one item in one place, by its random lines
 constexpr std::size_t kWakers = 6;   // items and supports whose partners are looked for one by one
 constexpr std::size_t kLanes[] = {16, 8, 6, 4};   // sets carried on from size 1, 2, 3, 4 and up
@@ -160,7 +162,7 @@ private:
         for (std::size_t k = 0; k < n; ++k)
             if (std::abs(plain[k] / plain[n] - 1.0) > kSame) woken_.push_back({sleepers[k], std::abs(plain[k] / plain[n] - 1.0)});
 
-        std::vector<int> big = bigOnes(all_.size());
+        std::vector<int> big = bigOnes(all_.size(), all_.size());
         std::set<std::string> once;   // each in its best place
         std::erase_if(big, [&](int i) { return !once.insert(at(i).what).second; });
         const std::vector<double> with = each(big.size(), [&](std::size_t k) { return awake({big[k]}, -1); });
@@ -192,22 +194,23 @@ private:
     }
 
     // The big options, most DPS first.
-    std::vector<int> bigOnes(std::size_t most) const {
+    std::vector<int> bigOnes(std::size_t most, std::size_t mostOfMore) const {
         std::vector<int> big;
         for (int i : all_)
             if (at(i).big && !std::isnan(single(i))) big.push_back(i);
         std::sort(big.begin(), big.end(), [&](int a, int b) { return single(a) != single(b) ? single(a) > single(b) : a < b; });
         std::map<std::pair<std::string, std::string>, std::size_t> versions;   // a legendary's random lines: its best few
         std::erase_if(big, [&](int i) { return ++versions[{at(i).place, at(i).what}] > kVersions; });
-        if (big.size() <= most) return big;
         // With rules, also the best that break none by themselves.
         std::size_t lawful = 0;
-        std::vector<int> more;
-        for (std::size_t k = most; k < big.size() && s_.rules && lawful < kLawful; ++k)
-            if (lawfulAlone(big[k])) more.push_back(big[k]), ++lawful;
-        big.resize(most);
-        big.insert(big.end(), more.begin(), more.end());
-        return big;
+        std::vector<int> out, more;
+        std::map<int, std::size_t> taken;
+        for (int i : big) {
+            if (taken[at(i).group] < (at(i).group == 0 ? most : mostOfMore)) out.push_back(i), ++taken[at(i).group];
+            else if (s_.rules && lawful < kLawful && lawfulAlone(i)) more.push_back(i), ++lawful;
+        }
+        out.insert(out.end(), more.begin(), more.end());
+        return out;
     }
 
     // What each set is tried with next: the best affixes and the woken ones, in their best few places, and the big ones.
@@ -224,19 +227,20 @@ private:
         for (const auto& [what, w] : worth)
             if (w > kSame) order.push_back({w, what});
         for (const auto& [i, w] : woken_) woken.push_back({w, at(i).what});
-        std::vector<int> out = bigOnes(kBig);
+        std::vector<int> out = bigOnes(kBig, kMoreBig);
         std::set<std::string> in;
-        for (auto [list, most] : {std::pair{&order, kSmall}, std::pair{&woken, kWoken}}) {
+        for (auto [list, most, mostOfMore] : {std::tuple{&order, kSmall, kMoreSmall}, std::tuple{&woken, kWoken, kMoreWoken}}) {
             std::sort(list->rbegin(), list->rend());
-            std::size_t taken = 0;
+            std::map<int, std::size_t> taken;
             for (const auto& [w, what] : *list) {
-                if (taken >= most || !in.insert(what).second) continue;
-                ++taken;
-                std::vector<int>& at = places[what];
-                std::sort(at.begin(), at.end(), [&](int a, int b) { return single(a) != single(b) ? single(a) > single(b) : a < b; });
+                std::vector<int>& spots = places[what];
+                const int group = at(spots.front()).group;
+                if (taken[group] >= (group == 0 ? most : mostOfMore) || !in.insert(what).second) continue;
+                ++taken[group];
+                std::sort(spots.begin(), spots.end(), [&](int a, int b) { return single(a) != single(b) ? single(a) > single(b) : a < b; });
                 std::size_t lawful = 0;   // with rules, as many more places where it breaks none
-                for (std::size_t k = 0; k < at.size(); ++k)
-                    if (k < kPlaces || (s_.rules && lawful < kPlaces && lawfulAlone(at[k]) && ++lawful)) out.push_back(at[k]);
+                for (std::size_t k = 0; k < spots.size(); ++k)
+                    if (k < kPlaces || (s_.rules && lawful < kPlaces && lawfulAlone(spots[k]) && ++lawful)) out.push_back(spots[k]);
             }
         }
         return out;

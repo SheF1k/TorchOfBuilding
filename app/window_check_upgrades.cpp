@@ -114,6 +114,53 @@ void checkRules(UpgradesPage& page, QPushButton& find, const windowcheck::Check&
     check(!note->isVisible() && button->text() == "Rules" && maxHit->value() == 0, "Clear takes them away");
 }
 
+// Memories, Pactspirits and talents (owner, 2026-12-25): unticked at first; ticked, their changes have cards and Apply makes them.
+void checkMore(windowcheck::Run& run, UpgradesPage& page, QPushButton& find) {
+    const auto& check = run.check;
+    std::vector<QCheckBox*> boxes;
+    for (const char* name : {"ruleMemories", "rulePacts", "ruleTalents"})
+        if (auto* box = page.findChild<QCheckBox*>(name)) boxes.push_back(box);
+    check(boxes.size() == 3 && std::ranges::none_of(boxes, &QCheckBox::isChecked), "memories, Pactspirits and talents are not changed unless ticked");
+    if (boxes.size() != 3) return;
+    const auto isMore = [&](int i) {
+        const auto kind = page.optionsForTest()->changes()[static_cast<std::size_t>(i)].kind;
+        return kind != UpgradeChange::Kind::Affix && kind != UpgradeChange::Kind::Legendary && kind != UpgradeChange::Kind::Support;
+    };
+    bool none = true;
+    for (int i = 0; i < static_cast<int>(page.optionsForTest()->changes().size()); ++i) none = none && !isMore(i);
+    check(none, "and none of them was tried");
+    for (const char* name : {"ruleAffixes", "ruleLegendaries", "ruleSupports"}) page.findChild<QCheckBox*>(name)->click();
+    using Kind = UpgradeChange::Kind;
+    const std::vector<std::set<Kind>> kinds = {{Kind::Memory}, {Kind::Pact, Kind::Fate}, {Kind::Talents, Kind::Core}};
+    for (std::size_t b = 0; b < boxes.size(); ++b) {   // each by itself
+        boxes[b]->click();
+        find.click();
+        page.waitForTest();
+        windowcheck::wait(50);
+        bool only = !page.sets().empty();
+        for (const auto& s : page.sets())
+            for (int i : s.set.options) only = only && kinds[b].contains(page.optionsForTest()->changes()[static_cast<std::size_t>(i)].kind);
+        check(only, qPrintable("ticked alone, only " + boxes[b]->text() + " are changed"));
+        checkCards(page, check, QString("more%1_").arg(b));
+        if (const QString shot = qEnvironmentVariable("TOB_UPGRADES_MORE_SHOT"); !shot.isEmpty()) page.grab().save(shot + QString(".%1.png").arg(b));
+        if (page.sets().empty()) return;
+        const double promised = page.sets()[0].set.dps, before = page.base();
+        check(page.applySet(0), "and a set of them can be applied");
+        windowcheck::wait(50);
+        find.click();
+        page.waitForTest();
+        check(std::abs(page.base() / promised - 1.0) < 1e-9, qPrintable(boxes[b]->text() + ": the build has the DPS the set said"));
+        run.undo->trigger();
+        windowcheck::wait(50);
+        find.click();
+        page.waitForTest();
+        check(std::abs(page.base() / before - 1.0) < 1e-9, "and one Undo takes it back");
+        boxes[b]->click();
+    }
+    page.findChild<QPushButton*>("clearUpgradeRules")->click();
+    check(std::ranges::none_of(boxes, &QCheckBox::isChecked), "Clear unticks them");
+}
+
 // Crafting cost: asked for only once ticked, shown on the sets, and a budget holds.
 void checkCost(UpgradesPage& page, QPushButton& find, const windowcheck::Check& check, QStringList& lines) {
     const QUrl url(buildlinks::base());
@@ -257,6 +304,7 @@ void upgrades(Run& run) {
         run.check(std::abs(page->base() / before - 1.0) < 1e-9, "one Undo takes the whole set back");
     }
     checkRules(*page, *find, run.check);
+    checkMore(run, *page, *find);
     find->click();
     wait(100);
     if (page->running()) find->click();

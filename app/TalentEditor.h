@@ -61,6 +61,16 @@ public:
 
     // Every rule a build's talents break, empty when valid (used by the self-test).
     static QStringList problems(const nlohmann::json& build, const nlohmann::json& boards);
+    // For the Upgrades tab: the talents a page can take points in as it stands (its prism and Inverse Image kept), with the
+    // points the columns left of each must hold and the talent that must be full first (-1: none); the core talents of each
+    // of its pickers; and the panels that may take a page's place, the god of the first page kept.
+    struct Cell {
+        int col = 0, row = 0, max = 0, need = 0, after = -1;
+    };
+    static std::vector<Cell> cells(const nlohmann::json& board, const nlohmann::json& panel);
+    static std::vector<std::vector<std::string>> cores(const nlohmann::json& board, int page);
+    static int coreNeeds(const nlohmann::json& board, const std::string& core);
+    static std::vector<std::string> otherPanels(const nlohmann::json& talents, int page);
     // Talent points a character has at a level (one per level from 2, the extra points, capped; owner).
     static int availablePoints(int level);
     void showPage(int page);

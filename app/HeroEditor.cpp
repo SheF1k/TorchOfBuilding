@@ -785,9 +785,11 @@ void HeroEditor::fillBaseStats(int i) {
 int HeroEditor::memoryType(int i) const { return i < 3 ? i : baseSlot().type; }
 
 // The base trait slot opened by the build's revived memory, if any.
-HeroEditor::BaseSlot HeroEditor::baseSlot() const {
-    if (!build_ || !build_->contains("hero_memories")) return {};
-    const auto& memories = (*build_)["hero_memories"];
+HeroEditor::BaseSlot HeroEditor::baseSlot() const { return build_ ? baseSlotIn(*build_) : BaseSlot{}; }
+
+HeroEditor::BaseSlot HeroEditor::baseSlotIn(const nlohmann::json& build) {
+    if (!build.contains("hero_memories")) return {};
+    const auto& memories = build["hero_memories"];
     for (std::size_t i = 0; i < 3 && i < memories.size(); ++i)
         if (memories[i].contains("revival")) return baseSlotOf(revivalText(memories[i]));
     return {};
@@ -1206,8 +1208,9 @@ void HeroEditor::refreshFourthPick(const std::set<std::string>& taken) {
 
 // Trait level a memory gives its pick: +1 at memory levels 0, 30 and 50, +2 from "+2 to Hero Trait
 // Level", at most 5 (owner). Custom memories keep the level written in the build file.
-int HeroEditor::traitLevel(int i) {
-    const nlohmann::json& m = memory(i);
+int HeroEditor::traitLevel(int i) { return traitLevelOf(memory(i)); }
+
+int HeroEditor::traitLevelOf(const nlohmann::json& m) {
     if (!m.contains("memory")) return std::clamp(m.value("trait_level_bonus", 1), 1, 5);
     const int level = m["memory"].value("level", 1);
     int traitLevel = 1 + (level >= 30 ? 1 : 0) + (level >= 50 ? 1 : 0);
@@ -2061,12 +2064,16 @@ static QString affixText(const nlohmann::json& crafting, int type, const char* k
 }
 
 HeroEditor::MemoryView HeroEditor::viewOf(const nlohmann::json& entry, int slot) const {
+    return viewOf(crafting_, entry, slot == 3 ? baseSlot().factor : 1.0);
+}
+
+// `factor`: what is left of its base stat and random affixes in its slot.
+HeroEditor::MemoryView HeroEditor::viewOf(const nlohmann::json& crafting, const nlohmann::json& entry, double factor) {
     MemoryView v;
     v.name = qs(entry.value("name", ""));
     int type = 0;
     for (int t = 0; t < 3; ++t)
         if (v.name == kMemoryNames[t]) type = t;
-    const double factor = slot == 3 ? baseSlot().factor : 1.0;
     QStringList lines;
     for (const auto& l : entry.value("lines", nlohmann::json::array())) lines << qs(l.get<std::string>());
     if (!entry.contains("memory")) {
@@ -2076,7 +2083,7 @@ HeroEditor::MemoryView HeroEditor::viewOf(const nlohmann::json& entry, int slot)
         const auto& m = entry["memory"];
         v.rarity = std::clamp(m.value("rarity", 4), 0, 4);
         v.level = std::clamp(m.value("level", 1), 1, kCap[v.rarity]);
-        const auto& bases = pool(crafting_, type, "Base Stats");
+        const auto& bases = pool(crafting, type, "Base Stats");
         const int base = m.value("base", 0);
         if (base >= 0 && base < static_cast<int>(bases.size())) {
             const QString text = qs(bases[base].value("text", ""));
@@ -2088,10 +2095,10 @@ HeroEditor::MemoryView HeroEditor::viewOf(const nlohmann::json& entry, int slot)
         }
         for (const auto& row : m.value("fixed", nlohmann::json::array()))
             v.fixed.emplace_back(std::atoi(row.value("tier", "9").c_str()),
-                                 resolveScaled(affixText(crafting_, type, "Fixed Affix", row), valuesOf(row), 1.0));
+                                 resolveScaled(affixText(crafting, type, "Fixed Affix", row), valuesOf(row), 1.0));
         for (const auto& row : m.value("random", nlohmann::json::array()))
             v.random.emplace_back(std::atoi(row.value("tier", "9").c_str()),
-                                  resolveScaled(affixText(crafting_, type, "Random Affix", row), valuesOf(row), factor));
+                                  resolveScaled(affixText(crafting, type, "Random Affix", row), valuesOf(row), factor));
         if (factor < 1.0) v.randomNote = QString("(-%1%)").arg(formatNumber(100 - factor * 100));
         v.traitLevel = 1 + (v.level >= 30 ? 1 : 0) + (v.level >= 50 ? 1 : 0);
         for (const QString& l : lines)
@@ -2118,6 +2125,102 @@ QStringList HeroEditor::entryLines(const nlohmann::json& entry, int slot) const 
     }
     if (slot < 3 && entry.contains("memory")) out << v.revival;
     return out;
+}
+
+namespace {
+
+std::vector<std::string> plainLines(const QStringList& texts) {
+    std::vector<std::string> out;
+    for (const QString& text : texts)
+        for (const QString& l : text.split(" | ")) out.push_back(l.toStdString());
+    return out;
+}
+
+int typeOfMemory(const nlohmann::json& entry) {
+    for (int t = 0; t < 3; ++t)
+        if (entry.value("name", "") == kMemoryNames[t]) return t;
+    return 0;
+}
+
+}  // namespace
+
+std::vector<HeroEditor::MemoryPart> HeroEditor::memoryParts(const nlohmann::json& crafting, const nlohmann::json& build, int slot) {
+    const nlohmann::json& entry = build["hero_memories"][static_cast<std::size_t>(slot)];
+    if (!entry.contains("memory")) return {};
+    const MemoryView v = viewOf(crafting, entry, slot == 3 ? baseSlotIn(build).factor : 1.0);
+    std::vector<MemoryPart> out;
+    if (!v.base.isEmpty()) out.push_back({"base", 0, plainLines({v.base})});
+    for (const auto& [section, rows] : {std::pair{"fixed", &v.fixed}, std::pair{"random", &v.random}})
+        for (int r = 0; r < static_cast<int>(rows->size()); ++r) out.push_back({section, r, plainLines({(*rows)[static_cast<std::size_t>(r)].second})});
+    if (slot < 3 && !v.revival.isEmpty()) out.push_back({"revival", 0, plainLines(v.revival)});
+    nlohmann::json lines = nlohmann::json::array();
+    for (const MemoryPart& p : out)
+        for (const std::string& l : p.lines) lines.push_back(l);
+    return lines == entry.value("lines", nlohmann::json::array()) ? out : std::vector<MemoryPart>{};
+}
+
+std::vector<HeroEditor::MemoryOption> HeroEditor::memoryOptions(const nlohmann::json& crafting, const nlohmann::json& build, int slot) {
+    std::vector<MemoryOption> out;
+    const nlohmann::json& entry = build["hero_memories"][static_cast<std::size_t>(slot)];
+    if (!entry.contains("memory")) return out;
+    const nlohmann::json& m = entry["memory"];
+    const int type = typeOfMemory(entry), rarity = std::clamp(m.value("rarity", 4), 0, 4);
+    const int level = std::clamp(m.value("level", 1), 1, kCap[rarity]);
+    const double factor = slot == 3 ? baseSlotIn(build).factor : 1.0;
+    const auto& bases = pool(crafting, type, "Base Stats");
+    for (int b = 0; b < static_cast<int>(bases.size()); ++b) {
+        if (b == m.value("base", 0)) continue;
+        nlohmann::json other = entry;
+        other["memory"]["base"] = b;
+        out.push_back({{"base", 0, plainLines({viewOf(crafting, other, factor).base})}, b, {}});
+    }
+    for (auto [key, kind, count, scale] : {std::tuple{"fixed", "Fixed Affix", kFixed[rarity], 1.0},
+                                           std::tuple{"random", "Random Affix", randomCount(rarity, level), factor}}) {
+        const nlohmann::json now = m.value(key, nlohmann::json::array());
+        const auto& rows = pool(crafting, type, kind);
+        std::map<QString, std::pair<int, QString>> best;   // the best tier this rarity rolls of each affix
+        for (const auto& a : rows) {
+            const QString text = qs(a.value("text", ""));
+            const int tier = std::atoi(a.value("tier", "9").c_str());
+            if (tier < kBestTier[rarity]) continue;
+            const auto [it, added] = best.try_emplace(familyKey(text), tier, text);
+            if (!added && tier < it->second.first) it->second = {tier, text};
+        }
+        std::vector<QString> have;
+        for (const auto& row : now) have.push_back(familyKey(affixText(crafting, type, kind, row)));
+        for (int r = 0; r < count && r <= static_cast<int>(now.size()); ++r)
+            for (const auto& [family, tiered] : best) {
+                const auto& [tier, text] = tiered;
+                const auto at = std::ranges::find(have, family);
+                if (at != have.end() && (at - have.begin() != r || tier >= std::atoi(now[static_cast<std::size_t>(r)].value("tier", "9").c_str()))) continue;
+                const std::vector<double> values = RollEditor::newRolls(text);
+                out.push_back({{key, r, plainLines({resolveScaled(text, values, scale)})},
+                               {{"family", family.toStdString()}, {"tier", std::to_string(tier)}, {"values", values}},
+                               "T" + QString::number(tier)});
+            }
+    }
+    return out;
+}
+
+void HeroEditor::levelTraits(nlohmann::json& build, const nlohmann::json& traitData, int slot) {
+    nlohmann::json& entry = build["hero_memories"][static_cast<std::size_t>(slot)];
+    const int level = traitLevelOf(entry);
+    entry["trait_level_bonus"] = level;
+    if (!build.contains("traits") || !build["traits"].contains("nodes")) return;
+    nlohmann::json& traits = build["traits"];
+    std::set<std::string> names;
+    if (slot < 3) {
+        for (const char* key : {"picks", "picks_b"})
+            if (const auto picks = traits.find(key); picks != traits.end() && picks->is_array() && slot < static_cast<int>(picks->size()) && (*picks)[static_cast<std::size_t>(slot)].is_string())
+                names.insert((*picks)[static_cast<std::size_t>(slot)].get<std::string>());
+    } else {
+        for (const auto& t : traitData)
+            if (t.value("slug", "") == traits.value("tree", ""))
+                for (const auto& n : t["nodes"])
+                    if (n.value("required_level", 0) <= 1) names.insert(n.value("name", ""));
+    }
+    for (auto& n : traits["nodes"])
+        if (names.contains(n.value("name", ""))) n["level"] = level;
 }
 
 // The build with `entry` worn in the slot, what follows from it included: the Special slot its revival opens or closes

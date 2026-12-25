@@ -25,9 +25,11 @@ struct UpgradeRules {
     int life = kAny, shield = kAny, speed = kAny;   // speed: % points of Movement Speed
     int maxHit = 0;   // the biggest normal hit survived, of every damage type, at least this; 0: any
     bool affixes = true, legendaries = true, supports = true;
+    bool memories = false, pacts = false, talents = false;   // owner, 2026-12-25: not unless asked for
     bool keepResistanceAffixes = false;
 
     QStringList inWords() const;            // "Elemental Resistance at the cap": the ones set
+    bool restricts() const;                 // any set but the kinds of change added
     std::set<std::string> kept() const;     // for UpgradeOptions
     // How far a build is above each rule (tob::UpgradeSearch::margins), `now` the build as it is. Always there: passive
     // skills must not seal more than all Mana or Life, unless they do now.
@@ -63,5 +65,5 @@ private:
     QComboBox *elemental_, *erosion_, *life_, *shield_, *speed_;
     QSpinBox* maxHit_;
     QLabel* maxHitNow_;
-    QCheckBox *affixes_, *legendaries_, *supports_, *keepResistances_;
+    QCheckBox *affixes_, *legendaries_, *supports_, *memories_, *pacts_, *talents_, *keepResistances_;
 };

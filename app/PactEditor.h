@@ -74,6 +74,20 @@ public:
         int index = 0;
         bool operator==(const Pick&) const = default;
     };
+    // For the Upgrades tab, safe on any thread: the active places of a Pactspirit a Fate goes in, a Fate as a click in the
+    // inventory puts it there (at the Default roll), putting one in (null: out), and a chosen Fate's lines.
+    struct FateSpot {
+        Part part = Part::Node;   // or Extra
+        int index = 0;
+        bool medium = false;
+        QString fate;      // the one in it
+        QStringList own;   // what the node gives without one
+    };
+    static std::vector<FateSpot> fateSpots(const nlohmann::json& pact, const nlohmann::json& pactspirits);
+    static nlohmann::json newFate(const nlohmann::json& fate);
+    static void put(nlohmann::json& pact, const FateSpot& spot, const nlohmann::json& fate);
+    static QStringList summed(const QStringList& lines);   // lines that differ only in their numbers added up, "additional" ones apart
+    static QStringList linesOfFate(const nlohmann::json& fates, const nlohmann::json& chosen);
     void select(const Pick& pick);
     // As a right-click on the board: a branch node or the major node deactivated with the ones after it on the
     // chain, or activated with the ones before it.

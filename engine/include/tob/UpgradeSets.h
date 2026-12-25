@@ -21,6 +21,7 @@ struct UpgradeOption {
     std::string what;    // what it puts there, wherever that is: the same affix in two places is tried in the best few only
     bool big = false;    // a whole item or a support: judged again after the rest of the build has adapted to it
     std::vector<std::string> lines;   // the modifier lines it gives, to find out what wakes one that does nothing alone
+    int group = 0;       // each group has its own places in what is tried together, so 180 Pactspirits do not push gear out
 };
 
 struct UpgradeSearch {

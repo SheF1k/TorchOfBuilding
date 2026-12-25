@@ -1409,6 +1409,50 @@ private:
     QString chosen_;
 };
 
+std::vector<TalentEditor::Cell> TalentEditor::cells(const nlohmann::json& board, const nlohmann::json& panel) {
+    std::vector<Cell> out;
+    std::map<std::pair<int, int>, int> index;
+    const auto prism = prismSlot(panel), inverse = inverseSlot(panel);
+    for (int c = 0; c < kCols; ++c)
+        for (int r = 0; r < kRows; ++r) {
+            const std::pair at{c, r};
+            const nlohmann::json* n = at == prism || at == inverse ? nullptr : shownNode(board, panel, c, r);
+            if (!n) continue;
+            Cell cell{c, r, effectiveMax(panel, *n, c, r), requiredPoints(panel, *n, c, r), -1};
+            if (!noPrerequisites(panel, *n, c, r))
+                for (const auto& link : board.value("links", nlohmann::json::array())) {
+                    const std::pair from{link["from"][0].get<int>(), link["from"][1].get<int>()};
+                    if (link["to"][0] == c && link["to"][1] == r && from != prism && from != inverse &&
+                        !linkFromReflected(board, panel, from.first, from.second))
+                        cell.after = index.at(from);   // the column before: made already
+                }
+            index[at] = static_cast<int>(out.size());
+            out.push_back(cell);
+        }
+    return out;
+}
+
+std::vector<std::vector<std::string>> TalentEditor::cores(const nlohmann::json& board, int page) {
+    std::vector<std::vector<std::string>> out(page == 0 ? 2 : 1);
+    for (const auto& c : board["core_talents"])
+        out[page == 0 && c.value("required_points", 24) >= 24 ? 1 : 0].push_back(c.value("name", ""));
+    return out;
+}
+
+int TalentEditor::coreNeeds(const nlohmann::json& board, const std::string& core) { return coreNeed(board, core); }
+
+std::vector<std::string> TalentEditor::otherPanels(const nlohmann::json& talents, int page) {
+    std::vector<std::string> out;
+    if (page < 1 || talents.empty()) return out;
+    std::set<std::string> used;
+    for (const auto& t : talents) used.insert(t.value("board", ""));
+    for (const auto& [god, list] : professions())
+        if (page > 1 || god == talents[0].value("board", ""))
+            for (const std::string& slug : list)
+                if (!used.contains(slug)) out.push_back(slug);
+    return out;
+}
+
 QStringList TalentEditor::problems(const nlohmann::json& build, const nlohmann::json& boards) {
     QStringList out;
     const auto talents = build.value("talents", nlohmann::json::array());

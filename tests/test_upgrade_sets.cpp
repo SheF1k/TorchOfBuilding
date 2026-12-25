@@ -72,6 +72,23 @@ TEST_CASE("Upgrade sets: an item that loses alone wins with the stat it needs") 
     CHECK(r.sets[0].without[1] == Approx(80.0));
 }
 
+TEST_CASE("Upgrade sets: many good options of one group leave the others their places") {
+    // Sixty Pactspirits give 50%; one item gives 10%, but x4 with the stat it needs.
+    std::vector<UpgradeOption> options = {{"Helmet", "item", true, {}, 0}, {"Ring", "stat", false, {"stat"}, 0}};
+    for (int i = 0; i < 60; ++i) options.push_back({"pact", "pact " + std::to_string(i), true, {}, 2});
+    UpgradeSearch s = search(options, [](const std::vector<std::string>& in) {
+        double d = 100.0;
+        if (has(in, "item")) d *= has(in, "stat") ? 4.0 : 1.1;
+        for (const std::string& w : in)
+            if (w.starts_with("pact ")) d *= 1.5 + 0.001 * std::stoi(w.substr(5));
+        return d;
+    });
+    s.maxChanges = 3;
+    const UpgradeSets r = findUpgradeSets(s);
+    REQUIRE_FALSE(r.sets.empty());
+    CHECK(names(s, r.sets[0]) == std::vector<std::string>{"item", "pact 59", "stat"});
+}
+
 TEST_CASE("Upgrade sets: two stats that only work together are found") {
     std::vector<UpgradeOption> options;
     for (int i = 0; i < 30; ++i) {

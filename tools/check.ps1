@@ -137,7 +137,7 @@ if ($Full) {
     # The Crafter self-check's areas (app\craft_selftest.h) in processes of about the same length; the last one takes every
     # area the others do not name, so a new area is never left out.
     $selftest = "build\msvc\app\Release\tob_craft_selftest.exe data"
-    $groups = @("mods"), @("moremods", "hero"), @("gear", "skills"), @("builds", "talents", "undo")
+    $groups = @("mods"), @("moremods", "hero"), @("gear", "skills"), @("builds", "talents", "undo"), @("upgrades")
     $crafter = @($groups | ForEach-Object { @{ name = "Crafter self-check: $($_ -join ', ')"; command = "$selftest $($_ -join ' ')"; needs = $build; env = $qt } })
     $crafter += @{ name = "Crafter self-check: the other areas"; command = "$selftest --but $(($groups | ForEach-Object { $_ }) -join ' ')"; needs = $build; env = $qt }
     # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.

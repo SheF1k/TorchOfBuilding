@@ -7,6 +7,7 @@
 #include "SkillCard.h"
 #include "Theme.h"
 #include "UpgradeCard.h"
+#include "UpgradeMoreCards.h"
 
 #include "tob/Build.h"
 #include "tob/Defence.h"
@@ -172,7 +173,7 @@ QWidget* UpgradesPage::upgradesTab() {
     row->addWidget(rulesButton_);
     keep_ = new QToolButton;
     keep_->setObjectName("upgradeKeep");
-    keep_->setText("Keep items and skills...");
+    keep_->setText("Keep parts of the build...");
     keep_->setToolTip("The items and skills to leave as they are");
     keep_->setPopupMode(QToolButton::InstantPopup);
     keep_->setStyleSheet("QToolButton::menu-indicator { image: none; }");   // it covers the text
@@ -275,7 +276,7 @@ QWidget* UpgradesPage::costRow() {
     budget_->setPrefix("Budget: ");
     budget_->setSuffix(" FE");
     budget_->setSpecialValueText("Any budget");
-    budget_->setToolTip("The most a set's affixes may cost to craft. Legendaries and supports have no price yet and are not counted.");
+    budget_->setToolTip("The most a set's affixes may cost to craft. Only crafted affixes have a price; other changes are not counted.");
     row->addWidget(budget_);
     row->addStretch();
     v->addLayout(row);
@@ -468,14 +469,14 @@ void UpgradesPage::buildChanged() {
 void UpgradesPage::fillKeepMenu() {
     keepMenu_->clear();
     if (!build_) return;
-    for (const auto& [part, name] : UpgradeOptions::parts(*build_)) {
+    for (const auto& [part, name] : UpgradeOptions::parts(*build_, rules_->rules().kept())) {
         QAction* a = keepMenu_->addAction(name);
         a->setCheckable(true);
         a->setChecked(kept_.contains(part));
         connect(a, &QAction::toggled, this, [this, part = part](bool on) {
             if (on) kept_.insert(part);
             else kept_.erase(part);
-            keep_->setText(kept_.empty() ? QString("Keep items and skills...") : QString("Keep items and skills (%1)...").arg(kept_.size()));
+            keep_->setText(kept_.empty() ? QString("Keep parts of the build...") : QString("Keep parts of the build (%1)...").arg(kept_.size()));
             showRules();
         });
     }
@@ -483,7 +484,7 @@ void UpgradesPage::fillKeepMenu() {
 
 void UpgradesPage::showRules() {
     QStringList words = rules_->rules().inWords();
-    if (!kept_.empty()) words << QString("%1 item%2 or skill%2 kept").arg(kept_.size()).arg(kept_.size() == 1 ? "" : "s");
+    if (!kept_.empty()) words << QString("%1 part%2 kept").arg(kept_.size()).arg(kept_.size() == 1 ? "" : "s");
     rulesButton_->setText(words.isEmpty() ? QString("Rules") : QString("Rules (%1)").arg(words.size()));
     rulesNote_->setText("Rules: " + words.join(" · "));
     rulesNote_->setVisible(!words.isEmpty() && !rulesButton_->isChecked());
@@ -551,36 +552,51 @@ void UpgradesPage::waitForTest() {
     }
 }
 
+namespace {
+constexpr double kMissingPoint = 0.02;   // for talent pages: a point below a rule weighs as much as 2% DPS
+}
+
 void UpgradesPage::findUpgrades() {
     if (!build_ || running_) return;
-    auto options = std::make_shared<const UpgradeOptions>(craftData_, data_.skills, *build_, supports_, [&] {
+    auto options = std::make_shared<UpgradeOptions>(craftData_, data_, *build_, supports_, [&] {
         std::set<std::string> kept = rules_->rules().kept();
         kept.insert(kept_.begin(), kept_.end());
         return kept;
     }());
-    if (options->changes().empty()) {
+    if (options->changes().empty() && !options->hasPages()) {
         setStatus("There is nothing to change: no worn gear and no supports, or your rules leave nothing to change.");
         return;
     }
-    setStatus(QString("Trying %L1 changes together...").arg(options->changes().size()));
+    setStatus(QString("Trying %L1 changes together...").arg(options->changes().size()) + (options->hasPages() ? " Talent pages first." : ""));
     const double budget = costs() ? budget_->value() : 0.0;
-    std::vector<double> prices;   // of each change, 0 when it has none
+    std::vector<double> prices;   // of each change, 0 when it has none; those found later have none
     if (budget > 0.0)
         for (int i = 0; i < static_cast<int>(options->changes().size()); ++i) prices.push_back(costOf(*options, {i}).fe);
     start([this, options, budget, prices, rules = rules_->rules(), most = most_->value()](const std::atomic<bool>& cancel) -> std::function<void()> {
         QElapsedTimer clock;
         clock.start();
+        const auto was = defencesOf(data_, options->build());
+        const std::size_t prepared = options->prepare({[this, margins = rules.margins(was.value_or(tob::Defences{})), ruled = was.has_value()](const nlohmann::json& b) {
+                              // What breaks a rule counts against it, as another change would have to mend it.
+                              double missing = 0.0;
+                              const auto look = [&](const tob::Defences& d) {
+                                  for (double m : margins(d)) missing -= std::min(m, 0.0);
+                                  return true;
+                              };
+                              const double dps = ruled ? tob::buildDps(data_, b, look) : tob::buildDps(data_, b);
+                              return std::log(std::max(dps, 1e-9)) - kMissingPoint * missing;
+                          },
+                          searchThreads(), &cancel});
         tob::UpgradeSearch search;
         search.options = options->searchOptions();
         search.with = [&](const std::vector<int>& which) -> std::optional<nlohmann::json> {
             double cost = 0.0;
             if (budget > 0.0)
-                for (int i : which) cost += prices[static_cast<std::size_t>(i)];
+                for (int i : which) cost += static_cast<std::size_t>(i) < prices.size() ? prices[static_cast<std::size_t>(i)] : 0.0;
             if (cost > budget) return std::nullopt;
             return options->with(which);
         };
         search.without = [&](const std::string& place) { return options->without(place); };
-        const auto was = defencesOf(data_, *options->with({}));
         search.rules = was.has_value();
         search.dps = [this, margins = rules.margins(was.value_or(tob::Defences{})), ruled = search.rules](const nlohmann::json& b, const auto& look) {
             return ruled ? tob::buildDps(data_, b, [&](const tob::Defences& d) { return look(margins(d)); }) : tob::buildDps(data_, b);
@@ -595,7 +611,8 @@ void UpgradesPage::findUpgrades() {
                 progress_->setValue(step);
             }, Qt::QueuedConnection);
         };
-        const tob::UpgradeSets found = tob::findUpgradeSets(search);
+        tob::UpgradeSets found = tob::findUpgradeSets(search);
+        found.runs += prepared;
         std::vector<Shown> shown;
         for (const tob::UpgradeSet& set : found.sets) {
             Shown s{set, {}, {}};
@@ -607,14 +624,14 @@ void UpgradesPage::findUpgrades() {
             shown.push_back(std::move(s));
         }
         const double seconds = static_cast<double>(clock.elapsed()) / 1000.0;
-        return [this, options, found, shown, seconds, ruled = !rules.inWords().isEmpty()] {
+        return [this, options, found, shown, seconds, ruled = rules.restricts()] {
             options_ = options;
             sets_ = shown;
             base_ = found.base;
             stale_ = changedInRun_;
             QString text = !(found.base > 0.0)     ? QString("The build has no DPS to improve.")
                            : sets_.empty() && ruled ? QString("Nothing that adds DPS keeps your rules. Allow more changes, or loosen a rule.")
-                           : sets_.empty() ? QString("No change to gear or supports adds DPS.")
+                           : sets_.empty() ? QString("No change that is allowed adds DPS.")
                                            : QString("DPS now: %1").arg(shortNumber(found.base));
             QStringList more = {QString("Tried %L1 builds in %2 s.").arg(found.runs).arg(seconds, 0, 'f', 1)};
             if (found.stopped) text += " · Stopped early";
@@ -622,6 +639,7 @@ void UpgradesPage::findUpgrades() {
                 text += QString(" · Affixes of %1 item%2 left alone").arg(left).arg(left == 1 ? "" : "s");
             if (!options->unread().isEmpty()) more << "Affixes not tried on " + options->unread().join(", ") + ": not made in the Crafter.";
             if (!options->corroded().isEmpty()) more << "Affixes left alone on " + options->corroded().join(", ") + ": corroded gear cannot be crafted.";
+            if (!options->custom().isEmpty()) more << "Not tried, as their affixes are custom lines: " + options->custom().join(", ") + ".";
             if (stale_) text = "The build changed. Find upgrades again to use these.";
             setStatus(text, more.join('\n'));
             open_ = 0;
@@ -705,6 +723,7 @@ QPixmap UpgradesPage::pictureOf(const UpgradeChange& change) const {
         return skillIcon(data_.skill(name), QString::fromStdString(name));
     }
     if (change.kind == UpgradeChange::Kind::Legendary) return itemPicture(change.entry);
+    if (change.kind != UpgradeChange::Kind::Affix) return upgradePicture(*options_, change);
     const nlohmann::json* worn = options_->wornItem(change.slot);
     return worn ? itemPicture(*worn) : QPixmap();
 }
@@ -724,6 +743,12 @@ void UpgradesPage::showChangeCard(std::size_t i, int k, const QRect& anchor) {
         const bool rolled = roll.stars > 0 || !roll.rolled.empty();
         SkillCard::showFor(data_.skill(name), c.title, rolled ? 0 : c.entry.value("level", 20), line(t.loss, "Replaces", c.from), anchor,
                            rolled ? &roll : nullptr, screen());
+        return;
+    }
+    if (c.kind != UpgradeChange::Kind::Affix && c.kind != UpgradeChange::Kind::Legendary) {
+        if (!popup_) popup_ = new ItemCardPopup(this);
+        popup_->setDetails(false);
+        popup_->showCard(upgradeCard(*options_, which, static_cast<std::size_t>(k), data_.boards), anchor);
         return;
     }
     if (!itemCard_) return;
@@ -776,7 +801,7 @@ UpgradeCard* UpgradesPage::card(std::size_t i) {
             out.materials = uses.join(" &nbsp; ");
         } else {
             out.cost = QString("<span style='color:%1'>No price</span>").arg(theme::current().muted.name());
-            out.costTip = "Legendaries, supports and Vorax limbs have no price yet.";
+            out.costTip = "Only affixes crafted on gear have a price.";
         }
     }
     for (std::size_t k = 0; k < n; ++k) {

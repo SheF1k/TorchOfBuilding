@@ -172,15 +172,14 @@ QStringList consolidated(const QStringList& lines) {
 QStringList fateLines(const nlohmann::json& fates, const nlohmann::json& chosen) {
     const nlohmann::json* f = fateNamed(fates, chosen.value("name", ""));
     if (!f) return {};
-    RollEditor roll;
     QStringList texts;
     for (const auto& l : (*f)["lines"]) texts << qs(l.get<std::string>());
     std::vector<double> values;
     for (const auto& v : chosen.value("values", nlohmann::json::array())) values.push_back(v.get<double>());
-    roll.setText(texts.join(" | "), values);
+    const QString text = texts.join(" | ");
     QStringList out;
     // A Dual Kismet's "when there are 2 of this Kismet on the same pact page" header is checked by the editor.
-    for (const QString& l : roll.resolved().split(" | "))
+    for (const QString& l : RollEditor::resolve(text, RollEditor::inRange(text, values)).split(" | "))
         if (!l.trimmed().isEmpty() && !l.contains("of this Kismet on the same pact page")) out << l.trimmed();
     return out;
 }
@@ -317,6 +316,46 @@ void PactEditor::writeLines(nlohmann::json& build, const nlohmann::json& pacts, 
         if (groups) groups->push_back(parts);
     }
 }
+
+std::vector<PactEditor::FateSpot> PactEditor::fateSpots(const nlohmann::json& pact, const nlohmann::json& pacts) {
+    std::vector<FateSpot> out;
+    if (pact.value("kind", "") != "pact" || !pacts.contains(pact.value("name", ""))) return out;
+    const auto nodes = branchNodes(pacts[pact.value("name", "")]);
+    const nlohmann::json fates = pact.value("fates", nlohmann::json::object());
+    for (int i = 0; i < static_cast<int>(nodes.size()); ++i) {
+        if (!nodeActive(pact, i)) continue;
+        const std::string key = std::to_string(i);
+        FateSpot s{Part::Node, i, i >= 6, fates.contains(key) ? qs(fates[key].value("name", "")) : QString(), {}};
+        addLines(s.own, (*nodes[static_cast<std::size_t>(i)])["lines"]);
+        out.push_back(std::move(s));
+    }
+    const nlohmann::json und = pact.value("undetermined", nlohmann::json::object());
+    const Variant* v = variantNamed(und.value("variant", ""));
+    for (int e = 0; v && e < v->medium + v->micro; ++e) {
+        if (!undeterminedActive(pact, e)) continue;
+        const nlohmann::json in = und.value("slots", nlohmann::json::array());
+        const bool filled = e < static_cast<int>(in.size()) && in[static_cast<std::size_t>(e)].is_object();
+        out.push_back({Part::Extra, e, e < v->medium, filled ? qs(in[static_cast<std::size_t>(e)].value("name", "")) : QString(), {}});
+    }
+    return out;
+}
+
+void PactEditor::put(nlohmann::json& pact, const FateSpot& spot, const nlohmann::json& fate) {
+    if (spot.part == Part::Node) {
+        if (!pact["fates"].is_object()) pact["fates"] = nlohmann::json::object();
+        if (fate.is_null()) pact["fates"].erase(std::to_string(spot.index));
+        else pact["fates"][std::to_string(spot.index)] = fate;
+        return;
+    }
+    nlohmann::json& slots_ = pact["undetermined"]["slots"];
+    if (!slots_.is_array()) slots_ = nlohmann::json::array();
+    while (static_cast<int>(slots_.size()) <= spot.index) slots_.push_back(nullptr);
+    slots_[static_cast<std::size_t>(spot.index)] = fate;
+}
+
+QStringList PactEditor::summed(const QStringList& lines) { return consolidated(lines); }
+
+QStringList PactEditor::linesOfFate(const nlohmann::json& fates, const nlohmann::json& chosen) { return fateLines(fates, chosen); }
 
 QStringList PactEditor::problems(const nlohmann::json& build, const nlohmann::json& fates) {
     QStringList out;
@@ -1226,19 +1265,14 @@ nlohmann::json newFateValues(const nlohmann::json& fates, const QString& fate) {
 void putFate(nlohmann::json& p, const PactEditor::Pick& at, const QString& fate, const nlohmann::json& fates) {
     const nlohmann::json chosen =
         fate.isEmpty() ? nlohmann::json() : nlohmann::json{{"name", fate.toStdString()}, {"values", newFateValues(fates, fate)}};
-    if (at.part == PactEditor::Part::Node) {
-        if (!p["fates"].is_object()) p["fates"] = nlohmann::json::object();
-        if (fate.isEmpty()) p["fates"].erase(std::to_string(at.index));
-        else p["fates"][std::to_string(at.index)] = chosen;
-        return;
-    }
-    nlohmann::json& openSlots = p["undetermined"]["slots"];
-    if (!openSlots.is_array()) openSlots = nlohmann::json::array();
-    while (static_cast<int>(openSlots.size()) <= at.index) openSlots.push_back(nullptr);
-    openSlots[at.index] = chosen;
+    PactEditor::put(p, {at.part, at.index, false, {}, {}}, chosen);
 }
 
 }  // namespace
+
+nlohmann::json PactEditor::newFate(const nlohmann::json& fate) {
+    return {{"name", fate.value("name", "")}, {"values", RollEditor::defaults(jsonLines(fate["lines"]).join(" | "))}};
+}
 
 PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates, QWidget* parent)
     : QWidget(parent), pacts_(pacts), fates_(fates) {

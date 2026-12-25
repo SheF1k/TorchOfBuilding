@@ -1,5 +1,6 @@
 #include "UpgradeOptions.h"
 
+#include "tob/GameData.h"
 #include "tob/ModParser.h"
 #include "tob/Upgrades.h"
 
@@ -64,7 +65,7 @@ std::string libraryOf(const nlohmann::json& type, const std::string& side, long 
 
 } // namespace
 
-UpgradeOptions::Parts UpgradeOptions::parts(const nlohmann::json& build) {
+UpgradeOptions::Parts UpgradeOptions::parts(const nlohmann::json& build, const std::set<std::string>& kept) {
     Parts out;
     for (const auto& item : arrayOf(build, "items")) {
         const std::string slot = item.value("slot", ""), name = item.value("name", "");
@@ -84,12 +85,13 @@ UpgradeOptions::Parts UpgradeOptions::parts(const nlohmann::json& build) {
                 out.push_back({std::string(kind) + "|" + std::to_string(i), "Supports of " + qs(name)});
         }
     }
+    addMoreParts(build, kept, out);
     return out;
 }
 
-UpgradeOptions::UpgradeOptions(const CraftData& data, const nlohmann::json& skills, const nlohmann::json& build,
+UpgradeOptions::UpgradeOptions(const CraftData& data, const tob::GameData& game, const nlohmann::json& build,
                                const Supports& supports, const std::set<std::string>& kept)
-    : data_(data), skills_(skills), build_(build) {
+    : data_(data), game_(game), skills_(game.skills), build_(build) {
     for (const char* key : {"inventory", "loadouts", "notes", "dummy_tests"}) build_.erase(key);
     for (const auto& item : arrayOf(build_, "items")) {
         const nlohmann::json craft = item.value("craft", nlohmann::json::object());
@@ -109,10 +111,23 @@ UpgradeOptions::UpgradeOptions(const CraftData& data, const nlohmann::json& skil
     }
     for (const char* slot : {"Helmet", "Chest", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2"})
         if (!worn_.contains(slot) && !kept.contains(kNoLegendaries)) addLegendaries(slot, nullptr);
-    std::erase_if(changes_, [](const UpgradeChange& c) { return !read(c.lines); });
-    for (const auto& [part, name] : parts(build_))
-        if (const auto bar = part.find('|'); bar != std::string::npos && !kept.contains(part) && !kept.contains(kNoSupports))
+    dropUnread(0);
+    for (const auto& [part, name] : parts(build_, kept))
+        if (const auto bar = part.find('|'); (part.starts_with("active|") || part.starts_with("passive|")) && !kept.contains(part) && !kept.contains(kNoSupports))
             addSupports(part.substr(0, bar), std::stoi(part.substr(bar + 1)), supports);
+    const std::size_t first = changes_.size();
+    addMore(kept);
+    dropUnread(first);
+}
+
+void UpgradeOptions::dropUnread(std::size_t from) {
+    // Not lines for the parser, but they count: a trait level, and what raises a branch's Micro Fates.
+    const auto counts = [](const std::string& l) {
+        return l.find("to Hero Trait Level") != std::string::npos || l.find("for the effects of Micro Fates") != std::string::npos;
+    };
+    changes_.erase(std::remove_if(changes_.begin() + static_cast<std::ptrdiff_t>(from), changes_.end(),
+                                  [&](const UpgradeChange& c) { return !read(c.lines) && std::ranges::none_of(c.lines, counts); }),
+                   changes_.end());
 }
 
 // The gear type of an item: its own, or the one whose page lists its legendary.
@@ -370,7 +385,8 @@ const nlohmann::json* UpgradeOptions::wornItem(const std::string& slot) const {
     return it == worn_.end() ? nullptr : &it->second.item;
 }
 
-std::vector<tob::UpgradeOption> UpgradeOptions::searchOptions() const {
+std::vector<tob::UpgradeOption> UpgradeOptions::searchOptions() {
+    morePlaces_.clear();
     static const QRegularExpression number("[\\d.]+");
     std::vector<tob::UpgradeOption> out;
     for (const UpgradeChange& c : changes_) {
@@ -383,11 +399,43 @@ std::vector<tob::UpgradeOption> UpgradeOptions::searchOptions() const {
             o.place = c.slot;
             o.what = c.entry.value("name", "");
             o.big = true;
+        } else if (c.kind != UpgradeChange::Kind::Support) {
+            const std::string at = std::to_string(c.at), entry = c.entry.is_string() ? c.entry.get<std::string>() : std::string();
+            switch (c.kind) {
+            case UpgradeChange::Kind::Memory:
+                o.place = "memory|" + std::to_string(c.skill) + "|" + c.side + "|" + at;
+                o.what = "memory|" + shown(c.lines).remove(number).toStdString();
+                o.group = 1;
+                break;
+            case UpgradeChange::Kind::Fate:
+                o.place = "fate";
+                for (int s : c.spots) o.place += "|" + std::to_string(s);
+                o.what = "fate|" + c.entry.value("name", "");
+                o.group = 2;
+                break;
+            case UpgradeChange::Kind::Pact:
+                o.place = "pact|" + at;
+                o.what = "pact|" + entry;
+                o.group = 2;
+                break;
+            case UpgradeChange::Kind::Core:
+                o.place = "core|" + at + "|" + std::to_string(c.skill);
+                o.what = "core|" + entry;
+                o.group = 3;
+                break;
+            default:
+                o.place = "talents|" + at;
+                o.what = "talents|" + c.entry.value("board", "");
+                o.group = 3;
+            }
+            o.big = c.kind == UpgradeChange::Kind::Pact || c.kind == UpgradeChange::Kind::Talents;
+            if (!o.big) o.lines = c.lines;
         } else {
             o.place = c.skillKind + "|" + std::to_string(c.skill) + "|" + std::to_string(c.at);
             o.what = c.skillKind + "|" + std::to_string(c.skill) + "|" + c.entry.value("name", "");
             o.big = true;
         }
+        if (o.group > 0) morePlaces_.try_emplace(o.place, static_cast<int>(out.size()));
         out.push_back(std::move(o));
     }
     return out;
@@ -437,7 +485,7 @@ std::optional<nlohmann::json> UpgradeOptions::itemWith(const Worn& worn, const s
     return item;
 }
 
-bool UpgradeOptions::make(const std::vector<int>& which, std::map<std::string, nlohmann::json>& items, nlohmann::json& skills) const {
+bool UpgradeOptions::make(const std::vector<int>& which, std::map<std::string, nlohmann::json>& items, nlohmann::json& parts) const {
     std::map<std::string, std::vector<const UpgradeChange*>> affixes;
     std::set<std::string> legendaries;
     std::set<std::pair<std::string, int>> changedSkills;
@@ -448,9 +496,9 @@ bool UpgradeOptions::make(const std::vector<int>& which, std::map<std::string, n
         } else if (c.kind == UpgradeChange::Kind::Legendary) {
             if (items.contains(c.slot) || !legendaries.insert(c.entry.value("name", "")).second) return false;
             items[c.slot] = c.entry;
-        } else {
-            if (skills.is_null()) skills = build_["skills"];
-            skills[c.skillKind][static_cast<std::size_t>(c.skill)]["supports"][static_cast<std::size_t>(c.at)] = c.entry;
+        } else if (c.kind == UpgradeChange::Kind::Support) {
+            if (!parts.contains("skills")) parts["skills"] = build_["skills"];
+            parts["skills"][c.skillKind][static_cast<std::size_t>(c.skill)]["supports"][static_cast<std::size_t>(c.at)] = c.entry;
             changedSkills.insert({c.skillKind, c.skill});
         }
     }
@@ -460,7 +508,7 @@ bool UpgradeOptions::make(const std::vector<int>& which, std::map<std::string, n
         if (!item) return false;
         items[slot] = std::move(*item);
     }
-    return std::ranges::all_of(changedSkills, [&](const auto& s) { return supportsFit(s.first, s.second, skills); });
+    return std::ranges::all_of(changedSkills, [&](const auto& s) { return supportsFit(s.first, s.second, parts["skills"]); }) && makeMore(which, parts);
 }
 
 // Each new support with all the others on its skill: one may give or take the tag another needs. Kept for each group of
@@ -501,10 +549,10 @@ bool UpgradeOptions::supportsFit(const std::string& kind, int index, const nlohm
 
 std::optional<nlohmann::json> UpgradeOptions::with(const std::vector<int>& which) const {
     std::map<std::string, nlohmann::json> items;
-    nlohmann::json skills;
-    if (!make(which, items, skills)) return std::nullopt;
+    nlohmann::json parts = nlohmann::json::object();
+    if (!make(which, items, parts)) return std::nullopt;
     nlohmann::json out = build_;
-    if (!skills.is_null()) out["skills"] = std::move(skills);
+    for (auto& [key, part] : parts.items()) out[key] = std::move(part);
     for (auto& [slot, item] : items) {
         item["slot"] = slot;
         bool there = false;
@@ -519,9 +567,10 @@ std::optional<nlohmann::json> UpgradeOptions::with(const std::vector<int>& which
 }
 
 std::optional<nlohmann::json> UpgradeOptions::without(const std::string& place) const {
-    nlohmann::json out = build_;
     const auto bar = place.find('|');
     const std::string part = place.substr(0, bar);
+    if (const auto change = morePlaces_.find(place); change != morePlaces_.end()) return withoutMore(changes_[static_cast<std::size_t>(change->second)]);
+    nlohmann::json out = build_;
     if (part == "active" || part == "passive") {
         const auto second = place.find('|', bar + 1);
         out["skills"][part][std::stoul(place.substr(bar + 1, second - bar - 1))]["supports"][std::stoul(place.substr(second + 1))] = nullptr;
@@ -549,10 +598,11 @@ std::optional<nlohmann::json> UpgradeOptions::without(const std::string& place) 
 
 nlohmann::json UpgradeOptions::applied(const nlohmann::json& build, const std::vector<int>& which) const {
     std::map<std::string, nlohmann::json> items;
-    nlohmann::json skills;
-    if (!make(which, items, skills)) return nullptr;
+    nlohmann::json parts = nlohmann::json::object();
+    if (!make(which, items, parts)) return nullptr;
     nlohmann::json out = build;
-    if (!skills.is_null()) out["skills"] = std::move(skills);
+    for (auto& [key, part] : parts.items()) out[key] = std::move(part);
+    keepOldMemories(out, which);
     long long id = 0;
     for (const auto& item : arrayOf(out, "inventory")) id = std::max(id, item.value("id", 0LL));
     for (auto& [slot, item] : items) {
