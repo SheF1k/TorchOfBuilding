@@ -91,7 +91,8 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "AvoidPerChanneledStack", "EvasionPerMobilityUse", "FinisherRegain", "TroopRegainToYou", "FrostfireRegen", "TerraTrueDamagePerSpeed", "TerraDamageTakenPerSpeed",
+        "DeflectionWhenHit", "DeflectionOnReap", "DeflectionPerMove", "DeflectionWhenCalm", "DeflectionLasts", "DeflectionForAgility", "DeflectionForDevoured", "DeflectionGain", "DeflectionKept",
+        "ThrillOnAilment", "ImmuneAfterCast", "AvoidPerChanneledStack", "EvasionPerMobilityUse", "FinisherRegain", "TroopRegainToYou", "FrostfireRegen", "TerraTrueDamagePerSpeed", "TerraDamageTakenPerSpeed",
         "EvasionLucky", "ShieldIntervalToLife", "BarrierAbsorbs", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
         "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
         "ShieldPerFullLoss", "SevereChargingProgress", "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
@@ -239,6 +240,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     if (build.vendetta.cooldown > 0.0) vendettaSting();   // Vendetta.cpp
     projectileSpeedShares();   // BonusShares.cpp
     redShoes();   // DefenceUses.cpp
+    deflectionSources();   // DefenceUses.cpp
     mobilitySkills();   // Speed.cpp
     ferocity();   // Buffs.cpp
     elementalAilments();   // Ailments.cpp
@@ -266,6 +268,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentsOnEnemy();   // Ailments.cpp
     if (ailments.contains("Numbed")) numbed();   // Ailments.cpp
     ailmentTypeCounts();   // Ailments.cpp
+    thrillBarrier();   // DefenceUses.cpp
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
     weaponBaseDamage();   // Attacks.cpp
@@ -983,6 +986,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
+                     m.stat == "ThrillOnAilment" || m.stat == "DeflectionOnReap" ||
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
                      (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||

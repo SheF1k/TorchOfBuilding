@@ -313,6 +313,13 @@ void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
         {"ImmuneToParalysisAndSlow", "Paralysis and Slow"}, {"ImmuneToTaunt", "Taunt"}, {"ImmuneToCurses", "Curses"}};
     for (const auto& [flag, name] : kImmunities)
         if (db.flag(flag, ctx)) d.immunities.push_back(name);
+    // Precise: Harmony and Purify, for a while after each cast of their Restoration Skill.
+    for (const Mod& m : db.mods()) {
+        EvalContext own = ctx;
+        own.skillName = m.skillScope;
+        if (m.stat == "ImmuneAfterCast" && db.applies(m, own))
+            d.immunities.push_back(std::format("{} (for {:g} s after {})", m.group, m.value, m.skillScope.empty() ? "a Restoration Skill" : m.skillScope));
+    }
 }
 
 std::string resistanceText(const Defences::Resistance& res) {
@@ -426,6 +433,56 @@ void scaleHitsTaken(Defences& d, double factor) {
         e->taken *= factor;
         for (double* hit : {&e->maxHit, &e->maxCritHit, &e->averageHit, &e->attackEhp, &e->spellEhp}) *hit /= factor;
     }
+}
+
+// Deflection (tlidb): 6% less damage taken a stack, up to 4, all used up by the next hit; stacks of one source add (owner,
+// 2026-12-25, for Fortitude). Its sources, and what keeps a hit from using it up, by the time between two enemy hits; with
+// that unset, only "Gains max stacks of Deflection on Evade" is known: a hit that lands meets them when the one before it was
+// evaded. Averages only: the biggest hit survived is without them.
+struct Deflection {
+    double max = 0.0;
+    bool onEvade = false;
+    double gain = 0.0;     // stacks between two hits
+    double kept = 0.0;     // the hits a second that do not use it up (Falling Stars, "consumes 10 stacks of Agility Blessing instead")
+    double keeps = 0.0;    // Into the Night: the share of it still there at the next hit
+    double without = 1.0;  // Born in the Breeze's "-24% additional damage taken when without Deflection"
+    double every = 0.0;    // s between two enemy hits; 0: unset
+
+    // The stacks a hit that lands meets on average, and the chance that it meets any.
+    std::pair<double, double> met(double evade) const {
+        const double landed = every > 0.0 ? (1.0 - evade) / every : 0.0;
+        const double stays = std::max(keeps, landed > 0.0 ? std::min(1.0, kept / landed) : 0.0);
+        double stacks = 0.0, any = 0.0;
+        for (int hit = 0; hit < 400; ++hit) {
+            stacks = std::min(max, evade * (onEvade ? max : stacks) + (1.0 - evade) * stays * stacks + gain);
+            any = std::min(1.0, evade * (onEvade ? 1.0 : any) + (1.0 - evade) * stays * any + std::min(1.0, gain));
+        }
+        return {stacks, any};
+    }
+    // What it leaves of a hit that `without` is already in.
+    double leaves(double evade) const {
+        const auto [stacks, any] = met(evade);
+        return without > 0.0 ? ((1.0 - any) * without + any - std::min(any, kDeflectionPerStack * stacks)) / without : 1.0;
+    }
+};
+
+static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double every) {
+    Deflection out;
+    out.max = kBaseMaxDeflection + db.sum(ModType::Base, {"MaxDeflection"}, ctx);
+    out.onEvade = db.flag("DeflectionOnEvade", ctx);
+    out.without = db.more({"TakenWithoutDeflection"}, ctx);
+    out.every = every;
+    if (every <= 0.0) return out;
+    out.gain = every * db.sum(ModType::Base, {"DeflectionGain"}, ctx);   // mechanics/DefenceUses.cpp
+    out.kept = db.sum(ModType::Base, {"DeflectionKept"}, ctx);
+    if (every > constants::kRecentlySeconds && db.flag("DeflectionWhenCalm", ctx)) out.gain = out.max;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "DeflectionWhenHit" && m.stat != "DeflectionLasts") continue;
+        if (!db.applies(m, ctx)) continue;
+        if (m.stat == "DeflectionLasts") out.keeps = std::max(0.0, 1.0 - every / m.value);   // ASSUMED: the last gain is that old on average
+        else if (every <= constants::kRecentlySeconds) out.gain += m.value * std::floor(every / std::stod(m.group) + 1e-9);
+    }
+    return out;
 }
 
 Defences calculateDefences(const BuildState& build) {
@@ -786,21 +843,16 @@ Defences calculateDefences(const BuildState& build) {
     // several blocks' side by side; "mitigated" is not said to be more.
     const double back = std::clamp(db.sum(ModType::Base, {"BlockedTakenBack"}, ectx) / 100.0, 0.0, 1.0);
     auto blockTakes = [&](double percent) { return (1.0 - (1.0 - percent / 100.0) * (1.0 - d.blockedAvoidChance)) * (1.0 - back); };
-    // Deflection (tlidb): 6% less damage taken a stack, up to 4, all used up by the next hit; stacks of one source add (owner,
-    // 2026-12-25, for Fortitude). "Gains max stacks of Deflection on Evade": a hit that lands meets them when the one before
-    // it was evaded, so for the evade chance's share of hits. Averages only: the biggest hit survived is without them.
-    // ASSUMED: any hit you do not evade uses them up; Master Escapist's 0.5 s longer is not counted.
-    const double deflected =
-        db.flag("DeflectionOnEvade", ectx) ? std::min(1.0, kDeflectionPerStack * (kBaseMaxDeflection + db.sum(ModType::Base, {"MaxDeflection"}, ectx))) : 0.0;
-    d.deflectionLess = deflected;
-    // Born in the Breeze's "-24% additional damage taken when without Deflection" is in every hit's size; the hits after an evade
-    // have Deflection in its place.
-    const double without = db.more({"TakenWithoutDeflection"}, ectx);
-    auto afterEvade = [&](double evade) { return deflected > 0.0 && without > 0.0 ? 1.0 + evade * ((1.0 - deflected) / without - 1.0) : 1.0; };
+    // Master Escapist's 0.5 s longer is not counted.
+    const Deflection deflection = deflectionOf(db, ectx, d.enemyHitEvery);
+    d.deflectionMax = deflection.max;
+    if (deflection.onEvade) d.deflectionLess = std::min(1.0, kDeflectionPerStack * deflection.max);
+    d.deflectionHeld = deflection.met(d.evadeChance).first;
+    d.deflectedHits = d.enemyHitEvery > 0.0 ? deflection.leaves(0.0) : 1.0;
     const double attackAvoid = (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * blockTakes(d.blockRatio)) *
-                               afterEvade(d.evadeChance);
+                               deflection.leaves(d.evadeChance);
     const double spellAvoid = (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance) *
-                              (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes(d.spellBlockRatio)) * afterEvade(d.spellEvadeChance);
+                              (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes(d.spellBlockRatio)) * deflection.leaves(d.spellEvadeChance);
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);

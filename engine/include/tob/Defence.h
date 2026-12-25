@@ -94,6 +94,9 @@ struct Defences {
     double spellAvoidChance = 0.0;            // against spells: "avoid Spell Damage" added
     double blockedAvoidChance = 0.0;          // "chance to avoid Blocked damage", 0-1
     double deflectionLess = 0.0;              // max Deflection after an evade: this share less of the next hit
+    // With Config "seconds between enemy hits": the stacks an attack that lands meets on average, of how many, and what they
+    // leave of each of hitSurvival's many hits (which all land: no evade gives any there).
+    double deflectionHeld = 0.0, deflectionMax = 0.0, deflectedHits = 1.0;
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
     double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
     std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...

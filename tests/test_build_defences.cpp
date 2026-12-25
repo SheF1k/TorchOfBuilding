@@ -2272,3 +2272,68 @@ TEST_CASE("Alloy Covenant and United Stand: a share of the troops' Regain is you
     CHECK(evasion(true) > evasion(false) * 1.04);
     CHECK(evasion(true) < evasion(false) * 1.07);
 }
+
+TEST_CASE("Deflection from every source, and what keeps a hit from using it up, by the time between two enemy hits") {
+    const std::string evasion = "+100000000 Evasion", onEvade = "Gains max stacks of Deflection on Evade", hurt = "Gains 1 stack(s) of Deflection every 0.5 s if you have been hit recently";
+    auto every = [](const std::vector<std::string>& lines, double seconds, nlohmann::json vars = nlohmann::json::object()) {
+        vars["seconds between enemy hits"] = seconds;
+        return defencesWith(lines, vars);
+    };
+    // On Evade: 75% of the hits that land come after an evade, whatever their pace.
+    CHECK(every({evasion, onEvade}, 1).deflectionHeld == Approx(3.0));
+    CHECK(every({evasion, onEvade}, 1).fireEhp.attackEhp == Approx(defencesWith({evasion, onEvade}).fireEhp.attackEhp));
+    CHECK(every({evasion, onEvade}, 1).deflectedHits == Approx(1.0));   // hits over time all land
+    // Adaptive Defense: a stack each 0.5 s while hits come within 4 s; nothing without the Config's seconds.
+    CHECK(every({hurt}, 1).deflectedHits == Approx(1 - 0.12));
+    CHECK(every({hurt}, 3).deflectedHits == Approx(1 - 0.24));
+    CHECK(every({hurt}, 5).deflectedHits == Approx(1.0));
+    CHECK(defencesWith({hurt}).deflectedHits == 1.0);
+    CHECK(every({hurt}, 1).fireEhp.maxHit == Approx(every({}, 1).fireEhp.maxHit));
+    CHECK(hitSurvival(every({hurt, "+20000 Max Life"}, 1)).repeated > hitSurvival(every({"+20000 Max Life"}, 1)).repeated);
+    // Master Escapist: max when no hit came for 4 s.
+    const std::string calm = "Gains max stacks of Deflection if you haven't been hit recently";
+    CHECK(every({calm, "+1 Max Deflection stacks"}, 5).deflectedHits == Approx(1 - 0.30));
+    CHECK(every({calm}, 2).deflectedHits == Approx(1.0));
+    // Moving: 6.5 m a second, only while you move.
+    CHECK(every({"For every 5 m moved, gains 1 stack(s) of Deflection"}, 1).deflectedHits == 1.0);
+    // Into the Night: hits leave it, it lasts 3 s.
+    CHECK(every({evasion, onEvade, "+2 to Max Deflection", "Deflection is no longer consumed when hit, but Deflection now only lasts for 3s"}, 1).deflectionHeld ==
+          Approx(4.5 / (1 - 0.25 * 2.0 / 3.0)));
+    // 10 stacks of Agility Blessing in its place, every 3 s: more often than a hit lands.
+    const std::string agile = "When hit while having at least 10 stack(s) of Agility Blessing, consumes 10 stack(s) of Agility Blessing instead of losing Deflection. Interval: 3 s";
+    CHECK(every({evasion, onEvade, agile, "+10 to Max Agility Blessing Stacks"}, 1, {{"agility blessing", 10}}).deflectionHeld == Approx(4.0));
+    CHECK(every({evasion, onEvade, agile, "+10 to Max Agility Blessing Stacks"}, 1, {{"agility blessing", 9}}).deflectionHeld == Approx(3.0));
+    // Falling Stars: as many hits each 4 s as stacks of Agility Blessing devoured.
+    const std::string stars = "After a stack of Agility Blessing is devoured, the next certain instances of Hit Damage taken do not lose Deflection. +1 to the number of instances "
+                              "for every 1 stack of Agility Blessing devoured",
+                      god = "The new god is devouring Six Gods' blessings";
+    CHECK(every({evasion, onEvade, stars, god, "Gains 1 stack of Agility Blessing on hit"}, 1).deflectionHeld == Approx(4.0));
+    CHECK(every({evasion, onEvade, stars, god}, 1).deflectionHeld == Approx(3.0));
+}
+
+TEST_CASE("Thrill Barrier and Hardened Barrier, and the immunity after a Restoration Skill") {
+    auto run = [](const std::vector<std::string>& lines, const nlohmann::json& flags = nlohmann::json::array(), bool numbed = false) {
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                {"config", {{"flags", flags}}}};
+        if (numbed) build["follower"] = {{"name", "Test Follower"}, {"ailments", {"Numbed"}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build));
+    };
+    const std::string chimera = "Gains Thrill Barrier and Hardened Barrier simultaneously for 5 s when gaining Barrier";
+    const double plain = run({}).hitDps;
+    CHECK(run({chimera}).hitDps == Approx(plain));
+    CHECK(run({chimera}, {"barrier is active"}).hitDps == Approx(1.2 * plain));   // Lightning
+    CHECK(run({"+20% chance to gain Hardened Barrier when suffering a Severe Injury. Lasts for 4 s"}, {"hardened barrier is active"}).hitDps == Approx(plain));
+    // By chance, on hits that inflict an Elemental Ailment.
+    const std::string thrill = "+20% chance to gain a 4 s Thrill Barrier upon inflicting Elemental Ailments";
+    CHECK(run({thrill}).hitDps == Approx(plain));
+    const SkillDpsResult base = run({}, nlohmann::json::array(), true), up = run({thrill}, nlohmann::json::array(), true);
+    CHECK(up.hitDps == Approx(base.hitDps * (1 + 0.2 * (1 - std::pow(0.8, 4 * base.castsPerSecond * base.hitsPerCast)))));
+    // Precise: Harmony on Life Tonic.
+    nlohmann::json tonic = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}, {{"name", "Life Tonic"}, {"level", 20}}}}}}};
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), tonic)).defences.immunities.empty());
+    tonic["skills"]["active"][1]["supports"] = {{{"name", "Precise: Harmony"}, {"level", 20}}};
+    const auto immune = calculateMainSkillDps(loadBuild(gameData(), tonic)).defences.immunities;
+    REQUIRE(immune.size() == 1);
+    CHECK(immune[0] == "Elemental Ailments (for 4 s after Life Tonic)");
+}

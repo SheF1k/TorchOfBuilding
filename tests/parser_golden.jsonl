@@ -3083,8 +3083,8 @@
 {"in":"Gains a stack of buff when using the supported skill every 6s: +36.5 % Attack and Cast Speed after using a Mobility Skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"used mobility skill recently","negate":false,"var":""}],"stat":"AttackSpeed","type":"Increased","value":36.5},{"conditions":[{"atLeast":0.0,"flag":"used mobility skill recently","negate":false,"var":""}],"stat":"CastSpeed","type":"Increased","value":36.5}],"ok":true,"playerBuff":true}
 {"in":"Gains additional Fervor Rating equal to 25% of the current Fervor Rating on hit. Cooldown: 0.3 s","inert":true,"ok":true}
 {"in":"Gains bonuses twice the Max Rage while Berserk is active","mods":[{"stat":"BerserkTwiceMaxRage","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains immunity to Elemental Ailment for 4 s after casting the supported skill","inert":true,"ok":true}
-{"in":"Gains immunity to Wilt and Trauma for 4 s after casting the supported skill","inert":true,"ok":true}
+{"in":"Gains immunity to Elemental Ailment for 4 s after casting the supported skill","mods":[{"group":"Elemental Ailments","stat":"ImmuneAfterCast","type":"Base","value":4.0}],"ok":true}
+{"in":"Gains immunity to Wilt and Trauma for 4 s after casting the supported skill","mods":[{"group":"Wilt and Trauma","stat":"ImmuneAfterCast","type":"Base","value":4.0}],"ok":true}
 {"in":"Gains max stacks of Deflection on Evade","mods":[{"stat":"DeflectionOnEvade","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains the Origin of Spirit Magus Effect of a Lv. 20 Thunder Magus","mods":[{"group":"summon thunder magus","stat":"GrantOrigin","type":"Flag","value":20.0}],"ok":true}
 {"in":"Gains the following buff upon casting the supported skill: +5% Movement Speed","inert":true,"ok":true}

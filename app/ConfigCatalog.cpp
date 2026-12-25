@@ -67,6 +67,8 @@ const Row kRows[] = {
     {"fervor rating", "Fervor Rating", G::Combat, K::Count},
     {"blur rating", "Blur Rating", G::Combat, K::Count},
     {"hasten", "Hasten", G::Combat, K::Flag},
+    {"barrier is active", "Barrier active", G::Combat, K::Flag},
+    {"hardened barrier is active", "Hardened Barrier active", G::Combat, K::Flag},
     {"at least 3 stacks of deflection", "At least 3 stacks of Deflection", G::Combat, K::Flag},
     {"unique kismets installed", "Unique Kismets installed", G::Combat, K::Count, true},
     {"attack aggression", "Attack Aggression", G::Combat, K::Flag},

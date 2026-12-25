@@ -2178,7 +2178,9 @@ void MainWindow::showDefenceRows() {
         defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
     else if (d.spellAvoidChance > 0)
         defRow("Chance to avoid damage", QString("%1 Attack, %2 Spell").arg(pct(d.avoidChance * 100.0, 0), pct(d.spellAvoidChance * 100.0, 0)));
-    if (d.deflectionLess > 0) defRow("Deflection", QString("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
+    if (d.enemyHitEvery > 0 && d.deflectionHeld > 0)
+        defRow("Deflection", QString("%1 of %2 stacks <span style='color:%3'>when a hit lands</span>").arg(QString::number(d.deflectionHeld, 'g', 2), QString::number(d.deflectionMax), muted));
+    else if (d.deflectionLess > 0) defRow("Deflection", QString("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
     if (d.ailmentAvoidance > 0) defRow("Chance to avoid Elemental Ailments", pct(d.ailmentAvoidance, 0));
     if (!d.immunities.empty()) {
         QStringList names;

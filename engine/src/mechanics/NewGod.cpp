@@ -36,6 +36,7 @@ void CalcContext::devourBlessing(const std::string& t, double rate, bool configu
     const double period = devourPeriod();
     if (period <= 0.0 || regular <= 0.0) return;
     const double taken = takeEvery(period, rate, configured, regular);
+    if (t == "Agility") agilityDevoured = taken;   // Falling Stars
     r.breakdown.add("Buffs", std::format("{} Blessing devoured every {:g} s: {:.2f} stacks, {:.2f} held on average", t, period,
                                          taken, regular));
     const double uses = period * castsPerSecond.value_or(0.0);   // none known in the first pass: every use

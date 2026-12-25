@@ -142,6 +142,7 @@ private:
             shield -= absorbed;
             hit -= absorbed;
         };
+        if (saves_) hit *= d_.deflectedHits;
         absorb(stoneskin_, d_.stoneskinAbsorption);
         absorb(barrier_, d_.barrierAbsorption);
         for (const Healing& h : healing_) hit *= 1.0 + h.skill->moreTaken / 100.0;

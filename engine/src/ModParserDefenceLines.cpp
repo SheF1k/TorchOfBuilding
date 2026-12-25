@@ -197,6 +197,82 @@ void addUseLines(std::vector<Rule>& r) {
                      }});
 }
 
+// What gives Deflection and what keeps it (Defence.cpp Deflection; mechanics/DefenceUses.cpp deflectionSources).
+void addDeflectionLines(std::vector<Rule>& r) {
+    auto timed = [](const char* stat) {
+        return [stat](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // 1 stacks, 2 the interval or metres
+            Mod mod = make(stat, ModType::Base, std::stod(m[1].str()));
+            mod.group = m[2].str();
+            out.push_back(std::move(mod));
+            return true;
+        };
+    };
+    const std::string stacks = R"((\d+) stacks?(?:\(s\))? of deflection)";
+    r.push_back(Rule{re(kStart + "gains " + stacks + " every ([\\d.]+) ?s if you have been hit recently" + kEnd), timed("DeflectionWhenHit")});   // Adaptive Defense
+    r.push_back(Rule{re(kStart + "gains " + stacks + " when reaping\\.? interval:? ?([\\d.]+) ?s" + kEnd), timed("DeflectionOnReap")});
+    r.push_back(Rule{re(kStart + "for every ([\\d.]+) ?m moved, gains " + stacks + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("DeflectionPerMove", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(flagRule("^gains max stacks of deflection if you haven't been hit recently", {"DeflectionWhenCalm"}));
+    r.push_back(Rule{re(kStart + "deflection is no longer consumed when hit, but deflection now only lasts for ([\\d.]+) ?s" + kEnd),   // Into the Night
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("DeflectionLasts", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + R"(when hit while having at least (\d+) stacks?(?:\(s\))? of agility blessing, consumes \d+ stacks?(?:\(s\))? of agility blessing instead of losing deflection\. interval: ?([\d.]+) ?s)" + kEnd),
+                     timed("DeflectionForAgility")});
+    r.push_back(Rule{re(kStart + R"(after a stack of agility blessing is devoured, the next certain instances of hit damage taken do not lose deflection\. \+?(\d+) to the number of instances for every 1 stack of agility blessing devoured)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Falling Stars
+                         out.push_back(make("DeflectionForDevoured", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
+// Thrill Barrier and Hardened Barrier (tlidb): +20% additional Elemental and Physical Damage while they last; what they reflect
+// does nothing to a dummy that does not attack.
+void addNamedBarriers(std::vector<Rule>& r) {
+    constexpr double kBarrierDamage = 20.0;
+    auto damage = [](double value, bool elemental) {
+        Mod mod = make("Damage", ModType::Additional, value);
+        mod.damageTypes = elemental ? bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning) : bit(DamageType::Physical);
+        return mod;
+    };
+    // Illusory Chimera. ASSUMED: a Barrier that is up keeps being gained within the 5 s.
+    r.push_back(Rule{re(kStart + "gains thrill barrier and hardened barrier simultaneously for [\\d.]+ ?s when gaining barrier" + kEnd),
+                     [=](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         for (const bool elemental : {true, false}) {
+                             out.push_back(damage(kBarrierDamage, elemental));
+                             out.back().conditions.push_back({"barrier is active"});
+                         }
+                         return true;
+                     }});
+    // Guild Guard Boots. A dummy gives no Severe Injury, so Hardened Barrier is the Config's to switch on.
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% chance to gain hardened barrier when suffering a severe injury\\. lasts for [\\d.]+ ?s" + kEnd),
+                     [=](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(damage(kBarrierDamage, false));
+                         out.back().conditions.push_back({"hardened barrier is active"});
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% chance to gain a ([\\d.]+) ?s thrill barrier upon inflicting elemental ailments" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ThrillOnAilment", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Precise: Harmony, Precise: Purify.
+    r.push_back(Rule{re("^gains immunity to (elemental ailment|wilt and trauma) for ([\\d.]+) ?s after casting the supported skill" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ImmuneAfterCast", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str().starts_with("elemental") ? "Elemental Ailments" : "Wilt and Trauma";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
 void addFollowingLines(std::vector<Rule>& r) {
     r.push_back(Rule{re(kStart + kValue + R"(% elemental resistance and erosion resistance for each stack of tenacity blessing\. stacks up to (\d+) time(?:s|\(s\))?)" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -716,6 +792,8 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addStateImmunities(r);
     addEquippedLines(r);
     addUseLines(r);
+    addDeflectionLines(r);
+    addNamedBarriers(r);
     addFollowingLines(r);
     addNearbyLines(r);
     addTakenLines(r);
@@ -735,7 +813,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     r.push_back(valueRule(R"(^([+-]) ?)" + kValue + "% evade upper limit", "MaxEvade"));
     r.push_back(flagRule("^unable to evade", {"CannotEvade"}));
     r.push_back(flagRule("^cannot block attacks", {"CannotBlockAttacks"}));
-    r.push_back(valueRule(R"(^\+?)" + kValue + " max deflection stacks?", "MaxDeflection"));
+    r.push_back(valueRule(R"(^(?:\[[^\]]+\] ?)?\+?)" + kValue + " (?:to )?max deflection(?: stacks?)?", "MaxDeflection"));
     r.push_back(flagRule("^gains max stacks of deflection on evade", {"DeflectionOnEvade"}));
     r.push_back(valueRule(R"(^\+?)" + kValue + "% defense from shield", "GearDefenseFor:Off Hand", ModType::Increased));
     r.push_back(Rule{re(kStart + R"(\+(\d{1,3}),(\d{3}) (evasion|armor))" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

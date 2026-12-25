@@ -4,6 +4,7 @@
 #include "../CalcContext.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <string>
 
@@ -69,6 +70,42 @@ void CalcContext::redShoes() {
     loss.group = "damage|pools|Time|1";
     db.add(loss);
     shieldCharge();   // DefenceStates.cpp: the losses again
+}
+
+// Deflection gained on Reaping and by moving, and the hits that do not use it up (Defence.cpp Deflection), a second. Only with
+// Config "seconds between enemy hits". ASSUMED: the 10 stacks of Agility Blessing one line consumes come back within its interval.
+void CalcContext::deflectionSources() {
+    constexpr double kBaseMovementSpeed = 6.5;   // m a second (owner, 2026-11-11), as BonusShares.cpp rhythmMovement's
+    if (r.defences.enemyHitEvery <= 0.0) return;
+    double gain = 0.0, kept = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (!m.stat.starts_with("Deflection") || !db.applies(m, ctx)) continue;
+        if (const double reaps = cfg.varOr("reaps per second", 0.0); m.stat == "DeflectionOnReap" && reaps > 0.0)
+            gain += m.value / (std::stod(m.group) + 1.0 / reaps);
+        if (m.stat == "DeflectionPerMove" && !cfg.flag("standing still while attacking"))
+            gain += m.value * kBaseMovementSpeed * (1.0 + db.sum(ModType::Increased, {"MovementSpeed"}, ctx) / 100.0) * db.more({"MovementSpeed"}, ctx) / std::stod(m.group);
+        if (m.stat == "DeflectionForAgility" && cfg.varOr("agility blessing", 0.0) >= m.value) kept += 1.0 / std::stod(m.group);
+        if (const double period = devourPeriod(); m.stat == "DeflectionForDevoured" && period > 0.0) kept += m.value * agilityDevoured / period;
+    }
+    if (gain > 0.0) defenceMods.push_back(builtin("DeflectionGain", ModType::Base, gain, "Deflection"));
+    if (kept > 0.0) defenceMods.push_back(builtin("DeflectionKept", ModType::Base, kept, "Deflection"));
+    if (gain > 0.0 || kept > 0.0) laterDefences();
+}
+
+// Guild Guard Boots: "+20% chance to gain a 4 s Thrill Barrier upon inflicting Elemental Ailments": +20% additional Elemental Damage
+// for the share of the time that one of the last 4 s' hits gave it. ASSUMED: every hit inflicts the ailment.
+void CalcContext::thrillBarrier() {
+    constexpr double kThrillDamage = 20.0;
+    if (std::ranges::none_of(ailments, [](const std::string& a) { return a == "Ignite" || a == "Frostbite" || a == "Freeze" || a == "Numbed"; })) return;
+    double missed = 1.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "ThrillOnAilment" && db.applies(m, ctx))
+            missed *= std::pow(1.0 - std::clamp(m.value / 100.0, 0.0, 1.0), cfg.varOr("hits per second", 0.0) * std::stod(m.group));
+    if (missed >= 1.0) return;
+    Mod damage = builtin("Damage", ModType::Additional, kThrillDamage * (1.0 - missed), "Thrill Barrier");
+    damage.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
+    db.add(damage);
+    r.breakdown.add("Buffs", std::format("Thrill Barrier: up {:.0f}% of the time, +{:.3g}% additional Elemental Damage", (1.0 - missed) * 100.0, kThrillDamage * (1.0 - missed)));
 }
 
 } // namespace tob::calc

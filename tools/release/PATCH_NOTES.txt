@@ -58,6 +58,11 @@ Defences and recovery
   Cruelty deal to you.
 - Red Shoes of Cruelty's additional damage taken by enemies counts in DPS.
 - The follower's Frost Shield and Life Tonic reach you without ticking their lines.
+- With "seconds between enemy hits" set in Config, Deflection counts from Reaping, moving and being hit too, and so does what
+  keeps hits from using it up, like Falling Stars and Into the Night.
+- Thrill Barrier and Hardened Barrier add their +20% additional damage: Guild Guard Boots, and Illusory Chimera while Config's
+  Barrier active is on.
+- Precise: Harmony's and Precise: Purify's immunities are listed.
 - The Brave's Dirge's damage after entering Low Life counts for as often as your own costs and recovery take your Life there.
 - The Main tab shows what your Synthetic Troops and Spirit Magi survive: their Life, Energy Shield, recovery and biggest hit
   of each type, with Command, Bond, their supports, your auras and the lines that name Minions.
