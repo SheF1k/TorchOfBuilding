@@ -1,5 +1,6 @@
 #include "NewItemWizard.h"
 #include "GameImages.h"
+#include "Lang.h"
 
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -20,11 +21,45 @@ std::string ss(const QString& s) { return s.toStdString(); }
 
 // What each base type's main stat gives (owner): STR Armor, DEX Evasion, INT Energy Shield.
 QString typeLabel(const std::string& type) {
-    const QString t = qs(type);
-    if (t.startsWith("STR ")) return t + "  ·  Armor";
-    if (t.startsWith("DEX ")) return t + "  ·  Evasion";
-    if (t.startsWith("INT ")) return t + "  ·  Energy Shield";
-    return t;
+    const QString t = qs(type), shown = lang::name(t);
+    if (t.startsWith("STR ")) return NewItemWizard::tr("%1  ·  Armor").arg(shown);
+    if (t.startsWith("DEX ")) return NewItemWizard::tr("%1  ·  Evasion").arg(shown);
+    if (t.startsWith("INT ")) return NewItemWizard::tr("%1  ·  Energy Shield").arg(shown);
+    return shown;
+}
+
+// The slots' names, looked up where one is shown (Slot::label is what the code goes by).
+[[maybe_unused]] constexpr const char* kSlotWords[] = {
+    QT_TRANSLATE_NOOP("NewItemWizard", "Helmet"), QT_TRANSLATE_NOOP("NewItemWizard", "Chest"),
+    QT_TRANSLATE_NOOP("NewItemWizard", "Gloves"), QT_TRANSLATE_NOOP("NewItemWizard", "Boots"),
+    QT_TRANSLATE_NOOP("NewItemWizard", "Belt"),   QT_TRANSLATE_NOOP("NewItemWizard", "Necklace"),
+    QT_TRANSLATE_NOOP("NewItemWizard", "Ring"),   QT_TRANSLATE_NOOP("NewItemWizard", "Spirit Ring"),
+    QT_TRANSLATE_NOOP("NewItemWizard", "Shield"), QT_TRANSLATE_NOOP("NewItemWizard", "Weapon")};
+
+// Every text in `json` in the app's language, for the search box; nothing in English (its own text is searched too).
+QString searchable(const nlohmann::json& json) {
+    if (lang::english()) return {};
+    if (json.is_string()) return " " + lang::line(qs(json.get<std::string>()).replace(" | ", "\n"));
+    QString out;
+    if (json.is_structured())
+        for (const auto& part : json) out += searchable(part);
+    return out;
+}
+
+// Entries read by their English name, whatever they show.
+void addChoices(QListWidget* list, const std::vector<std::pair<QString, QString>>& choices) {
+    for (const auto& [english, shown] : choices) (new QListWidgetItem(shown, list))->setData(Qt::UserRole, english);
+}
+QString chosen(const QListWidget* list) {
+    return list->currentItem() ? list->currentItem()->data(Qt::UserRole).toString() : QString();
+}
+bool choose(QListWidget* list, const QString& english) {
+    for (int i = 0; i < list->count(); ++i)
+        if (list->item(i)->data(Qt::UserRole).toString() == english) {
+            list->setCurrentRow(i);
+            return true;
+        }
+    return false;
 }
 
 const QString kVorax = "Vorax Limb";
@@ -41,7 +76,7 @@ QLabel* heading(const QString& text) {
 
 NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* parent)
     : QDialog(parent), data_(data), cardFor_(std::move(cardFor)) {
-    setWindowTitle("New item");
+    setWindowTitle(tr("New item"));
     resize(980, 640);
     // Helmet to Weapon in two rows, each with a well-known rare base's picture (owner, 2026-10-31). One-handed
     // weapons go in either hand and shields only in the off hand, so the slots are Shield and Weapon, not hands.
@@ -67,18 +102,18 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     // Page 1: the slots, grey (uncrafted).
     auto* slotPage = new QWidget;
     auto* slotLayout = new QVBoxLayout(slotPage);
-    slotLayout->addWidget(heading("Which slot is the item for?"));
+    slotLayout->addWidget(heading(tr("Which slot is the item for?")));
     auto* grid = new QGridLayout;
     grid->setSpacing(14);
     for (int i = 0; i < static_cast<int>(slots_.size()); ++i) {
         auto* cell = new QVBoxLayout;
         auto* tile = new ItemTile;
         tile->setDraggable(false);   // nothing to drop it on here
-        tile->setItem(i + 1, "base", gearImage(ss(slots_[i].picture)), slots_[i].label);
-        tile->setToolTip(slots_[i].label);
+        tile->setItem(i + 1, "base", gearImage(ss(slots_[i].picture)), tr(slots_[i].label.toUtf8()));
+        tile->setToolTip(tr(slots_[i].label.toUtf8()));
         connect(tile, &ItemTile::clicked, this, [this, i] { showSlot(i); });
         cell->addWidget(tile, 0, Qt::AlignHCenter);
-        auto* name = new QLabel(slots_[i].label);
+        auto* name = new QLabel(tr(slots_[i].label.toUtf8()));
         name->setAlignment(Qt::AlignHCenter);
         cell->addWidget(name);
         grid->addLayout(cell, i / 5, i % 5);
@@ -94,19 +129,19 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     slotTitle_ = heading("");
     left->addWidget(slotTitle_);
     hands_ = new QListWidget;
-    hands_->addItems({"One-Handed", "Two-Handed"});
+    addChoices(hands_, {{"One-Handed", tr("One-Handed")}, {"Two-Handed", tr("Two-Handed")}});
     hands_->setMaximumHeight(52);
     left->addWidget(hands_);
     search_ = new QLineEdit;
-    search_->setPlaceholderText("Search base types");
+    search_->setPlaceholderText(tr("Search base types"));
     search_->setClearButtonEnabled(true);
     left->addWidget(search_);
     types_ = new QListWidget;
     left->addWidget(types_, 1);
-    rarityLabel_ = heading("Rarity");
+    rarityLabel_ = heading(tr("Rarity"));
     left->addWidget(rarityLabel_);
     rarities_ = new QListWidget;
-    rarities_->addItems({"Rare", "Legendary"});
+    addChoices(rarities_, {{"Rare", tr("Rare")}, {"Legendary", tr("Legendary")}});
     rarities_->setMaximumHeight(52);
     left->addWidget(rarities_);
     auto* leftBox = new QWidget;
@@ -117,7 +152,7 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     itemsTitle_ = heading("");
     right->addWidget(itemsTitle_);
     itemSearch_ = new QLineEdit;
-    itemSearch_->setPlaceholderText("Search items by name or affix");
+    itemSearch_->setPlaceholderText(tr("Search items by name or affix"));
     itemSearch_->setClearButtonEnabled(true);
     right->addWidget(itemSearch_);
     items_ = new TileGrid;
@@ -131,9 +166,9 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     pages_->addWidget(pickPage);
 
     auto* buttons = new QHBoxLayout;
-    back_ = new QPushButton("Back");
-    next_ = new QPushButton("Next: craft it");
-    auto* cancel = new QPushButton("Cancel");
+    back_ = new QPushButton(tr("Back"));
+    next_ = new QPushButton(tr("Next: craft it"));
+    auto* cancel = new QPushButton(tr("Cancel"));
     buttons->addWidget(back_);
     buttons->addStretch();
     buttons->addWidget(next_);
@@ -153,7 +188,7 @@ NewItemWizard::NewItemWizard(const CraftData& data, CardFor cardFor, QWidget* pa
     connect(hands_, &QListWidget::currentRowChanged, this, [this] { fillTypes(); });
     connect(search_, &QLineEdit::textChanged, this, [this] { fillTypes(); });
     connect(types_, &QListWidget::currentRowChanged, this, [this] {
-        const bool vorax = types_->currentItem() && types_->currentItem()->data(Qt::UserRole).toString() == kVorax;
+        const bool vorax = chosen(types_) == kVorax;
         // A Vorax limb has no rarity choice: its limbs show straight away.
         rarityLabel_->setVisible(types_->currentItem() && !vorax);
         rarities_->setVisible(types_->currentItem() && !vorax);
@@ -195,7 +230,7 @@ void NewItemWizard::showSlot(int index) {
     slot_ = index;
     popup_->hide();
     const bool weapon = slots_[index].label == "Weapon";
-    slotTitle_->setText(slots_[index].label + ": base type");
+    slotTitle_->setText(tr("%1: base type").arg(tr(slots_[index].label.toUtf8())));
     hands_->setVisible(weapon);
     hands_->setCurrentRow(-1);
     search_->clear();
@@ -207,13 +242,13 @@ void NewItemWizard::showSlot(int index) {
 
 void NewItemWizard::fillTypes() {
     if (slot_ < 0) return;
-    const QString before = types_->currentItem() ? types_->currentItem()->data(Qt::UserRole).toString() : QString();
+    const QString before = chosen(types_);
     const QSignalBlocker quiet(types_);
     types_->clear();
-    const QString hand = hands_->currentItem() ? hands_->currentItem()->text() : QString();
+    const QString hand = chosen(hands_);
     const QString filter = search_->text().trimmed();
     auto add = [&](const QString& label, const QString& type) {
-        if (!filter.isEmpty() && !label.contains(filter, Qt::CaseInsensitive)) return;
+        if (!filter.isEmpty() && !label.contains(filter, Qt::CaseInsensitive) && !type.contains(filter, Qt::CaseInsensitive)) return;
         auto* row = new QListWidgetItem(label, types_);
         row->setData(Qt::UserRole, type);
     };
@@ -227,9 +262,8 @@ void NewItemWizard::fillTypes() {
     auto rank = [](const std::string& t) { return t.starts_with("STR ") ? 0 : t.starts_with("DEX ") ? 1 : t.starts_with("INT ") ? 2 : 3; };
     std::stable_sort(types.begin(), types.end(), [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
     for (const std::string& t : types) add(typeLabel(t), qs(t));
-    if (!slots_[slot_].vorax.isEmpty()) add(kVorax + "  ·  Vorax crafting", kVorax);
-    for (int i = 0; i < types_->count(); ++i)
-        if (types_->item(i)->data(Qt::UserRole).toString() == before) types_->setCurrentRow(i);
+    if (!slots_[slot_].vorax.isEmpty()) add(tr("Vorax Limb  ·  Vorax crafting"), kVorax);
+    choose(types_, before);
     const bool vorax = before == kVorax && types_->currentItem();
     rarityLabel_->setVisible(types_->currentItem() && !vorax);
     rarities_->setVisible(types_->currentItem() && !vorax);
@@ -242,8 +276,7 @@ void NewItemWizard::fillItems() {
     selected_ = -1;
     next_->setEnabled(false);
     const Slot& s = slot_ >= 0 ? slots_[slot_] : Slot{};
-    const QString type = types_->currentItem() ? types_->currentItem()->data(Qt::UserRole).toString() : QString();
-    const QString rarity = rarities_->currentItem() ? rarities_->currentItem()->text() : QString();
+    const QString type = chosen(types_), rarity = chosen(rarities_);
     QString title;
     if (type == kVorax) {
         // Every limb for this body part: "Vorax Limb: Legs" and "Vorax Aberrant Limb: Legs".
@@ -255,7 +288,7 @@ void NewItemWizard::fillItems() {
         std::stable_sort(choices_.begin(), choices_.end(), [](const Choice& a, const Choice& b) {
             return !a.name.contains("Aberrant") && b.name.contains("Aberrant");   // the plain limb first
         });
-        title = "Vorax limbs";
+        title = tr("Vorax limbs");
     } else if (!type.isEmpty() && rarity == "Rare") {
         // The type's bases, highest level first.
         std::vector<nlohmann::json> bases;
@@ -266,32 +299,32 @@ void NewItemWizard::fillItems() {
             const std::string name = b.value("name", "");
             choices_.push_back({qs(name), {{"slot", ss(s.craftSlot)}, {"name", name},
                                            {"craft", {{"kind", "crafted"}, {"type", ss(type)}, {"base", name}, {"ilvl", 100}}}},
-                                qs(name + " " + b.value("lines", nlohmann::json::array()).dump())});
+                                qs(name + " " + b.value("lines", nlohmann::json::array()).dump()) + searchable(b.value("lines", nlohmann::json::array()))});
         }
-        title = type + ": rare bases";
+        title = tr("%1: rare bases").arg(lang::name(type));
     } else if (!type.isEmpty() && rarity == "Legendary") {
         const auto& slugs = data_.gearTypes[ss(type)].value("legendaries", nlohmann::json::array());
         for (auto it = data_.legendaries.begin(); it != data_.legendaries.end(); ++it) {
             if (!it->is_object() || std::find(slugs.begin(), slugs.end(), it->value("slug", "")) == slugs.end()) continue;
             choices_.push_back({qs(it.key()), {{"slot", ss(s.craftSlot)}, {"name", it.key()},
                                                {"craft", {{"kind", "legendary"}, {"legendary", {{"name", it.key()}}}}}},
-                                qs(it.key() + " " + it->value("variants", nlohmann::json::object()).dump())});
+                                qs(it.key() + " " + it->value("variants", nlohmann::json::object()).dump()) + searchable(it->value("variants", nlohmann::json::object()))});
         }
-        title = type + ": legendaries";
+        title = tr("%1: legendaries").arg(lang::name(type));
     }
     // The search box keeps the items whose name or lines hold every word typed.
     const QStringList words = itemSearch_->text().split(' ', Qt::SkipEmptyParts);
     std::erase_if(choices_, [&](const Choice& c) {
-        const QString text = c.text.isEmpty() ? c.name : c.text;
+        const QString text = (c.text.isEmpty() ? c.name : c.text) + " " + lang::name(c.name);
         return std::any_of(words.begin(), words.end(), [&](const QString& w) { return !text.contains(w, Qt::CaseInsensitive); });
     });
     itemSearch_->setVisible(!title.isEmpty());
     if (!title.isEmpty())
-        title += QString(" (%1) — hover for the card, double-click or Next to craft").arg(choices_.size());
+        title = tr("%1 (%2) — hover for the card, double-click or Next to craft").arg(title).arg(choices_.size());
     else if (!type.isEmpty())
-        title = "Pick a rarity";
+        title = tr("Pick a rarity");
     else
-        title = "Pick a base type";
+        title = tr("Pick a base type");
     itemsTitle_->setText(title);
 
     std::vector<ItemTile*> tiles;
@@ -306,8 +339,8 @@ void NewItemWizard::fillItems() {
                                : kind == "crafted"   ? "base"
                                : std::find(ultimate.begin(), ultimate.end(), ss(c.name)) != ultimate.end() ? "ultimate"
                                                                                                           : "legendary";
-        tile->setItem(i + 1, colour, gearImage(ss(c.name)), c.name);
-        tile->setToolTip(c.name);
+        tile->setItem(i + 1, colour, gearImage(ss(c.name)), lang::name(c.name));
+        tile->setToolTip(lang::name(c.name));
         connect(tile, &ItemTile::clicked, this, [this, i] { select(i); });
         connect(tile, &ItemTile::doubleClicked, this, [this, i] {
             select(i);
@@ -316,7 +349,7 @@ void NewItemWizard::fillItems() {
         connect(tile, &ItemTile::hovered, this, [this, i, tile] {
             ItemCard card = cardFor_(choices_[i].item);
             if (choices_[i].item["craft"].value("kind", "") == "crafted") card.rarity = "base";
-            popup_->showCard(card, QRect(tile->mapToGlobal(QPoint(0, 0)), tile->size()));
+            popup_->showCard(inLanguage(card), QRect(tile->mapToGlobal(QPoint(0, 0)), tile->size()));
         });
         connect(tile, &ItemTile::left, popup_, &QWidget::hide);
         tiles.push_back(tile);
@@ -358,26 +391,15 @@ QStringList NewItemWizard::typeNames() const {
 }
 
 bool NewItemWizard::chooseHand(const QString& hand) {
-    const auto found = hands_->findItems(hand, Qt::MatchExactly);
-    if (found.isEmpty()) return false;
-    hands_->setCurrentItem(found.first());
-    return true;
+    return choose(hands_, hand);
 }
 
 bool NewItemWizard::chooseType(const QString& type) {
-    for (int i = 0; i < types_->count(); ++i)
-        if (types_->item(i)->data(Qt::UserRole).toString() == type) {
-            types_->setCurrentRow(i);
-            return true;
-        }
-    return false;
+    return choose(types_, type);
 }
 
 bool NewItemWizard::chooseRarity(const QString& rarity) {
-    const auto found = rarities_->findItems(rarity, Qt::MatchExactly);
-    if (found.isEmpty()) return false;
-    rarities_->setCurrentItem(found.first());
-    return true;
+    return choose(rarities_, rarity);
 }
 
 QStringList NewItemWizard::itemNames() const {

@@ -1,7 +1,8 @@
 # The app in other languages
 
-A pilot (2026-12-25): the Settings window and the Gear tab in Simplified Chinese (`zh_CN`), chosen under Settings > General
-and applied when the app starts. Everything else is in English.
+A pilot (2026-12-25): the Settings window, the Gear tab, the Crafter and the New item window in Simplified Chinese (`zh_CN`),
+chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
+other tabs use too (the inventory picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 
 **English stays the working language.** Builds, the engine, the parser, share codes and every key hold the game's English
 text. A text is translated where it is drawn and nowhere else, so a build and its DPS are the same in every language.
@@ -33,10 +34,13 @@ version of it is deployed (`worker/README.md`); the one before files them as bug
 ## Translating another tab
 Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, show its game lines through `lang::line` and
 names through `lang::name`, and add its pages to `pages()` in `languages.py`. Texts that are compared or saved (tab names,
-slots, combo entries read with `currentText`) need a key of their own first. Then add it to the `language` run of
+slots, combo entries read with `currentText`) need a key of their own first: the Crafter's lists show the translation and hold
+the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` run of
 `tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
 
 ## Adding a language
+A name tlidb has no Chinese for stays in English (the Vorax corrosions: Festered, Hyperplastic, ...).
+
 tlidb has `cn`, `tw`, `ko`, `ja` and `ru`. Add the code to `CODES` in `languages.py`, `TOB_LANGUAGES` in
 `app/CMakeLists.txt` and `lang::all()`; run `python tools/scraper/languages.py <code>` (about 15 minutes the first time, the
 pages are then kept in `data/raw/`), and `tob_lupdate`. `lang::start` names the font for Chinese; another script may need its own.

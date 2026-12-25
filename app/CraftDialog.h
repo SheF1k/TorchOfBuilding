@@ -186,6 +186,7 @@ public:
         QString library;   // "Basic", "Advanced", "Ultimate"
         QString highest;   // "T1"
         bool enabled = true;
+        QString whyShown;  // `why` in the app's language
         QString why;       // "The same type of affix already exists", "Unlocks at Item Lv. 100", ...
     };
     // With a tier ("3"), each affix at that tier (the board's "Tier:"); without, the game's own list.
@@ -223,6 +224,11 @@ private:
     };
 
     const nlohmann::json* typeData() const;
+    // The lists show the app's language and hold the English name, which is what these give.
+    QString typeKey() const;
+    QString legendaryKey() const;
+    QString itemKey() const;          // the item's name: the legendary, the limb or the base
+    bool advancedSequence() const;    // the TOWER Sequence picked is an Advanced one
     void fillCorrosion();
     void fillTypes();
     void typeChanged();
@@ -348,6 +354,7 @@ private:
     int boardSlot_ = 0;
     int boardMode_ = -1;    // the picker's tabs: 0 affixes (4 with Organ Grafts), 1 Sequences, 2 blends, 3 base affixes
     // Organ grafts on the board.
+    QString slotShown(int slot) const;   // slotText in the app's language
     int graftAt(int slot) const;   // the graft (0, 1) on affix slot 0-5, or -1
     void graftLine(int slot, const QString& legendary, const QString& line);
     void refreshOrganGrid();

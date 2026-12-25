@@ -2,6 +2,427 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
+    <name>CraftDialog</name>
+    <message>
+        <source>Empty affix</source>
+        <translation type="unfinished">空词缀</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation type="unfinished">初阶</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation type="unfinished">进阶</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">至臻</translation>
+    </message>
+    <message>
+        <source>Beam Line</source>
+        <translation type="unfinished">射线词缀</translation>
+    </message>
+    <message>
+        <source>Cold Damage Line</source>
+        <translation type="unfinished">冰冷伤害词缀</translation>
+    </message>
+    <message>
+        <source>Fire Damage Line</source>
+        <translation type="unfinished">火焰伤害词缀</translation>
+    </message>
+    <message>
+        <source>Lightning Damage Line</source>
+        <translation type="unfinished">闪电伤害词缀</translation>
+    </message>
+    <message>
+        <source>Focus Skill Level Line</source>
+        <translation type="unfinished">贯注技能等级词缀</translation>
+    </message>
+    <message>
+        <source>Focus Skill Slot Line</source>
+        <translation type="unfinished">贯注技能栏位词缀</translation>
+    </message>
+    <message>
+        <source>Max Life or Energy Shield Line</source>
+        <translation type="unfinished">最大生命或护盾词缀</translation>
+    </message>
+    <message>
+        <source>Max Spell Burst Line</source>
+        <translation type="unfinished">法术迸发上限词缀</translation>
+    </message>
+    <message>
+        <source>Multistrike Count Line</source>
+        <translation type="unfinished">连续攻击计数词缀</translation>
+    </message>
+    <message>
+        <source>Ring Slot Line</source>
+        <translation type="unfinished">戒指栏位词缀</translation>
+    </message>
+    <message>
+        <source>Triggered Skill Line</source>
+        <translation type="unfinished">触发技能词缀</translation>
+    </message>
+    <message>
+        <source>Random Blessing</source>
+        <translation type="unfinished">随机祝福</translation>
+    </message>
+    <message>
+        <source>Random Elemental Damage</source>
+        <translation type="unfinished">随机元素伤害</translation>
+    </message>
+    <message>
+        <source>Random Max/Min Channeled Stacks affix</source>
+        <translation type="unfinished">随机引导层数上限/下限词缀</translation>
+    </message>
+    <message>
+        <source>Intermediate Sequence</source>
+        <translation type="unfinished">中阶序列</translation>
+    </message>
+    <message>
+        <source>Advanced Sequence</source>
+        <translation type="unfinished">高阶序列</translation>
+    </message>
+    <message>
+        <source>Craft item: %1</source>
+        <translation type="unfinished">打造装备：%1</translation>
+    </message>
+    <message>
+        <source>Crafted</source>
+        <translation type="unfinished">打造装备</translation>
+    </message>
+    <message>
+        <source>Vorax limb</source>
+        <translation type="unfinished">渴瘾肢体</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Gear type</source>
+        <translation type="unfinished">装备类型</translation>
+    </message>
+    <message>
+        <source>Base</source>
+        <translation type="unfinished">基底</translation>
+    </message>
+    <message>
+        <source>82 (up to T2)</source>
+        <translation type="unfinished">82（最高 T2）</translation>
+    </message>
+    <message>
+        <source>86+ (up to T1)</source>
+        <translation type="unfinished">86+（最高 T1）</translation>
+    </message>
+    <message>
+        <source>100, Priceless (T0, Ultimate affixes)</source>
+        <translation type="unfinished">100，珍品（T0、至臻词缀）</translation>
+    </message>
+    <message>
+        <source>Item level</source>
+        <translation type="unfinished">物品等级</translation>
+    </message>
+    <message>
+        <source>Corrosion</source>
+        <translation type="unfinished">侵蚀</translation>
+    </message>
+    <message>
+        <source>Corroded by the limb&apos;s corrosion</source>
+        <translation type="unfinished">因肢体的侵蚀而变为已侵蚀</translation>
+    </message>
+    <message>
+        <source>Prefix %1</source>
+        <translation type="unfinished">前缀 %1</translation>
+    </message>
+    <message>
+        <source>Suffix %1</source>
+        <translation type="unfinished">后缀 %1</translation>
+    </message>
+    <message>
+        <source>Remove this slot&apos;s affix</source>
+        <translation type="unfinished">移除此栏位的词缀</translation>
+    </message>
+    <message>
+        <source>Search legendaries</source>
+        <translation type="unfinished">搜索传奇装备（中英文均可）</translation>
+    </message>
+    <message>
+        <source>Blending (belts) and TOWER Sequence (weapons)</source>
+        <translation type="unfinished">调香秘仪（腰带）与高塔序列（武器）</translation>
+    </message>
+    <message>
+        <source>Blending Ritual</source>
+        <translation type="unfinished">调香秘仪</translation>
+    </message>
+    <message>
+        <source>TOWER Sequence</source>
+        <translation type="unfinished">高塔序列</translation>
+    </message>
+    <message>
+        <source>Corrosion Base (Mutation)</source>
+        <translation type="unfinished">侵蚀基底（异化）</translation>
+    </message>
+    <message>
+        <source>Aember Base %1</source>
+        <translation type="unfinished">灾烬基础词缀 %1</translation>
+    </message>
+    <message>
+        <source>Not corroded</source>
+        <translation type="unfinished">未侵蚀</translation>
+    </message>
+    <message>
+        <source>Festered (corroded only)</source>
+        <translation type="unfinished">Festered（仅变为已侵蚀）</translation>
+    </message>
+    <message>
+        <source>Hyperplastic (1 affix +1-2 tiers)</source>
+        <translation type="unfinished">Hyperplastic（1 条词缀提升 1-2 阶）</translation>
+    </message>
+    <message>
+        <source>Limb-Stitched (2 affixes +1-2 tiers)</source>
+        <translation type="unfinished">Limb-Stitched（2 条词缀提升 1-2 阶）</translation>
+    </message>
+    <message>
+        <source>Metamorphosized (all prefixes +1-2 tiers)</source>
+        <translation type="unfinished">Metamorphosized（所有前缀提升 1-2 阶）</translation>
+    </message>
+    <message>
+        <source>Derived (all suffixes +1-2 tiers)</source>
+        <translation type="unfinished">Derived（所有后缀提升 1-2 阶）</translation>
+    </message>
+    <message>
+        <source>Void or Chaos (corroded, values only)</source>
+        <translation type="unfinished">虚无或混沌（已侵蚀，仅改变数值）</translation>
+    </message>
+    <message>
+        <source>Arrogance (1 affix +1 tier)</source>
+        <translation type="unfinished">傲慢（1 条词缀提升 1 阶）</translation>
+    </message>
+    <message>
+        <source>Desecration (2 affixes +1 tier)</source>
+        <translation type="unfinished">亵渎（2 条词缀提升 1 阶）</translation>
+    </message>
+    <message>
+        <source>Mutation (base affixes become 1 Corrosion Base)</source>
+        <translation type="unfinished">异化（基础词缀变为 1 条侵蚀基底）</translation>
+    </message>
+    <message>
+        <source>Made from First Aember (Aember Bases, up to 3 affixes +1 tier)</source>
+        <translation type="unfinished">由原初灾烬制成（灾烬基础词缀，最多 3 条词缀提升 1 阶）</translation>
+    </message>
+    <message>
+        <source>%1  (lv %2)</source>
+        <translation type="unfinished">%1（等级 %2）</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">（无）</translation>
+    </message>
+    <message>
+        <source>(Empty)</source>
+        <translation type="unfinished">（空）</translation>
+    </message>
+    <message>
+        <source>No upgrade</source>
+        <translation type="unfinished">不提升</translation>
+    </message>
+    <message>
+        <source>Corrosion +%1 tiers</source>
+        <translation type="unfinished">侵蚀提升 %1 阶</translation>
+    </message>
+    <message>
+        <source>Corrosion +%1 tier</source>
+        <translation type="unfinished">侵蚀提升 %1 阶</translation>
+    </message>
+    <message>
+        <source>Legendary  |  %1</source>
+        <translation type="unfinished">传奇  |  %1</translation>
+    </message>
+    <message>
+        <source>Item Level: %1  |  Slot: %2</source>
+        <translation type="unfinished">物品等级：%1  |  部位：%2</translation>
+    </message>
+    <message>
+        <source>Legendary affix</source>
+        <translation type="unfinished">传奇词缀</translation>
+    </message>
+    <message>
+        <source>The chosen affix: its rolls and corrosion</source>
+        <translation type="unfinished">所选词缀：数值与侵蚀</translation>
+    </message>
+    <message>
+        <source>No T%1 for this affix</source>
+        <translation type="unfinished">该词缀没有 T%1</translation>
+    </message>
+    <message>
+        <source>Unlocks at Item Lv. %1</source>
+        <translation type="unfinished">物品等级 %1 解锁</translation>
+    </message>
+    <message>
+        <source>The same type of affix already exists</source>
+        <translation type="unfinished">已存在同类词缀</translation>
+    </message>
+    <message>
+        <source>A gear can have up to 2 %1 affix(es)</source>
+        <translation type="unfinished">每件装备至多拥有 2 条%1词缀</translation>
+    </message>
+    <message>
+        <source>Base Affix (%1/%2)</source>
+        <translation type="unfinished">基础词缀（%1/%2）</translation>
+    </message>
+    <message>
+        <source>Sequence (%1/1)</source>
+        <translation type="unfinished">高塔序列（%1/1）</translation>
+    </message>
+    <message>
+        <source>Blending Affix (%1/1)</source>
+        <translation type="unfinished">调香词缀（%1/1）</translation>
+    </message>
+    <message>
+        <source>Pre-fix (%1/3)</source>
+        <translation type="unfinished">前缀（%1/3）</translation>
+    </message>
+    <message>
+        <source>Suffix (%1/3)</source>
+        <translation type="unfinished">后缀（%1/3）</translation>
+    </message>
+    <message>
+        <source>Basic Affix</source>
+        <translation type="unfinished">初阶词缀</translation>
+    </message>
+    <message>
+        <source>Advanced Affix</source>
+        <translation type="unfinished">进阶词缀</translation>
+    </message>
+    <message>
+        <source>Ultimate Affix</source>
+        <translation type="unfinished">至臻词缀</translation>
+    </message>
+    <message>
+        <source>Medium Talent</source>
+        <translation type="unfinished">中型天赋</translation>
+    </message>
+    <message>
+        <source>Core Talent</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Aromatic Talent</source>
+        <translation type="unfinished">异香天赋</translation>
+    </message>
+    <message>
+        <source>Corrosion Base Affix</source>
+        <translation type="unfinished">侵蚀基底词缀</translation>
+    </message>
+    <message>
+        <source>Base Affix</source>
+        <translation type="unfinished">基础词缀</translation>
+    </message>
+    <message>
+        <source>Organ Grafts</source>
+        <translation type="unfinished">器官缝合</translation>
+    </message>
+    <message>
+        <source>Replace the affix at this location</source>
+        <translation type="unfinished">替换此位置的词缀</translation>
+    </message>
+    <message>
+        <source>Add an affix at this location</source>
+        <translation type="unfinished">在此位置添加词缀</translation>
+    </message>
+    <message>
+        <source>Grafted from %1: %2 of 2 graft affixes used</source>
+        <translation type="unfinished">缝合自%1：已使用 %2/2 条缝合词缀</translation>
+    </message>
+    <message>
+        <source>Choose a legendary to graft its affixes</source>
+        <translation type="unfinished">选择一件传奇装备以缝合其词缀</translation>
+    </message>
+    <message>
+        <source>%1: choose an affix to graft here</source>
+        <translation type="unfinished">%1：选择要缝合到此处的词缀</translation>
+    </message>
+    <message>
+        <source>Already grafted</source>
+        <translation type="unfinished">已缝合</translation>
+    </message>
+    <message>
+        <source>A limb grafts up to 2 affixes</source>
+        <translation type="unfinished">一个肢体最多缝合 2 条词缀</translation>
+    </message>
+    <message>
+        <source>Unable to add Ultimate Affixes to non-Priceless gear.</source>
+        <translation type="unfinished">无法为非珍品装备添加至臻词缀。</translation>
+    </message>
+    <message>
+        <source>Corroded</source>
+        <translation type="unfinished">已侵蚀</translation>
+    </message>
+    <message>
+        <source>Corrodes to %1</source>
+        <translation type="unfinished">侵蚀后变为 %1</translation>
+    </message>
+    <message>
+        <source>Rolled from:</source>
+        <translation type="unfinished">可能的词缀：</translation>
+    </message>
+    <message>
+        <source>Already on another line of this item: it never rolls one twice</source>
+        <translation type="unfinished">该装备的另一条词缀已是此项：同一项不会出现两次</translation>
+    </message>
+    <message>
+        <source>Lower-level legendaries roll lower versions of some lines</source>
+        <translation type="unfinished">低等级的传奇装备，部分词缀为较低阶的版本</translation>
+    </message>
+    <message>
+        <source>Tier %1</source>
+        <translation type="unfinished">阶级 %1</translation>
+    </message>
+    <message>
+        <source>First Aember Mutations (keeps base affixes, Aember Bases up to 4)</source>
+        <translation type="unfinished">原初灾烬异化（保留基础词缀，灾烬基础词缀最多 4 条）</translation>
+    </message>
+    <message>
+        <source>DPS with this item in %1</source>
+        <translation type="unfinished">将此装备穿戴到%1时的 DPS</translation>
+    </message>
+</context>
+<context>
+    <name>CraftUndo</name>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished">撤销</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation type="unfinished">重做</translation>
+    </message>
+    <message>
+        <source>Undo the last change in this window (Ctrl+Z)</source>
+        <translation type="unfinished">撤销此窗口中的上一次更改（Ctrl+Z）</translation>
+    </message>
+    <message>
+        <source>Redo the change undone last (Ctrl+Y or Ctrl+Shift+Z)</source>
+        <translation type="unfinished">重做上一次撤销的更改（Ctrl+Y 或 Ctrl+Shift+Z）</translation>
+    </message>
+</context>
+<context>
+    <name>DpsStrip</name>
+    <message>
+        <source>Working out…</source>
+        <translation type="unfinished">正在计算…</translation>
+    </message>
+    <message>
+        <source>No change</source>
+        <translation type="unfinished">无变化</translation>
+    </message>
+</context>
+<context>
     <name>GearEditor</name>
     <message>
         <source>DPS could not be worked out</source>
@@ -251,6 +672,18 @@
         <source>Worn items are not in the inventory grid and stay worn. Undo (Ctrl+Z) brings them all back.</source>
         <translation type="unfinished">已穿戴的装备不在背包中，不会受影响。撤销（Ctrl+Z）可全部恢复。</translation>
     </message>
+    <message>
+        <source>%1 empty</source>
+        <translation type="unfinished">%1为空</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">更改之前</translation>
+    </message>
+    <message>
+        <source>Worn now: %1</source>
+        <translation type="unfinished">当前穿戴：%1</translation>
+    </message>
 </context>
 <context>
     <name>InventoryPicker</name>
@@ -386,6 +819,174 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     <message>
         <source>Equipped</source>
         <translation type="unfinished">已装备</translation>
+    </message>
+</context>
+<context>
+    <name>ModDps</name>
+    <message>
+        <source>This mod on its own: %1</source>
+        <translation type="unfinished">仅此词缀：%1</translation>
+    </message>
+    <message>
+        <source>Picking this: %1</source>
+        <translation type="unfinished">选择此项：%1</translation>
+    </message>
+    <message>
+        <source>Affix DPS %</source>
+        <translation type="unfinished">词缀 DPS %</translation>
+    </message>
+    <message>
+        <source>Also shows what each mod already on the item adds to the DPS on its own</source>
+        <translation type="unfinished">同时显示装备上每条现有词缀单独增加的 DPS</translation>
+    </message>
+</context>
+<context>
+    <name>NewItemWizard</name>
+    <message>
+        <source>%1  ·  Armor</source>
+        <translation type="unfinished">%1  ·  护甲</translation>
+    </message>
+    <message>
+        <source>%1  ·  Evasion</source>
+        <translation type="unfinished">%1  ·  闪避</translation>
+    </message>
+    <message>
+        <source>%1  ·  Energy Shield</source>
+        <translation type="unfinished">%1  ·  护盾</translation>
+    </message>
+    <message>
+        <source>Helmet</source>
+        <translation type="unfinished">头部</translation>
+    </message>
+    <message>
+        <source>Chest</source>
+        <translation type="unfinished">胸部</translation>
+    </message>
+    <message>
+        <source>Gloves</source>
+        <translation type="unfinished">手套</translation>
+    </message>
+    <message>
+        <source>Boots</source>
+        <translation type="unfinished">鞋子</translation>
+    </message>
+    <message>
+        <source>Belt</source>
+        <translation type="unfinished">腰带</translation>
+    </message>
+    <message>
+        <source>Necklace</source>
+        <translation type="unfinished">项链</translation>
+    </message>
+    <message>
+        <source>Ring</source>
+        <translation type="unfinished">戒指</translation>
+    </message>
+    <message>
+        <source>Spirit Ring</source>
+        <translation type="unfinished">灵戒</translation>
+    </message>
+    <message>
+        <source>Shield</source>
+        <translation type="unfinished">盾牌</translation>
+    </message>
+    <message>
+        <source>Weapon</source>
+        <translation type="unfinished">武器</translation>
+    </message>
+    <message>
+        <source>New item</source>
+        <translation type="unfinished">新建装备</translation>
+    </message>
+    <message>
+        <source>Which slot is the item for?</source>
+        <translation type="unfinished">装备用于哪个部位？</translation>
+    </message>
+    <message>
+        <source>One-Handed</source>
+        <translation type="unfinished">单手</translation>
+    </message>
+    <message>
+        <source>Two-Handed</source>
+        <translation type="unfinished">双手</translation>
+    </message>
+    <message>
+        <source>Search base types</source>
+        <translation type="unfinished">搜索基底类型（中英文均可）</translation>
+    </message>
+    <message>
+        <source>Rarity</source>
+        <translation type="unfinished">稀有度</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Search items by name or affix</source>
+        <translation type="unfinished">按名称或词缀搜索装备（中英文均可）</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished">返回</translation>
+    </message>
+    <message>
+        <source>Next: craft it</source>
+        <translation type="unfinished">下一步：打造</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>%1: base type</source>
+        <translation type="unfinished">%1：基底类型</translation>
+    </message>
+    <message>
+        <source>Vorax Limb  ·  Vorax crafting</source>
+        <translation type="unfinished">渴瘾肢体  ·  渴瘾打造</translation>
+    </message>
+    <message>
+        <source>Vorax limbs</source>
+        <translation type="unfinished">渴瘾肢体</translation>
+    </message>
+    <message>
+        <source>%1: rare bases</source>
+        <translation type="unfinished">%1：稀有基底</translation>
+    </message>
+    <message>
+        <source>%1: legendaries</source>
+        <translation type="unfinished">%1：传奇装备</translation>
+    </message>
+    <message>
+        <source>%1 (%2) — hover for the card, double-click or Next to craft</source>
+        <translation type="unfinished">%1（%2 件）— 悬停查看卡片，双击或点击“下一步”进行打造</translation>
+    </message>
+    <message>
+        <source>Pick a rarity</source>
+        <translation type="unfinished">选择稀有度</translation>
+    </message>
+    <message>
+        <source>Pick a base type</source>
+        <translation type="unfinished">选择基底类型</translation>
+    </message>
+</context>
+<context>
+    <name>RollEditor</name>
+    <message>
+        <source>%1  (%2 to %3)</source>
+        <translation type="unfinished">%1（%2 至 %3）</translation>
+    </message>
+</context>
+<context>
+    <name>Searchable</name>
+    <message>
+        <source>Type to search...</source>
+        <translation type="unfinished">输入以搜索...</translation>
     </message>
 </context>
 <context>
@@ -795,12 +1396,19 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">对此屏幕来说太大</translation>
     </message>
     <message>
-        <source>A first try: only Settings and the Gear tab are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前仅翻译了“设置”和装备标签页，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
-    </message>
-    <message>
         <source>Suggest a better translation...</source>
         <translation type="unfinished">建议更好的翻译...</translation>
+    </message>
+    <message>
+        <source>A first try: only Settings, the Gear tab, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前仅翻译了“设置”、装备标签页、打造器和“新建装备”窗口，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
+    </message>
+</context>
+<context>
+    <name>TierBar</name>
+    <message>
+        <source>Tier:</source>
+        <translation type="unfinished">阶级：</translation>
     </message>
 </context>
 <context>

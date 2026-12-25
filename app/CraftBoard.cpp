@@ -47,12 +47,18 @@ QFont BoardSlot::textFont() const { return scaled(font(), 1.2); }
 
 void BoardSlot::setContent(const QString& text, const QString& tier, const QColor& colour, const QPixmap& icon, bool empty,
                            const QColor& textColour) {
-    text_ = text;
+    text_ = shown_ = text;
     tier_ = tier;
     colour_ = colour;
     icon_ = icon;
     empty_ = empty;
     textColour_ = textColour;
+    updateGeometry();
+    update();
+}
+
+void BoardSlot::setShown(const QString& text) {
+    shown_ = text;
     updateGeometry();
     update();
 }
@@ -81,7 +87,7 @@ void BoardSlot::clearDps() {
 
 int BoardSlot::heightForWidth(int width) const {
     const QFontMetrics metrics(textFont());
-    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - kStrip - kRing - 12 - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, text_);
+    const QRect text = metrics.boundingRect(QRect(0, 0, std::max(80, width - kStrip - kRing - 12 - (hasDps_ ? kModDpsWidth : 0)), 10000), Qt::TextWordWrap, shown_);
     return std::max(46, text.height() + 18);
 }
 
@@ -122,7 +128,7 @@ void BoardSlot::paintEvent(QPaintEvent*) {
     p.setFont(textFont());
     p.setPen(empty_ ? t.muted : textColour_.isValid() ? theme::readable(textColour_, t.base) : t.text);
     const QRectF words(r.left() + kStrip + 4, r.top(), r.width() - kStrip - kRing - 8 - (hasDps_ ? kModDpsWidth : 0), r.height());
-    words_.set(text_, textFont(), words.width(), p.pen().color());
+    words_.set(shown_, textFont(), words.width(), p.pen().color());
     words_.draw(p, words, Qt::AlignVCenter);
     if (hasDps_) {
         p.setFont(scaled(font(), 1.05));
@@ -176,15 +182,23 @@ PickRow::PickRow(QWidget* parent) : QWidget(parent) {
 
 QFont PickRow::textFont() const { return scaled(font(), 1.12); }
 
-QString PickRow::shown() const { return why_.isEmpty() ? text_ : text_ + "\n(" + why_ + ")"; }
+QString PickRow::shown() const { return why_.isEmpty() ? shown_ : shown_ + "\n(" + why_ + ")"; }
 
 void PickRow::setContent(const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why) {
-    text_ = text;
+    text_ = shown_ = text;
     tier_ = tier;
     colour_ = colour;
     enabled_ = enabled;
     why_ = why;
     setCursor(enabled ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    setToolTip(why);
+    updateGeometry();
+    update();
+}
+
+void PickRow::setShown(const QString& text, const QString& why) {
+    shown_ = text;
+    why_ = why;
     setToolTip(why);
     updateGeometry();
     update();
@@ -261,7 +275,7 @@ void PickRow::leaveEvent(QEvent*) {
 TierBar::TierBar(QWidget* parent) : QWidget(parent) {
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    auto* label = new QLabel("Tier:");
+    auto* label = new QLabel(tr("Tier:"));
     label->setFont(scaled(label->font(), 1.12));
     layout->addWidget(label);
     boxes_ = new QHBoxLayout;

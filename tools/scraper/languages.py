@@ -8,9 +8,11 @@ tlidb serves every page in each of the game's languages under the same slug, and
   lines  English line -> its text, numbers left out on both sides: "+# Max Life" -> "+{0} 最大生命" (key() here and
          lang::key in app/Lang.cpp must agree). A number the text says that English does not stays as it is.
          Some lines hold only for some of their numbers (template()): "fixed", line -> [[number or null, ...], text].
-  names  items, gear types and categories by their English name, matched by the page they link to; body parts; core talents.
+  names  items, gear types and categories by their English name, matched by the page they link to; body parts; core talents;
+         what a legendary's random lines are called.
 
-A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab so far: gear types, Vorax limbs, legendaries and the Craft page.
+A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the Crafter and the New item window so far: gear types,
+Vorax limbs, legendaries and the Craft page.
 """
 from __future__ import annotations
 
@@ -76,12 +78,15 @@ def pages() -> list[str]:
             + ["Craft", "Legendary_Gear", "Matchless_Legendary_gear"] + [l["slug"] for l in legendaries.values()])
 
 
-def modifiers(soup: BeautifulSoup) -> dict[str, list[list[str]]]:
-    out: dict[str, list[list[str]]] = {}
+def modifiers(soup: BeautifulSoup) -> dict[str, list[tuple[list[str], list[str]]]]:
+    """Each modifier's lines, and the same with the text around its name where that is all the id is on: an Aromatic
+    Talent's "[<span>Thrice Lucky</span>] Very Lucky Damage" (empty elsewhere)."""
+    out: dict[str, list[tuple[list[str], list[str]]]] = {}
     for span in soup.select("span[data-modifier-id]"):
         for tier in span.select("span.tier"):
             tier.decompose()
-        out.setdefault(span["data-modifier-id"], []).append(tlidb.text_lines(span))
+        named = str(span.previous_sibling or "").rstrip().endswith("[") and str(span.next_sibling or "").startswith("]")
+        out.setdefault(span["data-modifier-id"], []).append((tlidb.text_lines(span), tlidb.text_lines(span.parent) if named else []))
     return out
 
 
@@ -99,6 +104,14 @@ def words(soup: BeautifulSoup) -> list[str]:
     tabs = [re.sub(r"\s*/\d+\s*$", "", a.get_text(" ", strip=True)) for a in soup.select("a.nav-link[data-bs-toggle]")]
     cards = [c.find_all("div", recursive=False) for c in soup.select("div.flex-grow-1")]
     return tabs + [divs[-1].get_text(strip=True) if divs else "" for divs in cards]
+
+
+GROUP = re.compile(r"^\s*<([^/!<>]+)>\s*$")
+
+
+def groups(soup: BeautifulSoup) -> list[str]:
+    """A legendary's random lines ("<A Random Curse Affix>"), in the page's order."""
+    return [" ".join(GROUP.match(t).group(1).split()) for t in soup.find_all(string=GROUP)]
 
 
 def main() -> int:
@@ -129,7 +142,9 @@ def main() -> int:
         other = BeautifulSoup(other_html, "html.parser")
         theirs = modifiers(other)
         for mod, found in modifiers(english).items():
-            for ours, text in zip(found, theirs.get(mod, [])):
+            for (ours, ours_named), (text, text_named) in zip(found, theirs.get(mod, [])):
+                if ours_named and text_named:
+                    ours, text = ours_named, text_named
                 # Line by line when both break alike, else the whole effect as one.
                 pairs = zip(ours, text) if len(ours) == len(text) else []
                 if not pairs:
@@ -148,6 +163,10 @@ def main() -> int:
         for href, texts in names(english).items():
             if href in links:
                 named.setdefault(texts.most_common(1)[0][0], collections.Counter())[links[href].most_common(1)[0][0]] += 1
+        ours, theirs_groups = groups(english), groups(other)
+        if len(ours) == len(theirs_groups):
+            for en, group in zip(ours, theirs_groups):
+                named.setdefault(en, collections.Counter())[group] += 1
         ours, theirs_words = words(english), words(other)
         if len(ours) == len(theirs_words):
             for en, word in zip(ours, theirs_words):

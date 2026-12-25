@@ -1,13 +1,16 @@
-// The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN: Settings and the Gear tab have no English
-// left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN: Settings, the Gear tab, the New item
+// window and the Crafter have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
+#include "CraftBoard.h"
+#include "CraftDialog.h"
 #include "Editors.h"
 #include "FeedbackCheck.h"
 #include "GearView.h"
 #include "Lang.h"
 #include "MainWindow.h"
+#include "NewItemWizard.h"
 #include "SettingsDialog.h"
 
 #include <QAbstractButton>
@@ -15,6 +18,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QFile>
 #include <QFontDatabase>
 #include <QGroupBox>
 #include <QLabel>
@@ -22,8 +26,11 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
+#include <QSettings>
+#include <QTabBar>
 #include <QTabWidget>
 
+#include <map>
 #include <set>
 
 namespace {
@@ -37,6 +44,7 @@ QString withoutKnown(QString text) {
         "GitHub|Windows|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
         "File > Open|Summary|Config|Crafter|Netherrealm|Talents|Import from Game|Recalculate|"
+        "Festered|Hyperplastic|Limb-Stitched|Metamorphosized|Derived|TOWER|"   // tlidb has no Chinese for these
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
@@ -46,9 +54,14 @@ bool english(const QString& text) {
 }
 
 // What a widget and all in it show or say on hover, but for text the player typed or the build holds.
-QStringList textsIn(const QWidget& page) {
+QStringList textsIn(const QWidget& page, bool shownOnly) {
     QStringList out;
     for (const QWidget* w : page.findChildren<QWidget*>()) {
+        if (shownOnly && !w->isVisibleTo(&page)) continue;   // the Crafter keeps its choices in lists out of sight
+        if (const auto* slot = qobject_cast<const BoardSlot*>(w)) out << slot->shownText();
+        else if (const auto* row = qobject_cast<const PickRow*>(w)) out << row->shown();
+        else if (const auto* tabs = qobject_cast<const QTabBar*>(w))
+            for (int i = 0; i < tabs->count(); ++i) out << tabs->tabText(i);
         out << w->toolTip();
         if (const auto* label = qobject_cast<const QLabel*>(w)) out << label->text();
         else if (const auto* button = qobject_cast<const QAbstractButton*>(w)) out << button->text();
@@ -64,8 +77,8 @@ QStringList textsIn(const QWidget& page) {
     return out;
 }
 
-void checkPage(const QWidget& page, const QString& what, const Check& check) {
-    const QStringList texts = textsIn(page);
+void checkPage(const QWidget& page, const QString& what, const Check& check, bool shownOnly = false) {
+    const QStringList texts = textsIn(page, shownOnly);
     QStringList left;
     for (const QString& t : texts)
         if (english(t)) left << "\"" + t + "\"";
@@ -81,6 +94,138 @@ void checkLines(const Check& check) {
     check(taken.contains("-30%") && !english(taken), "a line whose range is below zero is found by its roll: " + taken);
     check(lang::name("Belt") == QString::fromUtf8("腰带"), "gear types have their names");
     check(lang::line("No such line 5") == "No such line 5", "a line without a translation stays as it is");
+}
+
+nlohmann::json openedBuild() {
+    QFile file(QSettings().value("recentBuilds").toStringList().value(0));
+    return file.open(QIODevice::ReadOnly) ? nlohmann::json::parse(file.readAll().toStdString(), nullptr, false) : nlohmann::json();
+}
+
+bool chinese(const nlohmann::json& json) {
+    return QString::fromStdString(json.dump()).contains(QRegularExpression("\\p{Han}"));
+}
+
+// The New item window and the Crafter on each kind of item: nothing in English, and the item as in English.
+void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Check& check, const QString& shots) {
+    const CraftData& data = gear.craftData();
+    const auto save = [&](QWidget& window, const QString& name) {
+        if (!shots.isEmpty()) window.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    NewItemWizard wizard(data, [&gear](const nlohmann::json& item) { return gear.cardForItem(item); });
+    wizard.show();
+    checkPage(wizard, "New item: the slots", check, true);
+    save(wizard, "wizard_slots");
+    int kinds = 0, items = 0;
+    QStringList left;
+    for (const QString& slot : wizard.slotNames()) {
+        wizard.chooseSlot(slot);
+        for (const QString& type : wizard.typeNames()) {
+            wizard.chooseType(type);
+            for (const char* rarity : {"Rare", "Legendary"}) {
+                wizard.chooseRarity(rarity);
+                ++kinds;
+                items += static_cast<int>(wizard.itemNames().size());
+                for (const QString& t : textsIn(wizard, true))
+                    if (english(t)) left << t;
+            }
+        }
+    }
+    left.removeDuplicates();
+    check(kinds > 60 && items > 900 && left.isEmpty(), QString("New item: %1 lists with %2 items, none in English %3").arg(kinds).arg(items).arg(left.join(", ")));
+    wizard.chooseSlot("Helmet");
+    wizard.chooseType("INT Helmet");
+    wizard.chooseRarity("Legendary");
+    const auto all = wizard.itemNames().size();
+    wizard.searchItems("Malign");
+    const auto byEnglish = wizard.itemNames();
+    wizard.searchItems(lang::name("Malign Embrace"));
+    check(all > 1 && byEnglish.contains("Malign Embrace") && wizard.itemNames() == QStringList{"Malign Embrace"}, "New item: the search takes both languages");
+    save(wizard, "wizard_items");
+
+    struct Case {
+        const char* name;
+        const char* slot;
+        nlohmann::json craft;
+        std::vector<int> board;   // the slots to look at
+        int tabs;
+    };
+    const auto crafted = [](const char* type, const char* base) { return nlohmann::json{{"kind", "crafted"}, {"type", type}, {"base", base}, {"ilvl", 100}}; };
+    nlohmann::json corroded = crafted("INT Helmet", "Long Night Sorcerer's Mask");
+    corroded["corrosion"] = "mutation";
+    const auto legendary = [](const char* name, const char* corrosion) {
+        return nlohmann::json{{"kind", "legendary"}, {"legendary", {{"name", name}}}, {"corrosion", corrosion}};
+    };
+    for (const Case& c : std::vector<Case>{{"wand", "Main Hand", crafted("Wand", "Headless Cleric Wand"), {0, 3, 6, 8}, 3},
+                                           {"belt", "Belt", crafted("Belt", "Elder Sage Girdle"), {0, 7}, 3},
+                                           {"mutated_helmet", "Helmet", corroded, {0, 8}, 3},
+                                           {"vorax", "Chest", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}}, {0, 3}, 4},
+                                           {"legendary", "Helmet", legendary("Malign Embrace", "desecration"), {}, 0},
+                                           {"legendary_random", "Belt", legendary("Pantheon's Elegy", "none"), {}, 0},
+                                           {"legendary_mutation", "Chest", legendary("Royal Cycle", "mutation"), {}, 0},
+                                           {"legendary_aember", "Gloves", legendary("First Aember", "aember"), {}, 0}}) {
+        CraftDialog dialog(data, c.slot, {{"slot", c.slot}, {"craft", c.craft}});
+        dialog.resize(1280, 860);
+        dialog.show();
+        QStringList texts = textsIn(dialog, true), wrong;
+        for (const int slot : c.board)
+            for (int tab = 0; tab < c.tabs; ++tab) {
+                dialog.selectSlot(slot);
+                dialog.setPickerTab(tab);
+                if (c.tabs == 4 && tab == 3) dialog.chooseOrgan("Silent Avowal");
+                QApplication::processEvents();
+                texts << textsIn(dialog, true);
+                save(dialog, QString("crafter_%1_%2_%3").arg(c.name).arg(slot).arg(tab));
+                // The first line that can be picked, so the slot and its roll show one too.
+                if (tab == 0 && !dialog.pickerLines().isEmpty()) {
+                    for (const QString& line : dialog.pickerLines()) {
+                        dialog.pickLine(line);
+                        if (dialog.slotText(slot) != "Empty affix") break;
+                    }
+                    texts << textsIn(dialog, true);
+                }
+            }
+        for (int i = 0; i < dialog.legendaryBoardLines().size(); ++i) {
+            dialog.selectLegendaryLine(i);
+            QApplication::processEvents();
+            texts << textsIn(dialog, true);
+        }
+        save(dialog, QString("crafter_%1").arg(c.name));
+        texts.removeDuplicates();
+        for (const QString& t : texts)
+            if (english(t)) wrong << "\"" + t + "\"";
+        check(texts.size() > 10 && wrong.isEmpty(), QString("the Crafter, %1: %2 texts, none in English %3").arg(c.name).arg(texts.size()).arg(wrong.join(", ")));
+        const nlohmann::json made = dialog.item();
+        const std::string wanted = c.craft.contains("legendary") ? c.craft["legendary"].value("name", "") : c.craft.value("base", c.craft.value("type", ""));
+        check(!chinese(made) && !made["lines"].empty() && made.value("name", "") == wanted, QString("the Crafter, %1: the item is in English").arg(c.name));
+        check(CraftDialog(data, c.slot, made).item() == made, QString("the Crafter, %1: opened again, the item is the same").arg(c.name));
+    }
+    // The build's items, made in English, come back from the Crafter as they are.
+    int same = 0, all_ = 0;
+    for (const auto& item : build.value("inventory", nlohmann::json::array())) {
+        if (!item.contains("craft")) continue;
+        ++all_;
+        const nlohmann::json again = CraftDialog(data, QString::fromStdString(item.value("slot", "")), item).item();
+        same += again["lines"] == item["lines"] && again["name"] == item["name"];
+    }
+    check(all_ > 0 && same == all_, QString("the Crafter gives %1 of the build's %2 items back as they were").arg(same).arg(all_));
+
+    // Two choices of a list that read the same in Chinese would share one DPS figure (ModDpsDelegate goes by the text).
+    std::set<QString> twice;
+    const auto unlike = [&twice](const nlohmann::json& list) {
+        std::map<QString, std::string> seen;
+        for (const auto& t : list) {
+            if (!t.is_string()) continue;
+            const auto [at, fresh] = seen.emplace(lang::line(QString::fromStdString(t.get<std::string>()).replace(" | ", "\n")), t.get<std::string>());
+            if (!fresh && at->second != t.get<std::string>()) twice.insert(at->first);
+        }
+    };
+    unlike(data.crafting["blending"]);
+    for (const auto& type : data.gearTypes)
+        if (type.is_object()) unlike(type.value("corrosion_base", nlohmann::json::array()));
+    for (const auto& l : data.legendaries)
+        if (l.is_object())
+            for (const auto& options : l.value("variants", nlohmann::json::object())) unlike(options);
+    check(twice.empty(), "no two choices of a list read the same in Chinese " + QStringList(twice.begin(), twice.end()).join(", "));
 }
 
 } // namespace
@@ -164,7 +309,11 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
 
     // Dev: TOB_LANGUAGE_SHOT=<folder> saves the Settings panes, the Gear tab and its cards.
     const QString dir = qEnvironmentVariable("TOB_LANGUAGE_SHOT");
-    if (dir.isEmpty()) return;
+    const nlohmann::json build = openedBuild();
+    if (dir.isEmpty()) {
+        checkCrafting(*gear, build, check, {});
+        return;
+    }
     // The offscreen platform knows no fonts: the ones the real window has (lang::start).
     const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
     for (const char* file : {"segoeui.ttf", "msyh.ttc", "msyhbd.ttc"}) QFontDatabase::addApplicationFont(fonts.filePath(file));
@@ -201,4 +350,5 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
         report->close();
     }
     dialog->close();
+    checkCrafting(*gear, build, check, dir);
 }

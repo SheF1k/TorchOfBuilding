@@ -2915,12 +2915,12 @@ void GearEditor::previewDps(CraftDialog& dialog, long long id, const nlohmann::j
                 if (slot.isEmpty() && slotOpen(name) && fits(name, item) && (!emptyOnly || !equipped.contains(name.toStdString())))
                     slot = name;
     if (slot.isEmpty()) return;
-    QString worn = slot + " empty";
+    QString worn = tr("%1 empty").arg(tr(slot.toUtf8()));
     if (equipped.contains(slot.toStdString()))
         if (const nlohmann::json* now = findItem(equipped[slot.toStdString()].get<long long>()))
-            worn = now->value("id", 0LL) == id ? QString("Before these changes") : "Worn now: " + itemLabel(*now);
+            worn = now->value("id", 0LL) == id ? tr("Before these changes") : tr("Worn now: %1").arg(shownLabel(*now));
     CraftDialog::DpsPreview preview;
-    preview.slot = slot;
+    preview.slot = tr(slot.toUtf8());
     preview.wornLabel = worn;
     preview.base = *build_;
     preview.with = [this, slot, id](const nlohmann::json& edited) {

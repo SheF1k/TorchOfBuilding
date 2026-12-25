@@ -106,10 +106,10 @@ QWidget* CraftUndo::buttons() {
     auto* row = new QHBoxLayout(buttons_);
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(6);
-    undoButton_ = new QPushButton("Undo");
-    redoButton_ = new QPushButton("Redo");
-    undoButton_->setToolTip("Undo the last change in this window (Ctrl+Z)");
-    redoButton_->setToolTip("Redo the change undone last (Ctrl+Y or Ctrl+Shift+Z)");
+    undoButton_ = new QPushButton(tr("Undo"));
+    redoButton_ = new QPushButton(tr("Redo"));
+    undoButton_->setToolTip(tr("Undo the last change in this window (Ctrl+Z)"));
+    redoButton_->setToolTip(tr("Redo the change undone last (Ctrl+Y or Ctrl+Shift+Z)"));
     for (QPushButton* b : {undoButton_, redoButton_}) {
         b->setAutoDefault(false);   // Enter in the window stays OK
         b->setFocusPolicy(Qt::TabFocus);

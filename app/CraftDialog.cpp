@@ -5,6 +5,7 @@
 #include "DpsStrip.h"
 #include "GameImages.h"
 #include "GearView.h"
+#include "Lang.h"
 #include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
@@ -37,6 +38,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <set>
 
@@ -44,6 +46,59 @@ namespace {
 
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 std::string ss(const QString& s) { return s.toStdString(); }
+
+// Words the Crafter compares or keeps in English, looked up where one is shown.
+[[maybe_unused]] constexpr const char* kWords[] = {
+    QT_TRANSLATE_NOOP("CraftDialog", "Empty affix"),          QT_TRANSLATE_NOOP("CraftDialog", "Basic"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Advanced"),             QT_TRANSLATE_NOOP("CraftDialog", "Ultimate"),
+    // What a legendary's random lines are called where tlidb has no name for them (tlidb_scraper.py).
+    QT_TRANSLATE_NOOP("CraftDialog", "Beam Line"),            QT_TRANSLATE_NOOP("CraftDialog", "Cold Damage Line"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Fire Damage Line"),     QT_TRANSLATE_NOOP("CraftDialog", "Lightning Damage Line"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Focus Skill Level Line"), QT_TRANSLATE_NOOP("CraftDialog", "Focus Skill Slot Line"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Max Life or Energy Shield Line"), QT_TRANSLATE_NOOP("CraftDialog", "Max Spell Burst Line"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Multistrike Count Line"), QT_TRANSLATE_NOOP("CraftDialog", "Ring Slot Line"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Triggered Skill Line"), QT_TRANSLATE_NOOP("CraftDialog", "Random Blessing"),
+    QT_TRANSLATE_NOOP("CraftDialog", "Random Elemental Damage"), QT_TRANSLATE_NOOP("CraftDialog", "Random Max/Min Channeled Stacks affix")};
+
+// A game text of one or more lines ("a | b" too) in the app's language, for showing only: a line, a name or one of kWords.
+QString shownText(const QString& english) {
+    if (lang::english()) return english;
+    QStringList lines = english.split('\n');
+    for (QString& line : lines) {
+        QStringList parts = line.split(" | ");
+        for (QString& part : parts) {
+            QString other = lang::line(part);
+            if (other == part) other = lang::name(part);
+            part = other == part ? CraftDialog::tr(part.toUtf8()) : other;
+        }
+        line = parts.join(" | ");
+    }
+    return lines.join('\n');
+}
+
+// "[Name] line | line", a ritual named after a talent, as the picker shows it: the name over its lines.
+QString shownRitual(const QString& ritual) {
+    static const QRegularExpression named(QStringLiteral("^\\[([^\\]]+)\\]\\s*"));
+    const auto m = named.match(ritual);
+    if (!m.hasMatch()) return shownText(ritual);
+    return shownText(m.captured(1)) + "\n" + shownText(ritual).remove(named).replace(" | ", "\n");
+}
+
+// A "Sequence 1|2|6" list entry's kind, beside the line it holds as its data.
+constexpr int kSequenceRole = Qt::UserRole + 1;
+QString shownSequence(const QString& sequence) {
+    for (const char* kind : {QT_TRANSLATE_NOOP("CraftDialog", "Intermediate Sequence"), QT_TRANSLATE_NOOP("CraftDialog", "Advanced Sequence")})
+        if (sequence.startsWith(kind)) return CraftDialog::tr(kind) + sequence.mid(static_cast<qsizetype>(std::strlen(kind)));
+    return sequence;
+}
+
+// A modifier's roll, its line shown in the app's language (the other tabs' are not translated yet).
+RollEditor* lineRoll() {
+    auto* roll = new RollEditor;
+    if (!lang::english())
+        roll->setPreviewFormat([](const QString& text, const std::vector<double>& values) { return shownText(RollEditor::resolve(text, values)); });
+    return roll;
+}
 
 // "(154–220)" or "(-30–-6)": one rolled range.
 const QRegularExpression& rangePattern() {
@@ -331,7 +386,7 @@ void RollEditor::setText(const QString& text, const std::vector<double>& values)
             values_[index] = std::clamp(index < values.size() ? values[index] : hi, lo, hi);
             const QSignalBlocker quiet(slider);
             slider->setValue(static_cast<int>(std::lround((values_[index] - lo) / step)));
-            label->setText(QString("%1  (%2 to %3)").arg(formatValue(values_[index], decimals), formatValue(lo, decimals),
+            label->setText(tr("%1  (%2 to %3)").arg(formatValue(values_[index], decimals), formatValue(lo, decimals),
                                                           formatValue(hi, decimals)));
         }
         refreshPreview();
@@ -362,13 +417,13 @@ void RollEditor::setText(const QString& text, const std::vector<double>& values)
         auto* slider = new QSlider(Qt::Horizontal);
         slider->setRange(0, static_cast<int>(std::lround((hi - lo) / step)));
         slider->setValue(static_cast<int>(std::lround((value - lo) / step)));
-        auto* label = new QLabel(QString("%1  (%2 to %3)").arg(formatValue(value, decimals), formatValue(lo, decimals),
+        auto* label = new QLabel(tr("%1  (%2 to %3)").arg(formatValue(value, decimals), formatValue(lo, decimals),
                                                                 formatValue(hi, decimals)));
         grid_->addWidget(slider, row, 0);
         grid_->addWidget(label, row, 1);
         connect(slider, &QSlider::valueChanged, this, [this, index, lo, hi, step, decimals, label](int pos) {
             values_[index] = lo + pos * step;
-            label->setText(QString("%1  (%2 to %3)").arg(formatValue(values_[index], decimals),
+            label->setText(tr("%1  (%2 to %3)").arg(formatValue(values_[index], decimals),
                                                           formatValue(lo, decimals), formatValue(hi, decimals)));
             refreshPreview();
             emit changed();
@@ -387,27 +442,27 @@ void RollEditor::refreshPreview() {
 
 CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::json item, QWidget* parent)
     : QDialog(parent), data_(data), slot_(slot), item_(std::move(item)) {
-    setWindowTitle("Craft item: " + slot);
+    setWindowTitle(tr("Craft item: %1").arg(QCoreApplication::translate("GearEditor", slot.toUtf8())));
     resize(1280, 860);
     auto* outer = new QVBoxLayout(this);
 
     auto* head = headForm_ = new QFormLayout;
     kind_ = new QComboBox;
-    kind_->addItems({"Crafted", "Vorax limb", "Legendary"});
-    head->addRow("Item", kind_);
+    kind_->addItems({tr("Crafted"), tr("Vorax limb"), tr("Legendary")});
+    head->addRow(tr("Item"), kind_);
     type_ = new QComboBox;
-    head->addRow("Gear type", type_);
+    head->addRow(tr("Gear type"), type_);
     base_ = new QComboBox;
     makeSearchable(base_);
-    head->addRow("Base", base_);
+    head->addRow(tr("Base"), base_);
     ilvl_ = new QComboBox;
-    ilvl_->addItem("82 (up to T2)", 82);
-    ilvl_->addItem("86+ (up to T1)", 86);
-    ilvl_->addItem("100, Priceless (T0, Ultimate affixes)", 100);
+    ilvl_->addItem(tr("82 (up to T2)"), 82);
+    ilvl_->addItem(tr("86+ (up to T1)"), 86);
+    ilvl_->addItem(tr("100, Priceless (T0, Ultimate affixes)"), 100);
     ilvl_->setCurrentIndex(2);
-    head->addRow("Item level", ilvl_);
+    head->addRow(tr("Item level"), ilvl_);
     corrosion_ = new QComboBox;
-    head->addRow("Corrosion", corrosion_);
+    head->addRow(tr("Corrosion"), corrosion_);
     // The top (owner, 2026-10-31): on the left, over the slots, the item's picture, name, and item level and slot (the
     // picture shows the item's card in the Details view on hover); on the right, over the picker, item level and
     // corrosion.
@@ -464,11 +519,11 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     organForm->addWidget(organLegendary_);
     for (int i = 0; i < 2; ++i) {
         organLine_[i] = new QComboBox;
-        organRoll_[i] = new RollEditor;
-        organCorroded_[i] = new QCheckBox("Corroded by the limb's corrosion");
+        organRoll_[i] = lineRoll();
+        organCorroded_[i] = new QCheckBox(tr("Corroded by the limb's corrosion"));
         organSlot_[i] = new QComboBox;
-        for (int s = 0; s < 3; ++s) organSlot_[i]->addItem(QString("Prefix %1").arg(s + 1), QString("prefix:%1").arg(s));
-        for (int s = 0; s < 3; ++s) organSlot_[i]->addItem(QString("Suffix %1").arg(s + 1), QString("suffix:%1").arg(s));
+        for (int s = 0; s < 3; ++s) organSlot_[i]->addItem(tr("Prefix %1").arg(s + 1), QString("prefix:%1").arg(s));
+        for (int s = 0; s < 3; ++s) organSlot_[i]->addItem(tr("Suffix %1").arg(s + 1), QString("suffix:%1").arg(s));
         organSlot_[i]->setCurrentIndex(i);
         organForm->addWidget(organLine_[i]);
         organForm->addWidget(organSlot_[i]);
@@ -516,7 +571,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
         sideHead_[side] = boldHead();
         slotColumn->addWidget(sideHead_[side]);
         for (int i = 0; i < 3; ++i) {
-            AffixRow row{new QComboBox, new QComboBox, new QComboBox, new RollEditor, new QLabel};
+            AffixRow row{new QComboBox, new QComboBox, new QComboBox, lineRoll(), new QLabel};
             hiddenLayout->addWidget(row.family);
             hiddenLayout->addWidget(row.tier);
             addSlot(side * 3 + i);
@@ -573,7 +628,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     static_cast<QFrame*>(detailBox_)->setFrameShape(QFrame::StyledPanel);
     auto* detailColumn = new QVBoxLayout(detailBox_);
     detailColumn->addWidget(slotDetail_);
-    emptySlot_ = new QPushButton("Remove this slot's affix");
+    emptySlot_ = new QPushButton(tr("Remove this slot's affix"));
     detailColumn->addWidget(emptySlot_, 0, Qt::AlignRight);
     pickColumn->addWidget(detailBox_);
     boardHint_ = boldHead(1.05);
@@ -586,7 +641,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     auto* organColumn = new QVBoxLayout(organChooser_);
     organColumn->setContentsMargins(0, 0, 0, 0);
     organSearch_ = new QLineEdit;
-    organSearch_->setPlaceholderText("Search legendaries");
+    organSearch_->setPlaceholderText(tr("Search legendaries"));
     organSearch_->setClearButtonEnabled(true);
     organColumn->addWidget(organSearch_);
     organGrid_ = new TileGrid;
@@ -654,12 +709,12 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
         } else setAffix(boardSlot_, 0);
     });
     // Under both pages: legendary belts take blends too, legendary weapons no TOWER Sequence (owner).
-    extraBox_ = new QGroupBox("Blending (belts) and TOWER Sequence (weapons)");
+    extraBox_ = new QGroupBox(tr("Blending (belts) and TOWER Sequence (weapons)"));
     auto* extra = extraForm_ = new QFormLayout(extraBox_);
     blending_ = new QComboBox;
     makeSearchable(blending_);
-    blendingRoll_ = new RollEditor;
-    extra->addRow("Blending Ritual", blending_);
+    blendingRoll_ = lineRoll();
+    extra->addRow(tr("Blending Ritual"), blending_);
     for (auto [home, roll] : {std::pair{&blendRollHome_, blendingRoll_}}) {
         auto* holder = new QWidget;
         *home = new QVBoxLayout(holder);
@@ -669,8 +724,8 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     }
     tower_ = new QComboBox;
     makeSearchable(tower_);
-    towerRoll_ = new RollEditor;
-    extra->addRow("TOWER Sequence", tower_);
+    towerRoll_ = lineRoll();
+    extra->addRow(tr("TOWER Sequence"), tower_);
     for (auto [home, roll] : {std::pair{&towerRollHome_, towerRoll_}}) {
         auto* holder = new QWidget;
         *home = new QVBoxLayout(holder);
@@ -686,7 +741,7 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     auto* legendaryForm = new QFormLayout(legendaryPage_);
     legendary_ = new QComboBox;
     makeSearchable(legendary_);
-    legendaryForm->addRow("Legendary", legendary_);
+    legendaryForm->addRow(tr("Legendary"), legendary_);
     // The same board as crafted gear (owner, 2026-10-31): the legendary's lines on the left in the game's order, the
     // base's own line plain and the rest with a T1 box (T0 when corroded); the chosen line's rolls, Corroded box and,
     // for a random line, which one it rolled, on the right. Legendaries are not crafted in game, so every line can be
@@ -709,8 +764,8 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     auto* mutationForm = new QFormLayout(legendaryMutationBox_);
     legendaryMutation_ = new QComboBox;
     makeSearchable(legendaryMutation_);
-    legendaryMutationRoll_ = new RollEditor;
-    mutationForm->addRow("Corrosion Base (Mutation)", legendaryMutation_);
+    legendaryMutationRoll_ = lineRoll();
+    mutationForm->addRow(tr("Corrosion Base (Mutation)"), legendaryMutation_);
     mutationForm->addRow("", legendaryMutationRoll_);
     legendaryForm->addRow(legendaryMutationBox_);
     legendaryAemberBox_ = new QWidget;
@@ -718,8 +773,8 @@ CraftDialog::CraftDialog(const CraftData& data, const QString& slot, nlohmann::j
     for (int i = 0; i < 4; ++i) {
         auto* pick = new QComboBox;
         makeSearchable(pick);
-        auto* roll = new RollEditor;
-        aemberForm->addRow(QString("Aember Base %1").arg(i + 1), pick);
+        auto* roll = lineRoll();
+        aemberForm->addRow(tr("Aember Base %1").arg(i + 1), pick);
         aemberForm->addRow("", roll);
         aemberPick_.push_back(pick);
         aemberRoll_.push_back(roll);
@@ -850,8 +905,16 @@ void CraftDialog::openFirstSlot() {
     selectSlot(first);
 }
 
+QString CraftDialog::typeKey() const { return type_->currentData().toString(); }
+QString CraftDialog::legendaryKey() const { return legendary_->currentData().toString(); }
+QString CraftDialog::itemKey() const {
+    const int kind = kind_->currentIndex();
+    return kind == 2 ? legendaryKey() : kind == 1 ? typeKey() : base_->currentData().toString();
+}
+bool CraftDialog::advancedSequence() const { return tower_->currentData(kSequenceRole).toString().startsWith("Advanced"); }
+
 const nlohmann::json* CraftDialog::typeData() const {
-    const std::string type = ss(type_->currentText());
+    const std::string type = ss(typeKey());
     const nlohmann::json& pool = kind_->currentIndex() == 1 ? data_.vorax : data_.gearTypes;
     return pool.contains(type) ? &pool[type] : nullptr;
 }
@@ -860,21 +923,21 @@ const nlohmann::json* CraftDialog::typeData() const {
 void CraftDialog::fillCorrosion() {
     const QString current = corrosion_->currentData().toString();
     corrosion_->clear();
-    corrosion_->addItem("Not corroded", "none");
+    corrosion_->addItem(tr("Not corroded"), "none");
     if (kind_->currentIndex() == 1) {
-        corrosion_->addItem("Festered (corroded only)", "festered");
-        corrosion_->addItem("Hyperplastic (1 affix +1-2 tiers)", "hyperplastic");
-        corrosion_->addItem("Limb-Stitched (2 affixes +1-2 tiers)", "stitched");
-        corrosion_->addItem("Metamorphosized (all prefixes +1-2 tiers)", "metamorphosized");
-        corrosion_->addItem("Derived (all suffixes +1-2 tiers)", "derived");
+        corrosion_->addItem(tr("Festered (corroded only)"), "festered");
+        corrosion_->addItem(tr("Hyperplastic (1 affix +1-2 tiers)"), "hyperplastic");
+        corrosion_->addItem(tr("Limb-Stitched (2 affixes +1-2 tiers)"), "stitched");
+        corrosion_->addItem(tr("Metamorphosized (all prefixes +1-2 tiers)"), "metamorphosized");
+        corrosion_->addItem(tr("Derived (all suffixes +1-2 tiers)"), "derived");
     } else {
-        corrosion_->addItem("Void or Chaos (corroded, values only)", "void");
-        corrosion_->addItem("Arrogance (1 affix +1 tier)", "arrogance");
-        corrosion_->addItem("Desecration (2 affixes +1 tier)", "desecration");
-        corrosion_->addItem("Mutation (base affixes become 1 Corrosion Base)", "mutation");
+        corrosion_->addItem(tr("Void or Chaos (corroded, values only)"), "void");
+        corrosion_->addItem(tr("Arrogance (1 affix +1 tier)"), "arrogance");
+        corrosion_->addItem(tr("Desecration (2 affixes +1 tier)"), "desecration");
+        corrosion_->addItem(tr("Mutation (base affixes become 1 Corrosion Base)"), "mutation");
         // First Aember (this season's gloves, tlidb): its Mutations add Aember Bases (up to 4) and its Desecration turns
         // it into a random Matchless Legendary Glove that keeps them; a corroded First Aember also upgrades 3 lines.
-        if (kind_->currentIndex() == 2) corrosion_->addItem("Made from First Aember (Aember Bases, up to 3 affixes +1 tier)", "aember");
+        if (kind_->currentIndex() == 2) corrosion_->addItem(tr("Made from First Aember (Aember Bases, up to 3 affixes +1 tier)"), "aember");
     }
     corrosion_->setCurrentIndex(std::max(0, corrosion_->findData(current)));
 }
@@ -900,12 +963,12 @@ void CraftDialog::fillTypes() {
     if (kind == 1) {
         const QString limb = voraxSuffixForSlot(slot_);
         for (auto it = data_.vorax.begin(); it != data_.vorax.end(); ++it)
-            if (!limb.isEmpty() && qs(it.key()).endsWith(": " + limb)) type_->addItem(qs(it.key()));
+            if (!limb.isEmpty() && qs(it.key()).endsWith(": " + limb)) type_->addItem(lang::name(qs(it.key())), qs(it.key()));
     } else {
         std::set<std::string> legendarySlugs;
         for (auto it = data_.gearTypes.begin(); it != data_.gearTypes.end(); ++it) {
             if (!typeFitsSlot(slot_, qs(it.key()), *it)) continue;
-            type_->addItem(qs(it.key()));
+            type_->addItem(lang::name(qs(it.key())), qs(it.key()));
             for (const auto& slug : it->value("legendaries", nlohmann::json::array())) legendarySlugs.insert(slug);
         }
         QStringList names;
@@ -913,7 +976,7 @@ void CraftDialog::fillTypes() {
             if (legendarySlugs.contains(l.value("slug", "")) && !l.value("variants", nlohmann::json::object()).empty())
                 names << qs(l.value("name", ""));
         names.sort();
-        legendary_->addItems(names);
+        for (const QString& n : names) legendary_->addItem(lang::name(n), n);
     }
     loading_ = wasLoading;
     if (!loading_) {
@@ -931,24 +994,26 @@ void CraftDialog::typeChanged() {
     for (RollEditor* r : baseAffixes_) delete r->parentWidget();   // now: see fillLegendaryLines
     baseAffixes_.clear();
     const nlohmann::json* t = typeData();
-    const QString type = type_->currentText();
+    const QString type = typeKey();
     if (t) {
         for (const auto& b : t->value("bases", nlohmann::json::array()))
-            base_->addItem(qs(b.value("name", "")) + QString("  (lv %1)").arg(b.value("level", 1)), qs(b.value("name", "")));
+            base_->addItem(tr("%1  (lv %2)").arg(lang::name(qs(b.value("name", "")))).arg(b.value("level", 1)), qs(b.value("name", "")));
         base_->setCurrentIndex(base_->count() - 1);   // the highest base is usually the one wanted
     }
-    blending_->addItem("(None)", QString());
+    blending_->addItem(tr("(None)"), QString());
     if (looseKey(slot_).startsWith("belt"))
-        for (const auto& b : data_.crafting["blending"]) blending_->addItem(qs(b.get<std::string>()), qs(b.get<std::string>()));
-    tower_->addItem("(None)", QString());
+        for (const auto& b : data_.crafting["blending"]) blending_->addItem(shownText(qs(b.get<std::string>())), qs(b.get<std::string>()));
+    tower_->addItem(tr("(None)"), QString());
     for (const auto& s : data_.crafting["tower_sequence"]) {
         const auto& gear = s["gear"];
         if (std::find(gear.begin(), gear.end(), ss(type)) == gear.end()) continue;
-        tower_->addItem(qs(s.value("sequence", "")) + ": " + qs(s.value("text", "")), qs(s.value("text", "")));
+        const QString sequence = qs(s.value("sequence", "")), text = qs(s.value("text", ""));
+        tower_->addItem(shownSequence(sequence) + ": " + shownText(text), text);
+        tower_->setItemData(tower_->count() - 1, sequence, kSequenceRole);
     }
     if (kind_->currentIndex() == 2) {
         tower_->clear();
-        tower_->addItem("(None)", QString());
+        tower_->addItem(tr("(None)"), QString());
     }
     blending_->setEnabled(blending_->count() > 1);
     tower_->setEnabled(tower_->count() > 1);
@@ -1003,7 +1068,7 @@ void CraftDialog::refreshAffixChoices() {
                     ultimate += lib == "Ultimate";
                 }
             row.family->clear();
-            row.family->addItem("(Empty)", 0LL);
+            row.family->addItem(tr("(Empty)"), 0LL);
             for (const auto& [id, info] : families) {
                 const auto& [label, library] = info;
                 if (used.contains(id) && id != current) continue;
@@ -1045,8 +1110,8 @@ void CraftDialog::refreshAffixChoices() {
             const bool sideAllowed = rows == &prefixes_ ? rule.prefixes : rule.suffixes;
             const int keep = row.upgrade->currentIndex();
             row.upgrade->clear();
-            row.upgrade->addItem("No upgrade");
-            for (int s = 1; s <= rule.maxStep; ++s) row.upgrade->addItem(QString("Corrosion +%1 tier%2").arg(s).arg(s > 1 ? "s" : ""));
+            row.upgrade->addItem(tr("No upgrade"));
+            for (int s = 1; s <= rule.maxStep; ++s) row.upgrade->addItem((s > 1 ? tr("Corrosion +%1 tiers") : tr("Corrosion +%1 tier")).arg(s));
             row.upgrade->setCurrentIndex(std::min(keep, row.upgrade->count() - 1));
             row.upgrade->setEnabled(row.family->currentIndex() > 0 && sideAllowed &&
                                     (keep > 0 || upgraded < rule.rows));
@@ -1115,7 +1180,7 @@ void CraftDialog::updateRoll(AffixRow& row) {
     const nlohmann::json& r = **it;
     const QString text = qs(r.value("text", ""));
     if (text != row.roll->text()) row.roll->setText(text);
-    row.label->setText(QString("<b>%1</b> %2").arg(tierName(r.value("tier", "")), qs(r.value("library", ""))));
+    row.label->setText(QString("<b>%1</b> %2").arg(tierName(r.value("tier", "")), shownText(qs(r.value("library", "")))));
     updateSummary();
 }
 
@@ -1131,17 +1196,10 @@ void CraftDialog::placeExtraRolls() {
 void CraftDialog::refreshHeader() {
     if (!itemName_) return;
     const int kind = kind_->currentIndex();
-    QString name, info;
-    if (kind == 2) {
-        name = legendary_->currentText();
-        info = "Legendary  |  " + gearTypeName();
-    } else {
-        name = kind == 1 ? type_->currentText() : base_->currentData().toString();
-        info = QString("Item Level: %1  |  Slot: %2").arg(ilvl_->currentData().toInt()).arg(kind == 1 ? "Vorax limb" : type_->currentText());
-    }
-    itemName_->setText(name);
-    itemInfo_->setText(info);
-    const QPixmap picture = gearImage(ss(name));
+    if (kind == 2) itemInfo_->setText(tr("Legendary  |  %1").arg(lang::name(gearTypeName())));
+    else itemInfo_->setText(tr("Item Level: %1  |  Slot: %2").arg(ilvl_->currentData().toInt()).arg(kind == 1 ? tr("Vorax limb") : lang::name(typeKey())));
+    itemName_->setText(lang::name(itemKey()));
+    const QPixmap picture = gearImage(ss(itemKey()));
     itemPicture_->setPixmap(picture.isNull() ? QPixmap() : picture.scaled(72, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     int affixes = 0;
     for (int s = 0; s < 6; ++s) affixes += rowAt(s).family->currentIndex() > 0;
@@ -1154,8 +1212,8 @@ void CraftDialog::refreshHeader() {
 void CraftDialog::showPreview() {
     if (!cardMaker_) return;
     ItemCard card = cardMaker_(item());
-    if (card.picture.isNull()) card.picture = gearImage(ss(itemName_->text()));
-    previewPopup_->showCard(card, QRect(itemPicture_->mapToGlobal(QPoint(0, 0)), itemPicture_->size()));
+    if (card.picture.isNull()) card.picture = gearImage(ss(itemKey()));
+    previewPopup_->showCard(inLanguage(card), QRect(itemPicture_->mapToGlobal(QPoint(0, 0)), itemPicture_->size()));
 }
 
 bool CraftDialog::eventFilter(QObject* watched, QEvent* event) {
@@ -1201,11 +1259,11 @@ void CraftDialog::refreshOrganGrid() {
     std::vector<ItemTile*> tiles;
     for (int i = 1; i < organLegendary_->count(); ++i) {
         const QString name = organLegendary_->itemData(i).toString();
-        if (!search.isEmpty() && !name.contains(search, Qt::CaseInsensitive)) continue;
+        if (!search.isEmpty() && !name.contains(search, Qt::CaseInsensitive) && !lang::name(name).contains(search, Qt::CaseInsensitive)) continue;
         auto* tile = new ItemTile;
-        tile->setItem(i, "legendary", gearImage(ss(name)), name);
+        tile->setItem(i, "legendary", gearImage(ss(name)), lang::name(name));
         tile->setDraggable(false);
-        tile->setToolTip(name);
+        tile->setToolTip(lang::name(name));
         tile->setSelected(name == organChoice_);
         // After the click is done: choosing rebuilds these tiles.
         connect(tile, &ItemTile::clicked, this, [this, name] { QTimer::singleShot(0, this, [this, name] { chooseOrgan(name); }); });
@@ -1292,7 +1350,7 @@ void CraftDialog::buildLegendaryBoard() {
         }
         delete item;
     }
-    auto* head = new QLabel("Legendary affix");
+    auto* head = new QLabel(tr("Legendary affix"));
     QFont f = head->font();
     f.setPointSizeF(f.pointSizeF() * 1.1);
     head->setFont(f);
@@ -1362,12 +1420,14 @@ void CraftDialog::refreshLegendaryBoard() {
                     tier = QString("T%1").arg(tierNumber);
                 }
         }
-        tile->setContent(text.replace(" | ", "\n"), tier, tier.isEmpty() ? QColor() : tierColor(tierNumber), {}, false,
+        text.replace(" | ", "\n");
+        tile->setContent(text, tier, tier.isEmpty() ? QColor() : tierColor(tierNumber), {}, false,
                          corroded ? QColor("#a68cf0") : QColor());
+        tile->setShown(shownText(text));
         tile->setSelected(static_cast<int>(i) == legendarySel_);
         holder->setVisible(static_cast<int>(i) == legendarySel_);
     }
-    legendaryDetailHint_->setText(legendaryHolders_.size() > 1 ? "The chosen affix: its rolls and corrosion" : QString());
+    legendaryDetailHint_->setText(legendaryHolders_.size() > 1 ? tr("The chosen affix: its rolls and corrosion") : QString());
 }
 
 CraftDialog::AffixRow& CraftDialog::rowAt(int slot) { return slot < 3 ? prefixes_[slot] : suffixes_[slot - 3]; }
@@ -1445,16 +1505,20 @@ std::vector<CraftDialog::Possible> CraftDialog::possibleAffixes(int slot, const 
             last = m.capturedEnd();
         }
         shown += text.mid(last);
-        Possible p{id, shown.replace(" | ", "\n"), qs(best->value("library", "")), tierName(best->value("tier", "")), true, {}};
+        Possible p{id, shown.replace(" | ", "\n"), qs(best->value("library", "")), tierName(best->value("tier", "")), true, {}, {}};
         const int minLevel = (*std::min_element(all.begin(), all.end(), [](const auto* a, const auto* b) {
                                  return a->value("level", 0) < b->value("level", 0);
                              }))->value("level", 0);
-        if (missing) p.why = QString("No T%1 for this affix").arg(qs(tier));
-        else if (craftable.empty()) p.why = QString("Unlocks at Item Lv. %1").arg(minLevel);
-        else if (used.contains(id)) p.why = "The same type of affix already exists";
+        const auto because = [&p](const char* why, const QString& what = {}) {
+            p.why = what.isEmpty() ? QString(why) : QString(why).arg(what);
+            p.whyShown = what.isEmpty() ? tr(why) : tr(why).arg(shownText(what));
+        };
+        if (missing) because(QT_TR_NOOP("No T%1 for this affix"), qs(tier));
+        else if (craftable.empty()) because(QT_TR_NOOP("Unlocks at Item Lv. %1"), QString::number(minLevel));
+        else if (used.contains(id)) because(QT_TR_NOOP("The same type of affix already exists"));
         else if (id != self.family->currentData().toLongLong() &&
                  ((p.library == "Advanced" && advanced >= 2) || (p.library == "Ultimate" && ultimate >= 2)))
-            p.why = QString("A gear can have up to 2 %1 affix(es)").arg(p.library);
+            because(QT_TR_NOOP("A gear can have up to 2 %1 affix(es)"), p.library);
         p.enabled = p.why.isEmpty();
         out.push_back(p);
     }
@@ -1536,6 +1600,12 @@ QString CraftDialog::slotText(int slot) const {
     return row.family->currentIndex() > 0 ? row.roll->resolved().replace(" | ", "\n") : QString("Empty affix");
 }
 
+QString CraftDialog::slotShown(int slot) const {
+    if (const int g = graftAt(slot); g >= 0)
+        return lang::name(organLegendary_->currentData().toString()) + ": " + shownText(organRoll_[g]->resolved().replace(" | ", "\n"));
+    return shownText(slotText(slot));
+}
+
 QStringList CraftDialog::pickerLines() const {
     QStringList out;
     for (int i = 0; i < pickLayout_->count(); ++i)
@@ -1589,11 +1659,11 @@ void CraftDialog::refreshBoard() {
                                         corroded ? QColor("#a68cf0") : QColor());
         slotButtons_[8 + i]->setVisible(i < maxBase);
     }
-    baseHead_->setText(QString("Base Affix (%1/%2)").arg(std::min(static_cast<int>(baseAffixes_.size()), maxBase)).arg(maxBase));
+    baseHead_->setText(tr("Base Affix (%1/%2)").arg(std::min(static_cast<int>(baseAffixes_.size()), maxBase)).arg(maxBase));
     baseHead_->setVisible(maxBase > 0);
     const bool hasSequence = !towerRoll_->text().isEmpty(), hasBlend = !blendingRoll_->text().isEmpty();
     // A Sequence in T1's colour, an Advanced one in T0's (owner, 2026-10-31), with its ring as on the item's card.
-    const QColor sequenceColour = tierColor(tower_->currentText().startsWith("Advanced") ? 0 : 1);
+    const QColor sequenceColour = tierColor(advancedSequence() ? 0 : 1);
     QPixmap ring(44, 44);
     ring.fill(Qt::transparent);
     {
@@ -1607,13 +1677,16 @@ void CraftDialog::refreshBoard() {
     // Medium and core talents in T1's colour, an aromatic one in T0's (owner, 2026-10-31).
     slotButtons_[7]->setContent(slotText(7), {}, tierColor(ultimateBlend ? 0 : 1),
                                 hasBlend ? blendingPot(ultimateBlend, 22) : QPixmap(), !hasBlend);
-    sequenceHead_->setText(QString("Sequence (%1/1)").arg(hasSequence ? 1 : 0));
-    blendHead_->setText(QString("Blending Affix (%1/1)").arg(hasBlend ? 1 : 0));
+    sequenceHead_->setText(tr("Sequence (%1/1)").arg(hasSequence ? 1 : 0));
+    blendHead_->setText(tr("Blending Affix (%1/1)").arg(hasBlend ? 1 : 0));
     for (QWidget* w : {static_cast<QWidget*>(sequenceHead_), static_cast<QWidget*>(slotButtons_[6])}) w->setVisible(sequence);
     for (QWidget* w : {static_cast<QWidget*>(blendHead_), static_cast<QWidget*>(slotButtons_[7])}) w->setVisible(blend);
-    sideHead_[0]->setText(QString("Pre-fix (%1/3)").arg(filled[0]));
-    sideHead_[1]->setText(QString("Suffix (%1/3)").arg(filled[1]));
-    for (int s = 0; s < 10; ++s) slotButtons_[s]->setSelected(s == boardSlot_);
+    sideHead_[0]->setText(tr("Pre-fix (%1/3)").arg(filled[0]));
+    sideHead_[1]->setText(tr("Suffix (%1/3)").arg(filled[1]));
+    for (int s = 0; s < 10; ++s) {
+        slotButtons_[s]->setShown(slotShown(s));
+        slotButtons_[s]->setSelected(s == boardSlot_);
+    }
 
     // The picker's tabs for the slot's kind: affixes, Sequences, blends or base affixes.
     const bool mutation = corrosion_->currentData().toString() == "mutation";
@@ -1624,17 +1697,17 @@ void CraftDialog::refreshBoard() {
         boardMode_ = tabsKey;
         tabsUpdating_ = true;
         while (libraryTabs_->count() > 0) libraryTabs_->removeTab(0);
-        const QStringList tabs = mode == 0   ? QStringList{"Basic Affix", "Advanced Affix", "Ultimate Affix"}
-                                 : mode == 1 ? QStringList{"Intermediate Sequence", "Advanced Sequence"}
-                                 : mode == 2 ? QStringList{"Medium Talent", "Core Talent", "Aromatic Talent"}
-                                             : QStringList{mutation ? "Corrosion Base Affix" : "Base Affix"};
+        const QStringList tabs = mode == 0   ? QStringList{tr("Basic Affix"), tr("Advanced Affix"), tr("Ultimate Affix")}
+                                 : mode == 1 ? QStringList{tr("Intermediate Sequence"), tr("Advanced Sequence")}
+                                 : mode == 2 ? QStringList{tr("Medium Talent"), tr("Core Talent"), tr("Aromatic Talent")}
+                                             : QStringList{mutation ? tr("Corrosion Base Affix") : tr("Base Affix")};
         for (const QString& tab : tabs) libraryTabs_->addTab(tab);
-        if (tabsKey == 4) libraryTabs_->addTab("Organ Grafts");
+        if (tabsKey == 4) libraryTabs_->addTab(tr("Organ Grafts"));
         // Tabs added before the window is shown do not tell the layout: the bar opened with no height.
         libraryTabs_->updateGeometry();
         // The tab of what the slot holds.
         int tab = mode == 0 ? std::max(0, pendingTab_) : 0;
-        if (mode == 1 && tower_->currentText().startsWith("Advanced")) tab = 1;
+        if (mode == 1 && advancedSequence()) tab = 1;
         if (mode == 2 && hasBlend) {
             const QString text = blending_->currentData().toString();
             tab = !text.startsWith('[') ? 0 : isUltimateRitual(ss(slotText(7))) ? 2 : 1;
@@ -1647,7 +1720,7 @@ void CraftDialog::refreshBoard() {
         tabsUpdating_ = false;
     }
     pendingTab_ = -1;
-    if (mode == 3) libraryTabs_->setTabText(0, mutation ? "Corrosion Base Affix" : "Base Affix");
+    if (mode == 3) libraryTabs_->setTabText(0, mutation ? tr("Corrosion Base Affix") : tr("Base Affix"));
     const int tab = libraryTabs_->currentIndex();
 
     // The picker's rows: hidden now, deleted later (one may be the row whose click led here).
@@ -1661,10 +1734,11 @@ void CraftDialog::refreshBoard() {
     }
     picks_.clear();
     // mod: what picking it puts on the item, for its DPS.
-    auto addRow = [this](const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why,
+    auto addRow = [this](const QString& text, const QString& shown, const QString& tier, const QColor& colour, bool enabled, const QString& why,
                          bool selected, ModPick mod, std::function<void()> pick) {
         auto* row = new PickRow;
         row->setContent(text, tier, colour, enabled, why);
+        row->setShown(shown, why);
         row->setSelected(selected);
         // After the click is done: picking rebuilds these rows.
         connect(row, &PickRow::clicked, this, [this, pick] { QTimer::singleShot(0, this, pick); });
@@ -1682,7 +1756,7 @@ void CraftDialog::refreshBoard() {
                             : boardSlot_ == 6 ? hasSequence
                             : boardSlot_ == 7 ? hasBlend
                                               : baseSlot < static_cast<int>(baseAffixes_.size());
-    boardHint_->setText(slotFilled ? "Replace the affix at this location" : "Add an affix at this location");
+    boardHint_->setText(slotFilled ? tr("Replace the affix at this location") : tr("Add an affix at this location"));
     tierBar_->setVisible(mode == 0 && !organs);
     organChooser_->setVisible(false);
     organNote_->setVisible(organs);
@@ -1696,21 +1770,22 @@ void CraftDialog::refreshBoard() {
         organChooser_->setVisible(!locked);
         if (!locked) refreshOrganGrid();
         const QString legendary = organChoice_;
-        organNote_->setText(locked ? QString("Grafted from %1: %2 of 2 graft affixes used").arg(legendary).arg(used)
-                            : legendary.isEmpty() ? QString("Choose a legendary to graft its affixes")
-                                                  : QString("%1: choose an affix to graft here").arg(legendary));
+        organNote_->setText(locked ? tr("Grafted from %1: %2 of 2 graft affixes used").arg(lang::name(legendary)).arg(used)
+                            : legendary.isEmpty() ? tr("Choose a legendary to graft its affixes")
+                                                  : tr("%1: choose an affix to graft here").arg(lang::name(legendary)));
         if (const nlohmann::json* l = legendaryData(ss(legendary)))
             for (const auto& entry : l->value("lines", nlohmann::json::array())) {
                 const QString text = qs(entry.value("text", ""));
                 bool elsewhere = false;
                 for (int i = 0; i < 2; ++i)
                     elsewhere |= i != graft && !organRoll_[i]->text().isEmpty() && organLine_[i]->currentData().toString() == text;
-                const QString why = elsewhere                ? QString("Already grafted")
-                                    : graft < 0 && used >= 2 ? QString("A limb grafts up to 2 affixes")
+                const QString why = elsewhere                ? tr("Already grafted")
+                                    : graft < 0 && used >= 2 ? tr("A limb grafts up to 2 affixes")
                                                              : QString();
                 const bool selected = graft >= 0 && organLine_[graft]->currentData().toString() == text;
                 const int slot = boardSlot_;
-                addRow(QString(text).replace(" | ", "\n"), "T1", tierColor(1), why.isEmpty(), why, selected,
+                const QString lines = QString(text).replace(" | ", "\n");
+                addRow(lines, shownText(lines), "T1", tierColor(1), why.isEmpty(), why, selected,
                        graftPick(slot, legendary, entry), [this, slot, legendary, text] { graftLine(slot, legendary, text); });
             }
     } else if (mode == 0) {
@@ -1720,22 +1795,23 @@ void CraftDialog::refreshBoard() {
         for (const Possible& p : possibleAffixes(boardSlot_, tierChoice_)) {
             if (p.library != library) continue;
             const bool limit = p.why.startsWith("A gear");
-            if (limit) warning = p.why;
+            if (limit) warning = p.whyShown;
             const int rank = p.highest.mid(1).toInt();
             const long long family = p.family;
             const std::string tier = tierChoice_;
-            addRow(p.text, p.highest, tierColor(rank), p.enabled, limit ? QString() : p.why, p.family == current,
+            addRow(p.text, shownText(p.text), p.highest, tierColor(rank), p.enabled, limit ? QString() : p.whyShown, p.family == current,
                    affixPick(boardSlot_, family, tier), [this, family, tier] { setAffix(boardSlot_, family, tier); });
         }
-        if (library == "Ultimate" && ilvl_->currentData().toInt() < 100) warning = "Unable to add Ultimate Affixes to non-Priceless gear.";
+        if (library == "Ultimate" && ilvl_->currentData().toInt() < 100) warning = tr("Unable to add Ultimate Affixes to non-Priceless gear.");
     } else if (mode == 1) {
         // The weapon type's Sequences (the list holds only those), Intermediate or Advanced.
         const QString kind = tab == 1 ? "Advanced" : "Intermediate";
         for (int i = 1; i < tower_->count(); ++i) {
-            const QString label = tower_->itemText(i);
-            if (!label.startsWith(kind)) continue;
+            const QString its = tower_->itemData(i, kSequenceRole).toString();
+            if (!its.startsWith(kind)) continue;
             const QString text = tower_->itemData(i).toString();
-            addRow(QString(text).replace(" | ", "\n") + "\n" + label.section(':', 0, 0), {}, {}, true, {},
+            const QString lines = QString(text).replace(" | ", "\n");
+            addRow(lines + "\n" + its, shownText(lines) + "\n" + shownSequence(its), {}, {}, true, {},
                    i == tower_->currentIndex(), ModPick{nullptr, there, "tower", text}, [this, i] { tower_->setCurrentIndex(i); });
         }
     } else if (mode == 3) {
@@ -1745,7 +1821,8 @@ void CraftDialog::refreshBoard() {
             for (const auto& a : t->value(mutation ? "corrosion_base" : "base_affixes", nlohmann::json::array())) {
                 const QString text = qs(a.get<std::string>());
                 const int tier = baseAffixTier(text);
-                addRow(QString(text).replace(" | ", "\n"), QString("T%1").arg(tier), tierColor(tier), true, {}, text == current,
+                const QString lines = QString(text).replace(" | ", "\n");
+                addRow(lines, shownText(lines), QString("T%1").arg(tier), tierColor(tier), true, {}, text == current,
                        ModPick{nullptr, there, "base_affix", text}, [this, text, baseSlot] {
                            if (baseSlot < static_cast<int>(baseAffixes_.size())) {
                                baseAffixes_[baseSlot]->setText(text);
@@ -1766,7 +1843,7 @@ void CraftDialog::refreshBoard() {
             const int group = !m.hasMatch() ? 0 : isUltimateRitual(ss(m.captured(1))) ? 2 : 1;
             if (group != tab) continue;
             const QString shown = m.hasMatch() ? m.captured(1) + "\n" + text.mid(m.capturedEnd()).replace(" | ", "\n") : text;
-            addRow(shown, {}, {}, true, {}, i == blending_->currentIndex(), ModPick{nullptr, there, "blending", text},
+            addRow(shown, lang::english() ? shown : shownRitual(text), {}, {}, true, {}, i == blending_->currentIndex(), ModPick{nullptr, there, "blending", text},
                    [this, i] { blending_->setCurrentIndex(i); });
         }
     }
@@ -1783,7 +1860,7 @@ void CraftDialog::addBaseAffix(const QString& text, const std::vector<double>& v
     auto* holder = new QWidget;
     auto* line = new QVBoxLayout(holder);
     line->setContentsMargins(0, 0, 0, 0);
-    auto* roll = new RollEditor;
+    auto* roll = lineRoll();
     roll->setText(text, values);
     line->addWidget(roll);
     baseAffixes_.push_back(roll);
@@ -1814,7 +1891,7 @@ void CraftDialog::fillOrganLegendaries() {
     const bool wasLoading = loading_;
     loading_ = true;
     organLegendary_->clear();
-    organLegendary_->addItem("(None)", QString());
+    organLegendary_->addItem(tr("(None)"), QString());
     const nlohmann::json* t = typeData();
     if (kind_->currentIndex() == 1 && t) {
         std::set<std::string> slugs;
@@ -1826,7 +1903,7 @@ void CraftDialog::fillOrganLegendaries() {
         for (const auto& l : data_.legendaries)
             if (slugs.contains(l.value("slug", ""))) names << qs(l.value("name", ""));
         names.sort();
-        for (const QString& n : names) organLegendary_->addItem(n, n);
+        for (const QString& n : names) organLegendary_->addItem(lang::name(n), n);
     }
     loading_ = wasLoading;
     fillOrganLines();
@@ -1869,7 +1946,7 @@ static nlohmann::json graftableLines(const nlohmann::json& legendary) {
 // Organs graft a legendary's non-corroded lines (owner).
 void CraftDialog::fillOrganLine(int i) {
     organLine_[i]->clear();
-    organLine_[i]->addItem("(None)", QString());
+    organLine_[i]->addItem(tr("(None)"), QString());
     if (const nlohmann::json* l = legendaryData(ss(organLegendary_->currentData().toString())))
         for (const auto& line : graftableLines(*l))
             organLine_[i]->addItem(qs(line.value("text", "")), qs(line.value("text", "")));
@@ -1919,21 +1996,21 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     const nlohmann::json options = variants.value(group, nlohmann::json::array());
     const nlohmann::json corrodedList = variants.value(group + " Corroded", nlohmann::json::array());
     const bool paired = !options.empty() && corrodedList.size() == 2 * options.size();
-    ChoiceRow choice{group, new QComboBox, new RollEditor, new QCheckBox("Corroded"), !corrodedList.empty(),
+    ChoiceRow choice{group, new QComboBox, lineRoll(), new QCheckBox(tr("Corroded")), !corrodedList.empty(),
                      legendary.value("random_at", nlohmann::json::object()).value(group, 0), new QListWidget};
     for (std::size_t o = 0; o < options.size(); ++o) {
         const QString text = qs(options[o].get<std::string>());
-        choice.pick->addItem(text);
+        choice.pick->addItem(shownText(text), text);
         // Versions of one line that differ only once corroded (Royal Cycle).
         const bool version = std::count(options.begin(), options.end(), options[o]) > 1 && o < corrodedList.size();
-        choice.list->addItem(version ? "Corrodes to " + qs(corrodedList[o].get<std::string>()) : text);
+        choice.list->addItem(version ? tr("Corrodes to %1").arg(shownText(qs(corrodedList[o].get<std::string>()))) : shownText(text));
     }
     int index = saved.is_object() ? saved.value("index", -1) : -1;
     if (index < 0) {   // a new line: the first option no other line holds
         index = 0;
         for (int o = 0; o < choice.pick->count(); ++o) {
             const bool held = std::any_of(legendaryChoices_.begin(), legendaryChoices_.end(),
-                                          [&](const ChoiceRow& c) { return c.pick->currentText() == choice.pick->itemText(o); });
+                                          [&](const ChoiceRow& c) { return c.pick->currentData() == choice.pick->itemData(o); });
             if (!held) {
                 index = o;
                 break;
@@ -1961,7 +2038,7 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     auto* head = new QWidget;
     auto* row = new QHBoxLayout(head);
     row->setContentsMargins(0, 0, 0, 0);
-    row->addWidget(new QLabel(qs(group.substr(1, group.size() - 2))));
+    row->addWidget(new QLabel(shownText(qs(group.substr(1, group.size() - 2)))));
     row->addSpacing(12);
     row->addWidget(choice.corroded);
     choice.pick->hide();   // the list under the roll picks; the box keeps the choice
@@ -1976,7 +2053,7 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     v->setContentsMargins(0, 0, 0, 0);
     v->addWidget(head);
     v->addWidget(choice.roll);
-    v->addWidget(new QLabel("Rolled from:"));
+    v->addWidget(new QLabel(tr("Rolled from:")));
     v->addWidget(choice.list);
     legendaryLines_->addWidget(wrap);
     connect(choice.list, &QListWidget::currentRowChanged, choice.pick, [pick = choice.pick](int r) {
@@ -2004,16 +2081,16 @@ void CraftDialog::refreshChoiceDuplicates() {
     for (const ChoiceRow& c : legendaryChoices_) {
         auto* model = qobject_cast<QStandardItemModel*>(c.pick->model());
         for (int o = 0; o < c.pick->count(); ++o) {
-            const QString option = c.pick->itemText(o);
+            const QString option = c.pick->itemData(o).toString();
             const bool held = !choiceRepeats_ &&
                               std::any_of(legendaryChoices_.begin(), legendaryChoices_.end(), [&](const ChoiceRow& other) {
-                                  return other.pick != c.pick && other.pick->currentText() == option;
+                                  return other.pick != c.pick && other.pick->currentData().toString() == option;
                               });
             if (model && model->item(o)) model->item(o)->setEnabled(!held);
             if (QListWidgetItem* item = c.list->item(o)) {
                 item->setFlags(held ? item->flags() & ~Qt::ItemIsEnabled : item->flags() | Qt::ItemIsEnabled);
                 item->setForeground(held ? QBrush(theme::current().muted) : QBrush());
-                item->setToolTip(held ? "Already on another line of this item: it never rolls one twice" : QString());
+                item->setToolTip(held ? tr("Already on another line of this item: it never rolls one twice") : QString());
             }
         }
     }
@@ -2030,8 +2107,8 @@ void CraftDialog::addLegendaryLine(const nlohmann::json& line, const nlohmann::j
     auto* holder = new QWidget;
     auto* row = new QHBoxLayout(holder);
     row->setContentsMargins(0, 0, 0, 0);
-    auto* roll = new RollEditor;
-    auto* box = new QCheckBox("Corroded");
+    auto* roll = lineRoll();
+    auto* box = new QCheckBox(tr("Corroded"));
     box->setChecked(corroded);
     box->setEnabled(line.contains("corroded") && tier <= 1);
     if (saved.is_object()) roll->setText(qs(legendaryLineText(line, tier)), toValues(saved.value("values", nlohmann::json())));
@@ -2040,8 +2117,8 @@ void CraftDialog::addLegendaryLine(const nlohmann::json& line, const nlohmann::j
     QComboBox* tierBox = nullptr;
     if (lowerTiers > 0) {
         tierBox = new QComboBox;
-        tierBox->setToolTip("Lower-level legendaries roll lower versions of some lines");
-        for (int t = 1; t <= 1 + lowerTiers; ++t) tierBox->addItem(QString("Tier %1").arg(t), t);
+        tierBox->setToolTip(tr("Lower-level legendaries roll lower versions of some lines"));
+        for (int t = 1; t <= 1 + lowerTiers; ++t) tierBox->addItem(tr("Tier %1").arg(t), t);
         tierBox->setCurrentIndex(std::max(0, tier - 1));
         row->addWidget(tierBox);
     }
@@ -2078,7 +2155,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     legendaryCorroded_.clear();
     legendaryTier_.clear();
     legendaryLineData_ = nlohmann::json::array();
-    const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
+    const nlohmann::json* l = legendaryData(ss(legendaryKey()));
     choiceRepeats_ = l && l->value("random_repeats", false);
     nlohmann::json lines = saved.is_object() ? saved.value("lines", nlohmann::json::array()) : nlohmann::json::array();
     // What a line the item has no entry for starts with: null on a new legendary (the default roll), an empty entry on a
@@ -2086,7 +2163,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     const nlohmann::json missing = saved.is_object() && saved.contains("lines") ? nlohmann::json::object() : nlohmann::json();
     if (l) {
         for (const auto& text : l->value("implicit", nlohmann::json::array())) {
-            auto* roll = new RollEditor;
+            auto* roll = lineRoll();
             roll->setText(qs(text.get<std::string>()));
             legendaryLines_->addWidget(roll);
             legendaryImplicit_.push_back(roll);
@@ -2139,11 +2216,11 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     buildLegendaryBoard();
     // Mutation choices: the Corrosion Base affixes of the legendary's gear type.
     legendaryMutation_->clear();
-    legendaryMutation_->addItem("(None)", QString());
-    const std::string type = ss(legendaryGearType(ss(legendary_->itemText(legendary_->currentIndex()))));
+    legendaryMutation_->addItem(tr("(None)"), QString());
+    const std::string type = ss(legendaryGearType(ss(legendaryKey())));
     if (data_.gearTypes.contains(type))
         for (const auto& a : data_.gearTypes[type]["corrosion_base"])
-            legendaryMutation_->addItem(qs(a.get<std::string>()), qs(a.get<std::string>()));
+            legendaryMutation_->addItem(shownText(qs(a.get<std::string>())), qs(a.get<std::string>()));
     if (saved.is_object() && saved.contains("mutation")) {
         legendaryMutation_->setCurrentIndex(std::max(0, legendaryMutation_->findData(qs(saved["mutation"].value("text", "")))));
         legendaryMutationRoll_->setText(legendaryMutationRoll_->text(), toValues(saved["mutation"]["values"]));
@@ -2153,7 +2230,7 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     for (std::size_t i = 0; i < aemberPick_.size(); ++i) {
         QSignalBlocker block(aemberPick_[i]);
         aemberPick_[i]->clear();
-        aemberPick_[i]->addItem("(None)", QString());
+        aemberPick_[i]->addItem(tr("(None)"), QString());
         for (int j = 1; j < legendaryMutation_->count(); ++j)
             aemberPick_[i]->addItem(legendaryMutation_->itemText(j), legendaryMutation_->itemData(j));
         const nlohmann::json one = i < savedAember.size() ? savedAember[i] : nlohmann::json::object();
@@ -2165,8 +2242,8 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
     // Affix, up to 4").
     if (auto* model = qobject_cast<QStandardItemModel*>(corrosion_->model()))
         if (const int at = corrosion_->findData("aember"); at >= 0) {
-            corrosion_->setItemText(at, firstAember() ? "First Aember Mutations (keeps base affixes, Aember Bases up to 4)"
-                                                      : "Made from First Aember (Aember Bases, up to 3 affixes +1 tier)");
+            corrosion_->setItemText(at, firstAember() ? tr("First Aember Mutations (keeps base affixes, Aember Bases up to 4)")
+                                                      : tr("Made from First Aember (Aember Bases, up to 3 affixes +1 tier)"));
             model->item(at)->setEnabled(aemberAllowed());
             if (!aemberAllowed() && corrosion_->currentIndex() == at) corrosion_->setCurrentIndex(0);
         }
@@ -2174,12 +2251,12 @@ void CraftDialog::fillLegendaryLines(const nlohmann::json& saved) {
 }
 
 bool CraftDialog::firstAember() const {
-    const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
+    const nlohmann::json* l = legendaryData(ss(legendaryKey()));
     return l && l->value("slug", "") == "First_Aember";
 }
 
 bool CraftDialog::aemberAllowed() const {
-    const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
+    const nlohmann::json* l = legendaryData(ss(legendaryKey()));
     if (!l) return false;
     if (firstAember()) return true;
     const std::string type = ss(legendaryGearType(l->value("name", "")));
@@ -2395,13 +2472,13 @@ std::vector<CraftDialog::CardRow> CraftDialog::cardRows() const {
         }
     if (!blendingRoll_->text().isEmpty()) add(blendingRoll_, "blending");
     // A Sequence takes T1's colour, an Advanced one T0's (owner, 2026-10-31).
-    if (!towerRoll_->text().isEmpty()) add(towerRoll_, "tower", tower_->currentText().startsWith("Advanced") ? 0 : 1);
+    if (!towerRoll_->text().isEmpty()) add(towerRoll_, "tower", advancedSequence() ? 0 : 1);
     return out;
 }
 
 QString CraftDialog::gearTypeName() const {
-    if (kind_->currentIndex() == 2) return legendaryGearType(ss(legendary_->itemText(legendary_->currentIndex())));
-    return type_->currentText();
+    if (kind_->currentIndex() == 2) return legendaryGearType(ss(legendaryKey()));
+    return typeKey();
 }
 
 int CraftDialog::requiredLevel() const {
@@ -2422,7 +2499,7 @@ nlohmann::json CraftDialog::craftJson(bool keepEmptyRows) const {
             lines.push_back({{"corroded", legendaryCorroded_[i]->isChecked()}, {"values", legendaryRolls_[i]->values()}});
             if (!legendaryCorroded_[i]->isChecked() && legendaryTier(i) > 1) lines.back()["tier"] = legendaryTier(i);
         }
-        c["legendary"] = {{"name", ss(legendary_->itemText(legendary_->currentIndex()))}, {"lines", lines}};
+        c["legendary"] = {{"name", ss(legendaryKey())}, {"lines", lines}};
         if (!legendaryChoices_.empty()) {
             c["legendary"]["choices"] = nlohmann::json::array();
             for (const ChoiceRow& r : legendaryChoices_)
@@ -2440,7 +2517,7 @@ nlohmann::json CraftDialog::craftJson(bool keepEmptyRows) const {
         if (!blendingRoll_->text().isEmpty()) c["blending"] = rollJson(blendingRoll_);
         return c;
     }
-    c["type"] = ss(type_->currentText());
+    c["type"] = ss(typeKey());
     c["base"] = ss(base_->currentData().toString());
     c["ilvl"] = ilvl_->currentData().toInt();
     c["corrosion"] = ss(corrosion_->currentData().toString());
@@ -2493,7 +2570,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
     loading_ = true;
     if (kind == "legendary") {
         const auto& l = c.value("legendary", nlohmann::json::object());
-        legendary_->setCurrentIndex(std::max(0, legendary_->findText(qs(l.value("name", "")))));
+        legendary_->setCurrentIndex(std::max(0, legendary_->findData(qs(l.value("name", "")))));
         corrosion_->setCurrentIndex(std::max(0, corrosion_->findData(qs(c.value("corrosion", "none")))));
         loading_ = false;
         fillLegendaryLines(l);
@@ -2504,7 +2581,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
         updateSummary();
         return;
     }
-    type_->setCurrentText(qs(c.value("type", "")));
+    if (const int at = type_->findData(qs(c.value("type", ""))); at >= 0) type_->setCurrentIndex(at);
     loading_ = false;
     typeChanged();
     loading_ = true;
@@ -2587,9 +2664,7 @@ nlohmann::json CraftDialog::item() const {
     nlohmann::json lines = nlohmann::json::array();
     for (const QString& l : resolvedLines()) lines.push_back(ss(l));
     out["lines"] = lines;
-    if (kind_->currentIndex() == 2) out["name"] = ss(legendary_->itemText(legendary_->currentIndex()));
-    else if (kind_->currentIndex() == 1) out["name"] = ss(type_->currentText());
-    else out["name"] = ss(base_->currentData().toString());
+    out["name"] = ss(itemKey());
     return out;
 }
 
@@ -2608,7 +2683,7 @@ void CraftDialog::setDpsPreview(DpsPreview preview) {
         return;
     }
     dpsStrip_->setFunctions(dpsPreview_.dps, [this] { return dpsPreview_.with(item()); });
-    dpsStrip_->setTitle("DPS with this item in " + dpsPreview_.slot);
+    dpsStrip_->setTitle(tr("DPS with this item in %1").arg(dpsPreview_.slot));
     dpsStrip_->setBase(dpsPreview_.base, dpsPreview_.wornLabel);
     if (!modDps_) {
         modDps_ = new ModDps(this);

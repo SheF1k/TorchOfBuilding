@@ -109,7 +109,7 @@ CraftDialog::ModPick CraftDialog::graftPick(int slot, const QString& legendary, 
 
 // A random line's text with option `option` rolled, corroded as the line is now (addLegendaryChoice).
 QString CraftDialog::choiceText(const ChoiceRow& c, int option) const {
-    const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
+    const nlohmann::json* l = legendaryData(ss(legendaryKey()));
     if (!l || option < 0) return {};
     const nlohmann::json variants = l->value("variants", nlohmann::json::object());
     const nlohmann::json options = variants.value(c.group, nlohmann::json::array());

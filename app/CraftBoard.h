@@ -25,6 +25,8 @@ public:
     // tier: "T1", "T0+"...; empty with no icon for a plain line. icon: drawn in the strip instead of a tier box.
     void setContent(const QString& text, const QString& tier, const QColor& colour, const QPixmap& icon = {},
                     bool empty = false, const QColor& textColour = {});
+    void setShown(const QString& text);   // painted in place of text(): the same in the app's language (Lang.h)
+    const QString& shownText() const { return shown_; }
     void setSelected(bool selected);
     void setDps(const ModDpsValue& value);   // what its mod adds, left of the ring
     void clearDps();
@@ -48,7 +50,7 @@ protected:
 private:
     QFont textFont() const;
     keywords::Text words_;   // the text as painted, with its keywords
-    QString text_, tier_;
+    QString text_, shown_, tier_;
     QColor colour_, textColour_;
     QPixmap icon_;
     ModDpsValue dps_;
@@ -64,6 +66,8 @@ class PickRow : public QWidget {
 public:
     explicit PickRow(QWidget* parent = nullptr);
     void setContent(const QString& text, const QString& tier, const QColor& colour, bool enabled, const QString& why = {});
+    void setShown(const QString& text, const QString& why);   // painted in place of them: the same in the app's language
+    QString shown() const;   // as painted: the line and the reason under it
     void setSelected(bool selected);
     void setDps(const ModDpsValue& value);   // the change from picking it, left of the tier box
     const ModDpsValue& dps() const { return dps_; }
@@ -85,10 +89,9 @@ protected:
     void leaveEvent(QEvent*) override;
 
 private:
-    QString shown() const;
     QFont textFont() const;
     keywords::Text words_;   // the text as painted, with its keywords
-    QString text_, tier_, why_;
+    QString text_, shown_, tier_, why_;
     QColor colour_;
     ModDpsValue dps_;
     bool hasDps_ = false;

@@ -66,7 +66,7 @@ QString ModDpsValue::tip(bool own) const {
     if (!known || std::isnan(change)) return {};
     const QString dps = amountText();
     const QString text = std::isinf(change) ? dps + " DPS" : dpsPercent(change) + " DPS" + (dps.isEmpty() ? QString() : " (" + dps + ")");
-    return (own ? "This mod on its own: " : "Picking this: ") + text;
+    return (own ? QCoreApplication::translate("ModDps", "This mod on its own: %1") : QCoreApplication::translate("ModDps", "Picking this: %1")).arg(text);
 }
 
 void paintModDps(QPainter& p, const QRectF& r, const ModDpsValue& value, const QColor& ground) {
@@ -150,9 +150,9 @@ void ModDps::setOwnShown(bool on) {
 }
 
 QCheckBox* ModDps::ownBox() {
-    auto* box = new QCheckBox("Affix DPS %");
+    auto* box = new QCheckBox(QCoreApplication::translate("ModDps", "Affix DPS %"));
     box->setObjectName("modDpsOnItem");
-    box->setToolTip("Also shows what each mod already on the item adds to the DPS on its own");
+    box->setToolTip(QCoreApplication::translate("ModDps", "Also shows what each mod already on the item adds to the DPS on its own"));
     box->setChecked(ownSetting());
     QObject::connect(box, &QCheckBox::toggled, box, [](bool on) { setOwnShown(on); });
     everyOwnBox().emplace_back(box);
