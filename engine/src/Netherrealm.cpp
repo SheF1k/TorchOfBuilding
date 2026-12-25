@@ -190,7 +190,8 @@ std::optional<MapLine> plainLine(const MapLine& line) {
 // Scorch, an Ignite, 20% off every resistance and 30% in Deep Space (its burning is not counted: no source for its size);
 // Slow 6% less Attack, Cast and Movement Speed a stack, at most 5 (ASSUMED: the stacks add up, at the line's most).
 // Deep Space's "You are constantly ..." lines (another player's logs, shared with the owner, 2026-12-25) are the same ones.
-// ASSUMED: "+120% additional crowd control effects received" scales what its own line puts on you, and no other line's.
+// "+120% additional crowd control effects received" scales every crowd control effect on you, other lines' too (owner,
+// 2026-12-25; applyControl).
 constexpr const char* kScorched = "-20% Elemental and Erosion Resistance";
 constexpr const char* kScorchedDeepSpace = "-30% Elemental and Erosion Resistance";
 constexpr int kDeepSpaceLevel = 90;   // its monsters' (tlidb); Profound TM8's are 89
@@ -230,7 +231,8 @@ std::optional<MapLine> ailmentLine(MapLine line) {
         line.ailments = {{{percent + " additional Lightning damage taken"}, {"ImmuneToNumbed", "ImmuneToElementalAilments"}, "Numbed", kNumbedAtMax * effect}};
         line.note = "Always Numbed at 10 stacks: " + percent + " additional Lightning Damage taken";
     } else if (std::regex_search(line.text, m, kWeakened)) {
-        const double less = 10.0 * received(m[1]);
+        line.controlReceived = received(m[1]);
+        const double less = 10.0 * line.controlReceived;
         line.ailments = {{{std::format("{:+g}% additional damage", -less)}, {"ImmuneToWeaken", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}, "Weakened", less}};
         line.note = std::format("Always Weakened: {:g}% less damage", less);
     } else if (has(line.text, kBlinded)) {
@@ -240,7 +242,8 @@ std::optional<MapLine> ailmentLine(MapLine line) {
         line.ailments = {blind, paralysis};
         line.note = "Always Blinded and Paralysed: 20% of your damage misses, and you take 15% more";
     } else if (std::regex_search(line.text, m, kParalysed)) {
-        paralysis.strength = 15.0 * received(m[1]);
+        line.controlReceived = received(m[1]);
+        paralysis.strength = 15.0 * line.controlReceived;
         paralysis.lines = {std::format("{:+g}% additional damage taken", paralysis.strength)};
         line.note = std::format("Always Paralysed: you take {:g}% more damage", paralysis.strength);
         if (m[2].matched) {
@@ -263,6 +266,7 @@ std::optional<MapLine> ailmentLine(MapLine line) {
     } else {
         return std::nullopt;
     }
+    for (MapLine::Ailment& a : line.ailments) a.control = a.state != "Numbed" && a.state != "Scorched";
     linesOf(line);
     line.kind = Kind::Counted;
     return line;
@@ -271,7 +275,8 @@ std::optional<MapLine> ailmentLine(MapLine line) {
 // Curses on you: "You are constantly Cursed by Lv. 21 Timid and Entangled Pain and receive +80% additional Curse Effect",
 // "... Curses inflicted on you gain an additional effect: -20% Defense", and those Magic or Rare monsters put on you, always up
 // as their ailments are (owner, 2026-12-25). The curses' own numbers are tlidb's by level. The additional effect counts once for
-// each Curse (owner, the same day). ASSUMED: the Curse Effect is for the line's own Curses, and the same Curse from two lines counts once, the stronger.
+// each Curse (owner, the same day). ASSUMED: the Curse Effect is for the line's own Curses, and the same Curse from two lines
+// counts once, the stronger.
 std::optional<MapLine> curseLine(MapLine line) {
     static const std::regex kConstant(R"(^you are constantly cursed by lv\. (\d+) ([a-z ]+?) and ([a-z ]+?)(?: and receive ([+-][\d.]+)% additional curse effect)?\.?(?: curses inflicted on you gain an additional effect: ([+-][\d.]+% [a-z ]+)\.?)?$)", kFlags);
     static const std::regex kInflict(R"(^(?:magic|(?:magic and )?rare) monsters inflict lv\. (\d+) ([a-z ]+?) and ([a-z ]+?) curses? on (?:hit|targets within [\d.]+ ?m)\.?$)", kFlags);
@@ -346,12 +351,40 @@ void applyImmunities(const GameData& data, const nlohmann::json& build, std::vec
     }
 }
 
+// "-20% additional damage", 2.8 times as strong: "-56% additional damage". Nothing takes more than all of it.
+std::string scaledLine(const std::string& mod, double factor) {
+    const std::size_t end = mod.find('%');
+    return std::format("{:+g}", std::max(-100.0, std::stod(mod.substr(0, end)) * factor)) + mod.substr(end);
+}
+
+// "+120% additional crowd control effects received" reaches the effects of every line (owner, 2026-12-25); its own line has it
+// already. It stays on a build immune to what its own line puts on you. ASSUMED: two such lines multiply, and what an effect
+// gains besides ("The Slow Effect gains an additional effect: ...") grows with it.
+void applyControl(std::vector<MapReport::Row>& rows) {
+    for (MapReport::Row& row : rows) {
+        double factor = 1.0;
+        for (const MapReport::Row& other : rows)
+            if (&other != &row) factor *= other.line.controlReceived;
+        bool grown = false;
+        for (MapLine::Ailment& a : row.line.ailments) {
+            if (!a.control || factor == 1.0) continue;
+            for (std::string& mod : a.lines) mod = scaledLine(mod, factor);
+            for (std::string& mod : a.extra) mod = scaledLine(mod, factor);
+            a.strength *= factor;
+            grown = true;
+        }
+        if (!grown) continue;
+        linesOf(row.line);
+        row.line.note += std::format(". Another affix here makes it {:g} times as strong", factor);
+    }
+}
+
 // The same ailment or Curse from several lines is on you once, at its strongest (the first of equals).
 void applyStrongest(std::vector<MapReport::Row>& rows) {
     std::map<std::string, const MapLine::Ailment*> strongest;
     for (const MapReport::Row& row : rows)
         for (const MapLine::Ailment& a : row.line.ailments)
-            if (const MapLine::Ailment*& best = strongest[a.state]; !best || a.strength > best->strength) best = &a;
+            if (const MapLine::Ailment*& best = strongest[a.state]; !best || a.strength > best->strength + 1e-9) best = &a;
     for (MapReport::Row& row : rows) {
         std::string already;
         for (MapLine::Ailment& a : row.line.ailments) {
@@ -648,6 +681,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
     applyImmunities(data, build, report.rows);
+    applyControl(report.rows);
     applyStrongest(report.rows);
     applyNeeds(report.rows);
     if (setup.level >= kDeepSpaceLevel)

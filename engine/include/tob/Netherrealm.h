@@ -38,9 +38,11 @@ struct MapLine {
         double strength = 0.0;                 // the same state from two lines: the stronger one counts
         std::vector<std::string> extra;        // "gains an additional effect: ...": counts beside a stronger one too
         bool curse = false;
+        bool control = false;                  // a crowd control effect (tlidb: Frostbite, Weaken, Blinding, Paralysis, Slow)
     };
     std::vector<Ailment> ailments;
     std::string needs;                // counts only while another line keeps you so ("Upon being Blinded, ..."): an Ailment's state, or "Cursed"
+    double controlReceived = 1.0;     // "+120% additional crowd control effects received": 2.2, for every one on you
     double perCurse = 0.0;            // "-17% additional damage for each Curse effect you have received"
     bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
     std::string note;

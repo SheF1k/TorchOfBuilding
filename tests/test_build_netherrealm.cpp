@@ -529,9 +529,11 @@ TEST_CASE("Netherrealm: the same effect from two affixes counts once, the strong
     const std::string stronger = "You are constantly Paralyzed. +120% additional crowd control effects received";
     const MapReport r = onDeepSpace({physical, stronger});
     CHECK(r.map.defences.fireEhp.maxHit == Approx(r.town.defences.fireEhp.maxHit / 1.33));
-    CHECK(r.map.defences.physicalEhp.maxHit == Approx(r.town.defences.physicalEhp.maxHit / 1.33 / 1.5));   // its additional effect stays
-    CHECK(r.rows[0].line.lines == std::vector<std::string>{"+50% additional Physical damage taken"});
-    CHECK(r.rows[0].line.note.ends_with("Another affix here already keeps you Paralysed"));
+    CHECK(r.map.defences.physicalEhp.maxHit == Approx(r.town.defences.physicalEhp.maxHit / 1.33 / 2.1));   // its additional effect stays, 2.2 times
+    CHECK(r.rows[0].line.lines == std::vector<std::string>{"+33% additional damage taken", "+110% additional Physical damage taken"});
+    CHECK(r.rows[1].line.lines.empty());
+    CHECK(onDeepSpace({stronger, physical}).rows[1].line.lines == std::vector<std::string>{"+110% additional Physical damage taken"});
+    CHECK(r.rows[1].line.note.ends_with("Another affix here already keeps you Paralysed"));
     // Equal ones: the first counts, in either order.
     const std::string blind = "You are constantly Blinded";
     const std::string hit = "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently";
@@ -590,4 +592,32 @@ TEST_CASE("Netherrealm: Deep Space monsters that take less of all damage") {
     CHECK(elites.damageFactor == Approx(0.35));
     CHECK(elites.elites);
     CHECK(readMapLine("You and your Minions deal -6% additional damage when an Elite is defeated. Lasts for 20s. Stacks up to 10 times").damageFactor == Approx(0.4));
+}
+
+TEST_CASE("Netherrealm: more crowd control effects received reaches every one on you (owner, 2026-12-25)") {
+    using Lines = std::vector<std::string>;
+    const std::string weakened = "You are constantly Weakened. +180% additional crowd control effects received";
+    const std::string paralysed = "You are constantly Paralyzed. +120% additional crowd control effects received";
+    const std::string slowed = "You are constantly Slowed and gain 1 additional stack every 12s. The Slow Effect gains an additional effect: -3% additional Movement Speed for every stack";
+    const std::string frosted = "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s";
+    const std::string numbed = "When Magic and Rare monsters are defeated, there is a 100% chance to inflict Numbed on you. Lasts for 5s";
+    const std::string scorched = "When Magic and Rare monsters take damage, there is a 100% chance to inflict Scorch on you. Lasts for 5s. Interval: 0.5s";
+    const MapReport r = onDeepSpace({paralysed, "You are constantly Blinded", slowed, frosted, numbed, scorched});
+    CHECK(r.rows[0].line.lines == Lines{"+33% additional damage taken"});   // its own once
+    CHECK(r.rows[1].line.lines == Lines{"-44% additional damage"});
+    CHECK(r.rows[1].line.note.ends_with("Another affix here makes it 2.2 times as strong"));
+    CHECK(r.rows[2].line.lines == Lines{"-66% additional Attack and Cast Speed", "-66% additional Movement Speed", "-33% additional Movement Speed"});
+    CHECK(r.rows[3].line.lines[0] == "-44% additional Attack and Cast Speed");
+    CHECK(r.rows[4].line.lines == readMapLine(numbed).lines);       // an ailment, not crowd control
+    CHECK(r.rows[5].line.lines == readMapLine(scorched).lines);
+    // Immune to Paralysis: the rest of the line stays.
+    const MapReport immune = onDeepSpace({paralysed, "You are constantly Blinded"}, "Immune to Paralysis");
+    CHECK(immune.rows[0].line.lines.empty());
+    CHECK(immune.rows[1].damage == Approx(-0.44));
+    // Both together, never more than all of it.
+    const MapReport both = onDeepSpace({paralysed, weakened, slowed});
+    CHECK(both.rows[0].line.lines == Lines{"+92.4% additional damage taken"});
+    CHECK(both.rows[1].line.lines == Lines{"-61.6% additional damage"});
+    CHECK(both.rows[2].line.lines[0] == "-100% additional Attack and Cast Speed");
+    CHECK(std::isfinite(both.map.dps));
 }
