@@ -206,3 +206,31 @@ TEST_CASE("Upgrade sets: rules are kept, and what a strong change breaks is mend
     s.dps = ruled([](const nlohmann::json&) { return -10.0; });
     CHECK(findUpgradeSets(s).sets.empty());
 }
+
+TEST_CASE("Upgrade sets: a search cut short gives at least the best single changes stacked") {
+    // Twenty changes worth 1-20% each; the search is stopped as soon as every one has been measured alone.
+    std::vector<UpgradeOption> options;
+    for (int i = 0; i < 20; ++i) {
+        const std::string w = "stat " + std::to_string(i);
+        options.push_back({"place " + std::to_string(i), w, false, {w}});
+    }
+    UpgradeSearch s = search(options, [](const std::vector<std::string>& in) {
+        double d = 100.0;
+        for (const std::string& w : in) d *= 1.01 + 0.01 * std::stoi(w.substr(5));
+        return d;
+    });
+    std::atomic<bool> stop{false};
+    std::atomic<int> calls{0};
+    s.dps = [&, plain = s.dps](const nlohmann::json& b, const UpgradeSearch::Look& look) {
+        if (++calls == 21) stop = true;   // the build as it is, and the twenty
+        return plain(b, look);
+    };
+    s.cancel = &stop;
+    s.threads = 1;
+    s.maxChanges = 3;
+    const UpgradeSets r = findUpgradeSets(s);
+    CHECK(r.stopped);
+    REQUIRE_FALSE(r.sets.empty());
+    CHECK(names(s, r.sets[0]) == std::vector<std::string>{"stat 17", "stat 18", "stat 19"});
+    CHECK(r.sets[0].dps == Approx(100.0 * 1.18 * 1.19 * 1.20));
+}

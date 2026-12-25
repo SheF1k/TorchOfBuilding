@@ -3,6 +3,7 @@
 //
 // Usage: tob_coverage <data dir> <output.md>
 // One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
+// Upgrade sets from options given as JSON: <data dir> --upgrades <request.json | -> [--threads <n>] (upgrades_json.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
 
@@ -14,6 +15,7 @@
 #include "tob/Upgrades.h"
 
 #include "json_report.h"
+#include "upgrades_json.h"
 
 #include <nlohmann/json.hpp>
 
@@ -24,6 +26,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <regex>
@@ -421,6 +424,33 @@ int jsonBuild(const std::string& dataDir, const std::string& buildFile) {
     }
 }
 
+// --upgrades <request.json | -> [--threads <n>]: nothing is written to the standard output until the sets are found.
+int upgrades(const std::string& dataDir, const std::string& requestFile, int threads) {
+    try {
+        std::ifstream file;
+        if (requestFile != "-") {
+            file.open(requestFile);
+            if (!file) throw std::runtime_error("cannot open " + requestFile);
+        }
+        std::istream& in = requestFile == "-" ? std::cin : file;
+        const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        const nlohmann::json request = coverage::parseUpgradeRequest(text);
+        const tob::GameData data = tob::GameData::load(dataDir);
+        std::cout << coverage::dumpReport(coverage::upgradeReport(data, request, threads, TOB_VERSION)) << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+// --threads <n>, 1 to 256; 0 for anything else.
+int threadCount(const std::string& text) {
+    if (text.empty() || text.size() > 3 || text.find_first_not_of("0123456789") != std::string::npos) return 0;
+    const int n = std::stoi(text);
+    return n <= 256 ? n : 0;
+}
+
 // --parse <lines.txt>: one line of text per row -> "status <tab> stats <tab> line" (status ok, inert or fail).
 int parseLines(const std::string& path, bool vars = false) {
     std::ifstream in(path);
@@ -559,6 +589,9 @@ int main(int argc, char** argv) {
                      "what --stat inert, all and sheet print)\n";
         return 2;
     }
+    if (argc == 4 && std::string(argv[2]) == "--upgrades") return upgrades(argv[1], argv[3], 1);
+    if (argc == 6 && std::string(argv[2]) == "--upgrades" && std::string(argv[4]) == "--threads" && threadCount(argv[5]) > 0)
+        return upgrades(argv[1], argv[3], threadCount(argv[5]));
     if (argc == 4 && std::string(argv[2]) == "--build") return reportBuild(argv[1], argv[3]);
     if (argc == 6 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--stat" && std::string(argv[5]) == "impact") {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
@@ -594,7 +627,8 @@ int main(int argc, char** argv) {
     if (argc < 3 || std::string(argv[2]).starts_with("--")) {   // an unknown option is not an output file name
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
                      "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
-                     "       tob_coverage <data dir> --build <build.json> --json\n";
+                     "       tob_coverage <data dir> --build <build.json> --json\n"
+                     "       tob_coverage <data dir> --upgrades <request.json | -> [--threads <n>]\n";
         return 2;
     }
     const std::string dir = std::string(argv[1]) + "/json/";

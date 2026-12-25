@@ -52,7 +52,9 @@ add_executable(tob_tests
     test_upgrade_sets.cpp
     test_loadouts.cpp
     test_coverage_json.cpp
+    test_coverage_upgrades.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/json_report.cpp
+    ${CMAKE_SOURCE_DIR}/tools/coverage/upgrades_json.cpp
     no_dialogs.cpp
 )
 target_link_libraries(tob_tests PRIVATE tob_engine tob_catch2)

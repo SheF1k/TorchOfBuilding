@@ -31,6 +31,8 @@ constexpr double kKept = 0.05;       // points a rule may be missed by: rounding
 constexpr std::size_t kLawful = 16;  // with rules: items and supports in the pool that break none
 constexpr std::size_t kMends = 6;    // changes tried to mend a set that breaks one: this many that do it at once, and in part
 
+constexpr std::size_t kStackTries = 16;   // sets worked out to stack the best single changes
+
 using Key = std::vector<int>;
 
 struct State {
@@ -60,12 +62,15 @@ public:
         if (!(out_.base > 0.0)) return out_;
         for (std::size_t i = 0; i < s_.options.size(); ++i) all_.push_back(static_cast<int>(i));
         singles();
+        stack();
         if (!stopped()) {
             step();
             wake();
         }
         if (!stopped()) grow();
         step();
+        for (State& s : stacked_)   // added last, so the search runs as it would without them
+            if (seen_.insert(s.options).second) keep(std::move(s));
         report();
         out_.stopped = stopped();
         return std::move(out_);
@@ -130,6 +135,31 @@ private:
             const double from = empty[static_cast<std::size_t>(std::lower_bound(places.begin(), places.end(), at(i).place) - places.begin())];
             own_.push_back(from > 0.0 ? single(i) / from - 1.0 : kNone);
             if (!std::isnan(single(i))) keep({{i}, single(i), alone_[static_cast<std::size_t>(i)]});
+        }
+    }
+
+    // The best single changes made one after another, each kept when it adds DPS: a handful of runs, also after a stop, so
+    // a search cut short never gives less than that. One the margins say breaks a rule further is not tried.
+    void stack() {
+        std::vector<int> order;
+        for (int i : all_)
+            if (single(i) > out_.base * (1.0 + kSame)) order.push_back(i);
+        std::sort(order.begin(), order.end(), [&](int a, int b) { return single(a) != single(b) ? single(a) > single(b) : a < b; });
+        State now{{}, out_.base, base_};
+        std::size_t tries = 0;
+        for (int i : order) {
+            if (static_cast<int>(now.options.size()) >= s_.maxChanges || tries >= kStackTries) break;
+            if (std::ranges::any_of(now.options, [&](int o) { return at(o).place == at(i).place; })) continue;
+            State then = now;
+            for (std::size_t r = 0; r < then.margins.size(); ++r) then.margins[r] += gives(i, r);
+            if (then.missing() > now.missing() + kKept) continue;
+            Key k = now.options;
+            k.insert(std::ranges::upper_bound(k, i), i);
+            if (!now.options.empty()) ++tries;
+            then = now.options.empty() ? State{k, single(i), alone_[static_cast<std::size_t>(i)]} : known(k);
+            if (!(then.dps > now.dps * (1.0 + kWorth)) || then.missing() > now.missing() + kKept) continue;
+            now = std::move(then);
+            if (now.options.size() > 1 && now.missing() == 0.0) stacked_.push_back(now);
         }
     }
 
@@ -442,6 +472,7 @@ private:
     std::vector<std::pair<int, double>> woken_;
     std::map<std::size_t, std::vector<State>> bySize_;
     std::set<Key> seen_;
+    std::vector<State> stacked_;
 };
 
 } // namespace
