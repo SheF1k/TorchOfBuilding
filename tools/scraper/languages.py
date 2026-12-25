@@ -32,7 +32,7 @@ from bs4 import BeautifulSoup
 
 import tlidb_scraper as tlidb
 
-CODES = {"zh_CN": "cn"}   # the app's name for a language -> tlidb's
+CODES = {"zh_CN": "cn", "ru": "ru"}   # the app's name for a language -> tlidb's
 
 RANGE = r"\(\s*-?\d+(?:\.\d+)?\s*[–-]\s*-?\d+(?:\.\d+)?\s*\)"
 NUMBER = r"\d+(?:\.\d+)?"
@@ -52,6 +52,8 @@ def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | N
     (None: any). Numbers are paired by value and by standing before a "%". One that cannot be told from another ("1% for
     every 1 stack" the other way round) or that the other language says in words ("a stack") holds for that value only, so
     no roll is ever shown in the wrong place. None when a rolled range cannot be told."""
+    other = re.sub(r"(?<![\d,])(\d+),(\d{1,2})(?![\d,])", r"\1.\2", other)   # Russian also writes "0,2"
+
     def numbers(text: str) -> list[tuple[str, bool]]:
         return [(re.sub(r"\s", "", m.group()).replace("-", "–"), text[m.end():].lstrip().startswith("%")) for m in TOKEN.finditer(text)]
 
@@ -75,7 +77,8 @@ def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | N
     for i, m in enumerate(TOKEN.finditer(other)):
         parts += [other[end:m.start()], "{%d}" % slot[i] if i in slot else m.group()]
         end = m.end()
-    return tuple(holds), " ".join(("".join(parts) + other[end:]).split())
+    # "(20-35) -го ур." has a stray space on tlidb.
+    return tuple(holds), re.sub(r"\} -(?=[а-я])", "}-", " ".join(("".join(parts) + other[end:]).split()))
 
 
 def pages() -> list[str]:
@@ -324,12 +327,14 @@ def main() -> int:
     order = lambda text: re.findall(r"\{\d+\}", text)
     unsure = {k: c for k, c in lines.items() if len(c) > 1 and len({tuple(order(t)) for t in c}) > 1}
     best = {k: min(c, key=lambda t: (-c[t], t)) for k, c in lines.items() if k not in unsure}
+    best = {k: t.replace("\\n", "\n") for k, t in best.items()}   # a line break some lines hold as it is written
     fixed: dict[str, list] = {}
     for (line, holds), text in sorted(best.items(), key=lambda e: (e[0][0], [h or "" for h in e[0][1]])):
         if any(holds):
             fixed.setdefault(line, []).append([list(holds), text])
     # tlidb's own menu links the gear types in English on every page: a name left as it is counts for nothing.
-    usual = lambda found: {k: min(o, key=lambda t: (-o[t], t)) for k, c in sorted(found.items()) if (o := {t: n for t, n in c.items() if t != k})}
+    # Some of the Russian names hold their tooltip's line break as it is written, "\\n".
+    usual = lambda found: {k: " ".join(min(o, key=lambda t: (-o[t], t)).replace("\\n", " ").split()) for k, c in sorted(found.items()) if (o := {t: n for t, n in c.items() if t != k})}
     all_names, skill_names = usual(named), usual(of_skills)
     out = {
         "_comment": f"The game's {args.code} text, from tlidb's /{tlidb.LANG}/ pages (tools/scraper/languages.py), matched by the "

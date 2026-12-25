@@ -6,6 +6,7 @@
 
 #include "BuildLinks.h"
 #include "Feedback.h"
+#include "Lang.h"
 #include "LinkHandler.h"
 #include "MainWindow.h"
 #include "ShareCode.h"
@@ -364,8 +365,8 @@ void checkTranslationReport(QWidget& dialog, const std::function<void(bool, cons
     const bool sent = waitFor([&] { return status->text().contains("https://github.com/example/issues/1"); });
     const nlohmann::json body = server.got.empty() ? nlohmann::json::object() : server.got.back().body;
     check(sent && server.got.size() == 1 && body.is_object() && body.value("kind", "") == "translation" &&
-              body.value("title", "") == QString::fromUtf8("zh_CN wording: 背包").toStdString() &&
-              body.value("description", "") == QString::fromUtf8("Language: zh_CN\nText now: 背包\nBetter: 行囊").toStdString() &&
+              body.value("title", "") == (lang::running() + QString::fromUtf8(" wording: 背包")).toStdString() &&
+              body.value("description", "") == ("Language: " + lang::running() + QString::fromUtf8("\nText now: 背包\nBetter: 行囊")).toStdString() &&
               !body.contains("build") && !body.contains("screenshot"),
           "a suggestion is sent with both wordings and its language, without the build or a picture");
     check(shown->text().isEmpty() && better->text().isEmpty() && !send->isEnabled(), "the window is ready for another one");

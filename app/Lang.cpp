@@ -85,7 +85,8 @@ QString translated(const QString& english) {
 }  // namespace
 
 const std::vector<Language>& all() {
-    static const std::vector<Language> languages = {{kEnglish, "English", {}}, {"zh_CN", QString::fromUtf8("简体中文"), QString::fromUtf8("草稿")}};
+    static const std::vector<Language> languages = {{kEnglish, "English", {}}, {"zh_CN", QString::fromUtf8("简体中文"), QString::fromUtf8("草稿")},
+                                                 {"ru", QString::fromUtf8("Русский"), QString::fromUtf8("черновик")}};
     return languages;
 }
 
@@ -107,6 +108,7 @@ void start() {
         if (words->load(QString(file).arg(g_running))) qApp->installTranslator(words);
         else delete words;
     }
+    if (!g_running.startsWith("zh")) return;   // the app's font has the other scripts
     // Named, or a Windows in another language may pick a Japanese font for Chinese characters.
     QFont font = QApplication::font();
     font.setFamilies(font.families() << "Microsoft YaHei UI" << "Microsoft YaHei");

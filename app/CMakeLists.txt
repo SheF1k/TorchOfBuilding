@@ -232,7 +232,7 @@ target_link_libraries(tob_app_linkcheck PRIVATE tob_app_main)
 
 # The app's words in other languages (Lang.h): app/lang/<code>.ts, edited with Qt Linguist, built into both. After a change
 # to a tr() text: cmake --build --preset msvc-release --target tob_lupdate, then translate what is new in the .ts.
-set(TOB_LANGUAGES zh_CN)
+set(TOB_LANGUAGES zh_CN ru)
 if(Qt6LinguistTools_FOUND)
     list(TRANSFORM TOB_LANGUAGES REPLACE "(.+)" "${CMAKE_CURRENT_SOURCE_DIR}/lang/\\1.ts" OUTPUT_VARIABLE tob_ts)
     qt_add_lrelease(TS_FILES ${tob_ts} QM_FILES_OUTPUT_VARIABLE tob_qm)

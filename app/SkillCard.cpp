@@ -316,7 +316,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
             QStringList html;
             for (const QString& l : lines)
                 html << (l.endsWith(':') ? QString("<b style='color:%1;'>%2</b>").arg(t.cardHeading.name(), game(l).toHtmlEscaped())
-                                         : keywords::html(game(l)));
+                                         : keywords::html(game(l)).replace('\n', "<br>"));
             auto* body = text(html.join("<br>"), QString("color: %1;").arg(t.cardText.name()));
             body->setTextFormat(Qt::RichText);
             layout_->addWidget(body);

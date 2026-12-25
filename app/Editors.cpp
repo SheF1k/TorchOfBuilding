@@ -2086,7 +2086,7 @@ void SkillsEditor::showMedium() {
         for (const std::string& t : groups[g].tiers) box->addItem("T" + qs(t), qs(t));
         box->setCurrentIndex(std::max(0, box->findData(qs(current[g]))));
         QString label = groups[g].key == "bonus" ? tr("Bonus tier") : lang::text(qs(groups[g].example));
-        static const QRegularExpression number(QStringLiteral("[+-]?\\([^)]*\\)|[+-]?[\\d.]+"));
+        static const QRegularExpression number(QStringLiteral("[+-]?\\([^)]*\\)|[+-]?\\d[\\d.]*"));
         label = label.replace(number, "#").trimmed();
         if (label.size() > 34) label = label.left(32) + "…";
         box->setToolTip(lang::text(qs(groups[g].example)));

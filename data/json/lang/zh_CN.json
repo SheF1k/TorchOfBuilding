@@ -181,7 +181,7 @@
 "#% additional Physical Damage": "额外 {0}% 物理伤害",
 "#% additional Physical Damage for the supported skill": "被辅助技能额外 {0}% 物理伤害",
 "#% additional Physical Damage for the supported skill for each type of Non-Physical Damage dealt recently": "最近每造成一种非物理伤害，被辅助技能额外 {0}% 物理伤害",
-"#% additional Physical Damage for the supported skill for each type of Non-Physical Damage dealt recently\\n -#% additional damage of the corresponding type for the supported skill for each type of Non-Physical Damage dealt recently": "最近每造成一种非物理伤害，被辅助技能额外 {0}% 物理伤害\\n最近每造成一种非物理伤害，被辅助技能额外 -{1}% 对应类型伤害",
+"#% additional Physical Damage for the supported skill for each type of Non-Physical Damage dealt recently\\n -#% additional damage of the corresponding type for the supported skill for each type of Non-Physical Damage dealt recently": "最近每造成一种非物理伤害，被辅助技能额外 {0}% 物理伤害\n最近每造成一种非物理伤害，被辅助技能额外 -{1}% 对应类型伤害",
 "#% additional Physical Damage taken": "额外 {0}% 受到的物理伤害",
 "#% additional Physical Damage taken by Cursed enemies": "被诅咒的敌人额外 {0}% 受到的物理伤害",
 "#% additional Projectile Damage": "额外 {0}% 投射物伤害",
@@ -1285,12 +1285,12 @@
 "+#% additional damage for the next Burst Hammer cast after casting this skill": "释放该技能后，使下一次爆裂锤额外 +{0}% 伤害",
 "+#% additional damage for the next Focus Skill triggered for each enemy defeated. Stacks up to # time(s)": "每击败一个敌人，下次触发的贯注技能额外 +{0}% 伤害，最多叠加 {1} 层",
 "+#% additional damage for the next supported skill after standing still": "进入静止状态后，下一次被辅助技能额外 +{0}% 伤害",
-"+#% additional damage for the next supported skill after standing still\\nAfter standing still, gains Still Momentum when casting the supported skill": "进入静止状态后，下一次被辅助技能额外 +{0}% 伤害\\n进入静止状态后，释放被辅助技能时获得静势",
+"+#% additional damage for the next supported skill after standing still\\nAfter standing still, gains Still Momentum when casting the supported skill": "进入静止状态后，下一次被辅助技能额外 +{0}% 伤害\n进入静止状态后，释放被辅助技能时获得静势",
 "+#% additional damage for the skill for every # Max Mana, up to +#%": "每 {1} 点最大魔力，该技能额外 +{0}% 伤害，至多 +{2}%",
 "+#% additional damage for the skill for every Terra Charge consumed": "每消耗 1 地面蓄能，该次技能额外 +{0}% 伤害",
 "+#% additional damage for the supported skill": "被辅助技能额外 +{0}% 伤害",
 "+#% additional damage for the supported skill after moving for more than # s": "移动超过 {1} 秒后，被辅助技能额外 +{0}% 伤害",
-"+#% additional damage for the supported skill after moving for more than # s\\nLoses this bonus if you stand still for more than # s, and -#% additional damage for the supported skill for # s": "移动超过 {1} 秒后，被辅助技能额外 +{0}% 伤害\\n若静止超过 {2} 秒，失去该加成，且被辅助技能额外 -{3}% 伤害，持续 {4} 秒",
+"+#% additional damage for the supported skill after moving for more than # s\\nLoses this bonus if you stand still for more than # s, and -#% additional damage for the supported skill for # s": "移动超过 {1} 秒后，被辅助技能额外 +{0}% 伤害\n若静止超过 {2} 秒，失去该加成，且被辅助技能额外 -{3}% 伤害，持续 {4} 秒",
 "+#% additional damage for the supported skill every # s while within the supported skill's Terra. Stacks up to # time(s)": "自身处于被辅助技能技能的地面中时，每隔 {1} 秒，被辅助技能额外 +{0}% 伤害，上限 {2} 层",
 "+#% additional damage for the supported skill for #s when passing by an Elite while channeling the supported skill. Stacks up to # times": "引导被辅助技能经过劲敌时，使被辅助技能额外 +{0}% 伤害，持续{1}秒，最多叠加 {2} 次",
 "+#% additional damage for the supported skill for each active Tangle": "每有 1 个激活纠缠，被辅助技能额外 +{0}% 伤害",
@@ -1768,12 +1768,12 @@
 "Affliction grants an additional +#% effect to the supported skill": "加剧对被辅助技能额外 +{0}% 效果",
 "After Jumping off the ground, they can Jump toward enemies they have hit before": "向地面弹射后，可以向击中过的敌人再次弹射",
 "After Minions summoned by the supported skill activate Self-Destruct Protocol and self-destruct, they will split into # part(s) and explode again upon landing. The Quantity is affected by Split Quantity": "被辅助技能召唤的召唤物由自毁程序引发自爆后，会向外分裂 {0} 个部件，落地后再次爆炸；数量受到分裂数量属性影响",
-"After Minions summoned by the supported skill activate Self-Destruct Protocol and self-destruct, they will split into # part(s) and explode again upon landing. The Quantity is affected by Split Quantity\\nSelf-Destruct now has the Parabolic and Projectile tags\\nAfter Projectiles generated from the Self-Destruction split, -#% additional damage for the effects of these Projectiles": "被辅助技能召唤的召唤物由自毁程序引发自爆后，会向外分裂 {0} 个部件，落地后再次爆炸；数量受到分裂数量属性影响\\n自爆现在拥有抛射和投射物标签\\n自爆产生的投射物分裂后，分裂后的效果额外 -{1}% 伤害",
+"After Minions summoned by the supported skill activate Self-Destruct Protocol and self-destruct, they will split into # part(s) and explode again upon landing. The Quantity is affected by Split Quantity\\nSelf-Destruct now has the Parabolic and Projectile tags\\nAfter Projectiles generated from the Self-Destruction split, -#% additional damage for the effects of these Projectiles": "被辅助技能召唤的召唤物由自毁程序引发自爆后，会向外分裂 {0} 个部件，落地后再次爆炸；数量受到分裂数量属性影响\n自爆现在拥有抛射和投射物标签\n自爆产生的投射物分裂后，分裂后的效果额外 -{1}% 伤害",
 "After Projectiles generated from the Self-Destruction split, -#% additional damage for the effects of these Projectiles": "自爆产生的投射物分裂后，分裂后的效果额外 -{0}% 伤害",
 "After Reaping an enemy on a Fire Terra, +#% additional damage taken by this enemy until it leaves the Fire Terra": "对火焰地面上的敌人收割后，使其额外 +{0}% 受到的伤害，直到敌人离开火焰地面",
 "After a Thunderstrike generated by the supported skill hits the enemy, it hits the enemy again after # s": "被辅助技能产生的雷击击中敌人后，会在 {0} 秒后再次打击敌人",
 "After an enemy is hit # time(s) by Minions summoned by the supported skill, the next hit from a Minion triggers a Pulse centered on the enemy, dealing Physical Attack Damage to enemies within a # m radius. Hits from the Pulse will not trigger this effect": "敌人累积被被辅助技能召唤的召唤物击中 {0} 次后，召唤物的下一次击中会以敌人为中心触发一道脉冲，对半径 {1} 米内的敌人造成攻击物理伤害；脉冲的击中不会触发该效果",
-"After an enemy is hit # time(s) by Minions summoned by the supported skill, the next hit from a Minion triggers a Pulse centered on the enemy, dealing Physical Attack Damage to enemies within a # m radius. Hits from the Pulse will not trigger this effect\\nPulse Damage is #% of Projectile Damage": "敌人累积被被辅助技能召唤的召唤物击中 {0} 次后，召唤物的下一次击中会以敌人为中心触发一道脉冲，对半径 {1} 米内的敌人造成攻击物理伤害；脉冲的击中不会触发该效果\\n脉冲的伤害为投射物的 {2}%",
+"After an enemy is hit # time(s) by Minions summoned by the supported skill, the next hit from a Minion triggers a Pulse centered on the enemy, dealing Physical Attack Damage to enemies within a # m radius. Hits from the Pulse will not trigger this effect\\nPulse Damage is #% of Projectile Damage": "敌人累积被被辅助技能召唤的召唤物击中 {0} 次后，召唤物的下一次击中会以敌人为中心触发一道脉冲，对半径 {1} 米内的敌人造成攻击物理伤害；脉冲的击中不会触发该效果\n脉冲的伤害为投射物的 {2}%",
 "After being teleported, all Spirit Magus will switch targets to the enemies with the highest Rarity within #m.": "魔灵在传送后将目标切换为其周围 {0} 米内稀有度最高的敌人",
 "After casting this skill, casting it again will recall the Projectile that has been fired, but that cast is not deemed to have been cast again.": "该技能释放后，再次释放该技能会收回发射的投射物，但该次技能不算作释放技能。",
 "After casting this skill, inflicts Frostbite when dealing Hit Cold Damage.": "释放该技能后，造成击中冰冷伤害时，可以施加冰结",
@@ -1781,7 +1781,7 @@
 "After defeating enemies, Projectiles fired by this skill each have a #% chance to fire # Projectile at up to # enemy(ies) within #m": "该技能发射的投射物击败敌人后，有 {0}% 几率以其为起点向 {3} 米内至多 {2} 名敌人各发射 {1} 个投射物",
 "After defeating enemies, Projectiles fired by this skill each have a #% chance to fire # Projectile at up to # enemy(ies) within #m.": "该技能发射的投射物击败敌人后，有 {0}% 几率以其为起点向 {3} 米内至多 {2} 名敌人各发射 {1} 个投射物。",
 "After landing, the supported skill's Projectiles create an area that lasts for # s": "被辅助技能发射的投射物落地后，形成持续 {0} 秒的区域",
-"After landing, the supported skill's Projectiles create an area that lasts for # s\\nBlinds all enemies within the area and inflicts a debuff on them": "被辅助技能发射的投射物落地后，形成持续 {0} 秒的区域\\n其中的所有单位都被致盲且对敌人施加减益",
+"After landing, the supported skill's Projectiles create an area that lasts for # s\\nBlinds all enemies within the area and inflicts a debuff on them": "被辅助技能发射的投射物落地后，形成持续 {0} 秒的区域\n其中的所有单位都被致盲且对敌人施加减益",
 "After moving # m, the supported skill is guaranteed to launch a Steep Strike over the next #s": "累计移动 {0} 米后，被辅助技能在接下来的 {1} 秒内必定斩击",
 "After reaching the maximum distance, the fire torrents of the supported skill return and knockback enemies they hit reversely": "被辅助技能产生的火浪到达最大距离后会返回，并反向击退击中的敌人",
 "After reaching their max range, Projectiles will return and travel an additional #% of that distance, hitting the enemies on their path again": "投射物达到最大飞行距离后，会返回自身并再飞行 {0} %距离，且可以再次击中路径上的敌人",
@@ -1914,7 +1914,7 @@
 "All units within the supported skill's area gains a buff: Inflicts # stacks of Numbed on hit. The effect has a #s Interval for each target": "被辅助技能范围内的所有单位获得增益：击中时，施加 {0} 层麻痹，对每个目标有 {1} 秒间隔",
 "All waves of the supported skill are considered the last wave": "被辅助技能的所有波次都视为最后一波",
 "All waves of the supported skill will be released at the same time": "被辅助技能的所有波次将同时落下",
-"All waves of the supported skill will be released at the same time\\nAll waves of the supported skill are considered the last wave": "被辅助技能的所有波次将同时落下\\n被辅助技能的所有波次都视为最后一波",
+"All waves of the supported skill will be released at the same time\\nAll waves of the supported skill are considered the last wave": "被辅助技能的所有波次将同时落下\n被辅助技能的所有波次都视为最后一波",
 "All-Out Volley:": "集火齐射：",
 "Allies will gain Euphoria when in the Thunderlight Area: Damage triggers Lucky and gains +#% Numbed Effect.": "友军在雷光区域时获得亢奋：伤害幸运，且 +{0}% 麻痹效果。",
 "Allies within the Safeguard Field gains the defensive effect: -#% additional damage taken and -#% additional damage taken from enemies outside the Safeguard Field.": "绝境阵内友方单位获得防护：额外 -{0}% 受到的伤害，并额外 -{1}% 受到绝境阵外敌人的伤害。",
@@ -2563,7 +2563,7 @@
 "Every # Beam reflections of this skill will be converted into # Projectile Jumps": "该技能每 {0} 射线折射次数转换为 {1} 投射物弹射次数",
 "Every # s, gain following effects in turn: +#% Skill Area, +#% Movement Speed": "间隔 {0} 秒，轮流获得以下效果：+{1}% 技能范围，+{2}% 移动速度",
 "Every # s, the next supported skill triggers a Lv. # Frost Terra on hit": "每隔 {0} 秒，下一次被辅助技能击中时，触发 {1} 级寒霜地面",
-"Every # s, the next supported skill triggers a Lv. # Frost Terra on hit\\n+#% base radius for the Terra triggered by this effect and +#% additional Duration": "每隔 {0} 秒，下一次被辅助技能击中时，触发 {1} 级寒霜地面\\n该效果触发的地面 +{2}% 基础半径，额外 +{3}% 持续时间",
+"Every # s, the next supported skill triggers a Lv. # Frost Terra on hit\\n+#% base radius for the Terra triggered by this effect and +#% additional Duration": "每隔 {0} 秒，下一次被辅助技能击中时，触发 {1} 级寒霜地面\n该效果触发的地面 +{2}% 基础半径，额外 +{3}% 持续时间",
 "Every # s, the skill gains # Focus Pts": "每隔 {0} 秒，该技能获得 {1} 点贯注值",
 "Every # s, your next non-Channeled Main Skill is enhanced by Obliterate": "每隔 {0} 秒，下一次非引导核心技能被抹灭强化",
 "Every # time(s) a Fire Skill is cast, gains Ash for # s": "每释放 {0} 次火焰技能，获得余烬，持续 {1} 秒",
@@ -2746,7 +2746,7 @@
 "Gains #% Movement Speed when consuming Demolisher Charge. The effect gradually falls off to # within # s.": "消耗破击蓄能时，获得 {0}% 移动速度，该效果在 {2} 秒内逐渐衰减至{1}",
 "Gains #% Movement Speed when starting to channel the supported skill. The effect gradually falls off to # within # s": "开始引导被辅助技能时，获得 {0}% 移动速度，该效果在 {2} 秒内逐渐衰减至{1}",
 "Gains Ashen Shroud when this skill hits": "该技能击中时，获得灰幕",
-"Gains Ashen Shroud when this skill hits\\nLoses Ashen Shroud when inflicting Non-Wilt Ailments while in Ashen Shroud state\\nThe caster and you gain # stack of Stealth when inflicting Wilt while in Ashen Shroud state": "该技能击中时，获得灰幕\\n灰幕状态下造成非凋零异常状态时，失去灰幕\\n灰幕状态下造成凋零时，自身和玩家获得 {0} 层潜行",
+"Gains Ashen Shroud when this skill hits\\nLoses Ashen Shroud when inflicting Non-Wilt Ailments while in Ashen Shroud state\\nThe caster and you gain # stack of Stealth when inflicting Wilt while in Ashen Shroud state": "该技能击中时，获得灰幕\n灰幕状态下造成非凋零异常状态时，失去灰幕\n灰幕状态下造成凋零时，自身和玩家获得 {0} 层潜行",
 "Gains Attack Aggression when Minions land a Critical Strike": "召唤物攻击暴击时，获得攻击激进",
 "Gains Attack Aggression when casting an Attack Skill": "释放攻击技能时，获得攻击激进",
 "Gains Attack Aggression while the skill lasts": "技能持续时， 获得攻击激进",
@@ -2810,7 +2810,7 @@
 "Generates # additional Steep Strikes when the supported skill launches a Steep Strike": "被辅助技能斩击时，额外生成 {0} 道斩击",
 "Generates a Fire Domain within a certain area around the caster while the buff is active, dealing Persistent Fire Damage equal to #% of Base Damage every second to enemies within it": "增益持续时在自身一定范围内形成火焰领域，对其中的敌人每秒造成 {0}% 基础伤害的持续火焰伤害",
 "Generates a pulse after all projectiles fired by the supported skill land, dealing additional damage once": "被辅助技能发射的投射物全部落地后，产生一道脉冲，额外造成一次伤害",
-"Generates a pulse after all projectiles fired by the supported skill land, dealing additional damage once\\nPulse Damage is equal to #% of Explosion Damage": "被辅助技能发射的投射物全部落地后，产生一道脉冲，额外造成一次伤害\\n脉冲伤害为爆炸伤害的 {0}%",
+"Generates a pulse after all projectiles fired by the supported skill land, dealing additional damage once\\nPulse Damage is equal to #% of Explosion Damage": "被辅助技能发射的投射物全部落地后，产生一道脉冲，额外造成一次伤害\n脉冲伤害为爆炸伤害的 {0}%",
 "Generates three Frost Shields orbiting around you while this skill lasts, dealing #-# Spell Cold Damage": "该技能持续时生成三个环绕自身的寒冰盾，造成 {0}-{1} 法术冰冷伤害。",
 "Ghost Blade Einherjar:": "幽刃英灵：",
 "Ghost Blade:": "幽刃：",
@@ -3016,7 +3016,7 @@
 "Loses Ashen Shroud when inflicting Non-Wilt Ailments while in Ashen Shroud state": "灰幕状态下造成非凋零异常状态时，失去灰幕",
 "Loses Fervor at Low Life": "进入生命濒危状态时，失去战意",
 "Loses Still Momentum upon moving if active, and +#% Movement Speed": "进入移动状态时，若拥有静势，则失去并 +{0}% 移动速度",
-"Loses Still Momentum upon moving if active, and +#% Movement Speed\\nThis effect lasts until the supported skill's Demolisher Charge is fully restored": "进入移动状态时，若拥有静势，则失去并 +{0}% 移动速度\\n该效果持续至被辅助技能的破击蓄能回复满为止",
+"Loses Still Momentum upon moving if active, and +#% Movement Speed\\nThis effect lasts until the supported skill's Demolisher Charge is fully restored": "进入移动状态时，若拥有静势，则失去并 +{0}% 移动速度\n该效果持续至被辅助技能的破击蓄能回复满为止",
 "Loses the Euphoria effect when Mana drops to #.": "魔力降至{0}时，失去该亢奋效果",
 "Loses the buff when casting another skill": "释放其他技能时，失去该增益",
 "Loses this bonus if you stand still for more than # s, and -#% additional damage for the supported skill for # s": "若静止超过 {0} 秒，失去该加成，且被辅助技能额外 -{1}% 伤害，持续 {2} 秒",
@@ -3167,7 +3167,7 @@
 "No Gray Between": "非黑即白",
 "No longer consumes Focus Pts or triggers the supported skill upon defeating an enemy": "击败敌人时，不再消耗贯注值或触发被辅助技能",
 "No longer fires Massive Fangs when Bite Charge reaches # stacks or higher": "撕咬蓄势达到 {0} 层及以上时不再发射大型獠牙",
-"No longer fires Massive Fangs when Bite Charge reaches # stacks or higher\\nFor the next #s, casting this skill fires a Massive Fang instead. -#% additional Cast Speed and cannot gain Bite Charge during this period": "撕咬蓄势达到 {0} 层及以上时不再发射大型獠牙\\n随后 {1} 秒内，施放该技能改为发射一枚大型獠牙，期间施法速度额外 -{2}%，且无法获得撕咬蓄势",
+"No longer fires Massive Fangs when Bite Charge reaches # stacks or higher\\nFor the next #s, casting this skill fires a Massive Fang instead. -#% additional Cast Speed and cannot gain Bite Charge during this period": "撕咬蓄势达到 {0} 层及以上时不再发射大型獠牙\n随后 {1} 秒内，施放该技能改为发射一枚大型獠牙，期间施法速度额外 -{2}%，且无法获得撕咬蓄势",
 "No more Minions will be summoned by this skill after reaching its Max Minion Quantity.": "该技能召唤的召唤物达到上限时，释放该技能不会再召唤新的召唤物。",
 "No more Thunderbolts will be generated after reaching the upper limit.": "雷球达到上限时不会再生成雷球",
 "Non-Full Life state will be considered as Low Life": "非生命健康时，视为处于生命濒危状态",
@@ -3307,7 +3307,7 @@
 "Removes Mark from enemies after this skill ends": "技能结束后移除敌人的印记",
 "Removes Tenacity Blessing from all units within Sentry range when this skill releases a shockwave, inflicting Timid Curse on all units upon successful removal. Removes Ignite, Numbed, Frostbite, and Wilt from all units within Sentry range, inflicting the corresponding Curses on all units upon successful removal": "该技能释放冲击波时，移除哨卫范围内所有单位的坚韧祝福状态，成功移除时对所有单位施加胆怯诅咒；移除哨卫范围内所有单位的点燃、麻痹、冰结和凋零状态，成功移除时对所有单位施加对应诅咒",
 "Removes the Area tag from the supported skill": "被辅助技能不再拥有范围标签",
-"Removes the Area tag from the supported skill\\nThe supported skill can now only hit # enemy": "被辅助技能不再拥有范围标签\\n被辅助技能现在仅能击中 {0} 个敌人",
+"Removes the Area tag from the supported skill\\nThe supported skill can now only hit # enemy": "被辅助技能不再拥有范围标签\n被辅助技能现在仅能击中 {0} 个敌人",
 "Repeatedly casts Vendetta, targeting a random enemy within a #m radius each time. Starts with -#% additional Attack Speed, +#% additional Attack Speed per repeat cast. Repeat limit: # times.": "以半径 {0} 米内的随机敌人为目标重复释放寻仇；初始额外 -{1}% 攻击速度，每重复释放一次寻仇，额外 +{2}% 攻击速度，最多重复释放 {3} 次。",
 "Replace Mana Cost from the supported skill with Life cost": "被辅助技能的魔力消耗被替代为生命消耗",
 "Replaces Sealed Mana of the supported skill with Sealed Life": "被辅助技能的魔力封印被替代为生命封印",
@@ -3368,7 +3368,7 @@
 "Restores #% of Missing Life and Energy Shield when consuming Spell Burst": "消耗法术迸发时，回复 {0}% 已损生命和护盾",
 "Restores #% of Missing Life and Energy Shield when gaining Torment. Interval: # s": "获得折磨时，回复 {0}% 已损生命和护盾，间隔 {1} 秒",
 "Reverse Knocks Back enemies Nearby by # m when casting the supported skill": "释放被辅助技能时，反向击退周围敌人，击退距离为 {0} 米",
-"Reverse Knocks Back enemies Nearby by # m when casting the supported skill\\nThe effective area of this effect is affected by Skill Area bonuses\\n +#% additional damage for # s if there are Elites within the area": "释放被辅助技能时，反向击退周围敌人，击退距离为 {0} 米\\n该效果的生效范围享受技能范围加成\\n若范围内存在劲敌，额外 +{1}% 伤害，持续 {2} 秒",
+"Reverse Knocks Back enemies Nearby by # m when casting the supported skill\\nThe effective area of this effect is affected by Skill Area bonuses\\n +#% additional damage for # s if there are Elites within the area": "释放被辅助技能时，反向击退周围敌人，击退距离为 {0} 米\n该效果的生效范围享受技能范围加成\n若范围内存在劲敌，额外 +{1}% 伤害，持续 {2} 秒",
 "Reverse Knocks Back enemies every #s": "每隔 {0} 秒反向击退敌人",
 "Ring of Blades:": "环绕飞刃：",
 "Rising Molten:": "熔火升腾：",
@@ -3398,7 +3398,7 @@
 "Sentries last #s": "哨卫持续 {0} 秒",
 "Sentries placed by this skill can Multistrike": "该技能放置的哨卫可以进行连续攻击",
 "Sentries placed by this skill can only attack again # s after launching a Multistrike": "该技能放置的哨卫在连续攻击结束后，间隔 {0} 秒才能继续攻击",
-"Sentries placed by this skill can only attack again # s after launching a Multistrike\\nThe interval is affected by Sentry Cast Frequency bonus": "该技能放置的哨卫在连续攻击结束后，间隔 {0} 秒才能继续攻击\\n间隔时间受哨卫释放频率加成影响",
+"Sentries placed by this skill can only attack again # s after launching a Multistrike\\nThe interval is affected by Sentry Cast Frequency bonus": "该技能放置的哨卫在连续攻击结束后，间隔 {0} 秒才能继续攻击\n间隔时间受哨卫释放频率加成影响",
 "Sentry grants Euphoria to Nearby allies within #m:": "哨卫周围 {0} 米的友方获得亢奋：",
 "Sentry lasts #s.": "哨卫持续 {0} 秒",
 "Shadow Quantity +#": "+{0} 幻影数量",
@@ -3701,7 +3701,7 @@
 "The Electrifying Shot always Penetrates targets.": "电光弹永久穿透。",
 "The Energy Shield starts to charge upon casting the skill.": "释放该技能时，护盾立即开始充能。",
 "The Enhanced Skill of Minions summoned by the supported skill will generate # additional explosion(s)": "被辅助技能召唤的召唤物的强化技能会额外爆炸 {0} 次",
-"The Enhanced Skill of Minions summoned by the supported skill will generate # additional explosion(s)\\n +#% base radius for each explosion": "被辅助技能召唤的召唤物的强化技能会额外爆炸 {0} 次\\n每次爆炸时 +{1}% 爆炸的基础半径",
+"The Enhanced Skill of Minions summoned by the supported skill will generate # additional explosion(s)\\n +#% base radius for each explosion": "被辅助技能召唤的召唤物的强化技能会额外爆炸 {0} 次\n每次爆炸时 +{1}% 爆炸的基础半径",
 "The Enhanced Skills of Minions summoned by the supported skill can't activate Spell Burst": "被辅助技能召唤的召唤物的强化技能无法激活法术迸发",
 "The Erosion Explosion will leave a Swamp Terra afterwards, dealing # Persistent Erosion Damage to enemies in it. The Swamp Terra lasts #s.": "腐蚀爆炸后生成沼泽地面，对其中的敌人每秒造成 {0} 持续腐蚀伤害，沼泽地面持续 {1} 秒。",
 "The Explosive Arrows fired by the skill can hit the same enemy.": "该技能发射的爆炸箭矢可以命中同一个敌人",
@@ -3760,7 +3760,7 @@
 "The Shotgun Effect takes effect when dealing damage to the same enemy more than once": "对单个敌人的多次击中受霰弹效应影响",
 "The Swamp Terra can be moved by Shadows. After that, there will be another Erosion Explosion and the duration will be refreshed.": "沼泽地面可以被暗影弹移动，移动后再次造成腐蚀爆炸并刷新持续时间。",
 "The Swamp Terra generated by the supported skill follows you and is unable to move": "被辅助技能生成的沼泽地面总是跟随角色，且无法移动",
-"The Swamp Terra generated by the supported skill follows you and is unable to move\\nWhen casting the supported skill, instantly increases the Swamp Terra's movement damage boost to the max": "被辅助技能生成的沼泽地面总是跟随角色，且无法移动\\n释放被辅助技能时，立即使沼泽地面的移动增伤达到上限",
+"The Swamp Terra generated by the supported skill follows you and is unable to move\\nWhen casting the supported skill, instantly increases the Swamp Terra's movement damage boost to the max": "被辅助技能生成的沼泽地面总是跟随角色，且无法移动\n释放被辅助技能时，立即使沼泽地面的移动增伤达到上限",
 "The Terra spawned by the supported skill inflicts a debuff on enemies on it, making them take +#% additional Cold Damage. When casting this skill, each stack of Terra Charge makes the debuff effect additionally +#% , stacking up to # stacks, but no longer additionally increases this skill's damage": "被辅助技能生成的地面会对其中敌人施加减益，使其受到的冰冷伤害额外 +{0}% ；释放该技能时，每层地面蓄能使该减益效果额外 +{1}%，最多叠加 {2} 层，但不再使该技能额外提高伤害",
 "The Thunderbolt lasts for #s. Up to # Thunderbolt(s) can be generated.": "雷球持续 {0} 秒，最多能够生成 {1} 个。",
 "The Thunderbolts last for #s": "雷球持续 {0} 秒",
@@ -3807,7 +3807,7 @@
 "The max Split Quantity of the supported skill is #": "被辅助技能的分裂数量最大为 {0}",
 "The max amount of Projectiles that can be fired by Minions summoned by this skill are #": "该技能召唤的召唤物发射的投射物数量最大为 {0}",
 "The max jump distance of the supported skill's Combo Finisher is increased to # m": "被辅助技能的连携终结技的最大跳跃距离提高至 {0} 米",
-"The max jump distance of the supported skill's Combo Finisher is increased to # m\\nThe supported skill's Combo Finisher now deals an instance of damage again after a brief delay\\nThe Attack Speed bonus provided by the supported skill no longer falls off\\nThe supported skill no longer deals additional damage based on Attack Speed bonus": "被辅助技能的连携终结技的最大跳跃距离提高至 {0} 米\\n被辅助技能的连携终结技现在会在短暂延迟后再造成一次伤害\\n被辅助技能对攻击速度的加成不再有衰减\\n被辅助技能不再基于攻击速度加成获得额外伤害",
+"The max jump distance of the supported skill's Combo Finisher is increased to # m\\nThe supported skill's Combo Finisher now deals an instance of damage again after a brief delay\\nThe Attack Speed bonus provided by the supported skill no longer falls off\\nThe supported skill no longer deals additional damage based on Attack Speed bonus": "被辅助技能的连携终结技的最大跳跃距离提高至 {0} 米\n被辅助技能的连携终结技现在会在短暂延迟后再造成一次伤害\n被辅助技能对攻击速度的加成不再有衰减\n被辅助技能不再基于攻击速度加成获得额外伤害",
 "The maximum stack of Terra Charge is #.": "该技能的地面蓄能层数上限为 {0}",
 "The maximum stacks of Terra Charge are #": "该技能的地面蓄能层数上限为 {0}",
 "The maximum stacks of Terra Charge are #.": "该技能的地面蓄能层数上限为 {0}",
@@ -3870,12 +3870,12 @@
 "The supported skill adds # - # Fire Damage": "被辅助技能附加 {0} - {1} 点火焰伤害",
 "The supported skill adds # - # Lightning Damage": "被辅助技能附加 {0} - {1} 点闪电伤害",
 "The supported skill becomes a Channeled Skill and no longer launches Marked Arrows.": "被辅助技能变为引导技能，且不再发射标记箭。",
-"The supported skill becomes a Channeled Skill and no longer launches Marked Arrows.\\nWhen the supported skill is at max channeled stacks, it loses all channeled stacks, marking you and enemies within # m (affected by Skill Area), and casting Marked Rain of Arrows centered around you. Max Channeled Stacks: # \\nMarked Rain of Arrows' explosion deals a small amount of Attack Fire Damage to you. Each skill can only hit once": "被辅助技能变为引导技能，且不再发射标记箭。\\n被辅助技能引导层数达到上限时失去所有引导层数，标记自身和 {0} 米内的敌人（受技能范围影响），并以自身为中心落下标记箭雨。引导层数最多 {1} 层\\n标记箭雨爆炸时，对自身造成少量攻击火焰伤害，每次技能只会击中一次",
+"The supported skill becomes a Channeled Skill and no longer launches Marked Arrows.\\nWhen the supported skill is at max channeled stacks, it loses all channeled stacks, marking you and enemies within # m (affected by Skill Area), and casting Marked Rain of Arrows centered around you. Max Channeled Stacks: # \\nMarked Rain of Arrows' explosion deals a small amount of Attack Fire Damage to you. Each skill can only hit once": "被辅助技能变为引导技能，且不再发射标记箭。\n被辅助技能引导层数达到上限时失去所有引导层数，标记自身和 {0} 米内的敌人（受技能范围影响），并以自身为中心落下标记箭雨。引导层数最多 {1} 层\n标记箭雨爆炸时，对自身造成少量攻击火焰伤害，每次技能只会击中一次",
 "The supported skill becomes a Channeled Skill, which continuously fires Projectiles at enemies within a certain area, with the number of Projectiles fired each time equal to the skill's Projectile Quantity. Max channeled stacks: #": "被辅助技能变为引导技能，引导时持续向一定范围内的敌人发射投射物，每次发射的数量等同于技能的投射物数量。引导层数最多 {0} 层",
 "The supported skill becomes an Empower Skill": "被辅助技能变为激发技能",
 "The supported skill becomes an Empower Skill and no longer has a casting action": "被辅助技能变为激发技能，且不再有施法动作",
-"The supported skill becomes an Empower Skill and no longer has a casting action\\nDebuffs inflicted when the supported skill hits are now affected by Empower Effect\\nThe cooldown of the supported skill becomes # s, and the duration of inflicted debuffs becomes # s": "被辅助技能变为激发技能，且不再有施法动作\\n被辅助技能击中时施加的减益现在会受到激发效果影响\\n被辅助技能的冷却时间改变为 {0} 秒，施加的减益持续时间改变为 {1} 秒",
-"The supported skill becomes an Empower Skill\\nThe supported skill inflicts a debuff on hit for # s\\n +# s to the cooldown of the supported skill": "被辅助技能变为激发技能\\n被辅助技能击中时施加减益，持续 {0} 秒\\n被辅助技能 +{1} 秒冷却时间",
+"The supported skill becomes an Empower Skill and no longer has a casting action\\nDebuffs inflicted when the supported skill hits are now affected by Empower Effect\\nThe cooldown of the supported skill becomes # s, and the duration of inflicted debuffs becomes # s": "被辅助技能变为激发技能，且不再有施法动作\n被辅助技能击中时施加的减益现在会受到激发效果影响\n被辅助技能的冷却时间改变为 {0} 秒，施加的减益持续时间改变为 {1} 秒",
+"The supported skill becomes an Empower Skill\\nThe supported skill inflicts a debuff on hit for # s\\n +# s to the cooldown of the supported skill": "被辅助技能变为激发技能\n被辅助技能击中时施加减益，持续 {0} 秒\n被辅助技能 +{1} 秒冷却时间",
 "The supported skill can activate Spell Burst": "被辅助技能可以激活法术迸发",
 "The supported skill can activate Spell Burst. +#% additional Hit Damage for skills cast by Spell Burst when Spell Burst is activated by the supported skill": "被辅助技能可以激活法术迸发。被辅助技能激活法术迸发时，法术迸发释放的技能额外 +{0}% 击中伤害",
 "The supported skill can attack # additional time with its tracking radius increased to #m and tracking angle to #°": "被辅助技能额外攻击 {0} 次，且索敌半径提升至 {1} 米，角度提升至 {2} 度",
@@ -3927,7 +3927,7 @@
 "The supported skill inflicts Weaken on hit": "被辅助技能击中时，造成虚弱",
 "The supported skill inflicts a debuff on hit for # s": "被辅助技能击中时施加减益，持续 {0} 秒",
 "The supported skill is affected by Skill Area Bonus": "被辅助技能受到技能范围加成影响",
-"The supported skill is affected by Skill Area Bonus\\nThe supported skill deals -#% additional damage to enemies in proximity": "被辅助技能受到技能范围加成影响\\n被辅助技能对近处的敌人，额外 -{0}% 伤害",
+"The supported skill is affected by Skill Area Bonus\\nThe supported skill deals -#% additional damage to enemies in proximity": "被辅助技能受到技能范围加成影响\n被辅助技能对近处的敌人，额外 -{0}% 伤害",
 "The supported skill is cast as a Spell Tangle": "被辅助技能以法术纠缠的形式释放",
 "The supported skill is guaranteed to perform a Steep Strike": "被辅助技能必定斩击",
 "The supported skill is now cast when jumping forward and creates fissures upon landing. The supported skill can no longer be triggered": "被辅助技能变为向前跳跃释放，在落地后生成地裂；被辅助技能无法被触发",
@@ -3940,13 +3940,13 @@
 "The supported skill no longer deals additional damage based on Attack Speed bonus": "被辅助技能不再基于攻击速度加成获得额外伤害",
 "The supported skill no longer launches Steep Strike": "被辅助技能不再能够释放斩击",
 "The supported skill now has a # s cooldown": "被辅助技能现在拥有 {0} 秒冷却时间",
-"The supported skill now has a # s cooldown\\nThe supported skill no longer causes explosions on hit\\nThe supported skill's Projectiles leave behind them a trail of fire that Ignites enemies in the trail once every # s": "被辅助技能现在拥有 {0} 秒冷却时间\\n被辅助技能击中时不再引发爆炸\\n被辅助技能发射的投射物飞行时会留下火焰路径，对其中的敌人每 {1} 秒造成一次点燃",
+"The supported skill now has a # s cooldown\\nThe supported skill no longer causes explosions on hit\\nThe supported skill's Projectiles leave behind them a trail of fire that Ignites enemies in the trail once every # s": "被辅助技能现在拥有 {0} 秒冷却时间\n被辅助技能击中时不再引发爆炸\n被辅助技能发射的投射物飞行时会留下火焰路径，对其中的敌人每 {1} 秒造成一次点燃",
 "The supported skill now has the Damage Over Time tag. This Damage Over Time can't be spread.": "被辅助技能现在拥有持续伤害标签，该持续伤害无法被扩散",
 "The supported skill now has the Hit, Persistent, and Damage Over Time tags": "被辅助技能现在拥有击中、持续和持续伤害标签",
 "The supported skill now has the Mobility tag": "被辅助技能现在拥有位移标签",
 "The supported skill now has the Projectile tag. Wind Blade Quantity is not affected by Projectile Quantity bonuses": "被辅助技能现在拥有投射物标签，风刃数量不受投射物数量加成影响",
 "The supported skill only attacks once and has a # s cooldown": "被辅助技能只攻击 1 次，且拥有 {0} 秒冷却时间",
-"The supported skill only attacks once and has a # s cooldown\\nThe supported skill's Projectile and Explosion Area are larger and have a longer casting distance\\nThe supported skill can now be triggered": "被辅助技能只攻击 1 次，且拥有 {0} 秒冷却时间\\n被辅助技能的投射物和爆炸范围更大，施法距离更远\\n被辅助技能现在可以被触发",
+"The supported skill only attacks once and has a # s cooldown\\nThe supported skill's Projectile and Explosion Area are larger and have a longer casting distance\\nThe supported skill can now be triggered": "被辅助技能只攻击 1 次，且拥有 {0} 秒冷却时间\n被辅助技能的投射物和爆炸范围更大，施法距离更远\n被辅助技能现在可以被触发",
 "The supported skill's Attack Speed is fixed at #": "被辅助技能的攻击速度固定为 {0}",
 "The supported skill's Barrage wave bonus is fixed at #": "被辅助技能对轰炸波次的加成固定为 {0}",
 "The supported skill's Chain Lightning Jumps are fixed at #": "被辅助技能产生的闪电链弹射次数固定为 {0}",
@@ -3960,7 +3960,7 @@
 "The supported skill's Projectiles always Penetrate their targets and cause # additional explosion(s)": "被辅助技能发射的投射物永久穿透，且额外产生 {0} 次爆炸",
 "The supported skill's Projectiles are guaranteed to aim at enemies": "被辅助技能发射的所有投射物都必定瞄准敌人",
 "The supported skill's Projectiles can Jump off the ground": "被辅助技能发射的投射物可以向地面弹射",
-"The supported skill's Projectiles can Jump off the ground\\nAfter Jumping off the ground, they can Jump toward enemies they have hit before\\nThe Shotgun Effect takes effect when dealing damage to the same enemy more than once": "被辅助技能发射的投射物可以向地面弹射\\n向地面弹射后，可以向击中过的敌人再次弹射\\n对单个敌人的多次击中受霰弹效应影响",
+"The supported skill's Projectiles can Jump off the ground\\nAfter Jumping off the ground, they can Jump toward enemies they have hit before\\nThe Shotgun Effect takes effect when dealing damage to the same enemy more than once": "被辅助技能发射的投射物可以向地面弹射\n向地面弹射后，可以向击中过的敌人再次弹射\n对单个敌人的多次击中受霰弹效应影响",
 "The supported skill's Projectiles leave behind them a trail of fire that Ignites enemies in the trail once every # s": "被辅助技能发射的投射物飞行时会留下火焰路径，对其中的敌人每 {0} 秒造成一次点燃",
 "The supported skill's Projectiles will aim at different targets in front of you": "被辅助技能发射的投射物会瞄准前方的不同目标",
 "The supported skill's Projectiles will be fired as a volley": "被辅助技能发射的投射物以齐射形式发射",
@@ -3976,7 +3976,7 @@
 "The triggered skill +#% Effect Duration": "+{0}% 被触发技能的效果持续时间",
 "There is a #% chance for the supported skill to inflict # additional stack(s) of Deterioration while having Profane": "拥有邪祟时，被辅助技能有 {0}% 几率额外造成 {1} 层恶化",
 "There is a #% chance for the supported skill to release a nova of secondary Icy Blades centered around the target that always Penetrate upon defeating Frost-Sealed enemies or hitting Frost-Sealed Elites": "被辅助技能击败冰冻的敌人或击中冰冻的劲敌时，有 {0}% 几率以该敌人为中心新星发射一圈永久穿透的次级冰凌",
-"There is a #% chance for the supported skill to release a nova of secondary Icy Blades centered around the target that always Penetrate upon defeating Frost-Sealed enemies or hitting Frost-Sealed Elites\\nSecondary Icy Blades cannot return or be Recalled": "被辅助技能击败冰冻的敌人或击中冰冻的劲敌时，有 {0}% 几率以该敌人为中心新星发射一圈永久穿透的次级冰凌\\n次级冰凌无法返回，无法召还",
+"There is a #% chance for the supported skill to release a nova of secondary Icy Blades centered around the target that always Penetrate upon defeating Frost-Sealed enemies or hitting Frost-Sealed Elites\\nSecondary Icy Blades cannot return or be Recalled": "被辅助技能击败冰冻的敌人或击中冰冻的劲敌时，有 {0}% 几率以该敌人为中心新星发射一圈永久穿透的次级冰凌\n次级冰凌无法返回，无法召还",
 "There is a #% chance to randomly remove an affix from this gear during Chaos Corrosion, without rendering this gear Bound": "混沌侵蚀时，有 {0}% 几率随机移除一条该装备上的词缀，不将该装备变为绑定",
 "There is a +#% chance to inflict Weaken when the supported skill deals damage": "被辅助技能造成伤害时，+{0}% 几率施加虚弱",
 "This effect affects the Empower Skill's base effects. The interval of the Triggered Skill is no longer calculated separately for each enemy": "该效果也会影响激发技能的基础效果，触发技能的间隔时间不再对每个敌人单独计算",
@@ -4028,7 +4028,7 @@
 "This skill is affected by Steep Strike chance and may be cast in Steep Strike form. When it launches a Steep Strike, it generates # Icy Blade, dealing #% Weapon Attack Damage on hit. Upon hitting a Frozen enemy with this skill, gains a Steep Strike attempt. Causes an explosion when Steep Strike hits a Frozen enemy, dealing #% Weapon Attack Damage. Multiple explosions and Steep Strikes can hit the same enemy.": "该技能受斩击几率影响，使其有可能以斩击形态释放。该技能释放斩击时生成{0}道冰凌，击中时造成 {1}% 武器攻击伤害。该技能击中被冰封的敌人时，获得斩击次数，斩击击中被冰封的敌人时，产生爆炸，造成 {2}% 武器攻击伤害。多个爆炸和斩击可以命中同一个敌人。",
 "This skill is affected by Steep Strike chance and may be cast in Steep Strike form. When it launches a Steep Strike, it generates # flames, dealing #% Weapon Attack Damage on hit. The Skill Area will increase the number of flames generated by a Steep Strike. Multiple flames can hit the same enemy at once.": "该技能受斩击几率影响，使其有可能以斩击形态释放。该技能释放斩击时生成 {0} 道烈焰，击中时造成 {1}% 武器攻击伤害。技能范围使该技能斩击生成的烈焰数量增加。多道烈焰伤害可以命中同一个敌人。",
 "This skill is guaranteed to land Critical Strikes": "该技能必定暴击",
-"This skill is guaranteed to land Critical Strikes\\nThis skill inflicts Mark on Critical Strike": "该技能必定暴击\\n该技能暴击时，施加标记",
+"This skill is guaranteed to land Critical Strikes\\nThis skill inflicts Mark on Critical Strike": "该技能必定暴击\n该技能暴击时，施加标记",
 "This skill is not affected by Projectile Size": "该技能不受投射物尺寸影响",
 "This skill is not affected by the number of refractions": "该技能不受折射次数影响",
 "This skill shares Cooldown with certain Mobility Skills": "该技能和部分位移技能共享冷却时间",
@@ -4049,7 +4049,7 @@
 "This unit and nearby allies gain # stack of Projectile Amplification for each Projectile fired recently": "最近每发射 {0} 个投射物，自身和附近友军获得一层投射物增效",
 "This unit and nearby allies gain Ferocity for #s when this skill deals damage": "该技能造成伤害时，自身和附近友军获得刚猛，持续 {0} 秒",
 "This unit and nearby allies gain Fervor for # s when this skill launches a Steep Strike": "该技能斩击时，自身和周围友军获得战意，持续 {0} 秒",
-"This unit and nearby allies gain Fervor for # s when this skill launches a Steep Strike\\n- #% Fervor Effect for nearby allies for each Sweep Slash launched by this skill recently. Stacks up to # time(s)": "该技能斩击时，自身和周围友军获得战意，持续 {0} 秒\\n该技能最近每挥击一次，周围友军 -{1}% 战意效果，至多 {2} 层",
+"This unit and nearby allies gain Fervor for # s when this skill launches a Steep Strike\\n- #% Fervor Effect for nearby allies for each Sweep Slash launched by this skill recently. Stacks up to # time(s)": "该技能斩击时，自身和周围友军获得战意，持续 {0} 秒\n该技能最近每挥击一次，周围友军 -{1}% 战意效果，至多 {2} 层",
 "Thornfield lasts #s": "荆棘之域持续 {0} 秒",
 "Thornfield:": "荆棘之域：",
 "Thorns can hit the same enemy.": "多个尖刺可以命中同一个敌人",
@@ -4115,7 +4115,7 @@
 "Triggers the Main Active Skill every # s": "每隔 {0} 秒，触发一次核心主动技能",
 "Triggers the supported skill and replenishes the Minions of the supported skill to the maximum upon entering the stage": "进入关卡时，触发被辅助技能，将被辅助技能的召唤物补充至上限",
 "Triggers the supported skill every #s. Skills triggered by this effect can only generate Shadows that attack enemies. The number of Shadows generated is equal to the Shadow Quantity of this skill.": "每隔 {0} 秒，触发被辅助技能，通过该效果触发的技能只生成幻影攻击敌人，生成的幻影数量等同于该技能幻影数量。",
-"Triggers the supported skill every #s. Skills triggered by this effect can only generate Shadows that attack enemies. The number of Shadows generated is equal to the Shadow Quantity of this skill.\\nThe Attack Speed and additional Attack Speed of the supported skill is also applied to the reduction of this effect's Interval": "每隔 {0} 秒，触发被辅助技能，通过该效果触发的技能只生成幻影攻击敌人，生成的幻影数量等同于该技能幻影数量。\\n被辅助技能的攻击速度和额外攻击速度同样作用于该效果的间隔缩短",
+"Triggers the supported skill every #s. Skills triggered by this effect can only generate Shadows that attack enemies. The number of Shadows generated is equal to the Shadow Quantity of this skill.\\nThe Attack Speed and additional Attack Speed of the supported skill is also applied to the reduction of this effect's Interval": "每隔 {0} 秒，触发被辅助技能，通过该效果触发的技能只生成幻影攻击敌人，生成的幻影数量等同于该技能幻影数量。\n被辅助技能的攻击速度和额外攻击速度同样作用于该效果的间隔缩短",
 "Triggers the supported skill on the closest enemy within #m every #s.": "每隔 {1} 秒，对 {0} 米内最近的敌人触发被辅助技能",
 "Triggers the supported skill once on up to # Locked-On enemy(ies) within # m every # s": "每隔 {2} 秒，对 {1} 米内至多 {0} 个被锁定的敌人各触发一次被辅助技能",
 "Triggers the supported skill upon gaining Demolisher Charge. Interval: #s": "获得破击蓄能时，触发被辅助技能，间隔 {0} 秒",
@@ -4269,7 +4269,7 @@
 "When at Stage # or higher, +#% travel speed for the spikes launched by the skill": "至少为 {0} 阶时，该技能释放的地刺 +{1}% 行进速度",
 "When at Stage # or higher, -#% additional Movement Speed (multiplies) for enemies for # s after being hit by this skill. Stacks up to # time(s)": "至少为 {0} 阶时，该技能击中时使敌人在 {2} 秒内额外 -{1}% 移动速度（叠乘），上限 {3} 层",
 "When at Stage # or higher, enemies take +#% additional Erosion Damage (multiplies) for # s after being hit by the skill. Stacks up to # time(s)": "至少为 {0} 阶时，该技能击中时使敌人在 {2} 秒内额外 +{1}% 受到的腐蚀伤害（叠乘），上限 {3} 层",
-"When at Stage # or higher, this skill grants # stack of buff on Critical Strike. Interval: #s.\\n +#% Skill Area for # s for every stack of buff, stacking up to # time(s)": "至少为 {0} 阶时，该技能暴击时获得 {1} 层增益，间隔 {2}秒\\n每层增益 +{3}% 技能范围，持续 {4} 秒，上限 {5} 层",
+"When at Stage # or higher, this skill grants # stack of buff on Critical Strike. Interval: #s.\\n +#% Skill Area for # s for every stack of buff, stacking up to # time(s)": "至少为 {0} 阶时，该技能暴击时获得 {1} 层增益，间隔 {2}秒\n每层增益 +{3}% 技能范围，持续 {4} 秒，上限 {5} 层",
 "When at Stage # or higher, triggers this skill after casting # other skills": "至少为 {0} 阶时，每释放 {1} 次其他技能，触发该技能",
 "When at Stage # or higher, while the skill lasts, hitting an enemy affected by this skill grants a stack of buff. Interval: #s.": "至少为 {0} 阶时，技能持续时，击中被该技能影响的敌人时获得 1 层增益，间隔 {1} 秒",
 "When casting Dark Gate, Minions summoned by the supported skill gain a buff for # s": "释放黑暗之门时使被辅助技能召唤的召唤物获得增益，持续 {0} 秒",
@@ -4339,7 +4339,7 @@
 "When the distance between the supported skill's Projectile and the character is less than or equal to # m, -#% additional Projectile Speed": "被辅助技能发射的投射物与角色自身的距离小于等于 {0} 米时，额外 -{1}% 投射物速度",
 "When the first thrust causes Trauma, the second thrust will cause Trauma with additionally increased damage.": "第一次突刺造成创伤时，第二次突刺必定造成创伤，且该次创伤伤害额外增加。",
 "When the fissure created by the supported skill has spread to the max, it lasts for # s instead of causing explosions": "被辅助技能产生的地裂扩散到最大时，不产生爆炸，而是持续 {0} 秒",
-"When the fissure created by the supported skill has spread to the max, it lasts for # s instead of causing explosions\\nThe fissure will be activated after it has spread to the max and deals fissure damage to enemies once. The fissure will be triggered once every # s after that, dealing damage to enemies within range": "被辅助技能产生的地裂扩散到最大时，不产生爆炸，而是持续 {0} 秒\\n地裂扩散到最大时激活，对敌人造成一次地裂伤害，之后每隔 {1} 秒都会激活一次，对其中的敌人造成伤害",
+"When the fissure created by the supported skill has spread to the max, it lasts for # s instead of causing explosions\\nThe fissure will be activated after it has spread to the max and deals fissure damage to enemies once. The fissure will be triggered once every # s after that, dealing damage to enemies within range": "被辅助技能产生的地裂扩散到最大时，不产生爆炸，而是持续 {0} 秒\n地裂扩散到最大时激活，对敌人造成一次地裂伤害，之后每隔 {1} 秒都会激活一次，对其中的敌人造成伤害",
 "When the fissure created by the supported skill spreads, inflicts Paralysis on enemies on hit": "被辅助技能产生的地裂扩散时，使击中的敌人瘫痪",
 "When the fissure created by the supported skill spreads, knocks back enemies hit toward the center of the fissure by # m": "被辅助技能产生的地裂扩散时，将击中的敌人向地裂中心击退至多 {0} 米",
 "When the number of Tangles within # m is below the upper limit, triggers the supported skill, creating it in the form of a Tangle. Interval: # s": "{0} 米内的纠缠数量未达到上限时，触发被辅助技能，并以纠缠形式创建，间隔 {1} 秒",
@@ -4373,7 +4373,7 @@
 "When the supported skill is triggered by its own Critical Strike, explodes # additional time(s)": "被辅助技能暴击触发自身时，额外爆炸 {0} 次",
 "When the supported skill lands a Critical Strike, sends # Instruction(s). Interval: # s.": "被辅助技能暴击时，发出 {0} 次指令，间隔 {1} 秒",
 "When the supported skill lands a Critical Strike, triggers the supported skill on the target once": "被辅助技能暴击时，对目标触发一次被辅助技能",
-"When the supported skill lands a Critical Strike, triggers the supported skill on the target once\\nThe skill triggered by this effect won't trigger this effect again": "被辅助技能暴击时，对目标触发一次被辅助技能\\n该效果触发的技能不会再触发该效果",
+"When the supported skill lands a Critical Strike, triggers the supported skill on the target once\\nThe skill triggered by this effect won't trigger this effect again": "被辅助技能暴击时，对目标触发一次被辅助技能\n该效果触发的技能不会再触发该效果",
 "When the supported skill's Chain Lightning hits, generates # secondary Chain Lightnings that aren't affected by quantity bonuses": "被辅助技能产生的闪电链击中时，再生成 {0} 条次级闪电链；次级闪电链的数量不受加成影响",
 "When the supported skill's Clones defeat an enemy, there is a #% chance to cause an Explosion, dealing #% Hit Damage": "被辅助技能的分身击败敌人时，有 {0}% 几率产生一次爆炸，造成 {1}% 的击中伤害",
 "When the supported skill's Projectiles cause an explosion, spreads # stack of Ignite inflicted by the Projectiles this time to nearby targets": "被辅助技能发射的投射物引发爆炸时，扩散投射物该次造成的 {0} 层点燃至周围目标",
@@ -4401,7 +4401,7 @@
 "While Blur is active, #% Defense": "具有迷踪时， {0}% 防御值",
 "While Blur is active, +#% Defense": "具有迷踪时， +{0}% 防御值",
 "While Dual Wielding:": "双持时：",
-"While Dual Wielding:\\n +#% Attack and Cast Speed for every #st cast of the supported skill\\n +#% additional damage and +#% Skill Area for every #nd cast of the supported skill": "双持时：\\n每第 {1}次被辅助技能 +{0}%攻击和施法速度\\n每第 {4} 次被辅助技能额外 +{2}% 伤害，+{3}% 技能范围",
+"While Dual Wielding:\\n +#% Attack and Cast Speed for every #st cast of the supported skill\\n +#% additional damage and +#% Skill Area for every #nd cast of the supported skill": "双持时：\n每第 {1}次被辅助技能 +{0}%攻击和施法速度\n每第 {4} 次被辅助技能额外 +{2}% 伤害，+{3}% 技能范围",
 "While Fervor is active, the skill # Projectile Penetration(s). For every # Fervor Rating, the skill deals more damage based on the distance between the character and the enemy, up to #% additional damage to a distant enemy.": "拥有战意时该技能 {0} 投射物穿透次数。每 {1} 点战意值使该技能对敌人的伤害根据与其的距离额外增加，对远处的敌人至多额外 {2}% 伤害。",
 "While Main Terra Skill is active, additionally increases the damage taken by enemies within the Terra Skill Area by a percentage that equals #% of Movement Speed bonus, up to #%": "核心地面技能持续期间，地面技能范围内的敌人额外提高受到的伤害，数值等同于移动速度加成的 {0}%，上限 {1}%",
 "While Reconjuring, Spirit Magi regenerate #% Life per second": "魔灵重聚时，每秒自然回复 {0}% 生命",
@@ -4422,12 +4422,12 @@
 "While standing still, +#% additional Attack Damage and Ailment Damage dealt by attacks. -#% additional damage taken": "静止时，额外 +{0}% 攻击伤害和攻击造成的异常伤害，额外 -{1}% 受到的伤害",
 "While standing still, Fervor's bonus to the supported skill additionally +#% every #s, up to # time(s). When moving, loses this bonus": "静止时，战意对被辅助技能的加成每隔 {1} 秒额外 +{0}%，最多增加 {2}次；移动时，失去该加成",
 "While standing still, gains # stack of buff when using the supported skill. Stacks up to # time(s)": "静止时，每使用 {0} 次被辅助技能，获得一层增益，上限 {1} 层",
-"While standing still, gains # stack of buff when using the supported skill. Stacks up to # time(s)\\nThe buff lasts for another # s after you start moving": "静止时，每使用 {0} 次被辅助技能，获得一层增益，上限 {1} 层\\n移动时，增益会再持续 {2} 秒",
+"While standing still, gains # stack of buff when using the supported skill. Stacks up to # time(s)\\nThe buff lasts for another # s after you start moving": "静止时，每使用 {0} 次被辅助技能，获得一层增益，上限 {1} 层\n移动时，增益会再持续 {2} 秒",
 "While the Empower Skill of Minions summoned by the supported skill lasts, +# s to the Triggered Skill's Interval": "被辅助技能召唤的召唤物在其激发技能持续期间， +{0} 秒触发技能的间隔时间",
 "While the Empower Skill of Minions summoned by the supported skill lasts, the interval of automatically triggered skills is affected by their Cast Speed": "被辅助技能召唤的召唤物在其激发技能持续时，自动触发技能的间隔受其施法速度影响",
 "While the Empower Skill of Minions summoned by the supported skill lasts, triggers a Base or Enhanced Skill on the enemy with the highest Rarity within # m every # s. This is determined by the Enhanced Skill chance": "被辅助技能召唤的召唤物在其激发技能持续时，每隔 {1} 秒，向 {0} 米内稀有度最高的 1 名敌人触发一次基础或强化技能，取决于强化技能几率",
 "While the Empower Skill of Minions summoned by the supported skill lasts, triggers the Ultimate instead of a Base or Enhanced Skill": "被辅助技能召唤的召唤物在其激发技能持续时，不再触发基础或强化技能，而是触发终极技能",
-"While the Empower Skill of Minions summoned by the supported skill lasts, triggers the Ultimate instead of a Base or Enhanced Skill\\nThis effect affects the Empower Skill's base effects. The interval of the Triggered Skill is no longer calculated separately for each enemy": "被辅助技能召唤的召唤物在其激发技能持续时，不再触发基础或强化技能，而是触发终极技能\\n该效果也会影响激发技能的基础效果，触发技能的间隔时间不再对每个敌人单独计算",
+"While the Empower Skill of Minions summoned by the supported skill lasts, triggers the Ultimate instead of a Base or Enhanced Skill\\nThis effect affects the Empower Skill's base effects. The interval of the Triggered Skill is no longer calculated separately for each enemy": "被辅助技能召唤的召唤物在其激发技能持续时，不再触发基础或强化技能，而是触发终极技能\n该效果也会影响激发技能的基础效果，触发技能的间隔时间不再对每个敌人单独计算",
 "While the Warcry lasts, Combo skills gain +#% additional Skill Area for each Combo Finisher cast, stacking up to # time(s).": "战吼持续时，每释放一次连携终结技，连携技能 +{0}% 技能范围，上限 {1} 层。",
 "While the buff is active, #% Numbed Effect": "增益持续时， {0}% 麻痹效果",
 "While the buff is active, #% additional Attack Speed for Minions summoned by the supported skill for every # Command the summoner has, stacking up to # time(s)": "增益持续时，召唤者每 {1} 点统御值，被辅助技能召唤的召唤物额外 {0}% 攻击速度，上限 {2} 层",
@@ -4804,7 +4804,7 @@ null,
 null,
 "4"
 ],
-"该技能斩击时，周围友军 +{0}% 冰结效果，持续 4 秒\\n该技能最近每挥击一次，周围友军 -{2}% 冰结效果，至多 4 层"
+"该技能斩击时，周围友军 +{0}% 冰结效果，持续 4 秒\n该技能最近每挥击一次，周围友军 -{2}% 冰结效果，至多 4 层"
 ]
 ],
 "+#% Projectile Speed for Minions summoned by this skill for every +#% Projectile Speed": [
@@ -4918,7 +4918,7 @@ null,
 null,
 "1"
 ],
-"被辅助技能每引导 1 秒，额外 +{0}% 伤害，上限 {2} 次\\n停止引导时，该效果还会持续至多 1 秒"
+"被辅助技能每引导 1 秒，额外 +{0}% 伤害，上限 {2} 次\n停止引导时，该效果还会持续至多 1 秒"
 ]
 ],
 "+#% additional damage for the supported skill when there is only # enemy nearby": [
@@ -5050,7 +5050,7 @@ null
 "1",
 "1"
 ],
-"被辅助技能引导层数到达上限时，在该技能射线击中的敌人位置释放环形发射冰凌投射物，冰凌投射物永久穿透\\n被辅助技能射线击中冰封的敌人时，立即发射 1 次投射物，对每个敌人有 1 秒冷却"
+"被辅助技能引导层数到达上限时，在该技能射线击中的敌人位置释放环形发射冰凌投射物，冰凌投射物永久穿透\n被辅助技能射线击中冰封的敌人时，立即发射 1 次投射物，对每个敌人有 1 秒冷却"
 ]
 ],
 "Casts the skill and Marks enemies within #m": [
@@ -5626,7 +5626,7 @@ null,
 "4",
 "4"
 ],
-"使用被辅助技能时，获得{0}层增益\\n增益持续 4 秒，上限 4 层"
+"使用被辅助技能时，获得{0}层增益\n增益持续 4 秒，上限 4 层"
 ]
 ],
 "Gains # stack of random Blessing upon dealing damage. Interval: # s": [
@@ -5666,7 +5666,7 @@ null,
 null,
 null
 ],
-"每受到 {1}% 最大生命的伤害，获得 1 层增益\\n收割被辅助技能产生的地面内的劲敌时，有 {2}% 几率获得 1 层增益\\n增益持续 {4} 秒，上限 {5} 层"
+"每受到 {1}% 最大生命的伤害，获得 1 层增益\n收割被辅助技能产生的地面内的劲敌时，有 {2}% 几率获得 1 层增益\n增益持续 {4} 秒，上限 {5} 层"
 ]
 ],
 "Gains # stack(s) of buffs upon defeating an enemy. +#% chance to gain # stack(s) of buffs when hitting an Elite, +#/#% additional Aura Effect per stack of the buff for #s. Stacks up to # time(s) (Not affected by Aura Effects).": [
@@ -5864,7 +5864,7 @@ null,
 "10",
 null
 ],
-"法术迸发释放的被辅助技能击中时，对目标一定范围内的敌人施加紊乱，间隔 {0} 秒\\n最近每消耗 1 层法术迸发，+10% 紊乱效果\\n最近每消耗 1 层法术迸发，+10% 紊乱半径\\n上限 {3} 层"
+"法术迸发释放的被辅助技能击中时，对目标一定范围内的敌人施加紊乱，间隔 {0} 秒\n最近每消耗 1 层法术迸发，+10% 紊乱效果\n最近每消耗 1 层法术迸发，+10% 紊乱半径\n上限 {3} 层"
 ]
 ],
 "Launches a Sweep Slash to attack the fan-shaped area in front, dealing #-# Attack Cold Damage on hit. When this skill launches a Steep Strike, it generates # Icy Blade, dealing #-# Attack Cold Damage on hit. Causes an explosion when Steep Strike hits a Frozen enemy, dealing #-# Attack Cold Damage": [
@@ -5932,7 +5932,7 @@ null
 "10",
 "10"
 ],
-"撕咬蓄势达到 10 层及以上时不再发射大型獠牙，改为向附近敌人持续发射共计 10 枚小型獠牙\\n以此方式发射的小型獠牙可以击中同一个敌人"
+"撕咬蓄势达到 10 层及以上时不再发射大型獠牙，改为向附近敌人持续发射共计 10 枚小型獠牙\n以此方式发射的小型獠牙可以击中同一个敌人"
 ]
 ],
 "Projectile Quantity +# for every # additional Beams": [
@@ -5999,7 +5999,7 @@ null,
 null,
 "1"
 ],
-"该技能放置的哨卫每隔 1 秒，获得 1 层增益，上限 {2} 层\\n该技能每放置 1 个哨卫，-{3}% 间隔时间"
+"该技能放置的哨卫每隔 1 秒，获得 1 层增益，上限 {2} 层\n该技能每放置 1 个哨卫，-{3}% 间隔时间"
 ]
 ],
 "Sentries unleash # additional shockwave each time a Spell Skill is cast": [
@@ -6158,7 +6158,7 @@ null,
 "100",
 "100"
 ],
-"被辅助技能不再产生爆炸，而是对敌人发动熔火打击\\n被辅助技能的贯注值达到 100 后，其他技能击中敌人会消耗 100 点贯注值，并触发被辅助技能"
+"被辅助技能不再产生爆炸，而是对敌人发动熔火打击\n被辅助技能的贯注值达到 100 后，其他技能击中敌人会消耗 100 点贯注值，并触发被辅助技能"
 ]
 ],
 "The supported skill no longer deals damage once at intervals. Instead, it launches # additional high-damage Batter for every stack of Terra Charge consumed when cast. Batter deals +#% additional Hit Damage. Batter Interval: #s": [
@@ -6207,7 +6207,7 @@ null,
 null,
 "1"
 ],
-"使用炮时，被辅助技能的每波弹雨落下后都有 {0}% 几率补充一波弹雨\\n补充的弹雨不会再触发该效果"
+"使用炮时，被辅助技能的每波弹雨落下后都有 {0}% 几率补充一波弹雨\n补充的弹雨不会再触发该效果"
 ]
 ],
 "This skill gains # Demolisher Charge every #s.": [
@@ -6272,7 +6272,7 @@ null,
 null,
 null
 ],
-"贯注值达到 {0} 后，创造一片跟随角色移动的寒冰风暴，风暴内存在敌人时每隔 {2} 秒消耗 {1} 点贯注值并生成寒冰尖刺，对敌人造成法术冰冷伤害。\\n每 1% 贯注速度 +1% 获得的贯注值，最多 +{5}%。贯注值为 {6} 时，寒冰风暴结束。"
+"贯注值达到 {0} 后，创造一片跟随角色移动的寒冰风暴，风暴内存在敌人时每隔 {2} 秒消耗 {1} 点贯注值并生成寒冰尖刺，对敌人造成法术冰冷伤害。\n每 1% 贯注速度 +1% 获得的贯注值，最多 +{5}%。贯注值为 {6} 时，寒冰风暴结束。"
 ]
 ],
 "When Movement Speed is not lower than #% of the base value, -#% Movement Speed and +#% Projectile Speed for every #m of movement made recently, up to #%.": [
@@ -6303,7 +6303,7 @@ null,
 "2",
 "30"
 ],
-"被辅助技能召唤的召唤物释放强化技能时，+30% 几率触发双重施法，使本次技能连续产生两次爆炸\\n触发双重施法时，+30% 几率使本次施法变为三重施法"
+"被辅助技能召唤的召唤物释放强化技能时，+30% 几率触发双重施法，使本次技能连续产生两次爆炸\n触发双重施法时，+30% 几率使本次施法变为三重施法"
 ]
 ],
 "When activating # Legendary Medium Talent within the area, +# Max Bond Stacks": [

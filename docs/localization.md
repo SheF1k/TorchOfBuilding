@@ -1,7 +1,7 @@
 # The app in other languages
 
 So far (2026-12-25): the Settings window, the Gear tab, the Crafter, the New item window and the Skills tab in Simplified
-Chinese (`zh_CN`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
+Chinese (`zh_CN`) and Russian (`ru`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
 other tabs use too (the inventory picker, the skill picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 
 **English stays the working language.** Builds, the engine, the parser, share codes and every key hold the game's English
@@ -29,9 +29,9 @@ Never write a translation of a game line by hand or by guess: a line tlidb does 
    pages kept in `data/raw`.
 
 ## Corrections from players
-No native speaker has gone through the Chinese yet, so the language is marked as a draft (`Language::draft` in `app/Lang.cpp`;
+No native speaker has gone through either language yet, so each is marked as a draft (`Language::draft` in `app/Lang.cpp`;
 empty it once one has). In a language other than English, Settings > General has "Suggest a better translation..."
-(`app/TranslationReport.cpp`): each suggestion becomes a public GitHub issue, titled `zh_CN wording: ...`. Take a good one into
+(`app/TranslationReport.cpp`): each suggestion becomes a public GitHub issue, titled `zh_CN wording: ...` or `ru wording: ...`. Take a good one into
 the `.ts` and mark that text done. The feedback Worker labels them `translation` and allows 30 a day per install once this
 version of it is deployed (`worker/README.md`); the one before files them as bugs, 5 a day.
 
@@ -39,13 +39,15 @@ version of it is deployed (`worker/README.md`); the one before files them as bug
 Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, show its game lines through `lang::line` and
 names through `lang::name`, and add its pages to `pages()` in `languages.py`. Texts that are compared or saved (tab names,
 slots, combo entries read with `currentText`) need a key of their own first: the Crafter's lists show the translation and hold
-the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` run of
+the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` runs (`language`: Chinese, `language_ru`: Russian) of
 `tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
 
 ## Adding a language
 tlidb has `cn`, `tw`, `ko`, `ja` and `ru`. Add the code to `CODES` in `languages.py`, `TOB_LANGUAGES` in
 `app/CMakeLists.txt` and `lang::all()`; run `python tools/scraper/languages.py <code>` (about 50 minutes the first time, the
-pages are then kept in `data/raw/`), and `tob_lupdate`. `lang::start` names the font for Chinese; another script may need its own.
+pages are then kept in `data/raw/`), and `tob_lupdate`. Give it a run in
+`tools\window_check.ps1` and its words in `app/window_check_language.cpp` ("Belt", "Damage"). Look at the pictures for texts
+that do not fit: Russian is a third longer than English. `lang::start` names the font for Chinese; another script may need its own.
 
 `TOB_LANG=<code>` starts the app in a language without changing the setting; `TOB_LANGUAGE_SHOT=<folder>` makes the
 `language` run save pictures.

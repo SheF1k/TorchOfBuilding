@@ -1,4 +1,4 @@
-// The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN: Settings, the Gear tab, the New item
+// The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
 // window, the Crafter and the Skills tab have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
@@ -32,6 +32,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -43,7 +44,7 @@ using windowcheck::Check;
 QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
-        "GitHub|Windows|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
+        "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
         "File > Open|Summary|Config|Crafter|Netherrealm|Talents|Import from Game|Recalculate|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
@@ -93,7 +94,7 @@ void checkLines(const Check& check) {
     check(lang::line("+52 Max Life") != "+52 Max Life" && lang::line("+52 Max Life").contains("+52"), "a rolled line keeps its roll: " + lang::line("+52 Max Life"));
     const QString taken = lang::line("-30% additional damage taken while Energy Shield is active");
     check(taken.contains("-30%") && !english(taken), "a line whose range is below zero is found by its roll: " + taken);
-    check(lang::name("Belt") == QString::fromUtf8("腰带"), "gear types have their names");
+    check(lang::name("Belt") == QString::fromUtf8(lang::running() == "ru" ? "Пояс" : "腰带"), "gear types have their names");
     check(lang::line("No such line 5") == "No such line 5", "a line without a translation stays as it is");
 }
 
@@ -102,8 +103,8 @@ nlohmann::json openedBuild() {
     return file.open(QIODevice::ReadOnly) ? nlohmann::json::parse(file.readAll().toStdString(), nullptr, false) : nlohmann::json();
 }
 
-bool chinese(const nlohmann::json& json) {
-    return QString::fromStdString(json.dump()).contains(QRegularExpression("\\p{Han}"));
+bool translatedText(const nlohmann::json& json) {
+    return QString::fromStdString(json.dump()).contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]"));
 }
 
 // The New item window and the Crafter on each kind of item: nothing in English, and the item as in English.
@@ -197,7 +198,7 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
         check(texts.size() > 10 && wrong.isEmpty(), QString("the Crafter, %1: %2 texts, none in English %3").arg(c.name).arg(texts.size()).arg(wrong.join(", ")));
         const nlohmann::json made = dialog.item();
         const std::string wanted = c.craft.contains("legendary") ? c.craft["legendary"].value("name", "") : c.craft.value("base", c.craft.value("type", ""));
-        check(!chinese(made) && !made["lines"].empty() && made.value("name", "") == wanted, QString("the Crafter, %1: the item is in English").arg(c.name));
+        check(!translatedText(made) && !made["lines"].empty() && made.value("name", "") == wanted, QString("the Crafter, %1: the item is in English").arg(c.name));
         check(CraftDialog(data, c.slot, made).item() == made, QString("the Crafter, %1: opened again, the item is the same").arg(c.name));
     }
     // The build's items, made in English, come back from the Crafter as they are.
@@ -210,7 +211,7 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
     }
     check(all_ > 0 && same == all_, QString("the Crafter gives %1 of the build's %2 items back as they were").arg(same).arg(all_));
 
-    // Two choices of a list that read the same in Chinese would share one DPS figure (ModDpsDelegate goes by the text).
+    // Two choices of a list that read the same in the language would share one DPS figure (ModDpsDelegate goes by the text).
     std::set<QString> twice;
     const auto unlike = [&twice](const nlohmann::json& list) {
         std::map<QString, std::string> seen;
@@ -226,7 +227,7 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
     for (const auto& l : data.legendaries)
         if (l.is_object())
             for (const auto& options : l.value("variants", nlohmann::json::object())) unlike(options);
-    check(twice.empty(), "no two choices of a list read the same in Chinese " + QStringList(twice.begin(), twice.end()).join(", "));
+    check(twice.empty(), "no two choices of a list read the same in the language " + QStringList(twice.begin(), twice.end()).join(", "));
 }
 
 void showTab(MainWindow& w, const QString& name) {
@@ -237,7 +238,7 @@ void showTab(MainWindow& w, const QString& name) {
     QApplication::processEvents();
 }
 
-// How much of skills.json's text the game's Chinese covers; what it leaves in English goes in the report.
+// How much of skills.json's text the game's own translation covers; what it leaves in English goes in the report.
 void checkSkillText(const nlohmann::json& skills, const Check& check, QStringList& lines) {
     int names = 0, named = 0, rows = 0, found = 0;
     std::set<QString> left;
@@ -308,7 +309,7 @@ void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QS
         checkPage(*picker, "the skill picker", check, true);
         save(*picker, "picker_skill");
         const QStringList all = picker->shownForTest();
-        check(!all.isEmpty() && !all.join(' ').contains(QRegularExpression("\\p{Han}")), "the skill picker's skills keep their English names");
+        check(!all.isEmpty() && !all.join(' ').contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]")), "the skill picker's skills keep their English names");
         const QString one = all.value(0);
         for (const QString& text : {one, lang::skill(one)}) {
             picker->searchForTest(text);
@@ -331,7 +332,7 @@ void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QS
         save(*SkillCard::instance(), "skill_card");
         SkillCard::showFor(&*card, name, level, {}, QRect(10, 10, 20, 20));
         const QStringList plain = textsIn(*SkillCard::instance(), false);
-        check(!plain.join(' ').contains(QRegularExpression("\\p{Han}")), "the card stays in English on tabs that are");
+        check(!plain.join(' ').contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]")), "the card stays in English on tabs that are");
         SkillCard::hideNow();
     } else check(false, "slot 2's skill has a card");
 
@@ -342,7 +343,9 @@ void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QS
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
-    check(lang::running() == "zh_CN" && !lang::english(), "the app runs in Simplified Chinese");
+    const auto& offered = lang::all();
+    const int now = static_cast<int>(std::find_if(offered.begin(), offered.end(), [](const lang::Language& l) { return l.code == lang::running(); }) - offered.begin());
+    check(lang::running() == qEnvironmentVariable("TOB_LANG") && !lang::english(), "the app runs in the language asked for: " + lang::running());
     checkLines(check);
 
     // The Settings window.
@@ -354,7 +357,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     check(language && restart && gear, "the language setting and the Gear tab are there");
     if (!language || !restart || !gear) return;
     checkPage(*dialog, "Settings", check);
-    check(language->itemText(1).contains("draft") && !language->itemText(0).contains("draft"), "Chinese is marked as a draft: " + language->itemText(1));
+    check(language->itemText(now).contains("draft") && !language->itemText(0).contains("draft"), "the language is marked as a draft: " + language->itemText(now));
     if (auto* suggest = setting(w, "settingSuggestWording")) {
         suggest->click();
         auto* report = dialog->findChild<QDialog*>("translationDialog");
@@ -366,8 +369,8 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
             else report->close();
         }
     } else check(false, "Settings has Suggest a better translation");
-    language->setCurrentIndex(1);
-    check(lang::saved() == "zh_CN" && restart->parentWidget()->isHidden(), "picking the running language asks for no restart");
+    language->setCurrentIndex(now);
+    check(lang::saved() == lang::running() && restart->parentWidget()->isHidden(), "picking the running language asks for no restart");
     language->setCurrentIndex(0);
     check(lang::saved() == "en" && !restart->parentWidget()->isHidden(), "another one is kept and offers a restart");
 
@@ -395,23 +398,23 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     for (const QString& m : missing) lines << "     in English: " + m;
     check(items > 0 && found * 100 >= rows * 95, QString("item cards: %1 of %2 rows of %3 items are translated").arg(found).arg(rows).arg(items));
 
-    // Shown in Chinese, kept in English.
+    // Shown in the language, kept in English.
     const auto* undo = action(w, "Undo");
     check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing it changes nothing in the build");
     QStringList labels = gear->inventoryLabels();
-    check(!labels.isEmpty() && !labels.join(' ').contains(QRegularExpression("\\p{Han}")), "the build's items keep their English names");
+    check(!labels.isEmpty() && !labels.join(' ').contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]")), "the build's items keep their English names");
     // The search box finds an item by either language's words.
     if (const auto tiles = gear->findChildren<ItemTile*>(); !tiles.isEmpty()) {
         const int all = gear->inventoryShown();
         gear->searchInventory("+");
         const int both = gear->inventoryShown();
-        gear->searchInventory(QString::fromUtf8("伤害"));
-        const int chinese = gear->inventoryShown();
+        gear->searchInventory(QString::fromUtf8(lang::running() == "ru" ? "урон" : "伤害"));
+        const int other = gear->inventoryShown();
         gear->searchInventory("Damage");
         const int en = gear->inventoryShown();
         gear->searchInventory({});
-        lines << QString("     inventory: %1 items, %2 with a +, %3 by the Chinese word, %4 by the English one").arg(all).arg(both).arg(chinese).arg(en);
-        check(all == 0 || (chinese > 0 && en > 0), "the inventory search takes both languages");
+        lines << QString("     inventory: %1 items, %2 with a +, %3 by the translated word, %4 by the English one").arg(all).arg(both).arg(other).arg(en);
+        check(all == 0 || (other > 0 && en > 0), "the inventory search takes both languages");
     }
 
     // Dev: TOB_LANGUAGE_SHOT=<folder> saves the Settings panes, the Gear tab and its cards.
