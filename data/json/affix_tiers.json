@@ -7252,38 +7252,6 @@
     "weight": 0,
     "library": "Basic",
     "crafted": false
-   },
-   {
-    "family": 1401207,
-    "tier": "4",
-    "text": "+(55–78)% additional damage when channeling",
-    "level": 68,
-    "weight": 0,
-    "library": "Ultimate"
-   },
-   {
-    "family": 1401207,
-    "tier": "5",
-    "text": "+(55–78)% additional damage when channeling",
-    "level": 58,
-    "weight": 0,
-    "library": "Ultimate"
-   },
-   {
-    "family": 1401207,
-    "tier": "6",
-    "text": "+(55–78)% additional damage when channeling",
-    "level": 40,
-    "weight": 0,
-    "library": "Ultimate"
-   },
-   {
-    "family": 1401207,
-    "tier": "7",
-    "text": "+(55–78)% additional damage when channeling",
-    "level": 1,
-    "weight": 0,
-    "library": "Ultimate"
    }
   ]
  },
@@ -15924,30 +15892,6 @@
    },
    {
     "family": 1086004,
-    "tier": "5",
-    "text": "+(11–12)% Elemental Resistance",
-    "level": 58,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086004,
-    "tier": "6",
-    "text": "+10% Elemental Resistance",
-    "level": 40,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086004,
-    "tier": "7",
-    "text": "+9% Elemental Resistance",
-    "level": 1,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086004,
     "tier": "8",
     "text": "+(7–8)% Elemental Resistance",
     "level": 1,
@@ -16475,14 +16419,6 @@
    },
    {
     "family": 1406108,
-    "tier": "5",
-    "text": "+(40–51)% Critical Strike Damage Mitigation",
-    "level": 58,
-    "weight": 0,
-    "library": "Basic"
-   },
-   {
-    "family": 1406108,
     "tier": "6",
     "text": "+(16–19)% Critical Strike Damage Mitigation",
     "level": 40,
@@ -16723,30 +16659,6 @@
     "weight": 0,
     "library": "Basic",
     "crafted": false
-   },
-   {
-    "family": 1086104,
-    "tier": "5",
-    "text": "+(11–12)% Elemental Resistance",
-    "level": 58,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086104,
-    "tier": "6",
-    "text": "+10% Elemental Resistance",
-    "level": 40,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086104,
-    "tier": "7",
-    "text": "+9% Elemental Resistance",
-    "level": 1,
-    "weight": 0,
-    "library": "Advanced"
    },
    {
     "family": 1086104,
@@ -17586,30 +17498,6 @@
     "weight": 0,
     "library": "Basic",
     "crafted": false
-   },
-   {
-    "family": 1086204,
-    "tier": "5",
-    "text": "+(11–12)% Elemental Resistance",
-    "level": 58,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086204,
-    "tier": "6",
-    "text": "+10% Elemental Resistance",
-    "level": 40,
-    "weight": 0,
-    "library": "Advanced"
-   },
-   {
-    "family": 1086204,
-    "tier": "7",
-    "text": "+9% Elemental Resistance",
-    "level": 1,
-    "weight": 0,
-    "library": "Advanced"
    },
    {
     "family": 1086204,
@@ -24534,22 +24422,6 @@
     "weight": 0,
     "library": "Basic",
     "crafted": false
-   },
-   {
-    "family": 1049002,
-    "tier": "4",
-    "text": "+7% Life Regeneration Speed",
-    "level": 68,
-    "weight": 0,
-    "library": "Basic"
-   },
-   {
-    "family": 1049002,
-    "tier": "5",
-    "text": "+6% Life Regeneration Speed",
-    "level": 58,
-    "weight": 0,
-    "library": "Basic"
    },
    {
     "family": 1049002,

@@ -120,9 +120,10 @@ TEST_CASE("Every gear legendary has a gear type") {
     CHECK(lines == 5);
 }
 
-// A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json).
+// A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json), and
+// never beats a better tier there in every number (chest armor's Elemental Resistance; owner, 2026-12-25).
 // Tiers past 7 are not craftable, and in "for every N" lines a bigger N is weaker.
-TEST_CASE("No craftable lower affix tier beats tier 0") {
+TEST_CASE("No craftable lower affix tier beats a better one") {
     std::ifstream tin(std::string(TOB_DATA_DIR) + "/json/affix_tiers.json");
     const nlohmann::json tiers = nlohmann::json::parse(tin);
     std::ifstream gin(std::string(TOB_DATA_DIR) + "/json/gear_types.json");
@@ -154,6 +155,13 @@ TEST_CASE("No craftable lower affix tier beats tier 0") {
                                 stronger.push_back(type + " T" + tier + " " + text);
                                 break;
                             }
+                    } else if (top.at("family") == row.at("family") && top.at("tier") != "0+" &&
+                               std::stoi(top.at("tier").get<std::string>()) < std::stoi(tier)) {
+                        const auto low = numbers(text), better = numbers(top.at("text"));
+                        if (low.size() == better.size() && std::ranges::equal(low, better, [](const auto& a, const auto& b) {
+                                return a.first > b.first && a.second > b.second;
+                            }))
+                            stronger.push_back(type + " T" + tier + " " + text);
                     }
             }
     CAPTURE(stronger);

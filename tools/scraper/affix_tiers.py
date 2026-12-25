@@ -11,8 +11,9 @@ Its pools also hold affixes that cannot be crafted (owner, 2026-12-03: a Scepter
 only families tlidb lists for that gear type are taken, and only their tiers tlidb lacks. Each one's text is tlidb's
 tier 0 text with its numbers swapped (legendary_tiers.swap). The tiers past 7 do not all keep falling
 (Intelligence 7-12: 15-18, 12-14, 10-11, 13-16, 9-12, 5-8); they are kept as tli-dps-calc numbers them. A tier up to 7
-with a bigger number than tier 0 (boots "+(43–50) Cold Skill Level" as T2) is left out. No table gives
-their item level (ASSUMED): a tier tlidb has elsewhere takes that tier's usual level in tlidb (T1 86, ..., T6 40, T7
+with a bigger number than tier 0 (boots "+(43–50) Cold Skill Level" as T2) is left out, and so is one that beats a
+better tier of tlidb's (chest armor "+(11–12)% Elemental Resistance" as T5, where T1 is 8-10%; owner, 2026-12-25). No
+table gives their item level (ASSUMED): a tier tlidb has elsewhere takes that tier's usual level in tlidb (T1 86, ..., T6 40, T7
 1), the tiers past 7 level 1, so the Crafter offers them on every item. The game's crafting board ranges stop at T7
 (owner's screenshot, 2026-10-31: "+(28-180) Max Mana", T7 to T1), so the tiers past 7 carry "crafted": false: the
 affix rows and the game-log import take them, the board leaves them out.
@@ -23,6 +24,7 @@ writes data/json/affix_tiers.json: gear type -> {"prefixes": [...], "suffixes": 
 them ({family, tier, text, level, weight, library}).
 """
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -31,6 +33,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from legendary_tiers import swap  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def numbers(text: str) -> list[tuple[float, float]]:
+    """Each "(a–b)" or lone number of a text as (a, b), without signs: "(-8–-5)%" is weaker than "(-20–-16)%"."""
+    found = re.findall(r"\(-?(\d+(?:\.\d+)?)–-?(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)", text)
+    return [(float(a or lone), float(b or lone)) for a, b, lone in found]
+
+
+def beats_better_tier(tier: str, text: str, have: dict[str, dict]) -> bool:
+    """A tier up to 7 whose every number is above the same one of a better tier tlidb lists (`have`: tier -> row)."""
+    if tier == "0+" or int(tier) > 7 or "for every" in text:
+        return False
+    mine = numbers(text)
+    for better, row in have.items():
+        theirs = numbers(row["text"])
+        if better.isdigit() and int(better) < int(tier) and len(theirs) == len(mine) and all(
+                a > c and b > d for (a, b), (c, d) in zip(mine, theirs)):
+            return True
+    return False
 
 
 def main() -> None:
@@ -98,6 +119,9 @@ def main() -> None:
                     if text is None or text == top["text"]:
                         unclear += 1
                         continue
+                    if beats_better_tier(tier, text, have):
+                        stronger += 1
+                        continue
                     out.setdefault(gear_type, {}).setdefault(side, []).append(
                         {"family": family, "tier": tier, "text": text, "level": usual.get(tier, 1), "weight": 0,
                          "library": top.get("library", "")})
@@ -110,7 +134,7 @@ def main() -> None:
             rows.sort(key=lambda r: (r["family"], int(r["tier"]) if r["tier"] != "0+" else -1))
     path = ROOT / "data/json/affix_tiers.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{added} tiers on {len(out)} gear types -> {path.relative_to(ROOT)} ({unclear} left out: numbers unclear, {stronger}: stronger than tier 0)")
+    print(f"{added} tiers on {len(out)} gear types -> {path.relative_to(ROOT)} ({unclear} left out: numbers unclear, {stronger}: stronger than a better tier)")
 
 
 if __name__ == "__main__":
