@@ -34,6 +34,7 @@
 #include "Theme.h"
 #include "Wording.h"
 #include "StatRows.h"
+#include "TraitWords.h"
 
 #include "tob/MinionDefence.h"
 #include "tob/HitSurvival.h"
@@ -2546,7 +2547,7 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     for (const auto* stats : {&shown.gearStats, &shown.traitStats}) {
         if (stats->empty()) continue;
         dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, engineWord(stats->front().group).toHtmlEscaped()));
-        for (const SheetStat& s : *stats) row(lang::text(QString::fromStdString(s.name)).toHtmlEscaped(), html(s.value));
+        for (const SheetStat& s : *stats) row(traitwords::name(s.name).toHtmlEscaped(), traitwords::value(s.value).toHtmlEscaped());
     }
     if (shown.components.size() > 1) {
         dpsRows_->addNote(tr("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));

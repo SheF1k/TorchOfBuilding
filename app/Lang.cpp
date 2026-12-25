@@ -169,12 +169,20 @@ QString text(const QString& english) {
     if (lang::english()) return english;
     QStringList lines = english.split('\n');
     for (QString& one : lines) {
-        QStringList parts = one.split(" | ");
-        for (QString& part : parts) {
-            const QString other = line(part);
-            part = other == part ? name(part) : other;
+        const QStringList parts = one.split(" | ");
+        QStringList out;
+        for (qsizetype i = 0; i < parts.size(); ++i) {
+            // One line can hold a " | " itself ("Hero Trait Exclusive: Berserker Rehan | Anger").
+            if (i + 1 < parts.size())
+                if (const QString both = parts[i] + " | " + parts[i + 1], other = line(both); other != both) {
+                    out << other;
+                    ++i;
+                    continue;
+                }
+            const QString other = line(parts[i]);
+            out << (other == parts[i] ? name(parts[i]) : other);
         }
-        one = parts.join(" | ");
+        one = out.join(" | ");
     }
     return lines.join('\n');
 }

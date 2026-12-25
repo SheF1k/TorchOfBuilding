@@ -13,10 +13,11 @@ tlidb serves every page in each of the game's languages under the same slug, and
   skills the skill names, tags and stats that differ from "names" ("Sentry" is also an item).
 
 Skills carry no modifier ids, so theirs are matched by place: the same block, level and line of the same page, against the
-English text in skills.json. Synthetic Troop Module affixes are matched by their hover card's id.
+English text in skills.json. So are hero traits (by the trait's id, then level and line) and talent boards (by a node's place). Synthetic Troop Module affixes are matched by their hover card's id.
 
 A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
-Crafter, the New item window and the Skills tab so far: gear types, Vorax limbs, legendaries, the Craft page and skills.
+Crafter, the New item window, the Skills, Hero and Talents tabs so far: gear types, Vorax limbs, legendaries, the Craft page,
+skills, hero traits and memories, talent boards and Ethereal Prisms.
 """
 from __future__ import annotations
 
@@ -83,7 +84,7 @@ def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | N
 
 def pages() -> list[str]:
     legendaries = json.loads((tlidb.JSON_DIR / "legendaries.json").read_text(encoding="utf-8"))
-    return ([t.replace(" ", "_") for t in tlidb.GEAR_TYPES] + [t.replace(": ", "_").replace(" ", "_") for t in tlidb.VORAX_TYPES]
+    return (["Hero_Memories", "Ethereal_Prism", "Destiny"] + [t.replace(" ", "_") for t in tlidb.GEAR_TYPES] + [t.replace(": ", "_").replace(" ", "_") for t in tlidb.VORAX_TYPES]
             + ["Craft", "Legendary_Gear", "Matchless_Legendary_gear"] + [l["slug"] for l in legendaries.values()])
 
 
@@ -223,6 +224,104 @@ def kept_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tupl
     return named, lines, left
 
 
+Pairs = tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]
+
+
+def ingredients(tier) -> list[tuple[str, str, str]]:
+    """A Sage level's Scent Bottle Ingredients (kind, name, text), as parse_hero_trait reads them: other languages may write
+    the colon after the name full width."""
+    out = []
+    for kind in tier.select("div.herbList > ul > li"):
+        label = str(kind.find(string=True, recursive=False) or "").strip()
+        for item in kind.select("ul > li"):
+            name, _, text = item.get_text("", strip=False).strip().replace("：", ":", 1).partition(":")
+            out.append((label, name.strip(), " ".join(text.split())))
+    return out
+
+
+def trait_pairs(trait: dict, html: str) -> Pairs:
+    """A hero trait page: the hero, its traits (by their game ids) and each level's lines."""
+    other = tlidb.parse_hero_trait(trait["slug"], html)
+    soup = BeautifulSoup(html, "html.parser")
+    named, lines, left = [], [], []
+    ours, theirs = (re.split(r"\s*[|｜]\s*", h) for h in (trait["hero"], other["hero"]))
+    if len(ours) == len(theirs):
+        named += zip(ours, theirs)
+    nodes = {n["id"]: n for n in other["nodes"]}
+    for node in trait["nodes"]:
+        if not (found := nodes.get(node["id"])):
+            left.append(f"{trait['slug']}: {node['name']}")
+            continue
+        named.append((node["name"], found["name"]))
+        levels = {level["level"]: level for level in found["levels"]}
+        tiers = {int(t["data-tier-content"]): t for t in soup.select_one(f'div.fw-bold[data-id="{node["id"]}"]').parent.select("[data-tier-content]")}
+        for level in node["levels"]:
+            for part in ("affix", "server_affix"):
+                en, text = level[part], levels.get(level["level"], {}).get(part, [])
+                if len(en) == len(text):
+                    lines += zip(en, text)
+                elif en:
+                    left.append(f"{trait['slug']}: {node['name']} level {level['level']}")
+            if herbs := level.get("ingredients"):
+                text = ingredients(tiers[level["level"]]) if level["level"] in tiers else []
+                if len(herbs) == len(text):
+                    for en, (kind, name, line) in zip(herbs, text):
+                        named += [(en["kind"], kind), (en["name"], name)]
+                        lines.append((en["text"], line))
+                else:
+                    left.append(f"{trait['slug']}: {node['name']}'s Ingredients")
+    return named, lines, left
+
+
+def board_pairs(board: dict, html: str) -> Pairs:
+    """A talent board: its name, core talents and nodes, by their places on it."""
+    other = tlidb.parse_talent_board(board["slug"], html)
+    named, lines, left = [(board["name"], other["name"])], [], []
+
+    def pair(ours: dict, theirs: dict | None, what: str) -> None:
+        if theirs is None:
+            left.append(f"{board['slug']}: {what}")
+            return
+        named.append((ours["name"], theirs["name"]))
+        for part in ("mods", "prophecy_mods"):
+            en, text = ours.get(part, []), theirs.get(part, [])
+            if len(en) == len(text):
+                lines.extend(zip(en, text))
+            else:
+                left.append(f"{board['slug']}: {what}")
+
+    if len(board["core_talents"]) == len(other["core_talents"]):
+        for ours, theirs in zip(board["core_talents"], other["core_talents"]):
+            pair(ours, theirs, ours["name"])
+    else:
+        left.append(f"{board['slug']}: core talents")
+    at = {(n["col"], n["row"]): n for n in other["nodes"]}
+    for node in board["nodes"]:
+        pair(node, at.get((node["col"], node["row"])), f"{node['name']} at {node['col']}, {node['row']}")
+    return named, lines, left
+
+
+def tree_pairs(fetcher: tlidb.Fetcher) -> Pairs:
+    """The hero list: each trait tree's name, under its slug's words, as the app shows it ("Vendettas Sting")."""
+    slugs = [t["slug"] for t in json.loads((tlidb.JSON_DIR / "hero_traits.json").read_text(encoding="utf-8"))]
+    soup = BeautifulSoup(fetcher.get("Hero"), "html.parser")
+    titles = {a["href"].rsplit("/", 1)[-1]: a.get_text(" ", strip=True) for a in soup.select("a[href]") if a.get_text(strip=True)}
+    named, left = [], []
+    for slug in slugs:
+        parts = re.split(r"\s*[|｜]\s*", titles.get(slug, ""))
+        if len(parts) > 1:
+            named.append((slug.replace("_", " "), parts[-1]))
+        else:
+            left.append(f"Hero: {slug}")
+    return named, [], left
+
+
+def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
+    """The pages of a json file's entries (hero traits, talent boards), each read beside its English entry."""
+    entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
+    return [read(entry, fetcher.get(entry["slug"])) for entry in entries]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("code", choices=CODES)
@@ -263,9 +362,10 @@ def main() -> int:
                     if made is None:
                         unmatched.append(en)
                     else:
+                        whole = line
                         holds, line = made
                         # A Blending Ritual named after a core talent: "[Affliction] +30 Affliction ...".
-                        if (a := BRACKETS.match(en)) and (b := BRACKETS.match(line)):
+                        if (a := BRACKETS.match(en)) and (b := BRACKETS.match(whole)):
                             named.setdefault(a.group(1), collections.Counter())[b.group(1)] += 1
                         lines.setdefault((key(en), holds), collections.Counter())[line] += 1
         links = names(other)
@@ -289,19 +389,27 @@ def main() -> int:
             missing.append(f"{skill['slug']}: {e}")
         if args.fetch_only and i % 25 == 0:
             print(f"[{i}/{len(skills)}] {skill['slug']}", flush=True)
+    if args.fetch_only:
+        tree_pairs(fetcher)
+        for file in ("hero_traits.json", "talent_boards.json"):
+            page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
     skill_lines: dict[tuple, collections.Counter] = {}
     of_skills: dict[str, collections.Counter] = {}
+    of_trees: dict[str, collections.Counter] = {}
     if not args.fetch_only:
         jobs = [(s["slug"], s, tlidb.RAW_DIR, tlidb.LANG) for s in skills.values() if (tlidb.RAW_DIR / f"{s['slug']}.html").exists()]
         with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
-        for pairs, texts, left in [*read, module_pairs(fetcher), kept_pairs(fetcher)]:
+        trees = [tree_pairs(fetcher)] + page_pairs(fetcher, "hero_traits.json", trait_pairs) + page_pairs(fetcher, "talent_boards.json", board_pairs)
+        skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]
+        for page, (pairs, texts, left) in enumerate([*skill_pages, *trees]):
             unmatched += left
+            kind = of_skills if page < len(skill_pages) else of_trees
             for en, name in pairs:
                 if en and name:
-                    of_skills.setdefault(en, collections.Counter())[name] += 1
+                    kind.setdefault(en, collections.Counter())[name] += 1
             for en, line in texts:
                 # One roll of two lines ("a | b"): the app looks each up.
                 if " | " in en and en.count(" | ") == line.count(" | "):
@@ -336,14 +444,15 @@ def main() -> int:
     # tlidb's own menu links the gear types in English on every page: a name left as it is counts for nothing.
     # Some of the Russian names hold their tooltip's line break as it is written, "\\n".
     usual = lambda found: {k: " ".join(min(o, key=lambda t: (-o[t], t)).replace("\\n", " ").split()) for k, c in sorted(found.items()) if (o := {t: n for t, n in c.items() if t != k})}
-    all_names, skill_names = usual(named), usual(of_skills)
+    skill_names = usual(of_skills)
+    all_names = usual(of_trees) | usual(named)
     out = {
         "_comment": f"The game's {args.code} text, from tlidb's /{tlidb.LANG}/ pages (tools/scraper/languages.py), matched by the "
                     "game's modifier ids and by page. Do not edit by hand.",
         "lines": {line: text for (line, holds), text in sorted(best.items(), key=lambda e: e[0][0]) if not any(holds)},
         "fixed": fixed,
         "names": dict(sorted((skill_names | all_names).items())),
-        # Skills, tags and stats the game calls something else than the item or talent of that English name.
+        # Skills, tags and stats the game calls something else than the item, trait or talent of that English name.
         "skills": {k: t for k, t in skill_names.items() if all_names.get(k, t) != t},
     }
     path = tlidb.JSON_DIR / "lang" / f"{args.code}.json"

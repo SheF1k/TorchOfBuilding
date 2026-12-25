@@ -150,6 +150,8 @@ add_library(tob_app_main OBJECT
     PositionBox.cpp
     DefenceGlance.h
     DefenceGlance.cpp
+    TraitWords.h
+    TraitWords.cpp
     DummyPage.h
     DummyPage.cpp
     SummaryPage.h
@@ -255,7 +257,8 @@ if(Qt6LinguistTools_FOUND)
         SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
-        DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp -ts ${tob_ts}
+        DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")

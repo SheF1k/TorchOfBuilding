@@ -155,6 +155,8 @@ public:
     static bool putSpecialAmmo(nlohmann::json& build, const nlohmann::json& skillsData, int slot, const QString& support);
     // The game's skill data, for the Scent Bottle page's Elixir pictures and the Special Ammo picker.
     void setSkills(const nlohmann::json& skills) { skills_ = &skills; }
+    const nlohmann::json& traitData() const { return traitData_; }   // the checks make a page of their own from them
+    const nlohmann::json& craftingData() const { return crafting_; }
 
     // The page's pieces, for the self-test and screenshots.
     // The board's traits: "name|picked|LV" or "name|open" / "name|dim" / "name|locked", in board order.

@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>&lt;p&gt;This uploads the build to &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), a site run by another developer, and gives you a short link to post. &lt;b&gt;Anyone with the link can see the build&lt;/b&gt;, on TLI Companion&apos;s viewer and in any tool that imports links.&lt;/p&gt;&lt;p&gt;The whole build file is uploaded, as in a share code (with your Config, notes and dummy runs, if any), plus the title and name below. Nothing else, and no API key or install id. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;Сборка будет загружена на &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), сайт другого разработчика, и вы получите короткую ссылку для публикации. &lt;b&gt;Сборку увидит любой, у кого есть ссылка&lt;/b&gt;: на сайте TLI Companion и в любой программе, которая импортирует ссылки.&lt;/p&gt;&lt;p&gt;Загружается весь файл сборки, как и в коде сборки (вместе с конфигурацией, заметками и тестами на манекене, если они есть), а также название и имя, указанные ниже. Больше ничего, без ключа API и номера установки. &lt;a href='%1'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;Сборка будет загружена на &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), сайт другого разработчика, и вы получите короткую ссылку для публикации. &lt;b&gt;Сборку увидит любой, у кого есть ссылка&lt;/b&gt;: на сайте TLI Companion и в любой программе, которая импортирует ссылки.&lt;/p&gt;&lt;p&gt;Загружается весь файл сборки, как и в коде сборки (вместе с конфигурацией, заметками и тестами на манекене, если они есть), а также название и имя, указанные ниже. Больше ничего, без ключа API и номера установки. &lt;a href=&apos;%1&apos;&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Optional, shown with the build</source>
@@ -580,7 +580,7 @@
     </message>
     <message>
         <source>&lt;p&gt;May TorchOfBuilding send your builds when you save them, to show which affixes players use that the calculator cannot read yet?&lt;/p&gt;&lt;p&gt;It sends the build file, its DPS, the affix lines it left out and, after &lt;i&gt;Import from game&lt;/i&gt;, the items it could not read and your in-game sheet&apos;s numbers. It never sends your game log, your name or your character&apos;s name; uploads carry only a random id made on this PC.&lt;/p&gt;&lt;p&gt;You can change this any time under &lt;i&gt;Settings&lt;/i&gt;. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;Разрешить TorchOfBuilding отправлять ваши сборки при сохранении? Так видно, какие используемые игроками аффиксы калькулятор пока не читает.&lt;/p&gt;&lt;p&gt;Отправляются файл сборки, ее DPS, неучтенные строки аффиксов, а после &lt;i&gt;импорта из игры&lt;/i&gt; также непрочитанные предметы и числа из игрового листа персонажа. Журнал игры, ваше имя и имя персонажа никогда не отправляются; отправка содержит только случайный номер, созданный на этом компьютере.&lt;/p&gt;&lt;p&gt;Это можно изменить в любой момент в разделе &lt;i&gt;Настройки&lt;/i&gt;. &lt;a href='%1'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;Разрешить TorchOfBuilding отправлять ваши сборки при сохранении? Так видно, какие используемые игроками аффиксы калькулятор пока не читает.&lt;/p&gt;&lt;p&gt;Отправляются файл сборки, ее DPS, неучтенные строки аффиксов, а после &lt;i&gt;импорта из игры&lt;/i&gt; также непрочитанные предметы и числа из игрового листа персонажа. Журнал игры, ваше имя и имя персонажа никогда не отправляются; отправка содержит только случайный номер, созданный на этом компьютере.&lt;/p&gt;&lt;p&gt;Это можно изменить в любой момент в разделе &lt;i&gt;Настройки&lt;/i&gt;. &lt;a href=&apos;%1&apos;&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Share builds</source>
@@ -604,7 +604,7 @@
     </message>
     <message>
         <source>&lt;p&gt;This opens a &lt;b&gt;public&lt;/b&gt; issue on &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; with what you write below, the app&apos;s version and your Windows version. Leave out anything private. &lt;a href=&apos;%2&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;На &lt;a href='%1'&gt;GitHub&lt;/a&gt; будет создано &lt;b&gt;публичное&lt;/b&gt; обращение с вашим текстом, версией программы и версией Windows. Не указывайте ничего личного. &lt;a href='%2'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;На &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; будет создано &lt;b&gt;публичное&lt;/b&gt; обращение с вашим текстом, версией программы и версией Windows. Не указывайте ничего личного. &lt;a href=&apos;%2&apos;&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Crashed when ...</source>
@@ -656,7 +656,7 @@
     </message>
     <message>
         <source>Sent, thank you. &lt;a href=&apos;%1&apos;&gt;Follow it on GitHub&lt;/a&gt;</source>
-        <translation type="unfinished">Отправлено, спасибо. &lt;a href='%1'&gt;Следить на GitHub&lt;/a&gt;</translation>
+        <translation type="unfinished">Отправлено, спасибо. &lt;a href=&apos;%1&apos;&gt;Следить на GitHub&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -991,6 +991,489 @@
     <message>
         <source>Worn now: %1</source>
         <translation type="unfinished">Сейчас надето: %1</translation>
+    </message>
+</context>
+<context>
+    <name>HeroEditor</name>
+    <message>
+        <source>Origin</source>
+        <translation type="unfinished">Источник</translation>
+    </message>
+    <message>
+        <source>Discipline</source>
+        <translation type="unfinished">Сохранение</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation type="unfinished">Стремление</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation type="unfinished">Особый</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">Обычный</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">Магический</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">Редкий</translation>
+    </message>
+    <message>
+        <source>Epic</source>
+        <translation type="unfinished">Совершенный</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">Величайший</translation>
+    </message>
+    <message>
+        <source>Base affix +%1% (Memory Revival)</source>
+        <translation type="unfinished">Базовый аффикс +%1% (Возвращение памяти)</translation>
+    </message>
+    <message>
+        <source>Hero Trait</source>
+        <translation type="unfinished">Характеристики героя</translation>
+    </message>
+    <message>
+        <source>Scent Bottle</source>
+        <translation type="unfinished">Бутыль аромата</translation>
+    </message>
+    <message>
+        <source>Change Hero</source>
+        <translation type="unfinished">Сменить героя</translation>
+    </message>
+    <message>
+        <source>Reset All</source>
+        <translation type="unfinished">Сбросить всё</translation>
+    </message>
+    <message>
+        <source>Unpick every trait (the base trait stays)</source>
+        <translation type="unfinished">Снять выбор со всех черт (базовая остаётся)</translation>
+    </message>
+    <message>
+        <source>Built from its pools</source>
+        <translation type="unfinished">Собран из своих аффиксов</translation>
+    </message>
+    <message>
+        <source>Custom affixes</source>
+        <translation type="unfinished">Свои аффиксы</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">Аффиксы</translation>
+    </message>
+    <message>
+        <source>Trait level it gives</source>
+        <translation type="unfinished">Даёт уровень черты</translation>
+    </message>
+    <message>
+        <source>Memory Enhancing: %1</source>
+        <translation type="unfinished">Усиление памяти: %1</translation>
+    </message>
+    <message>
+        <source>DPS with this memory</source>
+        <translation type="unfinished">DPS с этим флешбэком</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">До этих изменений</translation>
+    </message>
+    <message>
+        <source>Memory Revival</source>
+        <translation type="unfinished">Возвращение памяти</translation>
+    </message>
+    <message>
+        <source>Memory Upgrade</source>
+        <translation type="unfinished">Усиление памяти</translation>
+    </message>
+    <message>
+        <source>Memory Reconstruction</source>
+        <translation type="unfinished">Восстановление памяти</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Rarity&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Редкость&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Enhancement Level&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Уровень усиления&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Type a level, or use - and +</source>
+        <translation type="unfinished">Введите уровень или нажимайте - и +</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Base Stat&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Базовый параметр&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>This memory was kept as typed affixes (an older build file). Craft it from its pools to pick its rarity, level and affixes.</source>
+        <translation type="unfinished">Этот флешбэк сохранён с введёнными вручную аффиксами (старый файл билда). Соберите его из своих аффиксов, чтобы выбрать редкость, уровень и аффиксы.</translation>
+    </message>
+    <message>
+        <source>Craft it from its pools</source>
+        <translation type="unfinished">Собрать из своих аффиксов</translation>
+    </message>
+    <message>
+        <source>Replace the selected affix with another (click one on the card to select it)</source>
+        <translation type="unfinished">Замените выбранный аффикс другим (щёлкните аффикс на карточке, чтобы выбрать его)</translation>
+    </message>
+    <message>
+        <source>Search the possible affixes</source>
+        <translation type="unfinished">Поиск по возможным аффиксам</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Possible Affixes&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Возможные аффиксы&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Highest Tier&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Лучший ранг&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Tier</source>
+        <translation type="unfinished">Ранг</translation>
+    </message>
+    <message>
+        <source>Base trait slot: %1 or lower %2 Memory, base stat and random affixes reduced %3%</source>
+        <translation type="unfinished">Слот базовой черты: флешбэк «%2», редкость не выше «%1»; базовый параметр и случайные аффиксы снижены на %3%</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation type="unfinished">Сохранено</translation>
+    </message>
+    <message>
+        <source>Opens a base trait slot</source>
+        <translation type="unfinished">Открывают слот базовой черты</translation>
+    </message>
+    <message>
+        <source>For this trait tree only</source>
+        <translation type="unfinished">Только для этого древа черт</translation>
+    </message>
+    <message>
+        <source>Other revival affixes</source>
+        <translation type="unfinished">Другие аффиксы восстановления</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">(Нет)</translation>
+    </message>
+    <message>
+        <source>(Other trait tree) </source>
+        <translation type="unfinished">(Другое древо черт) </translation>
+    </message>
+    <message>
+        <source>The %1 memory is revived too. Only one revived memory can be worn: take one of them off (it stays in the inventory).</source>
+        <translation type="unfinished">Флешбэк «%1» тоже возвращён. Носить можно только один возвращённый флешбэк: снимите один из них (он останется в инвентаре).</translation>
+    </message>
+    <message>
+        <source>The worn %1 memory is revived. You can revive this one as well, then take one of them off: only one revived memory can be worn.</source>
+        <translation type="unfinished">Надетый флешбэк «%1» возвращён. Можно вернуть и этот, но затем снимите один из них: носить можно только один возвращённый флешбэк.</translation>
+    </message>
+    <message>
+        <source>Memory Enhancing: Special (%1)</source>
+        <translation type="unfinished">Усиление памяти: Особый (%1)</translation>
+    </message>
+    <message>
+        <source> (in game, not on tlidb)</source>
+        <translation type="unfinished"> (есть в игре, нет на tlidb)</translation>
+    </message>
+    <message>
+        <source> (from the game log)</source>
+        <translation type="unfinished"> (из журнала игры)</translation>
+    </message>
+    <message>
+        <source>Check: </source>
+        <translation type="unfinished">Проверьте: </translation>
+    </message>
+    <message>
+        <source>%1 memories</source>
+        <translation type="unfinished">Флешбэки: %1</translation>
+    </message>
+    <message>
+        <source>Wear</source>
+        <translation type="unfinished">Надеть</translation>
+    </message>
+    <message>
+        <source>Enhance...</source>
+        <translation type="unfinished">Усилить...</translation>
+    </message>
+    <message>
+        <source>New memory</source>
+        <translation type="unfinished">Новый флешбэк</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Удалить</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">Импорт из игры...</translation>
+    </message>
+    <message>
+        <source>Memories you price-checked in game while the app is open</source>
+        <translation type="unfinished">Флешбэки, цену которых вы проверяли в игре, пока приложение открыто</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>That memory does not fit here: only one memory can carry a revival, and the Special slot takes no revived memory nor one above its rarity.</source>
+        <translation type="unfinished">Этот флешбэк сюда не подходит: возвращённым может быть только один, а в особый слот нельзя поместить возвращённый флешбэк или флешбэк выше его редкости.</translation>
+    </message>
+    <message>
+        <source>%1 (%2). Click one to select it, double-click to wear it. Enhance edits the worn memory.</source>
+        <translation type="unfinished">%1 (%2). Щелчок – выбрать, двойной щелчок – надеть. «Усилить» изменяет надетый флешбэк.</translation>
+    </message>
+    <message>
+        <source> The Special slot takes a %1 or lower memory, with its base stat and random affixes at %2%.</source>
+        <translation type="unfinished"> В особый слот помещается флешбэк редкости не выше «%1»; его базовый параметр и случайные аффиксы действуют на %2%.</translation>
+    </message>
+    <message>
+        <source>Take off</source>
+        <translation type="unfinished">Снять</translation>
+    </message>
+    <message>
+        <source>Switching off this trait: %1 DPS</source>
+        <translation type="unfinished">Отключить эту черту: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing this trait: %1 DPS</source>
+        <translation type="unfinished">Убрать эту черту: %1 DPS</translation>
+    </message>
+    <message>
+        <source>%1  |  Hero Memories</source>
+        <translation type="unfinished">%1  |  Флешбэк героя</translation>
+    </message>
+    <message>
+        <source>Hero Memories (custom affixes)</source>
+        <translation type="unfinished">Флешбэк героя (свои аффиксы)</translation>
+    </message>
+    <message>
+        <source>Revived</source>
+        <translation type="unfinished">Возвращён</translation>
+    </message>
+    <message>
+        <source>Installable Slot No. %1%2</source>
+        <translation type="unfinished">Подходит для слота № %1%2</translation>
+    </message>
+    <message>
+        <source>  (in the Special slot)</source>
+        <translation type="unfinished">  (в особом слоте)</translation>
+    </message>
+    <message>
+        <source>Enhancement Level %1/%2</source>
+        <translation type="unfinished">Уровень усиления %1/%2</translation>
+    </message>
+    <message>
+        <source>Trait Level  +%1</source>
+        <translation type="unfinished">Уровень черты  +%1</translation>
+    </message>
+    <message>
+        <source>No affixes yet</source>
+        <translation type="unfinished">Аффиксов пока нет</translation>
+    </message>
+    <message>
+        <source>%1 slot</source>
+        <translation type="unfinished">Слот: %1</translation>
+    </message>
+    <message>
+        <source>No memory. Click to pick or make a %1.</source>
+        <translation type="unfinished">Флешбэка нет. Щёлкните, чтобы выбрать или создать: %1.</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the second Active Skill slot with %1</source>
+        <translation type="unfinished">Заменяет навык во втором слоте активных навыков на «%1»</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the third Active Skill slot with %1</source>
+        <translation type="unfinished">Заменяет навык в третьем слоте активных навыков на «%1»</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the fourth Active Skill slot with %1</source>
+        <translation type="unfinished">Заменяет навык в четвёртом слоте активных навыков на «%1»</translation>
+    </message>
+    <message>
+        <source>Switched off  |  click to switch it on</source>
+        <translation type="unfinished">Отключена  |  щёлкните, чтобы включить</translation>
+    </message>
+    <message>
+        <source>Off with the base trait  |  Trait Level %1</source>
+        <translation type="unfinished">Отключена вместе с базовой  |  Уровень черты %1</translation>
+    </message>
+    <message>
+        <source>Trait Level %1</source>
+        <translation type="unfinished">Уровень черты %1</translation>
+    </message>
+    <message>
+        <source>Not picked  |  needs level %1</source>
+        <translation type="unfinished">Не выбрана  |  нужен уровень %1</translation>
+    </message>
+    <message>
+        <source>Level details</source>
+        <translation type="unfinished">Описание уровня</translation>
+    </message>
+    <message>
+        <source>Ingredients: </source>
+        <translation type="unfinished">Материалы: </translation>
+    </message>
+    <message>
+        <source>Shown at level 1. Click to pick it.</source>
+        <translation type="unfinished">Показана на уровне 1. Щёлкните, чтобы выбрать.</translation>
+    </message>
+    <message>
+        <source>These lines do not count while the base trait is switched off.</source>
+        <translation type="unfinished">Пока базовая черта отключена, эти строки не учитываются.</translation>
+    </message>
+    <message>
+        <source>Click to switch it off.</source>
+        <translation type="unfinished">Щёлкните, чтобы отключить.</translation>
+    </message>
+    <message>
+        <source>Matched Memory</source>
+        <translation type="unfinished">Связанный флешбэк</translation>
+    </message>
+    <message>
+        <source>No %1 worn</source>
+        <translation type="unfinished">Не надето: %1</translation>
+    </message>
+    <message>
+        <source>%1 Level%2</source>
+        <translation type="unfinished">%1, уровень %2</translation>
+    </message>
+    <message>
+        <source>Pick a hero&apos;s trait tree. Double-click one, or select it and press OK. The traits picked so far are cleared; the memories stay.</source>
+        <translation type="unfinished">Выберите древо черт героя: двойной щелчок или выбор и «ОК». Выбранные черты сбросятся, флешбэки останутся.</translation>
+    </message>
+    <message>
+        <source>(No picture)</source>
+        <translation type="unfinished">(Нет картинки)</translation>
+    </message>
+    <message>
+        <source>No hero</source>
+        <translation type="unfinished">Нет героя</translation>
+    </message>
+    <message>
+        <source>Pick a hero with Change Hero</source>
+        <translation type="unfinished">Выберите героя кнопкой «Сменить героя»</translation>
+    </message>
+    <message>
+        <source>Lv %1</source>
+        <translation type="unfinished">Ур. %1</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation type="unfinished">Свой</translation>
+    </message>
+    <message>
+        <source>Available Traits: %1</source>
+        <translation type="unfinished">Доступно черт: %1</translation>
+    </message>
+    <message>
+        <source>Only one revived memory can be worn: take one off</source>
+        <translation type="unfinished">Носить можно только один возвращённый флешбэк: снимите один</translation>
+    </message>
+    <message>
+        <source>Special Ammo slot %1</source>
+        <translation type="unfinished">Слот особых боеприпасов %1</translation>
+    </message>
+    <message>
+        <source>Special Ammo slot %1. Click to change or remove it.</source>
+        <translation type="unfinished">Слот особых боеприпасов %1. Щёлкните, чтобы заменить или убрать.</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">Пусто</translation>
+    </message>
+    <message>
+        <source>Also takes Projectile skills&apos; Magnificent and Noble supports.</source>
+        <translation type="unfinished">Сюда подходят и роскошные и благородные поддержки навыков снарядов.</translation>
+    </message>
+    <message>
+        <source>Click to pick a support.</source>
+        <translation type="unfinished">Щёлкните, чтобы выбрать навык поддержки.</translation>
+    </message>
+    <message>
+        <source>Click to change or remove it.</source>
+        <translation type="unfinished">Щёлкните, чтобы заменить или убрать.</translation>
+    </message>
+    <message>
+        <source>Choose one of</source>
+        <translation type="unfinished">Выберите одну из</translation>
+    </message>
+    <message>
+        <source>Click to open them.</source>
+        <translation type="unfinished">Щёлкните, чтобы раскрыть.</translation>
+    </message>
+    <message>
+        <source>Trait Level: %1</source>
+        <translation type="unfinished">Уровень черты: %1</translation>
+    </message>
+    <message>
+        <source>Kept as typed. Switch Memory Upgrade to &quot;Built from its pools&quot; to craft it.</source>
+        <translation type="unfinished">Сохранено как введено. Чтобы собрать его, выберите в «Усилении памяти» «Собран из своих аффиксов».</translation>
+    </message>
+    <message>
+        <source>(Empty)  -  pick an affix on the right</source>
+        <translation type="unfinished">(Пусто)  -  выберите аффикс справа</translation>
+    </message>
+    <message>
+        <source>Unlocks at Enhancement Level %1</source>
+        <translation type="unfinished">Откроется на уровне усиления %1</translation>
+    </message>
+    <message>
+        <source>(Empty: no affix)</source>
+        <translation type="unfinished">(Пусто: без аффикса)</translation>
+    </message>
+    <message>
+        <source>Above the Special slot&apos;s %1</source>
+        <translation type="unfinished">Выше предела особого слота (%1)</translation>
+    </message>
+    <message>
+        <source>Basic Scent Bottle</source>
+        <translation type="unfinished">Бутыль базового аромата</translation>
+    </message>
+    <message>
+        <source>Special Scent Bottle</source>
+        <translation type="unfinished">Бутыль особого аромата</translation>
+    </message>
+    <message>
+        <source>No Elixir in active slot %1</source>
+        <translation type="unfinished">В активном слоте %1 нет зелья</translation>
+    </message>
+    <message>
+        <source>+
+Select
+Ingredients</source>
+        <translation type="unfinished">+
+Выбрать
+материалы</translation>
+    </message>
+    <message>
+        <source>Pick an Ingredient</source>
+        <translation type="unfinished">Выберите материал</translation>
+    </message>
+    <message>
+        <source>Corresponds to the second Active Skill slot</source>
+        <translation type="unfinished">Соответствует второму слоту активных навыков</translation>
+    </message>
+    <message>
+        <source>Corresponds to the third Active Skill slot</source>
+        <translation type="unfinished">Соответствует третьему слоту активных навыков</translation>
+    </message>
+    <message>
+        <source>Put an Elixir Skill in active slot %1 on the Skills tab.</source>
+        <translation type="unfinished">Поместите навык зелья в активный слот %1 на вкладке «Навыки».</translation>
+    </message>
+    <message>
+        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
+        <translation type="unfinished">Пока не учитывается в DPS: приложение читает только материалы Бутыля базового аромата.</translation>
     </message>
 </context>
 <context>
@@ -1902,11 +2385,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you, and live through that part of any hit you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Они принимают %2 % каждого удара по вам и переживают эту часть любого удара, который переживаете вы&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Они принимают %2 % каждого удара по вам и переживают эту часть любого удара, который переживаете вы&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Они принимают %2 % каждого удара по вам: удар, при котором эта часть убивает одного из них, и рядом самый сильный, который переживете вы&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Они принимают %2 % каждого удара по вам: удар, при котором эта часть убивает одного из них, и рядом самый сильный, который переживете вы&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Kills a Minion</source>
@@ -1922,11 +2405,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit, before its Critical Strike, each survives&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Ваши миньоны: самый сильный удар (до множителя крита), который переживет каждый&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Ваши миньоны: самый сильный удар (до множителя крита), который переживет каждый&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit each survives&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Ваши миньоны: самый сильный удар, который переживет каждый&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Ваши миньоны: самый сильный удар, который переживет каждый&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life</source>
@@ -1990,7 +2473,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 Physical, %4 other)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(%3 физический, %4 остальной)&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 физический, %4 остальной)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Evasion</source>
@@ -1998,7 +2481,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 attacks, %4 spells)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(%3 атаки, %4 заклинания)&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 атаки, %4 заклинания)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Chance to avoid damage</source>
@@ -2014,11 +2497,11 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 of %2 stacks &lt;span style=&apos;color:%3&apos;&gt;when a hit lands&lt;/span&gt;</source>
-        <translation type="unfinished">%1 из %2 стаков &lt;span style='color:%3'&gt;в момент удара&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 из %2 стаков &lt;span style=&apos;color:%3&apos;&gt;в момент удара&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;less damage on the hit after an evade&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;меньше урона от удара после уклонения&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;меньше урона от удара после уклонения&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Chance to avoid Elemental Ailments</source>
@@ -2070,11 +2553,11 @@ Recover them?</source>
     </message>
     <message>
         <source>Bulwark</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Несокрушимость</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;every %3 s&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;каждые %3 с&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;каждые %3 с&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Stoneskin</source>
@@ -2082,7 +2565,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of each hit)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(поглощает %3 каждого удара)&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;(поглощает %3 каждого удара)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Barrier</source>
@@ -2102,7 +2585,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;of each hit you take&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;каждого удара по вам&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;каждого удара по вам&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 chance to keep 1 Life</source>
@@ -2126,7 +2609,7 @@ Recover them?</source>
     </message>
     <message>
         <source> &lt;span style=&apos;color:%1&apos;&gt;every %2 s&lt;/span&gt;</source>
-        <translation type="unfinished"> &lt;span style='color:%1'&gt;каждые %2 с&lt;/span&gt;</translation>
+        <translation type="unfinished"> &lt;span style=&apos;color:%1&apos;&gt;каждые %2 с&lt;/span&gt;</translation>
     </message>
     <message>
         <source>On Fatal Damage</source>
@@ -2134,7 +2617,7 @@ Recover them?</source>
     </message>
     <message>
         <source> &lt;span style=&apos;color:%1&apos;&gt;+ %2 of missing over %3 s (Restoration Over Time)&lt;/span&gt;</source>
-        <translation type="unfinished"> &lt;span style='color:%1'&gt;+ %2 недостающего за %3 с (постепенное восполнение)&lt;/span&gt;</translation>
+        <translation type="unfinished"> &lt;span style=&apos;color:%1&apos;&gt;+ %2 недостающего за %3 с (постепенное восполнение)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life Regain</source>
@@ -2150,7 +2633,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second, %3 s after the last hit%4&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду, через %3 с после последнего удара%4&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;в секунду, через %3 с после последнего удара%4&lt;/span&gt;</translation>
     </message>
     <message>
         <source>, when empty</source>
@@ -2162,7 +2645,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second (%3 of Max Life)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду (%3 от макс. жизни)&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;в секунду (%3 от макс. жизни)&lt;/span&gt;</translation>
     </message>
     <message>
         <source> over %1 s</source>
@@ -2210,11 +2693,11 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 Life &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
-        <translation type="unfinished">%1 жизни &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 жизни &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second%3&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду%3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;в секунду%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life recovery</source>
@@ -2258,15 +2741,15 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken first)&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Эффективное здоровье: запас %2 (незапечатанная жизнь, энергощит и мана, расходуемая первой)&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Эффективное здоровье: запас %2 (незапечатанная жизнь, энергощит и мана, расходуемая первой)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Enemy hits: %2 Critical Strikes, each x%3 damage after your mitigation&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Удары врага: %2 критических, каждый с x%3 урона после вашего ослабления&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Удары врага: %2 критических, каждый с x%3 урона после вашего ослабления&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Max hit (crit): the biggest hit, before its Critical Strike&apos;s x%2, you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Макс. удар (крит): самый сильный удар до множителя крита x%2, который вы переживете&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Макс. удар (крит): самый сильный удар до множителя крита x%2, который вы переживете&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Attacks</source>
@@ -2326,7 +2809,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1; font-size:large&apos;&gt;Full DPS (%2 skills)&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1; font-size:large'&gt;Общий DPS (навыков: %2)&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1; font-size:large&apos;&gt;Общий DPS (навыков: %2)&lt;/span&gt;</translation>
     </message>
     <message>
         <source>1 affix is not supported yet and left out of the DPS.</source>
@@ -2378,7 +2861,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Mercury Baptism DPS</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">DPS крещения мифрила</translation>
     </message>
     <message>
         <source>Hyper Blast DPS</source>
@@ -2390,11 +2873,11 @@ Recover them?</source>
     </message>
     <message>
         <source>Onset of Depravity DPS</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">DPS «Начала падения»</translation>
     </message>
     <message>
         <source>Predicted Onset of Depravity DPS (not on dummy)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ожидаемый DPS «Начала падения» (не на манекене)</translation>
     </message>
     <message>
         <source>Ill Omen DPS</source>
@@ -2462,11 +2945,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;The support skill slots in use need more Energy than the character has. Set the character level (Talents tab) and each item&apos;s Energy (Gear tab).&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Используемым слотам поддержки нужно больше энергии, чем есть у персонажа. Укажите уровень персонажа (вкладка «Таланты») и энергию каждого предмета (вкладка «Снаряжение»).&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Используемым слотам поддержки нужно больше энергии, чем есть у персонажа. Укажите уровень персонажа (вкладка «Таланты») и энергию каждого предмета (вкладка «Снаряжение»).&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;Parts&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1; font-weight:bold'&gt;Составляющие&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;Составляющие&lt;/span&gt;</translation>
     </message>
     <message>
         <source> (excluded)</source>
@@ -2474,7 +2957,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Stats and their sources are on the &lt;i&gt;Sheet&lt;/i&gt; tab; the full calculation is on &lt;i&gt;Calcs&lt;/i&gt;.&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;Параметры и их источники на вкладке &lt;i&gt;Параметры&lt;/i&gt;; полный расчет на вкладке &lt;i&gt;Расчет&lt;/i&gt;.&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Параметры и их источники на вкладке &lt;i&gt;Параметры&lt;/i&gt;; полный расчет на вкладке &lt;i&gt;Расчет&lt;/i&gt;.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Unsupported affixes</source>
@@ -2636,7 +3119,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;/ %3 max&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ макс. %3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;/ макс. %3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Block chance</source>
@@ -3222,8 +3705,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -3649,6 +4132,292 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Tier:</source>
         <translation type="unfinished">Ранг:</translation>
+    </message>
+</context>
+<context>
+    <name>TraitBoard</name>
+    <message>
+        <source>Choose</source>
+        <translation type="unfinished">Выбрать</translation>
+    </message>
+    <message>
+        <source>LV.%1</source>
+        <translation type="unfinished">Ур. %1</translation>
+    </message>
+</context>
+<context>
+    <name>TraitWords</name>
+    <message>
+        <source>Berserk duration</source>
+        <translation type="unfinished">Берсерк: длительность</translation>
+    </message>
+    <message>
+        <source>Berserk uptime</source>
+        <translation type="unfinished">Берсерк: доля времени</translation>
+    </message>
+    <message>
+        <source>Blank Firing uptime</source>
+        <translation type="unfinished">Холостой выстрел: доля времени</translation>
+    </message>
+    <message>
+        <source>Bombs a second</source>
+        <translation type="unfinished">Бомб в секунду</translation>
+    </message>
+    <message>
+        <source>Breeze stacks (average)</source>
+        <translation type="unfinished">Слои Ветерка (в среднем)</translation>
+    </message>
+    <message>
+        <source>Burning Red uptime</source>
+        <translation type="unfinished">Красное каление: доля времени</translation>
+    </message>
+    <message>
+        <source>Burst cooldown</source>
+        <translation type="unfinished">Разрыв: перезарядка</translation>
+    </message>
+    <message>
+        <source>Bursts a second while Berserk</source>
+        <translation type="unfinished">Разрывов в секунду в статусе берсерка</translation>
+    </message>
+    <message>
+        <source>Centralization stacks</source>
+        <translation type="unfinished">Слои Единовластия</translation>
+    </message>
+    <message>
+        <source>Chains of Enslavement damage</source>
+        <translation type="unfinished">Урон Цепей порабощения</translation>
+    </message>
+    <message>
+        <source>Cold Pulse DPS</source>
+        <translation type="unfinished">DPS Ледяного импульса</translation>
+    </message>
+    <message>
+        <source>Cold Pulses a second</source>
+        <translation type="unfinished">Ледяных импульсов в секунду</translation>
+    </message>
+    <message>
+        <source>Contingency Machines uptime</source>
+        <translation type="unfinished">Случайные генераторы вдохновения: доля времени</translation>
+    </message>
+    <message>
+        <source>Crimson Shades</source>
+        <translation type="unfinished">Алых теней</translation>
+    </message>
+    <message>
+        <source>Desecration stacks</source>
+        <translation type="unfinished">Слои Осквернения</translation>
+    </message>
+    <message>
+        <source>Electrify stacks</source>
+        <translation type="unfinished">Слои Электризации</translation>
+    </message>
+    <message>
+        <source>Feline Figure&apos;s Numbed stacks</source>
+        <translation type="unfinished">Слои Оцепенения от Призрака кошки</translation>
+    </message>
+    <message>
+        <source>Firing (not reloading)</source>
+        <translation type="unfinished">Стрельба (без перезаряжания)</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage cooldown</source>
+        <translation type="unfinished">Буйство ледяного огня: перезарядка</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage duration</source>
+        <translation type="unfinished">Буйство ледяного огня: длительность</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage uptime</source>
+        <translation type="unfinished">Буйство ледяного огня: доля времени</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon buffs uptime</source>
+        <translation type="unfinished">Баффы Благодати: доля времени</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon cast every</source>
+        <translation type="unfinished">Благодать применяется каждые</translation>
+    </message>
+    <message>
+        <source>Governance stacks</source>
+        <translation type="unfinished">Слои Господства</translation>
+    </message>
+    <message>
+        <source>Heat Up stacks</source>
+        <translation type="unfinished">Слои Разогрева</translation>
+    </message>
+    <message>
+        <source>Holy Domain</source>
+        <translation type="unfinished">Область Святого Света</translation>
+    </message>
+    <message>
+        <source>Hunting Instinct uptime</source>
+        <translation type="unfinished">Инстинкт охотника: доля времени</translation>
+    </message>
+    <message>
+        <source>Hyper-Resonance uptime</source>
+        <translation type="unfinished">Резонансная перегрузка: доля времени</translation>
+    </message>
+    <message>
+        <source>Illusion casts a second</source>
+        <translation type="unfinished">Применений Иллюзии в секунду</translation>
+    </message>
+    <message>
+        <source>Incarnation uptime</source>
+        <translation type="unfinished">Воплощение: доля времени</translation>
+    </message>
+    <message>
+        <source>Incisive uptime</source>
+        <translation type="unfinished">Свирепость: доля времени</translation>
+    </message>
+    <message>
+        <source>Ingenuity Overload every</source>
+        <translation type="unfinished">Перегрузка фантазии каждые</translation>
+    </message>
+    <message>
+        <source>Magazine size</source>
+        <translation type="unfinished">Размер магазина</translation>
+    </message>
+    <message>
+        <source>Magic Shot uptime</source>
+        <translation type="unfinished">Волшебный выстрел: доля времени</translation>
+    </message>
+    <message>
+        <source>Main skill casts per Vendetta</source>
+        <translation type="unfinished">Применений основного навыка за одну Месть</translation>
+    </message>
+    <message>
+        <source>Max Heat Up stacks</source>
+        <translation type="unfinished">Макс. слоёв Разогрева</translation>
+    </message>
+    <message>
+        <source>Max Rage</source>
+        <translation type="unfinished">Максимум ярости</translation>
+    </message>
+    <message>
+        <source>Mechanical Parts picked up recently</source>
+        <translation type="unfinished">Недавно подобрано деталей механика</translation>
+    </message>
+    <message>
+        <source>Mercury Pts (average)</source>
+        <translation type="unfinished">Очки мифрила (в среднем)</translation>
+    </message>
+    <message>
+        <source>Murderous Intent</source>
+        <translation type="unfinished">Отвага</translation>
+    </message>
+    <message>
+        <source>Nourished uses</source>
+        <translation type="unfinished">Применений с Подпиткой</translation>
+    </message>
+    <message>
+        <source>Overload uptime</source>
+        <translation type="unfinished">Перегрузка: доля времени</translation>
+    </message>
+    <message>
+        <source>Overload&apos;s additional damage</source>
+        <translation type="unfinished">Доп. урон от Перегрузки</translation>
+    </message>
+    <message>
+        <source>Purgatory cooldown</source>
+        <translation type="unfinished">Чистилище: перезарядка</translation>
+    </message>
+    <message>
+        <source>Purgatory duration</source>
+        <translation type="unfinished">Чистилище: длительность</translation>
+    </message>
+    <message>
+        <source>Purgatory uptime</source>
+        <translation type="unfinished">Чистилище: доля времени</translation>
+    </message>
+    <message>
+        <source>Realm of Mercury uptime</source>
+        <translation type="unfinished">Рай мифрила: доля времени</translation>
+    </message>
+    <message>
+        <source>Reconjuring</source>
+        <translation type="unfinished">Перерождение</translation>
+    </message>
+    <message>
+        <source>Reload time</source>
+        <translation type="unfinished">Время перезаряжания</translation>
+    </message>
+    <message>
+        <source>Seething Spirit casts a second</source>
+        <translation type="unfinished">Применений Злобного духа в секунду</translation>
+    </message>
+    <message>
+        <source>Self-Destructs a second</source>
+        <translation type="unfinished">Самоуничтожений в секунду</translation>
+    </message>
+    <message>
+        <source>Spacetime Illusions</source>
+        <translation type="unfinished">Иллюзий пространства-времени</translation>
+    </message>
+    <message>
+        <source>Spacetime Turbulence DPS</source>
+        <translation type="unfinished">DPS Колебаний пространства-времени</translation>
+    </message>
+    <message>
+        <source>Special Ammo chance</source>
+        <translation type="unfinished">Шанс особых боеприпасов</translation>
+    </message>
+    <message>
+        <source>Stalker stacks</source>
+        <translation type="unfinished">Слои Сталкера</translation>
+    </message>
+    <message>
+        <source>Tide Effect</source>
+        <translation type="unfinished">Эффект волны</translation>
+    </message>
+    <message>
+        <source>Twisted Spacetime records</source>
+        <translation type="unfinished">Искривление континуума записывает</translation>
+    </message>
+    <message>
+        <source>Vendetta cast every</source>
+        <translation type="unfinished">Месть применяется каждые</translation>
+    </message>
+    <message>
+        <source>Whimsy Explosion every</source>
+        <translation type="unfinished">Взрыв задумчивости каждые</translation>
+    </message>
+    <message>
+        <source>Always Up</source>
+        <translation type="unfinished">Всегда действует</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">Действует</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">Нет</translation>
+    </message>
+    <message>
+        <source>%1 uptime</source>
+        <translation type="unfinished">%1: доля времени</translation>
+    </message>
+    <message>
+        <source>%1 Skill Levels</source>
+        <translation type="unfinished">Уровни навыков: %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 из %2</translation>
+    </message>
+    <message>
+        <source>%1 ammo</source>
+        <translation type="unfinished">Боеприпасов: %1</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 сек.</translation>
+    </message>
+    <message>
+        <source>%1, picked %2</source>
+        <translation type="unfinished">%1, выбран: %2</translation>
     </message>
 </context>
 <context>

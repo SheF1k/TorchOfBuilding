@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>&lt;p&gt;This uploads the build to &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), a site run by another developer, and gives you a short link to post. &lt;b&gt;Anyone with the link can see the build&lt;/b&gt;, on TLI Companion&apos;s viewer and in any tool that imports links.&lt;/p&gt;&lt;p&gt;The whole build file is uploaded, as in a share code (with your Config, notes and dummy runs, if any), plus the title and name below. Nothing else, and no API key or install id. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;此操作会将构筑上传到 &lt;b&gt;TLI Companion&lt;/b&gt;（tlicompanion.com，由其他开发者运营的网站），并生成一个可供发布的短链接。&lt;b&gt;任何拥有该链接的人都能看到此构筑&lt;/b&gt;，可在 TLI Companion 的查看页面或任何支持导入链接的工具中查看。&lt;/p&gt;&lt;p&gt;与分享码一样，会上传整个构筑文件（包括你的配置、笔记和假人测试记录，如果有的话），以及下方填写的标题和名字。不会上传其他内容，也不包含 API 密钥或安装编号。&lt;a href='%1'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;此操作会将构筑上传到 &lt;b&gt;TLI Companion&lt;/b&gt;（tlicompanion.com，由其他开发者运营的网站），并生成一个可供发布的短链接。&lt;b&gt;任何拥有该链接的人都能看到此构筑&lt;/b&gt;，可在 TLI Companion 的查看页面或任何支持导入链接的工具中查看。&lt;/p&gt;&lt;p&gt;与分享码一样，会上传整个构筑文件（包括你的配置、笔记和假人测试记录，如果有的话），以及下方填写的标题和名字。不会上传其他内容，也不包含 API 密钥或安装编号。&lt;a href=&apos;%1&apos;&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Optional, shown with the build</source>
@@ -580,7 +580,7 @@
     </message>
     <message>
         <source>&lt;p&gt;May TorchOfBuilding send your builds when you save them, to show which affixes players use that the calculator cannot read yet?&lt;/p&gt;&lt;p&gt;It sends the build file, its DPS, the affix lines it left out and, after &lt;i&gt;Import from game&lt;/i&gt;, the items it could not read and your in-game sheet&apos;s numbers. It never sends your game log, your name or your character&apos;s name; uploads carry only a random id made on this PC.&lt;/p&gt;&lt;p&gt;You can change this any time under &lt;i&gt;Settings&lt;/i&gt;. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;是否允许 TorchOfBuilding 在你保存构筑时将其发送给开发者，以便了解玩家使用了哪些计算器尚无法识别的词缀？&lt;/p&gt;&lt;p&gt;发送内容包括构筑文件、其 DPS、未计入的词缀，以及在&lt;i&gt;从游戏导入&lt;/i&gt;之后无法读取的物品和你在游戏内面板上的数值。绝不会发送你的游戏日志、你的名字或角色名；上传内容只带有在这台电脑上生成的随机编号。&lt;/p&gt;&lt;p&gt;你可以随时在&lt;i&gt;设置&lt;/i&gt;中更改。&lt;a href='%1'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;是否允许 TorchOfBuilding 在你保存构筑时将其发送给开发者，以便了解玩家使用了哪些计算器尚无法识别的词缀？&lt;/p&gt;&lt;p&gt;发送内容包括构筑文件、其 DPS、未计入的词缀，以及在&lt;i&gt;从游戏导入&lt;/i&gt;之后无法读取的物品和你在游戏内面板上的数值。绝不会发送你的游戏日志、你的名字或角色名；上传内容只带有在这台电脑上生成的随机编号。&lt;/p&gt;&lt;p&gt;你可以随时在&lt;i&gt;设置&lt;/i&gt;中更改。&lt;a href=&apos;%1&apos;&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Share builds</source>
@@ -604,7 +604,7 @@
     </message>
     <message>
         <source>&lt;p&gt;This opens a &lt;b&gt;public&lt;/b&gt; issue on &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; with what you write below, the app&apos;s version and your Windows version. Leave out anything private. &lt;a href=&apos;%2&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;这会在 &lt;a href='%1'&gt;GitHub&lt;/a&gt; 上创建一个&lt;b&gt;公开&lt;/b&gt;的问题，包含你在下方填写的内容、本程序的版本和你的 Windows 版本。请不要填写任何私人信息。&lt;a href='%2'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;这会在 &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; 上创建一个&lt;b&gt;公开&lt;/b&gt;的问题，包含你在下方填写的内容、本程序的版本和你的 Windows 版本。请不要填写任何私人信息。&lt;a href=&apos;%2&apos;&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Crashed when ...</source>
@@ -656,7 +656,7 @@
     </message>
     <message>
         <source>Sent, thank you. &lt;a href=&apos;%1&apos;&gt;Follow it on GitHub&lt;/a&gt;</source>
-        <translation type="unfinished">已发送，谢谢。&lt;a href='%1'&gt;在 GitHub 上关注进展&lt;/a&gt;</translation>
+        <translation type="unfinished">已发送，谢谢。&lt;a href=&apos;%1&apos;&gt;在 GitHub 上关注进展&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -991,6 +991,489 @@
     <message>
         <source>Worn now: %1</source>
         <translation type="unfinished">当前穿戴：%1</translation>
+    </message>
+</context>
+<context>
+    <name>HeroEditor</name>
+    <message>
+        <source>Origin</source>
+        <translation type="unfinished">本源</translation>
+    </message>
+    <message>
+        <source>Discipline</source>
+        <translation type="unfinished">守己</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation type="unfinished">奋进</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation type="unfinished">特殊</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">普通</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">魔法</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Epic</source>
+        <translation type="unfinished">卓越</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">至臻</translation>
+    </message>
+    <message>
+        <source>Base affix +%1% (Memory Revival)</source>
+        <translation type="unfinished">基础词缀 +%1%（追忆复苏）</translation>
+    </message>
+    <message>
+        <source>Hero Trait</source>
+        <translation type="unfinished">英雄特性</translation>
+    </message>
+    <message>
+        <source>Scent Bottle</source>
+        <translation type="unfinished">药香瓶</translation>
+    </message>
+    <message>
+        <source>Change Hero</source>
+        <translation type="unfinished">更换英雄</translation>
+    </message>
+    <message>
+        <source>Reset All</source>
+        <translation type="unfinished">全部重置</translation>
+    </message>
+    <message>
+        <source>Unpick every trait (the base trait stays)</source>
+        <translation type="unfinished">取消选择所有特性（保留基础特性）</translation>
+    </message>
+    <message>
+        <source>Built from its pools</source>
+        <translation type="unfinished">从词缀池制作</translation>
+    </message>
+    <message>
+        <source>Custom affixes</source>
+        <translation type="unfinished">自定义词缀</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">词缀</translation>
+    </message>
+    <message>
+        <source>Trait level it gives</source>
+        <translation type="unfinished">提供的特性等级</translation>
+    </message>
+    <message>
+        <source>Memory Enhancing: %1</source>
+        <translation type="unfinished">追忆强化：%1</translation>
+    </message>
+    <message>
+        <source>DPS with this memory</source>
+        <translation type="unfinished">使用此追忆的 DPS</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">更改之前</translation>
+    </message>
+    <message>
+        <source>Memory Revival</source>
+        <translation type="unfinished">追忆复苏</translation>
+    </message>
+    <message>
+        <source>Memory Upgrade</source>
+        <translation type="unfinished">追忆强化</translation>
+    </message>
+    <message>
+        <source>Memory Reconstruction</source>
+        <translation type="unfinished">追忆重构</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Rarity&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;品质&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Enhancement Level&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;强化等级&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Type a level, or use - and +</source>
+        <translation type="unfinished">输入等级，或使用 - 和 +</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Base Stat&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;基础属性&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>This memory was kept as typed affixes (an older build file). Craft it from its pools to pick its rarity, level and affixes.</source>
+        <translation type="unfinished">此追忆以手动输入的词缀保存（来自旧版构筑文件）。从词缀池制作后，即可选择品质、等级和词缀。</translation>
+    </message>
+    <message>
+        <source>Craft it from its pools</source>
+        <translation type="unfinished">从词缀池制作</translation>
+    </message>
+    <message>
+        <source>Replace the selected affix with another (click one on the card to select it)</source>
+        <translation type="unfinished">将选中的词缀替换为其他词缀（在卡片上点击词缀即可选中）</translation>
+    </message>
+    <message>
+        <source>Search the possible affixes</source>
+        <translation type="unfinished">搜索可用词缀</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Possible Affixes&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;可用词缀&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Highest Tier&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;b&gt;最高阶级&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Tier</source>
+        <translation type="unfinished">阶级</translation>
+    </message>
+    <message>
+        <source>Base trait slot: %1 or lower %2 Memory, base stat and random affixes reduced %3%</source>
+        <translation type="unfinished">基础特性槽位：%1及以下品质的%2追忆，基础属性和随机词缀降低 %3%</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation type="unfinished">已保存</translation>
+    </message>
+    <message>
+        <source>Opens a base trait slot</source>
+        <translation type="unfinished">开启基础特性槽位</translation>
+    </message>
+    <message>
+        <source>For this trait tree only</source>
+        <translation type="unfinished">仅限此特性树</translation>
+    </message>
+    <message>
+        <source>Other revival affixes</source>
+        <translation type="unfinished">其他复苏词缀</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">（无）</translation>
+    </message>
+    <message>
+        <source>(Other trait tree) </source>
+        <translation type="unfinished">（其他特性树） </translation>
+    </message>
+    <message>
+        <source>The %1 memory is revived too. Only one revived memory can be worn: take one of them off (it stays in the inventory).</source>
+        <translation type="unfinished">%1追忆也已复苏。只能穿戴一个复苏的追忆：请卸下其中一个（会保留在库存中）。</translation>
+    </message>
+    <message>
+        <source>The worn %1 memory is revived. You can revive this one as well, then take one of them off: only one revived memory can be worn.</source>
+        <translation type="unfinished">已穿戴的%1追忆已复苏。此追忆也可以复苏，但之后需卸下其中一个：只能穿戴一个复苏的追忆。</translation>
+    </message>
+    <message>
+        <source>Memory Enhancing: Special (%1)</source>
+        <translation type="unfinished">追忆强化：特殊（%1）</translation>
+    </message>
+    <message>
+        <source> (in game, not on tlidb)</source>
+        <translation type="unfinished">（游戏中有，tlidb 上没有）</translation>
+    </message>
+    <message>
+        <source> (from the game log)</source>
+        <translation type="unfinished">（来自游戏日志）</translation>
+    </message>
+    <message>
+        <source>Check: </source>
+        <translation type="unfinished">请核对：</translation>
+    </message>
+    <message>
+        <source>%1 memories</source>
+        <translation type="unfinished">%1追忆</translation>
+    </message>
+    <message>
+        <source>Wear</source>
+        <translation type="unfinished">穿戴</translation>
+    </message>
+    <message>
+        <source>Enhance...</source>
+        <translation type="unfinished">强化...</translation>
+    </message>
+    <message>
+        <source>New memory</source>
+        <translation type="unfinished">新建追忆</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">从游戏导入...</translation>
+    </message>
+    <message>
+        <source>Memories you price-checked in game while the app is open</source>
+        <translation type="unfinished">应用打开期间，你在游戏中查过价格的追忆</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>That memory does not fit here: only one memory can carry a revival, and the Special slot takes no revived memory nor one above its rarity.</source>
+        <translation type="unfinished">该追忆不能放在这里：只有一个追忆可以复苏，且特殊槽位不能放入复苏的追忆或超出其品质上限的追忆。</translation>
+    </message>
+    <message>
+        <source>%1 (%2). Click one to select it, double-click to wear it. Enhance edits the worn memory.</source>
+        <translation type="unfinished">%1（%2）。单击选中，双击穿戴。“强化”会编辑已穿戴的追忆。</translation>
+    </message>
+    <message>
+        <source> The Special slot takes a %1 or lower memory, with its base stat and random affixes at %2%.</source>
+        <translation type="unfinished"> 特殊槽位可放入%1及以下品质的追忆，其基础属性和随机词缀为 %2%。</translation>
+    </message>
+    <message>
+        <source>Take off</source>
+        <translation type="unfinished">卸下</translation>
+    </message>
+    <message>
+        <source>Switching off this trait: %1 DPS</source>
+        <translation type="unfinished">关闭此特性：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing this trait: %1 DPS</source>
+        <translation type="unfinished">移除此特性：%1 DPS</translation>
+    </message>
+    <message>
+        <source>%1  |  Hero Memories</source>
+        <translation type="unfinished">%1  |  英雄追忆</translation>
+    </message>
+    <message>
+        <source>Hero Memories (custom affixes)</source>
+        <translation type="unfinished">英雄追忆（自定义词缀）</translation>
+    </message>
+    <message>
+        <source>Revived</source>
+        <translation type="unfinished">已复苏</translation>
+    </message>
+    <message>
+        <source>Installable Slot No. %1%2</source>
+        <translation type="unfinished">可安装槽位：%1 号%2</translation>
+    </message>
+    <message>
+        <source>  (in the Special slot)</source>
+        <translation type="unfinished">（在特殊槽位中）</translation>
+    </message>
+    <message>
+        <source>Enhancement Level %1/%2</source>
+        <translation type="unfinished">强化等级 %1/%2</translation>
+    </message>
+    <message>
+        <source>Trait Level  +%1</source>
+        <translation type="unfinished">特性等级  +%1</translation>
+    </message>
+    <message>
+        <source>No affixes yet</source>
+        <translation type="unfinished">尚无词缀</translation>
+    </message>
+    <message>
+        <source>%1 slot</source>
+        <translation type="unfinished">%1槽位</translation>
+    </message>
+    <message>
+        <source>No memory. Click to pick or make a %1.</source>
+        <translation type="unfinished">没有追忆。点击以选择或制作%1。</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the second Active Skill slot with %1</source>
+        <translation type="unfinished">将第二个主动技能栏位的技能替换为%1</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the third Active Skill slot with %1</source>
+        <translation type="unfinished">将第三个主动技能栏位的技能替换为%1</translation>
+    </message>
+    <message>
+        <source>Replaces the skill in the fourth Active Skill slot with %1</source>
+        <translation type="unfinished">将第四个主动技能栏位的技能替换为%1</translation>
+    </message>
+    <message>
+        <source>Switched off  |  click to switch it on</source>
+        <translation type="unfinished">已关闭  |  点击开启</translation>
+    </message>
+    <message>
+        <source>Off with the base trait  |  Trait Level %1</source>
+        <translation type="unfinished">随基础特性关闭  |  特性等级 %1</translation>
+    </message>
+    <message>
+        <source>Trait Level %1</source>
+        <translation type="unfinished">特性等级 %1</translation>
+    </message>
+    <message>
+        <source>Not picked  |  needs level %1</source>
+        <translation type="unfinished">未选择  |  需要等级 %1</translation>
+    </message>
+    <message>
+        <source>Level details</source>
+        <translation type="unfinished">等级详情</translation>
+    </message>
+    <message>
+        <source>Ingredients: </source>
+        <translation type="unfinished">药材：</translation>
+    </message>
+    <message>
+        <source>Shown at level 1. Click to pick it.</source>
+        <translation type="unfinished">以 1 级显示。点击选择。</translation>
+    </message>
+    <message>
+        <source>These lines do not count while the base trait is switched off.</source>
+        <translation type="unfinished">基础特性关闭时，这些词条不计算。</translation>
+    </message>
+    <message>
+        <source>Click to switch it off.</source>
+        <translation type="unfinished">点击关闭。</translation>
+    </message>
+    <message>
+        <source>Matched Memory</source>
+        <translation type="unfinished">对应追忆</translation>
+    </message>
+    <message>
+        <source>No %1 worn</source>
+        <translation type="unfinished">未穿戴%1</translation>
+    </message>
+    <message>
+        <source>%1 Level%2</source>
+        <translation type="unfinished">%1 等级 %2</translation>
+    </message>
+    <message>
+        <source>Pick a hero&apos;s trait tree. Double-click one, or select it and press OK. The traits picked so far are cleared; the memories stay.</source>
+        <translation type="unfinished">选择英雄的特性树。双击，或选中后按“确定”。已选的特性会被清除，追忆会保留。</translation>
+    </message>
+    <message>
+        <source>(No picture)</source>
+        <translation type="unfinished">（无图片）</translation>
+    </message>
+    <message>
+        <source>No hero</source>
+        <translation type="unfinished">无英雄</translation>
+    </message>
+    <message>
+        <source>Pick a hero with Change Hero</source>
+        <translation type="unfinished">点击“更换英雄”选择英雄</translation>
+    </message>
+    <message>
+        <source>Lv %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation type="unfinished">自定义</translation>
+    </message>
+    <message>
+        <source>Available Traits: %1</source>
+        <translation type="unfinished">可选特性：%1</translation>
+    </message>
+    <message>
+        <source>Only one revived memory can be worn: take one off</source>
+        <translation type="unfinished">只能穿戴一个复苏的追忆：请卸下一个</translation>
+    </message>
+    <message>
+        <source>Special Ammo slot %1</source>
+        <translation type="unfinished">特殊弹药槽位 %1</translation>
+    </message>
+    <message>
+        <source>Special Ammo slot %1. Click to change or remove it.</source>
+        <translation type="unfinished">特殊弹药槽位 %1。点击更换或移除。</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">空</translation>
+    </message>
+    <message>
+        <source>Also takes Projectile skills&apos; Magnificent and Noble supports.</source>
+        <translation type="unfinished">也可放入投射物技能的华贵和崇高辅助技能。</translation>
+    </message>
+    <message>
+        <source>Click to pick a support.</source>
+        <translation type="unfinished">点击选择辅助技能。</translation>
+    </message>
+    <message>
+        <source>Click to change or remove it.</source>
+        <translation type="unfinished">点击更换或移除。</translation>
+    </message>
+    <message>
+        <source>Choose one of</source>
+        <translation type="unfinished">选择其一</translation>
+    </message>
+    <message>
+        <source>Click to open them.</source>
+        <translation type="unfinished">点击展开。</translation>
+    </message>
+    <message>
+        <source>Trait Level: %1</source>
+        <translation type="unfinished">特性等级：%1</translation>
+    </message>
+    <message>
+        <source>Kept as typed. Switch Memory Upgrade to &quot;Built from its pools&quot; to craft it.</source>
+        <translation type="unfinished">按输入内容保留。将“追忆强化”切换为“从词缀池制作”即可制作。</translation>
+    </message>
+    <message>
+        <source>(Empty)  -  pick an affix on the right</source>
+        <translation type="unfinished">（空）  -  在右侧选择词缀</translation>
+    </message>
+    <message>
+        <source>Unlocks at Enhancement Level %1</source>
+        <translation type="unfinished">强化等级 %1 时解锁</translation>
+    </message>
+    <message>
+        <source>(Empty: no affix)</source>
+        <translation type="unfinished">（空：无词缀）</translation>
+    </message>
+    <message>
+        <source>Above the Special slot&apos;s %1</source>
+        <translation type="unfinished">超出特殊槽位的%1上限</translation>
+    </message>
+    <message>
+        <source>Basic Scent Bottle</source>
+        <translation type="unfinished">基础药香瓶</translation>
+    </message>
+    <message>
+        <source>Special Scent Bottle</source>
+        <translation type="unfinished">特殊药香瓶</translation>
+    </message>
+    <message>
+        <source>No Elixir in active slot %1</source>
+        <translation type="unfinished">主动栏位 %1 没有灵药</translation>
+    </message>
+    <message>
+        <source>+
+Select
+Ingredients</source>
+        <translation type="unfinished">+
+选择
+药材</translation>
+    </message>
+    <message>
+        <source>Pick an Ingredient</source>
+        <translation type="unfinished">选择药材</translation>
+    </message>
+    <message>
+        <source>Corresponds to the second Active Skill slot</source>
+        <translation type="unfinished">对应第二个主动技能栏位</translation>
+    </message>
+    <message>
+        <source>Corresponds to the third Active Skill slot</source>
+        <translation type="unfinished">对应第三个主动技能栏位</translation>
+    </message>
+    <message>
+        <source>Put an Elixir Skill in active slot %1 on the Skills tab.</source>
+        <translation type="unfinished">请在技能页的主动栏位 %1 放入灵药技能。</translation>
+    </message>
+    <message>
+        <source>Not counted in DPS yet: the app reads only the Basic Scent Bottle&apos;s Ingredients.</source>
+        <translation type="unfinished">尚未计入 DPS：应用目前只读取基础药香瓶的药材。</translation>
     </message>
 </context>
 <context>
@@ -1902,11 +2385,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you, and live through that part of any hit you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;它们会承担你每次受到击中的 %2 %；只要你能承受该次击中，它们也能承受自己的部分&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;它们会承担你每次受到击中的 %2 %；只要你能承受该次击中，它们也能承受自己的部分&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;它们会承担你每次受到击中的 %2 %：左侧为该部分足以击杀一个召唤物的击中，右侧为你能承受的最大击中&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;它们会承担你每次受到击中的 %2 %：左侧为该部分足以击杀一个召唤物的击中，右侧为你能承受的最大击中&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Kills a Minion</source>
@@ -1922,11 +2405,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit, before its Critical Strike, each survives&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;你的召唤物：各自能承受的最大击中（计算暴击之前）&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;你的召唤物：各自能承受的最大击中（计算暴击之前）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit each survives&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;你的召唤物：各自能承受的最大击中&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;你的召唤物：各自能承受的最大击中&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life</source>
@@ -1990,7 +2473,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 Physical, %4 other)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（物理 %3，其他 %4）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;（物理 %3，其他 %4）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Evasion</source>
@@ -1998,7 +2481,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 attacks, %4 spells)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（攻击 %3，法术 %4）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;（攻击 %3，法术 %4）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Chance to avoid damage</source>
@@ -2014,11 +2497,11 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 of %2 stacks &lt;span style=&apos;color:%3&apos;&gt;when a hit lands&lt;/span&gt;</source>
-        <translation type="unfinished">%1 / %2 层 &lt;span style='color:%3'&gt;（受到击中时）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 / %2 层 &lt;span style=&apos;color:%3&apos;&gt;（受到击中时）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;less damage on the hit after an evade&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（闪避后的下一次击中伤害降低）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;（闪避后的下一次击中伤害降低）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Chance to avoid Elemental Ailments</source>
@@ -2070,11 +2553,11 @@ Recover them?</source>
     </message>
     <message>
         <source>Bulwark</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">抵御</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;every %3 s&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;每 %3 秒&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;每 %3 秒&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Stoneskin</source>
@@ -2082,7 +2565,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of each hit)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（吸收每次击中的 %3）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;（吸收每次击中的 %3）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Barrier</source>
@@ -2102,7 +2585,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;of each hit you take&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（你受到的每次击中）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;（你受到的每次击中）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 chance to keep 1 Life</source>
@@ -2126,7 +2609,7 @@ Recover them?</source>
     </message>
     <message>
         <source> &lt;span style=&apos;color:%1&apos;&gt;every %2 s&lt;/span&gt;</source>
-        <translation type="unfinished"> &lt;span style='color:%1'&gt;每 %2 秒&lt;/span&gt;</translation>
+        <translation type="unfinished"> &lt;span style=&apos;color:%1&apos;&gt;每 %2 秒&lt;/span&gt;</translation>
     </message>
     <message>
         <source>On Fatal Damage</source>
@@ -2134,7 +2617,7 @@ Recover them?</source>
     </message>
     <message>
         <source> &lt;span style=&apos;color:%1&apos;&gt;+ %2 of missing over %3 s (Restoration Over Time)&lt;/span&gt;</source>
-        <translation type="unfinished"> &lt;span style='color:%1'&gt;+ 在 %3 秒内回复已损失的 %2（持续回复）&lt;/span&gt;</translation>
+        <translation type="unfinished"> &lt;span style=&apos;color:%1&apos;&gt;+ 在 %3 秒内回复已损失的 %2（持续回复）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life Regain</source>
@@ -2150,7 +2633,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second, %3 s after the last hit%4&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒，在上次受到击中的 %3 秒后开始%4&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;/ 秒，在上次受到击中的 %3 秒后开始%4&lt;/span&gt;</translation>
     </message>
     <message>
         <source>, when empty</source>
@@ -2162,7 +2645,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second (%3 of Max Life)&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒（最大生命的 %3）&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;/ 秒（最大生命的 %3）&lt;/span&gt;</translation>
     </message>
     <message>
         <source> over %1 s</source>
@@ -2210,11 +2693,11 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 Life &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
-        <translation type="unfinished">%1 生命 &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 生命 &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second%3&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒%3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;/ 秒%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Life recovery</source>
@@ -2258,15 +2741,15 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken first)&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;有效生命：总量 %2（未封印的生命、护盾，以及优先扣除的魔力）&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;有效生命：总量 %2（未封印的生命、护盾，以及优先扣除的魔力）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Enemy hits: %2 Critical Strikes, each x%3 damage after your mitigation&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;敌人击中：%2 为暴击，在你的减免之后每次造成 %3 倍伤害&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;敌人击中：%2 为暴击，在你的减免之后每次造成 %3 倍伤害&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Max hit (crit): the biggest hit, before its Critical Strike&apos;s x%2, you survive&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;最大承伤（暴击）：你能承受的最大击中，数值为乘以暴击倍率 %2 之前&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;最大承伤（暴击）：你能承受的最大击中，数值为乘以暴击倍率 %2 之前&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Attacks</source>
@@ -2326,7 +2809,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1; font-size:large&apos;&gt;Full DPS (%2 skills)&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1; font-size:large'&gt;总 DPS（%2 个技能）&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1; font-size:large&apos;&gt;总 DPS（%2 个技能）&lt;/span&gt;</translation>
     </message>
     <message>
         <source>1 affix is not supported yet and left out of the DPS.</source>
@@ -2378,7 +2861,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Mercury Baptism DPS</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">秘银洗礼 DPS</translation>
     </message>
     <message>
         <source>Hyper Blast DPS</source>
@@ -2390,11 +2873,11 @@ Recover them?</source>
     </message>
     <message>
         <source>Onset of Depravity DPS</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">堕落之始 DPS</translation>
     </message>
     <message>
         <source>Predicted Onset of Depravity DPS (not on dummy)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">预计堕落之始 DPS（不对假人生效）</translation>
     </message>
     <message>
         <source>Ill Omen DPS</source>
@@ -2462,11 +2945,11 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;The support skill slots in use need more Energy than the character has. Set the character level (Talents tab) and each item&apos;s Energy (Gear tab).&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;正在使用的辅助栏位所需能量超过了角色拥有的能量。请设置角色等级（“天赋”标签页）和每件装备的能量（“装备”标签页）。&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;正在使用的辅助栏位所需能量超过了角色拥有的能量。请设置角色等级（“天赋”标签页）和每件装备的能量（“装备”标签页）。&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;Parts&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1; font-weight:bold'&gt;组成部分&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;组成部分&lt;/span&gt;</translation>
     </message>
     <message>
         <source> (excluded)</source>
@@ -2474,7 +2957,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Stats and their sources are on the &lt;i&gt;Sheet&lt;/i&gt; tab; the full calculation is on &lt;i&gt;Calcs&lt;/i&gt;.&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style='color:%1'&gt;各项属性及其来源见&lt;i&gt;面板&lt;/i&gt;标签页；完整的计算过程见&lt;i&gt;计算&lt;/i&gt;。&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;各项属性及其来源见&lt;i&gt;面板&lt;/i&gt;标签页；完整的计算过程见&lt;i&gt;计算&lt;/i&gt;。&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Unsupported affixes</source>
@@ -2636,7 +3119,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;/ %3 max&lt;/span&gt;</source>
-        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 上限 %3&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 &lt;span style=&apos;color:%2&apos;&gt;/ 上限 %3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Block chance</source>
@@ -3222,8 +3705,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>
@@ -3649,6 +4132,292 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Tier:</source>
         <translation type="unfinished">阶级：</translation>
+    </message>
+</context>
+<context>
+    <name>TraitBoard</name>
+    <message>
+        <source>Choose</source>
+        <translation type="unfinished">选择</translation>
+    </message>
+    <message>
+        <source>LV.%1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+</context>
+<context>
+    <name>TraitWords</name>
+    <message>
+        <source>Berserk duration</source>
+        <translation type="unfinished">暴气持续时间</translation>
+    </message>
+    <message>
+        <source>Berserk uptime</source>
+        <translation type="unfinished">暴气覆盖率</translation>
+    </message>
+    <message>
+        <source>Blank Firing uptime</source>
+        <translation type="unfinished">空弹射击覆盖率</translation>
+    </message>
+    <message>
+        <source>Bombs a second</source>
+        <translation type="unfinished">每秒炸弹数</translation>
+    </message>
+    <message>
+        <source>Breeze stacks (average)</source>
+        <translation type="unfinished">暖风层数（平均）</translation>
+    </message>
+    <message>
+        <source>Burning Red uptime</source>
+        <translation type="unfinished">红温覆盖率</translation>
+    </message>
+    <message>
+        <source>Burst cooldown</source>
+        <translation type="unfinished">爆裂冷却时间</translation>
+    </message>
+    <message>
+        <source>Bursts a second while Berserk</source>
+        <translation type="unfinished">暴气期间每秒爆裂次数</translation>
+    </message>
+    <message>
+        <source>Centralization stacks</source>
+        <translation type="unfinished">集权层数</translation>
+    </message>
+    <message>
+        <source>Chains of Enslavement damage</source>
+        <translation type="unfinished">奴役之索伤害</translation>
+    </message>
+    <message>
+        <source>Cold Pulse DPS</source>
+        <translation type="unfinished">冰霜脉冲 DPS</translation>
+    </message>
+    <message>
+        <source>Cold Pulses a second</source>
+        <translation type="unfinished">每秒冰霜脉冲次数</translation>
+    </message>
+    <message>
+        <source>Contingency Machines uptime</source>
+        <translation type="unfinished">应急灵感机覆盖率</translation>
+    </message>
+    <message>
+        <source>Crimson Shades</source>
+        <translation type="unfinished">赤影数量</translation>
+    </message>
+    <message>
+        <source>Desecration stacks</source>
+        <translation type="unfinished">亵渎层数</translation>
+    </message>
+    <message>
+        <source>Electrify stacks</source>
+        <translation type="unfinished">电光层数</translation>
+    </message>
+    <message>
+        <source>Feline Figure&apos;s Numbed stacks</source>
+        <translation type="unfinished">猫猫灵影的麻痹层数</translation>
+    </message>
+    <message>
+        <source>Firing (not reloading)</source>
+        <translation type="unfinished">射击中（非装填）</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage cooldown</source>
+        <translation type="unfinished">冰火暴走冷却时间</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage duration</source>
+        <translation type="unfinished">冰火暴走持续时间</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage uptime</source>
+        <translation type="unfinished">冰火暴走覆盖率</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon buffs uptime</source>
+        <translation type="unfinished">神赐增益覆盖率</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon cast every</source>
+        <translation type="unfinished">神赐释放间隔</translation>
+    </message>
+    <message>
+        <source>Governance stacks</source>
+        <translation type="unfinished">统摄层数</translation>
+    </message>
+    <message>
+        <source>Heat Up stacks</source>
+        <translation type="unfinished">升温层数</translation>
+    </message>
+    <message>
+        <source>Holy Domain</source>
+        <translation type="unfinished">圣光领域</translation>
+    </message>
+    <message>
+        <source>Hunting Instinct uptime</source>
+        <translation type="unfinished">狩猎本能覆盖率</translation>
+    </message>
+    <message>
+        <source>Hyper-Resonance uptime</source>
+        <translation type="unfinished">超载共鸣覆盖率</translation>
+    </message>
+    <message>
+        <source>Illusion casts a second</source>
+        <translation type="unfinished">幻象每秒释放次数</translation>
+    </message>
+    <message>
+        <source>Incarnation uptime</source>
+        <translation type="unfinished">化身覆盖率</translation>
+    </message>
+    <message>
+        <source>Incisive uptime</source>
+        <translation type="unfinished">凌厉覆盖率</translation>
+    </message>
+    <message>
+        <source>Ingenuity Overload every</source>
+        <translation type="unfinished">妙想超载间隔</translation>
+    </message>
+    <message>
+        <source>Magazine size</source>
+        <translation type="unfinished">弹匣容量</translation>
+    </message>
+    <message>
+        <source>Magic Shot uptime</source>
+        <translation type="unfinished">魔术射击覆盖率</translation>
+    </message>
+    <message>
+        <source>Main skill casts per Vendetta</source>
+        <translation type="unfinished">每次寻仇的核心技能释放次数</translation>
+    </message>
+    <message>
+        <source>Max Heat Up stacks</source>
+        <translation type="unfinished">升温层数上限</translation>
+    </message>
+    <message>
+        <source>Max Rage</source>
+        <translation type="unfinished">怒气上限</translation>
+    </message>
+    <message>
+        <source>Mechanical Parts picked up recently</source>
+        <translation type="unfinished">最近拾取的机械零件</translation>
+    </message>
+    <message>
+        <source>Mercury Pts (average)</source>
+        <translation type="unfinished">秘银值（平均）</translation>
+    </message>
+    <message>
+        <source>Murderous Intent</source>
+        <translation type="unfinished">斗志</translation>
+    </message>
+    <message>
+        <source>Nourished uses</source>
+        <translation type="unfinished">润物使用次数</translation>
+    </message>
+    <message>
+        <source>Overload uptime</source>
+        <translation type="unfinished">超载覆盖率</translation>
+    </message>
+    <message>
+        <source>Overload&apos;s additional damage</source>
+        <translation type="unfinished">超载的额外伤害</translation>
+    </message>
+    <message>
+        <source>Purgatory cooldown</source>
+        <translation type="unfinished">炼狱冷却时间</translation>
+    </message>
+    <message>
+        <source>Purgatory duration</source>
+        <translation type="unfinished">炼狱持续时间</translation>
+    </message>
+    <message>
+        <source>Purgatory uptime</source>
+        <translation type="unfinished">炼狱覆盖率</translation>
+    </message>
+    <message>
+        <source>Realm of Mercury uptime</source>
+        <translation type="unfinished">秘银净土覆盖率</translation>
+    </message>
+    <message>
+        <source>Reconjuring</source>
+        <translation type="unfinished">重聚</translation>
+    </message>
+    <message>
+        <source>Reload time</source>
+        <translation type="unfinished">装填时间</translation>
+    </message>
+    <message>
+        <source>Seething Spirit casts a second</source>
+        <translation type="unfinished">愠怒之灵每秒释放次数</translation>
+    </message>
+    <message>
+        <source>Self-Destructs a second</source>
+        <translation type="unfinished">每秒自爆次数</translation>
+    </message>
+    <message>
+        <source>Spacetime Illusions</source>
+        <translation type="unfinished">时空幻象数量</translation>
+    </message>
+    <message>
+        <source>Spacetime Turbulence DPS</source>
+        <translation type="unfinished">时空乱流 DPS</translation>
+    </message>
+    <message>
+        <source>Special Ammo chance</source>
+        <translation type="unfinished">特殊弹药几率</translation>
+    </message>
+    <message>
+        <source>Stalker stacks</source>
+        <translation type="unfinished">追猎层数</translation>
+    </message>
+    <message>
+        <source>Tide Effect</source>
+        <translation type="unfinished">海潮效果</translation>
+    </message>
+    <message>
+        <source>Twisted Spacetime records</source>
+        <translation type="unfinished">扭曲时空记录</translation>
+    </message>
+    <message>
+        <source>Vendetta cast every</source>
+        <translation type="unfinished">寻仇释放间隔</translation>
+    </message>
+    <message>
+        <source>Whimsy Explosion every</source>
+        <translation type="unfinished">奇思爆破间隔</translation>
+    </message>
+    <message>
+        <source>Always Up</source>
+        <translation type="unfinished">始终生效</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">生效</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>%1 uptime</source>
+        <translation type="unfinished">%1覆盖率</translation>
+    </message>
+    <message>
+        <source>%1 Skill Levels</source>
+        <translation type="unfinished">%1技能等级</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 ammo</source>
+        <translation type="unfinished">%1 发弹药</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 秒</translation>
+    </message>
+    <message>
+        <source>%1, picked %2</source>
+        <translation type="unfinished">%1，选中 %2</translation>
     </message>
 </context>
 <context>

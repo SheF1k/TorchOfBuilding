@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills tab, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills and Hero tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -8,6 +8,7 @@
 #include "Editors.h"
 #include "FeedbackCheck.h"
 #include "GearView.h"
+#include "HeroEditor.h"
 #include "Lang.h"
 #include "LoadoutBar.h"
 #include "MainWindow.h"
@@ -21,6 +22,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFontDatabase>
 #include <QGroupBox>
@@ -52,7 +54,7 @@ QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
-        "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|Scorpion Stinger Distillate uptime|Spell Damage|Helmet|"
+        "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|Spell Damage|Helmet|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
@@ -422,6 +424,157 @@ void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QS
     check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "looking through the skills changes nothing in the build");
 }
 
+// The Hero tab: the build's own page, then on a copy every trait tree with each trait's card, the memories' windows and
+// the Scent Bottles. Nothing in English, and both builds stay in it.
+void checkHero(MainWindow& w, const nlohmann::json& build, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "hero");
+    auto* hero = w.findChild<HeroEditor*>();
+    check(hero != nullptr, "the Hero tab is there");
+    if (!hero) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    checkPage(*hero, "the Hero tab", check, true);
+    save(w, "hero");
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Hero tab changes nothing in the build");
+
+    // Every line and name of the traits and memories, whatever level or tier it is shown at.
+    std::set<QString> left;
+    int texts = 0, found = 0;
+    const auto text = [&](const nlohmann::json& english_) {
+        if (!english_.is_string()) return;
+        const QString plain = QString::fromStdString(english_.get<std::string>());
+        ++texts;
+        if (english(lang::text(plain))) left.insert(plain);
+        else ++found;
+    };
+    const nlohmann::json none = nlohmann::json::array();
+    for (const auto& tree : hero->traitData())
+        for (const auto& node : tree["nodes"]) {
+            text(node["name"]);
+            for (const auto& level : node["levels"]) {
+                for (const char* part : {"affix", "server_affix"})
+                    for (const auto& l : level.value(part, none)) text(l);
+                for (const auto& herb : level.value("ingredients", none))
+                    for (const char* part : {"kind", "name", "text"}) text(herb[part]);
+            }
+        }
+    for (const auto& a : hero->craftingData().value("memory_revival", none)) text(a["text"]);
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(texts > 1500 && found * 100 >= texts * 99, QString("traits and revivals: %1 of %2 texts are translated").arg(found).arg(texts));
+
+    nlohmann::json copy = build;
+    copy["memory_inventory"] = none;
+    HeroEditor page(hero->traitData(), hero->craftingData());
+    nlohmann::json skills;
+    if (const auto* tab = w.findChild<SkillsEditor*>()) skills = tab->skillData();
+    page.setSkills(skills);
+    page.setBuild(&copy);
+    page.resize(1300, 800);
+    QElapsedTimer time;
+    time.start();
+    std::set<QString> wrong;
+    int cards = 0;
+    const auto look = [&](const QWidget& widget, const QString& what) {
+        for (const QString& t : textsIn(widget, true))
+            if (english(t)) wrong.insert(what + ": " + t);
+    };
+    for (const auto& tree : page.traitData()) {
+        const QString slug = QString::fromStdString(tree["slug"].get<std::string>());
+        page.chooseTree(slug);
+        page.resetTraits();
+        for (int pass = 0; pass < 4; ++pass)   // a linked tree's outer traits open pick by pick
+            for (const auto& node : tree["nodes"]) {
+                const QString name = QString::fromStdString(node["name"].get<std::string>());
+                if (node.value("required_level", 0) > 1 && pass < 3 && !page.boardTraits().filter(name + "|picked").size()) page.clickTrait(name);
+                if (pass % 3) continue;
+                page.showTraitCard(name);
+                look(*page.hoverCard(), slug);
+                QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);   // the cards before it, else each look takes longer
+                ++cards;
+            }
+        look(page, slug);
+        if (slug == "Spacetime_Illusion" || slug == "The_Ultimate_One" || slug == "Creative_Genius") save(page, "hero_" + slug);
+    }
+    page.chooseTree("The_Ultimate_One");
+    page.showTraitCard("I Arrive Alongside Destiny");
+    save(*page.hoverCard(), "hero_card_trait");
+    lines << QString("     the trait trees took %1 ms").arg(time.restart());
+    check(cards > 300 && wrong.empty(), QString("the Hero tab: %1 trait cards on every tree, none in English %2").arg(cards).arg(QStringList(wrong.begin(), wrong.end()).join(", ")));
+    wrong.clear();
+
+    // A new memory in each slot, crafted, revived and enhanced; the pickers find an affix by either language.
+    for (int slot = 0; slot < 3; ++slot) {
+        page.newMemory(slot);
+        QDialog* window = page.enhancingDialog(slot);
+        window->show();
+        for (int row = 0; row < 4; ++row) {
+            page.selectAffix(slot, row);
+            auto* list = window->findChild<QListWidget*>();
+            const QString family = list->item(std::min(row + 1, list->count() - 1))->data(Qt::UserRole).toString();
+            page.reconstruct(slot, family);
+            QApplication::processEvents();
+            look(*window, "enhancing");
+        }
+        if (slot == 0) {
+            save(*window, "memory_reconstruct");
+            QLineEdit* search = nullptr;
+            for (QLineEdit* e : window->findChildren<QLineEdit*>())
+                if (e->isVisibleTo(window) && e->isClearButtonEnabled()) search = e;
+            const auto shown = [&](const QString& word) {
+                search->setText(word);
+                return page.possibleAffixes(slot).size();
+            };
+            check(search && shown("Critical") > 0 && shown(QString::fromUtf8(lang::running() == "ru" ? "крит" : "暴击")) > 0,
+                  "the possible affixes are found by either language's words");
+            if (search) search->clear();
+        }
+        if (slot == 1) page.pickRevival(slot, page.revivalKeys(slot).value(0));
+        for (QPushButton* b : window->findChildren<QPushButton*>())
+            if (b->isCheckable()) b->setChecked(true);
+        for (QTabBar* tabs : window->findChildren<QTabBar*>()) tabs->setCurrentIndex(0);
+        QApplication::processEvents();
+        look(*window, "enhancing");
+        if (slot == 1) save(*window, "memory_upgrade");
+        window->hide();
+        QDialog* inventory = page.memoryInventoryDialog(slot);
+        inventory->show();
+        look(*inventory, "inventory");
+        if (slot == 1) save(*inventory, "memory_inventory");
+        inventory->hide();
+        page.showMemoryCard(slot);
+        look(*page.hoverCard(), "memory card");
+        if (slot == 1) save(*page.hoverCard(), "hero_card_memory");
+        page.wearMemory(slot, 0);
+        page.showMemoryCard(slot);
+        look(*page.hoverCard(), "empty slot");
+    }
+    QDialog* change = page.changeHeroDialog();
+    change->show();
+    look(*change, "Change Hero");
+    save(*change, "hero_change");
+    delete change;
+    lines << QString("     the memories' windows took %1 ms").arg(time.restart());
+    check(wrong.empty(), "the memories' windows and Change Hero have nothing in English " + QStringList(wrong.begin(), wrong.end()).join(", "));
+    wrong.clear();
+
+    // Sage's Scent Bottles, with an Elixir in the slot and an Ingredient picked.
+    copy["skills"]["active"] = nlohmann::json::array({nullptr, {{"name", "Life Tonic"}, {"level", 20}}, {{"name", "Mana Tonic"}, {"level", 20}}, nullptr, nullptr});
+    page.chooseTree("Licorice_Note");
+    for (const char* name : {"Pungent Stimulant Salt", "Elixir of Immortality", "Licorice Tincture Blend"}) page.clickTrait(name);
+    const auto bottles = page.ingredientSlots("basic");
+    check(!bottles.empty() && !bottles[0].empty(), "Sage's bottle takes Ingredients");
+    if (!bottles.empty()) page.pickIngredient("basic", 0, bottles[0].value(0));
+    page.showScentPage(true);
+    look(page, "Scent Bottle");
+    save(page, "hero_scent");
+    check(wrong.empty(), "the Scent Bottles have nothing in English " + QStringList(wrong.begin(), wrong.end()).join(", "));
+    page.waitForDps();
+    check(!translatedText(copy), "the build the Hero tab edited is in English");
+}
+
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
@@ -505,6 +658,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     if (dir.isEmpty()) {
         checkCrafting(*gear, build, check, {});
         checkSkills(w, check, lines, {});
+        checkHero(w, build, check, lines, {});
         checkMain(w, check, {});
         return;
     }
@@ -546,5 +700,6 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     dialog->close();
     checkCrafting(*gear, build, check, dir);
     checkSkills(w, check, lines, dir);
+    checkHero(w, build, check, lines, dir);
     checkMain(w, check, dir);
 }
