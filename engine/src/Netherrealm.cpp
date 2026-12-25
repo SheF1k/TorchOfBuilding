@@ -17,8 +17,10 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <map>
 #include <optional>
 #include <regex>
+#include <set>
 
 namespace tob {
 
@@ -120,6 +122,15 @@ std::optional<MapLine> stackingLine(const MapLine& line) {
         return asMod(line, std::format("{:+g}% additional {}damage{}", total, m[4].str(), state.empty() ? "" : " when at " + state),
                      "At " + m[5].str() + " stacks" + (state.empty() ? "" : ", only on a build that is at " + state + " by itself, from what it seals"));
     }
+    // Beside any other damage line, and for minions as well: a factor on all of it.
+    static const std::regex kDefeated(R"(^you and your minions deal (-[\d.]+)% additional damage when an elite is defeated\..*\bstacks up to (\d+) times?)", kFlags);
+    if (std::regex_search(line.text, m, kDefeated)) {
+        MapLine read = line;
+        read.kind = Kind::Counted;
+        read.damageFactor = std::max(0.0, 1.0 + std::stod(m[1]) * std::stod(m[2]) / 100.0);
+        read.note = "At " + m[2].str() + " stacks, after that many Elites defeated";
+        return read;
+    }
     if (std::regex_search(line.text, m, kDealt))
         return asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])), "At " + m[2].str() + " stacks");
     return std::nullopt;
@@ -153,7 +164,7 @@ std::optional<MapLine> plainLine(const MapLine& line) {
         wording(R"(^when (?:magic and )?rare monsters hit a target, they additionally increase the target's life regain by ([+-][\d.]+)% for [\d.]+ ?s(?:, up to (\d+) stacks?)?\.?$)", "% Life Regain", kHit),
         wording(R"(^when (?:magic and )?rare monsters deal damage to a target, they additionally increase the target's energy shield and life regain interval by ([+-][\d.]+)% for [\d.]+ ?s\.?$)",
                 "% additional Regain Interval", kHit),
-        wording(R"(^when magic monsters deal damage to a target, they additionally increase the target's life regeneration speed by ([+-][\d.]+)% for [\d.]+ ?s\.?$)",
+        wording(R"(^when magic monsters deal damage to a target, (?:they|the target) additionally (?:increase the target's life regeneration speed by )?([+-][\d.]+)%(?: life regeneration speed)? for [\d.]+ ?s\.?$)",
                 "% additional Life Regeneration Speed", "Near Magic monsters"),
     };
     std::smatch m;
@@ -177,36 +188,53 @@ std::optional<MapLine> plainLine(const MapLine& line) {
 // own Numbed Effect; Weaken 10% less damage; Paralysis 15% more damage taken. Blind: 20% of your damage misses, all of it
 // and not only attacks (the game's hover, owner). Crowd control: Frostbite, Weaken, Blinding, Paralysis and Slow (tlidb).
 // Scorch, an Ignite, 20% off every resistance and 30% in Deep Space (its burning is not counted: no source for its size);
-// Slow 6% less Attack, Cast and Movement Speed a stack (ASSUMED: the stacks add up, at the line's most).
+// Slow 6% less Attack, Cast and Movement Speed a stack, at most 5 (ASSUMED: the stacks add up, at the line's most).
+// Deep Space's "You are constantly ..." lines (another player's logs, shared with the owner, 2026-12-25) are the same ones.
+// "+120% additional crowd control effects received" scales every crowd control effect on you, other lines' too (owner,
+// 2026-12-25; applyControl).
 constexpr const char* kScorched = "-20% Elemental and Erosion Resistance";
 constexpr const char* kScorchedDeepSpace = "-30% Elemental and Erosion Resistance";
 constexpr int kDeepSpaceLevel = 90;   // its monsters' (tlidb); Profound TM8's are 89
 
+// `lines` from what is left of the ailments.
+void linesOf(MapLine& line) {
+    line.lines.clear();
+    for (const MapLine::Ailment& a : line.ailments) {
+        line.lines.insert(line.lines.end(), a.lines.begin(), a.lines.end());
+        line.lines.insert(line.lines.end(), a.extra.begin(), a.extra.end());
+    }
+}
+
 std::optional<MapLine> ailmentLine(MapLine line) {
     static const std::regex kFrosted(R"(\bchance to inflict frosted on you\b)", kFlags);
     static const std::regex kNumbed(R"(\bchance to inflict numbed on you\b(?:.*?([+-][\d.]+)% additional numbed effect for you)?)", kFlags);
-    static const std::regex kWeakened(R"(\b(?:gets|be) weakened for [\d.]+ ?s if you have moved more than\b)", kFlags);
-    static const std::regex kBlinded(R"(\b(?:gets|be) blinded for [\d.]+ ?s when you have lost\b)", kFlags);
+    static const std::regex kWeakened(R"(\b(?:gets|be) weakened for [\d.]+ ?s if you have moved more than\b|^you are constantly weakened\.(?: ([+-][\d.]+)% additional crowd control effects received\.?)?$)", kFlags);
+    static const std::regex kBlinded(R"(\b(?:gets|be) blinded for [\d.]+ ?s when you have lost\b|^you are constantly blinded\.?$)", kFlags);
+    static const std::regex kMaxSlow(R"(^you are constantly slowed and (?:always has max slow stacks\.?$|gain \d+ additional stacks? every [\d.]+ ?s\.(?: the slow effect gains an additional effect: ([+-][\d.]+)% additional movement speed for every stack\.?)?$))", kFlags);
     static const std::regex kBlindParalysis(R"(\bmonsters to inflict blind and paralysis for [\d.]+ ?s on hit\b)", kFlags);
     static const std::regex kScorch(R"(\bchance to inflict scorch on you\b)", kFlags);
     static const std::regex kSlow(R"(\binflict a stack of slow effect on targets\b.*\bstacks up to (\d+) times?)", kFlags);
-    static const std::regex kParalysed(R"(^you are constantly paraly[sz]ed\.(?: the paralysis effect gains an additional effect: ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage taken\.?)?$)", kFlags);
-    constexpr double kNumbedAtMax = 5.0 * 10.0, kSlowPerStack = -6.0;
+    static const std::regex kParalysed(R"(^you are constantly paraly[sz]ed\.(?: ([+-][\d.]+)% additional crowd control effects received\.?)?(?: the paralysis effect gains an additional effect: ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage taken\.?)?$)", kFlags);
+    constexpr double kNumbedAtMax = 5.0 * 10.0, kSlowPerStack = -6.0, kSlowStacks = 5.0;
+    const std::vector<std::string> noSlow = {"ImmuneToSlow", "ImmuneToParalysisAndSlow", "ImmuneToCrowdControl"};
+    auto received = [](const std::ssub_match& more) { return more.matched ? std::max(0.0, 1.0 + std::stod(more) / 100.0) : 1.0; };
     const MapLine::Ailment blind{{"-20% additional damage"}, {"ImmuneToBlinding", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}, "Blinded"};
-    MapLine::Ailment paralysis{{"+15% additional damage taken"}, {"ImmuneToParalysis", "ImmuneToParalysisAndSlow", "ImmuneToCrowdControl"}, "Paralysed"};
+    MapLine::Ailment paralysis{{"+15% additional damage taken"}, {"ImmuneToParalysis", "ImmuneToParalysisAndSlow", "ImmuneToCrowdControl"}, "Paralysed", 15.0};
     std::smatch m;
     if (has(line.text, kFrosted)) {
         line.ailments = {{{"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"},
-                          {"ImmuneToFrostbite", "ImmuneToElementalAilments", "ImmuneToCrowdControl"}}};
+                          {"ImmuneToFrostbite", "ImmuneToElementalAilments", "ImmuneToCrowdControl"}, "Frosted", 20.0}};
         line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
     } else if (std::regex_search(line.text, m, kNumbed)) {
         const double effect = m[1].matched ? std::max(0.0, 1.0 + std::stod(m[1]) / 100.0) : 1.0;
         const std::string percent = std::format("{:+g}%", kNumbedAtMax * effect);
-        line.ailments = {{{percent + " additional Lightning damage taken"}, {"ImmuneToNumbed", "ImmuneToElementalAilments"}}};
+        line.ailments = {{{percent + " additional Lightning damage taken"}, {"ImmuneToNumbed", "ImmuneToElementalAilments"}, "Numbed", kNumbedAtMax * effect}};
         line.note = "Always Numbed at 10 stacks: " + percent + " additional Lightning Damage taken";
-    } else if (has(line.text, kWeakened)) {
-        line.ailments = {{{"-10% additional damage"}, {"ImmuneToWeaken", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}}};
-        line.note = "Always Weakened: 10% less damage";
+    } else if (std::regex_search(line.text, m, kWeakened)) {
+        line.controlReceived = received(m[1]);
+        const double less = 10.0 * line.controlReceived;
+        line.ailments = {{{std::format("{:+g}% additional damage", -less)}, {"ImmuneToWeaken", "ImmuneToBlindingAndWeaken", "ImmuneToCrowdControl"}, "Weakened", less}};
+        line.note = std::format("Always Weakened: {:g}% less damage", less);
     } else if (has(line.text, kBlinded)) {
         line.ailments = {blind};
         line.note = "Always Blinded: 20% of your damage misses";
@@ -214,26 +242,86 @@ std::optional<MapLine> ailmentLine(MapLine line) {
         line.ailments = {blind, paralysis};
         line.note = "Always Blinded and Paralysed: 20% of your damage misses, and you take 15% more";
     } else if (std::regex_search(line.text, m, kParalysed)) {
-        line.note = "Always Paralysed: you take 15% more damage";
-        if (m[1].matched) {
-            paralysis.lines.push_back(m[1].str() + "% additional " + m[2].str() + "damage taken");
-            line.note += ", and " + m[1].str() + "% additional " + m[2].str() + "Damage";
+        line.controlReceived = received(m[1]);
+        paralysis.strength = 15.0 * line.controlReceived;
+        paralysis.lines = {std::format("{:+g}% additional damage taken", paralysis.strength)};
+        line.note = std::format("Always Paralysed: you take {:g}% more damage", paralysis.strength);
+        if (m[2].matched) {
+            paralysis.extra = {m[2].str() + "% additional " + m[3].str() + "damage taken"};
+            line.note += ", and " + m[2].str() + "% additional " + m[3].str() + "Damage";
         }
         line.ailments = {paralysis};
     } else if (has(line.text, kScorch)) {
-        line.ailments = {{{kScorched}, {"ImmuneToIgnite", "ImmuneToElementalAilments"}}};
+        line.ailments = {{{kScorched}, {"ImmuneToIgnite", "ImmuneToElementalAilments"}, "Scorched", 20.0}};
         line.note = "Always Scorched: 20% off all your resistances, 30% in Deep Space. Its burning is not counted";
-    } else if (std::regex_search(line.text, m, kSlow)) {
-        const std::string percent = std::format("{:+g}%", kSlowPerStack * std::stod(m[1]));
-        line.ailments = {{{percent + " additional Attack and Cast Speed", percent + " additional Movement Speed"},
-                          {"ImmuneToSlow", "ImmuneToParalysisAndSlow", "ImmuneToCrowdControl"}}};
-        line.note = "Always Slowed at " + m[1].str() + " stacks: " + percent + " Attack, Cast and Movement Speed";
+    } else if (const bool most = std::regex_search(line.text, m, kMaxSlow); most || std::regex_search(line.text, m, kSlow)) {
+        const double stacks = most ? kSlowStacks : std::min(kSlowStacks, std::stod(m[1]));
+        const std::string percent = std::format("{:+g}%", kSlowPerStack * stacks);
+        line.ailments = {{{percent + " additional Attack and Cast Speed", percent + " additional Movement Speed"}, noSlow, "Slowed", stacks}};
+        line.note = std::format("Always Slowed at {:g} stacks: ", stacks) + percent + " Attack, Cast and Movement Speed";
+        if (most && m[1].matched) {
+            line.ailments[0].extra = {std::format("{:+g}% additional Movement Speed", std::stod(m[1]) * stacks)};
+            line.note += std::format(", and {:+g}% Movement Speed", std::stod(m[1]) * stacks);
+        }
     } else {
         return std::nullopt;
     }
-    for (const MapLine::Ailment& a : line.ailments) line.lines.insert(line.lines.end(), a.lines.begin(), a.lines.end());
+    for (MapLine::Ailment& a : line.ailments) a.control = a.state != "Numbed" && a.state != "Scorched";
+    linesOf(line);
     line.kind = Kind::Counted;
     return line;
+}
+
+// Curses on you: "You are constantly Cursed by Lv. 21 Timid and Entangled Pain and receive +80% additional Curse Effect",
+// "... Curses inflicted on you gain an additional effect: -20% Defense", and those Magic or Rare monsters put on you, always up
+// as their ailments are (owner, 2026-12-25). The curses' own numbers are tlidb's by level. The additional effect counts once for
+// each Curse (owner, the same day). ASSUMED: the Curse Effect is for the line's own Curses, and the same Curse from two lines
+// counts once, the stronger.
+std::optional<MapLine> curseLine(MapLine line) {
+    static const std::regex kConstant(R"(^you are constantly cursed by lv\. (\d+) ([a-z ]+?) and ([a-z ]+?)(?: and receive ([+-][\d.]+)% additional curse effect)?\.?(?: curses inflicted on you gain an additional effect: ([+-][\d.]+% [a-z ]+)\.?)?$)", kFlags);
+    static const std::regex kInflict(R"(^(?:magic|(?:magic and )?rare) monsters inflict lv\. (\d+) ([a-z ]+?) and ([a-z ]+?) curses? on (?:hit|targets within [\d.]+ ?m)\.?$)", kFlags);
+    static const std::array<std::pair<const char*, const char*>, 7> kTaken = {{{"timid", "Hit Damage"}, {"entangled pain", "Damage Over Time"},
+        {"vulnerability", "Physical Damage"}, {"scorch", "Fire Damage"}, {"biting cold", "Cold Damage"}, {"electrocute", "Lightning Damage"}, {"corruption", "Erosion Damage"}}};
+    std::smatch m;
+    const bool constant = std::regex_search(line.text, m, kConstant);
+    if (!constant && !std::regex_search(line.text, m, kInflict)) return std::nullopt;
+    const double level = std::stod(m[1]);
+    double percent = level <= 21.0 ? 19.0 + level : 40.0 + 0.5 * (level - 21.0);
+    if (constant && m[4].matched) percent *= std::max(0.0, 1.0 + std::stod(m[4]) / 100.0);
+    std::string says;
+    for (const int at : {2, 3}) {
+        const auto taken = std::ranges::find(kTaken, lower(m[at]), [](const auto& t) { return std::string(t.first); });
+        if (taken == kTaken.end()) return notCounted(line, "The calculation does not have this effect");
+        const std::string what = std::format("{:+g}% additional ", percent) + taken->second;
+        MapLine::Ailment curse{{what + " taken"}, {"ImmuneToCurses"}, title(m[at]), percent, {}, true};
+        if (constant && m[5].matched) curse.extra = {m[5].str()};
+        line.ailments.push_back(std::move(curse));
+        says += (says.empty() ? "" : " and ") + what;
+    }
+    line.note = "Always Cursed: " + says + " taken";
+    if (constant && m[5].matched) line.note += ", and " + m[5].str() + " for each";
+    linesOf(line);
+    line.kind = Kind::Counted;
+    return line;
+}
+
+// "Deal -17% additional damage for each Curse effect you have received", "Upon receiving a Curse effect, you deal -12% additional
+// damage every 2 s. Stacks up to 3 times.": by the Curses the map's other lines keep on you.
+std::optional<MapLine> whileCursedLine(const MapLine& line) {
+    static const std::regex kEach(R"(^deal ([+-][\d.]+)% additional damage for each curse effect you have received\.?$)", kFlags);
+    static const std::regex kUpon(R"(^upon receiving a curse effect, you deal ([+-][\d.]+)% additional damage every [\d.]+ ?s\. stacks up to (\d+) times?\.?$)", kFlags);
+    std::smatch m;
+    MapLine read;
+    if (std::regex_search(line.text, m, kEach)) {
+        read = asMod(line, m[1].str() + "% additional damage");
+        read.perCurse = std::stod(m[1]);
+    } else if (std::regex_search(line.text, m, kUpon)) {
+        read = asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])));
+    } else {
+        return std::nullopt;
+    }
+    read.needs = "Cursed";
+    return read;
 }
 
 // "Upon being Blinded, you gain -46% additional Attack and Cast Speed", "Upon receiving Paralysis, you deal -46% additional
@@ -254,21 +342,77 @@ void applyImmunities(const GameData& data, const nlohmann::json& build, std::vec
     const EvalContext character{0, 0, &state.config, "", nullptr};
     for (MapReport::Row& row : rows) {
         if (row.line.ailments.empty()) continue;
-        row.line.lines.clear();
         const std::size_t stopped = std::erase_if(row.line.ailments, [&](const MapLine::Ailment& a) {
             return std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); });
         });
-        for (const MapLine::Ailment& a : row.line.ailments) row.line.lines.insert(row.line.lines.end(), a.lines.begin(), a.lines.end());
+        linesOf(row.line);
         if (row.line.ailments.empty()) row.line.note = "This build is immune to it";
         else if (stopped > 0) row.line.note += ". This build is immune to one of the two";
     }
 }
 
+// "-20% additional damage", 2.8 times as strong: "-56% additional damage". Nothing takes more than all of it.
+std::string scaledLine(const std::string& mod, double factor) {
+    const std::size_t end = mod.find('%');
+    return std::format("{:+g}", std::max(-100.0, std::stod(mod.substr(0, end)) * factor)) + mod.substr(end);
+}
+
+// "+120% additional crowd control effects received" reaches the effects of every line (owner, 2026-12-25); its own line has it
+// already. It stays on a build immune to what its own line puts on you. ASSUMED: two such lines multiply, and what an effect
+// gains besides ("The Slow Effect gains an additional effect: ...") grows with it.
+void applyControl(std::vector<MapReport::Row>& rows) {
+    for (MapReport::Row& row : rows) {
+        double factor = 1.0;
+        for (const MapReport::Row& other : rows)
+            if (&other != &row) factor *= other.line.controlReceived;
+        bool grown = false;
+        for (MapLine::Ailment& a : row.line.ailments) {
+            if (!a.control || factor == 1.0) continue;
+            for (std::string& mod : a.lines) mod = scaledLine(mod, factor);
+            for (std::string& mod : a.extra) mod = scaledLine(mod, factor);
+            a.strength *= factor;
+            grown = true;
+        }
+        if (!grown) continue;
+        linesOf(row.line);
+        row.line.note += std::format(". Another affix here makes it {:g} times as strong", factor);
+    }
+}
+
+// The same ailment or Curse from several lines is on you once, at its strongest (the first of equals).
+void applyStrongest(std::vector<MapReport::Row>& rows) {
+    std::map<std::string, const MapLine::Ailment*> strongest;
+    for (const MapReport::Row& row : rows)
+        for (const MapLine::Ailment& a : row.line.ailments)
+            if (const MapLine::Ailment*& best = strongest[a.state]; !best || a.strength > best->strength + 1e-9) best = &a;
+    for (MapReport::Row& row : rows) {
+        std::string already;
+        for (MapLine::Ailment& a : row.line.ailments) {
+            if (strongest[a.state] == &a) continue;
+            a.lines.clear();
+            already += (already.empty() ? "" : " and ") + (a.curse ? "Cursed by " : std::string()) + a.state;
+        }
+        if (already.empty()) continue;
+        linesOf(row.line);
+        row.line.note += ". Another affix here already keeps you " + already;
+    }
+}
+
 // Lines that need an ailment (MapLine::needs), once the immunities are taken out.
 void applyNeeds(std::vector<MapReport::Row>& rows) {
+    std::set<std::string> curses;
+    for (const MapReport::Row& row : rows)
+        for (const MapLine::Ailment& a : row.line.ailments)
+            if (a.curse) curses.insert(a.state);
     for (MapReport::Row& row : rows) {
         const std::string& needs = row.line.needs;
         if (needs.empty()) continue;
+        if (needs == "Cursed" && !curses.empty()) {
+            const auto count = static_cast<double>(curses.size());
+            if (row.line.perCurse != 0.0) row.line.lines = {std::format("{:+g}% additional damage", row.line.perCurse * count)};
+            row.line.note = "Another affix keeps you Cursed" + (row.line.perCurse != 0.0 ? std::format(", by {:g} Curses", count) : std::string());
+            continue;
+        }
         const bool met = std::ranges::any_of(rows, [&](const MapReport::Row& r) {
             return std::ranges::any_of(r.line.ailments, [&](const MapLine::Ailment& a) { return a.state == needs; });
         });
@@ -287,9 +431,14 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
     static const std::regex kResistance(R"(^[+-][\d.]+% monster (?:fire|cold|lightning|erosion|elemental) resistance\.?$)", kFlags);
     static const std::regex kAffliction(R"(^rare monsters inflict [\d.]+ affliction inflicted per second\.?$)", kFlags);
     std::smatch m;
-    if (std::regex_search(text, m, kTake)) {
+    static const std::regex kTakenBy(R"(^([+-][\d.]+)% additional damage taken by monsters\.?$)", kFlags);
+    // "Elites take -65% additional damage upon taking damage. Lasts for 1s. Stacks up to 1 time" (ASSUMED: always up).
+    static const std::regex kElites(R"(^elites take ([+-][\d.]+)% additional damage upon taking damage\. lasts for [\d.]+ ?s\. stacks up to (\d+) times?\.?$)", kFlags);
+    const bool elites = std::regex_search(text, m, kElites);
+    if (elites || std::regex_search(text, m, kTake) || std::regex_search(text, m, kTakenBy)) {
         line.kind = Kind::Counted;
-        line.damageFactor = std::max(0.0, 1.0 + std::stod(m[1]) / 100.0);
+        line.damageFactor = std::max(0.0, 1.0 + std::stod(m[1]) * (elites ? std::stod(m[2]) : 1.0) / 100.0);
+        if (elites) line.note = "While you keep hitting them";
         return line;
     }
     if (std::regex_search(text, m, kLife)) {
@@ -339,10 +488,8 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
 // Read, but with a number or a state no source gives: said in its own words.
 std::optional<MapLine> knownGap(const MapLine& line) {
     static const std::regex kBurn(R"(\bchance to inflict (?:maim|rot) on you\b)", kFlags);
-    static const std::regex kCurses(R"(\bfor each curse effect you have received\b)", kFlags);
     static const std::regex kToLife(R"(^monsters deal [+-][\d.]+% additional damage to life\.?$)", kFlags);
     if (has(line.text, kBurn)) return notCounted(line, "Damage over time on you; how much is not known");
-    if (has(line.text, kCurses)) return notCounted(line, "Depends on the Curses monsters put on you");
     if (has(line.text, kToLife)) return notCounted(line, "The calculation does not tell damage to Life from damage to Energy Shield");
     return std::nullopt;
 }
@@ -384,7 +531,9 @@ static MapLine readLine(const std::string& given) {
     if (auto read = stackingLine(line)) return *read;
     if (auto read = stateLine(line)) return *read;
     if (auto read = ailmentLine(line)) return *read;
+    if (auto read = curseLine(line)) return *read;
     if (auto read = afterAilmentLine(line)) return *read;
+    if (auto read = whileCursedLine(line)) return *read;
     if (auto read = knownGap(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = plainLine(line)) return *read;
@@ -401,7 +550,7 @@ static MapLine readLine(const std::string& given) {
 
 MapLine readMapLine(const std::string& given) {
     // What starts when one of them dies stays with you in every fight.
-    static const std::regex kRare(R"(\brare monsters?\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
+    static const std::regex kRare(R"(\brare monsters?\b|^elites take\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
     MapLine line = readLine(given);
     line.elites = line.kind == Kind::Counted && has(given, kRare) && !has(given, kDefeated);
     return line;
@@ -532,6 +681,8 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
     applyImmunities(data, build, report.rows);
+    applyControl(report.rows);
+    applyStrongest(report.rows);
     applyNeeds(report.rows);
     if (setup.level >= kDeepSpaceLevel)
         for (MapReport::Row& row : report.rows) std::ranges::replace(row.line.lines, std::string(kScorched), std::string(kScorchedDeepSpace));

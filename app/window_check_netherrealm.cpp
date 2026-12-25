@@ -3,6 +3,7 @@
 
 #include "GameLogWatcher.h"
 #include "MainWindow.h"
+#include "MapLog.h"
 #include "NetherrealmPage.h"
 #include "NetherrealmPanel.h"
 
@@ -20,6 +21,9 @@
 #include <QTabWidget>
 
 #include <algorithm>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -121,6 +125,60 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     check(tab.page->affixes().isEmpty() && tab.page->slotNames().isEmpty(), "Netherrealm: Clear empties the map");
 }
 
+// The game writes a block's fields in another order each time it is started (MapLog.h): a map must read the same in each.
+bool sameInAnyOrder(const QByteArray& log) {
+    std::vector<std::string> lines;
+    for (QByteArray line : log.split('\n')) lines.push_back(line.replace("\r", "").toStdString());
+    auto read = [](const std::vector<std::string>& given) {
+        gamelog::MapReader reader;
+        std::optional<gamelog::MapEntry> map;
+        for (const std::string& line : given)
+            if (auto area = reader.feed(line); area && !area->town) map = area;
+        return map;
+    };
+    const auto map = read(lines);
+    if (!map || map->modifiers.empty()) return false;
+    // The flat blocks: runs of lines from one "[...]" line to the next, a "|" line going with the field above it.
+    for (int turn = 1; turn <= 4; ++turn) {
+        std::vector<std::string> turned;
+        std::vector<std::string> fields;
+        auto flush = [&] {
+            if (!fields.empty()) std::rotate(fields.begin(), fields.begin() + turn % static_cast<int>(fields.size()), fields.end());
+            for (const std::string& f : fields)
+                for (const QByteArray& line : QByteArray::fromStdString(f).split('\n')) turned.push_back(line.toStdString());
+            fields.clear();
+        };
+        bool flat = false;
+        for (std::size_t i = 0; i < lines.size(); ++i) {
+            const std::string& line = lines[i];
+            if (line.starts_with("[") || line.empty()) {
+                flush();
+                flat = i + 1 < lines.size() && lines[i + 1].starts_with("+") && !lines[i + 1].starts_with("+b");
+                turned.push_back(line);
+            } else if (flat && line.starts_with("+")) {
+                fields.push_back(line);
+            } else if (flat && !fields.empty()) {
+                fields.back() += "\n" + line;
+            } else if (turn % 2 == 1 && i + 1 < lines.size() && line.find("+value [") != std::string::npos && lines[i + 1].find("| +KeyType [") != std::string::npos) {
+                // "+2+value [2000]", "| +KeyType [SpAreaId]" as "+2+KeyType [SpAreaId]", "| +value [2000]"
+                const std::string& next = lines[i + 1];
+                turned.push_back(line.substr(0, line.find("+value [")) + next.substr(next.find("+KeyType [")));
+                turned.push_back(next.substr(0, next.find("+KeyType [")) + line.substr(line.find("+value [")));
+                ++i;
+            } else {
+                turned.push_back(line);
+            }
+        }
+        flush();
+        if (turned == lines) return false;
+        const auto again = read(turned);
+        if (!again || again->plane != map->plane || again->timemark != map->timemark || again->level != map->level ||
+            !std::ranges::equal(again->modifiers, map->modifiers, [](const auto& a, const auto& b) { return a.id == b.id && a.text == b.text && a.danger == b.danger; }))
+            return false;
+    }
+    return true;
+}
+
 // The owner's Singing Sand (tests/gamelog/netherrealm_map.log), written in two goes as the game does, then town again.
 void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, QStringList& lines) {
     QString fixture;
@@ -168,7 +226,9 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     // A Profound TM8 map with a Compass and a Probe (the owner's, netherrealm_compass.log).
     QFile second(QFileInfo(fixture).dir().filePath("netherrealm_compass.log"));
     check(second.open(QIODevice::ReadOnly), "Netherrealm: the Compass fixture is found");
-    write(second.readAll());
+    const QByteArray compass = second.readAll();
+    check(sameInAnyOrder(run) && sameInAnyOrder(compass), "Netherrealm: a map reads the same whatever order the game writes its fields in");
+    write(compass);
     tab.follow->setChecked(true);
     tab.page->calculate();
     lines << "     Netherrealm, Compass and Probe: " + tab.page->slotNames().join(", ") + "; " + tab.page->affixes().join("; ");

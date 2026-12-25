@@ -3165,7 +3165,7 @@
 {"in":"Immune to Ignite","mods":[{"stat":"ImmuneToIgnite","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to Slow","mods":[{"stat":"ImmuneToSlow","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to Trauma","inert":true,"ok":true}
-{"in":"Immune to curses while wielding a Two-Handed weapon","inert":true,"ok":true}
+{"in":"Immune to curses while wielding a Two-Handed weapon","mods":[{"conditions":[{"atLeast":0.0,"flag":"holding a two-handed weapon","negate":false,"var":""}],"stat":"ImmuneToCurses","type":"Flag","value":1.0}],"ok":true}
 {"in":"In general, the Projectiles shot by this skill cannot hit the same enemy","inert":true,"ok":true}
 {"in":"In general, the Projectiles shot by this skill cannot hit the same enemy.","inert":true,"ok":true}
 {"in":"In the Paint phase of each round, you gain 2 Brushstroke Effect refresh attempt(s). (Only takes effect if you are carrying this Pactspirit)","inert":true,"ok":true}

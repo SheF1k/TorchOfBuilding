@@ -1,6 +1,7 @@
 #include "MapLog.h"
 
 #include <charconv>
+#include <utility>
 
 namespace gamelog {
 
@@ -36,6 +37,12 @@ std::string withoutMarkup(std::string_view text) {
     return out;
 }
 
+void MapReader::endBlock() {
+    if (hasId_ && hasText_) entry_.modifiers.push_back(modifier_);
+    modifier_ = {};
+    hasId_ = hasText_ = false;
+}
+
 std::optional<MapEntry> MapReader::feed(std::string_view line) {
     constexpr std::string_view kLevel = "LevelMgr@ LevelUid, LevelType, LevelId =";
     if (const std::size_t at = line.find(kLevel); at != std::string_view::npos) {
@@ -56,6 +63,7 @@ std::optional<MapEntry> MapReader::feed(std::string_view line) {
     if (const std::size_t at = line.find(kSceneLevel); at != std::string_view::npos) {
         entry_.level = number(line.substr(at + kSceneLevel.size()), 0);
     } else if (line.find("NetGameMgr:OnEnterAreaEnd") != std::string_view::npos) {
+        endBlock();
         const MapEntry read = entry_;
         reset();
         if (read.plane > 0) return read;   // another kind of area has no plane
@@ -63,23 +71,32 @@ std::optional<MapEntry> MapReader::feed(std::string_view line) {
         modifiers_ = true;
     } else if (modifiers_) {
         // Only the blocks of their own: the tree dump's lines start with "|".
-        if (line.starts_with("+Id [")) {
-            modifier_ = {};
+        if (line.starts_with("[")) {
+            endBlock();
+        } else if (line.starts_with("+Id [")) {
+            if (hasId_) endBlock();
+            hasId_ = true;
             if (const auto id = field(line, "+Id [")) std::from_chars(id->data(), id->data() + id->size(), modifier_.id);
         } else if (line.starts_with("+DangerNumbers+")) {
             if (line.find("[4301]") != std::string::npos) modifier_.danger = 2;
             else if (line.find("[4302]") != std::string::npos) modifier_.danger = 1;
         } else if (line.starts_with("+Description [")) {
-            if (const auto text = field(line, "+Description [")) {
-                modifier_.text = withoutMarkup(*text);
-                entry_.modifiers.push_back(modifier_);
-            }
+            if (hasText_) endBlock();
+            hasText_ = true;
+            if (const auto text = field(line, "+Description [")) modifier_.text = withoutMarkup(*text);
         }
-    } else if (const auto key = field(line, "+KeyType [")) {
-        if (*key == "SpAreaId") entry_.plane = number(value_, 0);
-        else if (*key == "SpAreaLevel") entry_.timemark = number(value_, -1);
-    } else if (const auto value = field(line, "+value [")) {
-        value_ = *value;
+    } else {
+        for (const auto& [name, kept] : {std::pair{std::string_view("+KeyType ["), &key_}, std::pair{std::string_view("+value ["), &value_}}) {
+            const auto text = field(line, name);
+            if (!text) continue;
+            // "+3+KeyType [...]" starts the list's third item, "| +value [...]" goes on with it.
+            const std::size_t at = line.find(name);
+            if (at > 0 && line[at - 1] >= '0' && line[at - 1] <= '9') key_ = value_ = std::nullopt;
+            *kept = std::string(*text);
+            if (!key_ || !value_) continue;
+            if (*key_ == "SpAreaId") entry_.plane = number(*value_, 0);
+            else if (*key_ == "SpAreaLevel") entry_.timemark = number(*value_, -1);
+        }
     }
     return std::nullopt;
 }
