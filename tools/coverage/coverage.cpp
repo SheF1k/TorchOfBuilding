@@ -3,6 +3,7 @@
 //
 // Usage: tob_coverage <data dir> <output.md>
 // One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
+// Many builds, one a line on the standard input: <data dir> --serve (serve.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
 
@@ -14,6 +15,7 @@
 #include "tob/Upgrades.h"
 
 #include "json_report.h"
+#include "serve.h"
 
 #include <nlohmann/json.hpp>
 
@@ -421,6 +423,18 @@ int jsonBuild(const std::string& dataDir, const std::string& buildFile) {
     }
 }
 
+// --serve. Only a data set that does not load ends it early; a bad request gets an error line (serve.h).
+int serveBuilds(const std::string& dataDir) {
+    try {
+        const tob::GameData data = tob::GameData::load(dataDir);
+        coverage::serve(data, std::cin, std::cout, TOB_VERSION);
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
 // --parse <lines.txt>: one line of text per row -> "status <tab> stats <tab> line" (status ok, inert or fail).
 int parseLines(const std::string& path, bool vars = false) {
     std::ifstream in(path);
@@ -559,6 +573,7 @@ int main(int argc, char** argv) {
                      "what --stat inert, all and sheet print)\n";
         return 2;
     }
+    if (argc == 3 && std::string(argv[2]) == "--serve") return serveBuilds(argv[1]);
     if (argc == 4 && std::string(argv[2]) == "--build") return reportBuild(argv[1], argv[3]);
     if (argc == 6 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--stat" && std::string(argv[5]) == "impact") {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
@@ -594,7 +609,8 @@ int main(int argc, char** argv) {
     if (argc < 3 || std::string(argv[2]).starts_with("--")) {   // an unknown option is not an output file name
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
                      "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
-                     "       tob_coverage <data dir> --build <build.json> --json\n";
+                     "       tob_coverage <data dir> --build <build.json> --json\n"
+                     "       tob_coverage <data dir> --serve\n";
         return 2;
     }
     const std::string dir = std::string(argv[1]) + "/json/";
