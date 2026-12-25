@@ -1,6 +1,40 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.0-alpha
+------------
+Netherrealm (new tab)
+- Compares your build in town and on a map: DPS, kill time, max hits, damage over time, resistances and more, with what
+  each map affix, Compass and Probe does on its own.
+- Laid out like the game's map panel, with its Probe and Compass slots. Add affixes from a searchable list.
+- Follow my game fills the map in from the game's log as you enter one.
+- Frosted, Numbed, Weakened, Blind, Scorch, Slow and Paralysis count as always up on a map that puts them on you, unless
+  your build is immune.
+- An affix the app can't work out is listed as not counted.
+
+Upgrades
+- Find upgrades looks for the gear affixes, legendaries and supports that raise your DPS most together, also ones that
+  only pay off as a set. Add a set to your build in one Undo step.
+- Rules keep your resistances, Life, Energy Shield, Movement Speed or a minimum max hit, and say what may change. Hero
+  Memories, Pactspirits and talents can be tried too (off at first).
+- Crafting cost (off at first) shows the average tries, materials and price of each craft, with prices from
+  tlicompanion.com.
+- Part worth is now called DPS breakdown.
+
+Keywords
+- Keywords on cards and item text are underlined, as in game. Point at one to read what it means. Hold Ctrl to keep a
+  card in place while you do.
+
+Calculation
+- Builds load three to four times as fast.
+- Royal Cycle, Revered Light, Imperious Verdict, Iron and Bloom and Mind Infusion have one of their alternative lines,
+  not all of them at once.
+- Monsters have a 5% base Critical Strike chance, so effective HP is about 2% lower without crit mitigation.
+- Gear that lowers Life or Energy Shield Regain counts.
+
+Main tab
+- The Affixes tab is gone. When affixes are left out of the DPS, the Main tab says so and lists them with the reason.
+
 0.12.15-alpha
 -------------
 Settings
