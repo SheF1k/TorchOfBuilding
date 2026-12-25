@@ -755,10 +755,9 @@ def _cell(row: dict, col: str) -> str:
     return " | ".join(cell.get("text", []))
 
 
-def parse_medium_tiers(html: str, start: str = "Progression /") -> list[dict]:
-    """Activation Medium "Progression" table: [{"tier": "3", "lines": [...]}, ...], best tier last. `start`: text the
-    table comes after or begins with (the heading's word differs by language)."""
-    i = html.find(start)
+def parse_medium_tiers(html: str) -> list[dict]:
+    """Activation Medium "Progression" table: [{"tier": "3", "lines": [...]}, ...], best tier last."""
+    i = html.find("Progression /")
     if i < 0:
         return []
     table = html[i:html.find("</table>", i)]

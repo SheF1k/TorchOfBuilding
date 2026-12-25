@@ -165,7 +165,8 @@ def skill_pairs(slug: str, skill: dict, html: str) -> tuple[list[tuple[str, str]
     levels = {level["level"]: level["text"] for level in other["levels"]}
     for level in skill["levels"]:
         pair(f"level {level['level']}", level["text"], levels.get(level["level"], []), lines)
-    tiers = tlidb.parse_medium_tiers(html, TIERS_START)
+    at = html.find(TIERS_START)
+    tiers = tlidb.parse_medium_tiers("Progression /" + html[at:]) if at >= 0 else []   # its heading is translated
     if skill.get("tiers"):
         pair("tiers", [t["lines"] for t in skill["tiers"]], [t["lines"] for t in tiers], rows := [])
         for ours, theirs in rows:
