@@ -1530,3 +1530,27 @@ TEST_CASE("Minions' Life and Armor in their damage") {
     CHECK(rock({shared, damage}, {}) == Approx(none * (1 + std::floor(39130 / 2300.0) / 100)).epsilon(0.001));
     CHECK(rock({shared, damage}, {"+100% Armor"}) == Approx(none * (1 + std::floor(2 * 39130 / 2300.0) / 100)).epsilon(0.001));
 }
+
+TEST_CASE("Damage transferred to a Minion: the hit on you that kills it") {
+    auto run = [](std::vector<std::string> lines, std::vector<std::string> supports = {}) {
+        nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}}, magus = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) magus["supports"].push_back({{"name", s}, {"level", 20}});
+        const BuildState b = loadBuild(gameData(), {{"skills", {{"main", "Summon Machine Guard"}, {"active", {guard}}, {"passive", {magus}}}},
+                                                    {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}});
+        const Defences d = calculateDefences(b);
+        return std::pair{d, minionDefences(b, d)};
+    };
+    const std::string tenth = "10% of damage taken is transferred to a random Minion";
+    CHECK(std::isinf(run({}).second[0].yourHit[1]));
+    // A tenth of what your mitigation leaves, off 1,500 Life or a Magus' 4,500; what lowers the Minion's own hits does not help.
+    const auto [d, minions] = run({tenth, "-50% additional damage taken by Minions"});
+    REQUIRE(minions.size() == 2);
+    const double before = d.fireEhp.taken / 0.9;
+    CHECK(minions[0].yourHit[1] == Approx(1500 / (0.1 * before)));
+    CHECK(minions[1].yourHit[1] == Approx(4500 / (0.1 * before)));
+    // Protection Field: to its own skill's Minions, on top of the other line.
+    const auto [field, both] = run({tenth}, {"Protection Field"});
+    REQUIRE(field.toMinion > 0.1);
+    CHECK(both[0].transferred == Approx(0.1));
+    CHECK(both[1].transferred == Approx(field.toMinion));
+}

@@ -2033,6 +2033,32 @@ void MainWindow::openAdvancedDummy() {
     }
 }
 
+// Below the Minions (addMinions), the hits on you whose transferred share kills one, when a hit you survive could.
+static void addTransferred(StatRows* rows, const std::vector<tob::MinionDefences>& minions, const tob::Defences& d, bool crit) {
+    if (d.toMinion <= 0.0 || minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
+    const tob::Defences::TypeEhp* yours[] = {&d.physicalEhp, &d.fireEhp, &d.coldEhp, &d.lightningEhp, &d.erosionEhp};
+    const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
+    std::vector<QStringList> grid;
+    bool dies = false;
+    for (std::size_t t = 0; t < std::size(types); ++t) {
+        const tob::MinionDefences& first = *std::min_element(minions.begin(), minions.end(),
+                                                             [t](const auto& a, const auto& b) { return a.yourHit[t] < b.yourHit[t]; });
+        const double kills = first.yourHit[t] / (crit ? d.enemyCritMultiplier : 1.0), max = crit ? yours[t]->maxCritHit : yours[t]->maxHit;
+        dies = dies || kills < max;
+        grid.push_back({types[t], whole(kills), whole(max)});
+    }
+    const QString share = QString::number(d.toMinion * 100.0, 'g', 3);
+    const QString muted = theme::css(theme::current().muted);
+    if (!dies) {
+        rows->addNote(QString("<span style='color:%1'>They take %2 % of each hit on you, and live through that part of any hit you survive</span>").arg(muted, share));
+        return;
+    }
+    rows->addNote(QString("<span style='color:%1'>They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive</span>").arg(muted, share));
+    rows->addGrid({"", "Kills a Minion", crit ? "Max hit (crit)" : "Max hit"}, grid);
+}
+
 // What your Synthetic Troops and Spirit Magi live through (tob/MinionDefence.h), three summon skills side by side.
 static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& minions, bool crit) {
     if (minions.empty()) return;
@@ -2182,7 +2208,7 @@ void MainWindow::showDefenceRows() {
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
     if (d.temporaryLife >= 0.5) defRow("Temporary Life", QString::number(std::llround(d.temporaryLife)));
-    if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of the damage you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
+    if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of each hit you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
     for (const Defences::FatalSave& s : d.fatalSaves) {
         QString shown = s.restores <= 0.0 ? QString("%1 chance to keep 1 Life").arg(pct(s.chance, 0))
                                           : QString("restores %1 of Max Life%2").arg(pct(s.restores, 0), s.everything ? ", Energy Shield and Mana" : "");
@@ -2258,7 +2284,9 @@ void MainWindow::showDefenceRows() {
         ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
     addHitSurvival(defenceStats_, d);
-    addMinions(defenceStats_, tob::minionDefences(state_, d), critHit);
+    const std::vector<tob::MinionDefences> minions = tob::minionDefences(state_, d);
+    addMinions(defenceStats_, minions, critHit);
+    addTransferred(defenceStats_, minions, d, critHit);
     defenceStats_->end();
 }
 

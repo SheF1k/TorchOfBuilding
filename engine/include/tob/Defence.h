@@ -191,7 +191,15 @@ struct Defences {
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
     // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
-    double toMinion = 0.0;   // "X% of damage taken is transferred to a random Minion": the share (0-1), in TypeEhp::taken
+    // "X% of damage taken is transferred to a random Minion": of hits, not of damage over time (tlidb Damage Transfer: "Hit
+    // Damage and Secondary Damage"); a line at most 60%, all at most 90%. The sum (0-1) is in TypeEhp::taken; what kills the
+    // Minion that takes it: MinionDefence.h.
+    struct Transfer {
+        std::string skill;   // whose Minions take it; empty: a random one of all
+        double share = 0.0;
+    };
+    std::vector<Transfer> transfers;
+    double toMinion = 0.0;
     double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
     // duration", or 60 s when that is unset (ASSUMED).

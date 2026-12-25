@@ -179,6 +179,7 @@ void addTakenLines(std::vector<Rule>& r) {
     r.push_back(valueRule("^when there is 1 or more minions summoned by the supported skill, " + kValue +
                               "% of damage taken is transferred to a minion summoned by the supported skill",
                           "TakenToMinion"));
+    r.push_back(valueRule("^transfers " + kValue + "% of damage taken to the minions summoned by the supported skill", "TakenToMinion"));   // Protection Field
     // Resurrection Warcry.
     r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken by you for each enemy affected(?: by warcry)?, stacking up to (\\d+) times" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

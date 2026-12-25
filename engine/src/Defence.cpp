@@ -27,6 +27,7 @@ constexpr double kAvoidPerBlurRating = 0.25;   // % (tlidb)
 constexpr double kShieldChargePerSecond = 0.2;   // of Max Energy Shield (tlidb), as HitSurvival.cpp plays it
 constexpr double kAvoidCap = 0.6;            // tlidb Chance to Avoid Damage
 constexpr double kDeflectionPerStack = 0.06, kBaseMaxDeflection = 4.0;   // tlidb Deflection
+constexpr double kTransferLineCap = 0.6, kTransferCap = 0.9;   // tlidb Damage Transfer
 constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
 constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioCap = 80.0, kBlockChanceCap = 100.0;
 constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
@@ -379,6 +380,26 @@ static void setTemporaryLife(Defences& d, const ModDB& db, const EvalContext& ct
     d.ehpPool += d.temporaryLife;
 }
 
+// Hits transferred to a Minion (Defences::transfers), the lines adding up. ASSUMED: after your mitigation, and there is always a
+// Minion alive to take it. One naming a Magus (Nature's Party's Rock Magus) needs it out; ASSUMED always with Nourishment, and
+// 20% with two of them out too.
+static void setTransfers(Defences& d, const BuildState& build, const EvalContext& ctx) {
+    double total = 0.0;
+    for (const Mod& m : build.mods.mods()) {
+        if (m.stat != "TakenToMinion") continue;
+        if (!m.group.empty() && std::ranges::find(build.summons, m.group, &BuildState::Summon::name) == build.summons.end()) continue;
+        EvalContext own = ctx;
+        own.skillName = m.skillScope;   // a support's: its skill's Minions take it from you
+        if (!build.mods.applies(m, own)) continue;
+        const double share = std::clamp(build.mods.effectiveValue(m, own) / 100.0, 0.0, kTransferLineCap);
+        d.transfers.push_back({m.group.empty() ? m.skillScope : m.group, share});
+        total += share;
+    }
+    d.toMinion = std::min(total, kTransferCap);
+    if (total > kTransferCap)
+        for (Defences::Transfer& t : d.transfers) t.share *= kTransferCap / total;
+}
+
 void scaleHitsTaken(Defences& d, double factor) {
     if (factor <= 0.0) return;
     for (Defences::TypeEhp* e : {&d.physicalEhp, &d.fireEhp, &d.coldEhp, &d.lightningEhp, &d.erosionEhp}) {
@@ -636,15 +657,7 @@ Defences calculateDefences(const BuildState& build) {
     setStoneskin(d, db, ectx);
     setFatalSaves(d, db, ectx);
     setRestorationSkills(d, db, ectx);
-    // Transferred to a Minion: off everything you take, several lines adding up as "taken from Mana" ones do. ASSUMED: after
-    // your mitigation, damage over time too, and there is always a Minion alive to take it.
-    for (const Mod& m : db.mods()) {
-        if (m.stat != "TakenToMinion") continue;
-        EvalContext own = ectx;
-        own.skillName = m.skillScope;   // a support's: its skill's Minions take it from you
-        if (db.applies(m, own)) d.toMinion += db.effectiveValue(m, own) / 100.0;
-    }
-    d.toMinion = std::clamp(d.toMinion, 0.0, 1.0);
+    setTransfers(d, build, ectx);
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
@@ -694,7 +707,7 @@ Defences calculateDefences(const BuildState& build) {
         const double chance = average && u != Erosion ? 1.0 - (1.0 - asMax) * (1.0 - rainbow) : asMax;
         const double resistance = resistances[u] + chance * (maxResistances[u] - resistances[u]) - (u == Physical ? 0.0 : db.sum(ModType::Base, {"MonsterPenetration"}, tctx));   // a Netherrealm map's
         return (1.0 - armor) * (1.0 - resistance / 100.0) * std::max(0.0, plain) *
-               db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation) * (1.0 - d.toMinion);
+               db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation) * (hit ? 1.0 - d.toMinion : 1.0);
     };
     // Where 1 damage of type t goes: "Converts X% of Physical Damage taken to Fire Damage". Over 100% in total is
     // scaled down to 100%.

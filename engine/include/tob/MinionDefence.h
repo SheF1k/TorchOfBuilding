@@ -28,6 +28,10 @@ struct MinionDefences {
         double dot = 0.0;              // damage over time it lives through, without Armor
     };
     std::array<Type, 5> types;
+    // Hits on you transferred to it: the share (0-1) one of these Minions can get, and the hit on you, of each type and before
+    // your mitigation, whose share takes all its Life and Energy Shield (infinite: it gets none, or is immune to damage).
+    double transferred = 0.0;
+    std::array<double, 5> yourHit{};
 };
 
 // One for each skill that summons Troops or Magi, in Skill Slot order. `yours` is read only by lines that name your Max Life or

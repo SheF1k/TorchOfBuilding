@@ -613,7 +613,7 @@ bool naturesPartyLine(const std::string& whole, std::smatch& nm, const std::stri
     static const Re kFrost = re(R"(^frost magus: restores [\d.]+% of missing life and energy shield to you on hit\. interval: [\d.]+ ?s\. \+?([\d.]+) max frostbite rating per nourishment stack$)");
     static const Re kThunder = re(R"(^thunder magus: inflicts numbed on hit\. interval: [\d.]+ ?s\. \+?([\d.]+)% additional lightning damage dealt to numbed enemies per nourishment stack$)");
     static const Re kFire = re(R"(^fire magus: \+?([\d.]+)% additional critical strike damage and (-?[\d.]+)% critical strike rating per nourishment stack$)");
-    static const Re kRock = re(R"(^rock magus: transfers [\d.]+% of damage taken to this minion, and adds physical damage equal to ([\d.]+)% of armor per nourishment stack, up to ([\d.]+) physical damage per stack$)");
+    static const Re kRock = re(R"(^rock magus: transfers ([\d.]+)% of damage taken to this minion, and adds physical damage equal to ([\d.]+)% of armor per nourishment stack, up to ([\d.]+) physical damage per stack$)");
     static const Re kErosion = re(R"(^erosion magus: inflicts deterioration on hit$)");
     static const Re kJoy = re(R"(^(?:\[machine's joy\] )?\+?([\d.]+)% additional overload effect on hit\. stacks up to (\d+) times?(?:\(s\))? \(multiplies\)\. removes all stacks when casting a trait skill$)");
     std::vector<std::pair<const char*, double>> found;
@@ -621,13 +621,14 @@ bool naturesPartyLine(const std::string& whole, std::smatch& nm, const std::stri
     if (rxMatch(whole, nm, kFrost)) found = {{"NourishFrostbite", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kThunder)) found = {{"NourishLightning", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kFire)) found = {{"NourishCritDamage", std::stod(nm[1].str())}, {"NourishCritRating", std::stod(nm[2].str())}};
-    else if (rxMatch(whole, nm, kRock)) found = {{"NourishArmor", std::stod(nm[1].str())}, {"NourishArmorCap", std::stod(nm[2].str())}};
+    else if (rxMatch(whole, nm, kRock)) found = {{"NourishArmor", std::stod(nm[2].str())}, {"NourishArmorCap", std::stod(nm[3].str())}, {"TakenToMinion", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kErosion)) found = {{"NourishDeterioration", 1.0}};
     else if ((joy = rxMatch(whole, nm, kJoy))) found = {{"MachinesJoy", std::stod(nm[1].str())}, {"MachinesJoyStacks", std::stod(nm[2].str())}};
     else return false;
     for (const auto& [stat, amount] : found) {
         Mod mod = make(stat, ModType::Base, amount);
-        if (!joy) mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+        if (mod.stat == "TakenToMinion") mod.group = "Summon Rock Magus";   // off your own hits (Defence.cpp)
+        else if (!joy) mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
         mod.source = source;
         result.mods.push_back(std::move(mod));
     }

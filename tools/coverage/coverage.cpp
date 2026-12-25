@@ -341,6 +341,10 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
         std::cout << "  Minions of " << m.skill << " (" << m.count << ", Lv. " << m.level << "): Life " << m.maxLife << ", Energy Shield " << m.maxEnergyShield
                   << ", Armor " << m.armor << " (" << m.armorReduction * 100 << "%), Life a second " << m.lifePerSecond << ", max hits";
         for (const auto& t : m.types) std::cout << " " << t.maxHit;
+        if (m.transferred > 0.0) {
+            std::cout << "; takes " << m.transferred * 100 << "% of hits on you, dies to one of";
+            for (const double hit : m.yourHit) std::cout << " " << hit;
+        }
         std::cout << "\n";
     }
     for (const tob::Defences::Seal& seal : d.seals)

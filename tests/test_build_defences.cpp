@@ -1527,13 +1527,21 @@ TEST_CASE("Damage taken from Cursed enemies, the share a Minion takes, and lines
     const double plain = with("Frost Shield", {}).fireEhp.taken;
     CHECK(with("Frost Shield", {cursed}).fireEhp.taken == Approx(plain));   // no Curse
     CHECK(with("Biting Cold", {cursed}).fireEhp.taken == Approx(0.85 * with("Biting Cold", {}).fireEhp.taken));
-    // Only with a Summon Skill; two lines add up; damage over time too.
+    // Only with a Summon Skill; two lines add up; damage over time stays yours (tlidb Damage Transfer).
     const std::string eight = "8% of damage taken is transferred to a random Minion", sixteen = "16% of damage taken is transferred to a random Minion";
     CHECK(with("Frost Shield", {eight}).toMinion == 0.0);
     const Defences magus = with("Summon Thunder Magus", {}), shared = with("Summon Thunder Magus", {eight, sixteen});
     CHECK(shared.toMinion == Approx(0.24));
     CHECK(shared.fireEhp.taken == Approx(0.76 * magus.fireEhp.taken));
-    CHECK(shared.fireEhp.dotEhp == Approx(magus.fireEhp.dotEhp / 0.76));
+    CHECK(shared.fireEhp.dotEhp == Approx(magus.fireEhp.dotEhp));
+    // A line at most 60%, all of them at most 90%.
+    const std::string most = "80% of damage taken is transferred to a random Minion";
+    CHECK(with("Summon Thunder Magus", {most}).toMinion == Approx(0.6));
+    CHECK(with("Summon Thunder Magus", {most, "50% of damage taken is transferred to a random Minion"}).toMinion == Approx(0.9));
+    // Nature's Party: to the Rock Magus only.
+    const std::string rock = "Rock Magus: Transfers 20% of damage taken to this Minion, and adds Physical Damage equal to 0.05% of Armor per Nourishment stack, up to 70 Physical Damage per stack";
+    CHECK(with("Summon Thunder Magus", {rock}).toMinion == 0.0);
+    CHECK(with("Summon Rock Magus", {rock}).toMinion == Approx(0.2));
     const std::string bond = "(23–25)% of damage taken is transferred to a random Minion while having Bond";
     CHECK(with("Summon Thunder Magus", {bond}).toMinion == 0.0);
     CHECK(with("Summon Thunder Magus", {bond, "Can obtain Bond"}).toMinion == Approx(0.25));

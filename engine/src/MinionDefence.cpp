@@ -9,7 +9,11 @@
 //   2026-12-25), unlike Command's damage, which is one multiplier: 50 Command takes 36%, 3 Bond 12.5%. Command at its average.
 // - A Merged Magus' own Life regeneration, 4% (owner, 2026-11-07), is every Magus'. ASSUMED.
 //
-// Not counted: Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
+// - Damage transferred from you (Defences::transfers): what your mitigation leaves of a hit, its share off the Minion's Life and
+//   Energy Shield. ASSUMED: nothing of the Minion's lowers it again, but one immune to all damage takes none; one Minion can get
+//   every line's share of the same hit; a Barrier's part is not taken off first.
+//
+// Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
 // known), "removes X% Max Life from Spirit Magi", and enemy penetration or map lines.
 #include "tob/MinionDefence.h"
 
@@ -133,6 +137,13 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
         d.types[i].maxCritHit = d.types[i].maxHit / std::max(1.0, crit);
         d.types[i].dot = survived(passes * lines("IncomingDotDamage", t.type));
     }
+
+    for (const Defences::Transfer& t : yours.transfers)
+        if (t.skill.empty() || t.skill == s.name) d.transferred += t.share;
+    const bool immune = std::ranges::any_of(db.mods(), [&](const Mod& m) { return m.stat == "MinionImmune" && m.group == "all" && db.applies(m, ctx); });
+    const double yourTaken[] = {yours.physicalEhp.taken, yours.fireEhp.taken, yours.coldEhp.taken, yours.lightningEhp.taken, yours.erosionEhp.taken};
+    for (std::size_t i = 0; i < d.yourHit.size(); ++i)   // `taken` is what is left for you
+        d.yourHit[i] = immune ? std::numeric_limits<double>::infinity() : survived(d.transferred * yourTaken[i] / (1.0 - yours.toMinion));
 
     const double speed = (1.0 + db.sum(ModType::Increased, {"LifeRegenSpeed"}, ctx) / 100.0) * db.more({"LifeRegenSpeed"}, ctx);
     const double regen = d.maxLife * ((s.magus ? calc::kMagusLifeRegen : 0.0) + base("LifeRegenPct")) / 100.0 + base("LifeRegenFlat");
