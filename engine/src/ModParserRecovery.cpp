@@ -194,6 +194,17 @@ void addRecoveryRules(std::vector<Rule>& r) {
                         "(?:([\\d.]+)% chance to )?restores? " + kValue + "(%)? (?:of )?((?:max |missing )?)"
                         "((?:max )?(?:life|energy shield|mana)(?:, energy shield, and mana| and (?:max )?(?:energy shield|mana))?) "
                         "(" + triggerWords() + ")(?:\\. interval: ?([\\d.]+) ?s)?" + kEnd), restores});
+    r.push_back(Rule{re("^minions summoned by this skill grant " + kValue + "% life regeneration to you and allies" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("LifeRegenPct", ModType::Base, std::stod(m[1].str())));   // Module: Restoration Protocol
+                         return true;
+                     }});
+    // On an enemy under 3 Crowd Control effects (CalcContext::controlRestores).
+    r.push_back(Rule{re("^(?:regenerates|restores) " + kValue + "% (?:of )?max life( and max mana)? every second for ([\\d.]+) ?s (upon defeating|upon hitting) an enemy under at least 3 (?:crowd control|control) effects" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("RestoreUnderControl", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = (m[2].matched ? "both|" : "life|") + (m[4].str() == "upon hitting" ? std::string("0") : m[3].str());
+                         return true;
+                     }});
     // Magnus' Laws and the like: "Restores 25% of Max Life and Mana per 3 s when Tenacity Blessing is active".
     r.push_back(Rule{re("^restores " + kValue + "% of max life and mana per ([\\d.]+) ?s when tenacity blessing is active" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

@@ -27,6 +27,11 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
     for (const auto& e : build.elixirs) {
         const EvalContext ectx{e.tags, 0, &cfg, e.name, nullptr};
         double progress = db.sum(ModType::Base, {"ElixirChargingProgress"}, ectx);
+        // Every Elixir Skill's card: "Defeating a Normal/Magic/Rare/Boss enemy grants 1/3/6/100 Charging Progress". ASSUMED: Normal ones.
+        if (const double defeats = cfg.varOr("enemies defeated per second", 0.0); defeats > 0.0) {
+            progress += defeats;
+            breakdown.add("Buffs", std::format("{}: +{:g} Charging Progress per second (enemies defeated)", e.name, defeats));
+        }
         // Tumbleweed Seed (owner, 2026-12-07): progress for every N m moved, at most once an interval; nothing while
         // standing still. Config "constantly moving" moves the whole fight at the Movement Speed (6.5 m/s base);
         // "metres moved per second" sets the pace.

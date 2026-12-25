@@ -104,6 +104,29 @@ void CalcContext::deflectionGains() {
     if (gain > 0.0 || kept > 0.0) laterDefences();
 }
 
+// "Restores 3% Max Life every second for 4s upon hitting an enemy under at least 3 control effects": all fight, as you keep hitting.
+// "... upon defeating": its seconds after each enemy defeated (Config). ASSUMED: evenly spread defeats, each enemy under them.
+void CalcContext::controlRestores() {
+    if (cfg.varOr("crowd control types", 0.0) < 3.0) return;
+    std::vector<Mod> given;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "RestoreUnderControl" || !db.applies(m, ctx)) continue;
+        const auto bar = m.group.find('|');
+        const double lasts = std::stod(m.group.substr(bar + 1));
+        const double up = lasts > 0.0 ? std::min(1.0, lasts * cfg.varOr("enemies defeated per second", 0.0)) : 1.0;
+        if (up <= 0.0) continue;
+        for (const char* pool : {"life", "mana"}) {
+            if (pool == std::string_view("mana") && !m.group.starts_with("both")) continue;
+            Mod restore = builtin("Restore", ModType::Base, m.value * up, m.source);
+            restore.group = pool + std::string("|max|Time|1");
+            given.push_back(restore);
+        }
+    }
+    if (given.empty()) return;
+    for (const Mod& m : given) db.add(m);
+    shieldCharge();   // DefenceStates.cpp: the restores again
+}
+
 // Guild Guard Boots: "+20% chance to gain a 4 s Thrill Barrier upon inflicting Elemental Ailments": +20% additional Elemental Damage
 // for the share of the time that one of the last 4 s' hits gave it. ASSUMED: every hit inflicts the ailment.
 void CalcContext::thrillBarrier() {

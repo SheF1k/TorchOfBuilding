@@ -109,6 +109,7 @@ struct CalcContext {
     void emergencyAvoidance();
     void finisherRegain(double share);
     void redShoes();
+    void controlRestores();
     void deflectionGains();
     void deflectionSources();
     void thrillBarrier();

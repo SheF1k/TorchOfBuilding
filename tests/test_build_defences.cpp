@@ -975,6 +975,47 @@ TEST_CASE("On defeat: restores, costs and a Barrier, at the Config's enemies def
     CHECK(at({barrier}, 1).fireEhp.maxHit > 1.01 * at({}, 1).fireEhp.maxHit);
 }
 
+TEST_CASE("Gear Armor and gear Evasion %: the item's own, beside its slot's lines") {
+    auto worn = [](std::vector<std::string> boots, std::vector<std::string> ring = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Boots"}, {"name", "Test Boots"}, {"lines", boots}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", ring}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const double evasion = worn({}).evasion, armor = worn({}).armor;
+    CHECK(worn({"+1000 gear Evasion", "+(30–50)% gear Evasion"}).evasion - evasion == Approx(1500));
+    CHECK(worn({"+1000 Gear Armor", "+500 Gear Armor", "+40% Gear Armor"}).armor - armor == Approx(2100));
+    CHECK(worn({"+40% gear Evasion"}, {"+1000 gear Evasion"}).evasion - evasion == Approx(1000));   // not another item's
+    CHECK(worn({"+1000 gear Evasion", "+40% gear Evasion"}, {"+50% additional Helmet, Glove, and Boot Defense"}).evasion - evasion == Approx(2100));
+}
+
+TEST_CASE("Restores on an enemy under 3 Crowd Control effects; a Module's Life Regeneration for you") {
+    const std::string hit = "Restores 3% Max Life every second for 4s upon hitting an enemy under at least 3 control effects.",
+                      defeat = "Regenerates (12–15)% of Max Life and Max Mana every second for 4 s upon defeating an enemy under at least 3 Crowd Control Effects";
+    auto gained = [](const std::string& line, double types, double defeats) {
+        const nlohmann::json vars = {{"crowd control types", types}, {"enemies defeated per second", defeats}};
+        const Defences d = defencesWith({line}, vars), none = defencesWith({}, vars);
+        return std::pair{(d.lifeRecovery(0.5) - none.lifeRecovery(0.5)) / d.maxLife, (d.manaRecovery - none.manaRecovery) / d.maxMana};
+    };
+    CHECK(gained(hit, 3, 0).first == Approx(0.03));
+    CHECK(gained(hit, 2, 0).first == Approx(0.0).margin(1e-9));
+    CHECK(gained(defeat, 3, 0).first == Approx(0.0).margin(1e-9));
+    CHECK(gained(defeat, 3, 0.1).first == Approx(0.15 * 0.4));
+    CHECK(gained(defeat, 3, 1).second == Approx(0.15));
+    CHECK(gained("Minions summoned by this skill grant 3% Life Regeneration to you and allies", 0, 0).first == Approx(0.03));
+}
+
+TEST_CASE("Elixir Skills charge from enemies defeated") {
+    auto armor = [](double defeats) {
+        const nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}, {"level", 20}}, {{"name", "Steadfast Dew"}, {"level", 20}}}}}},
+                                      {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+100 Armor"}}}}},
+                                      {"config", {{"vars", {{"enemies defeated per second", defeats}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences.armor;
+    };
+    CHECK(armor(0) == Approx(100));
+    CHECK(armor(1) == Approx(100 + 4500 * 3.0 / 15));   // a charge each 15 s, up 3 s
+}
+
 TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over time of their type") {
     CHECK(defencesWith({}).ailmentEhp.empty());
     const Defences d = defencesWith({"(-36–-30)% Wilt Damage taken", "(-50–-30)% additional Ignite Damage taken", "-20% Trauma Damage taken", "-10% Trauma Damage taken"});
@@ -999,11 +1040,16 @@ TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over ti
     CHECK(std::isinf(none.ailmentEhp[0].ehp));
     // Numbed, Paralysis, Slow and Weaken alike.
     const Defences others = defencesWith({"(-55–-45)% Slow Effect received", "-30% Weaken Effect received", "-60% Numbed Effect received", "-40% Numbed Effect received"});
-    CHECK(others.effectsReceived.size() == 2);
+    CHECK(others.received("Slow") == Approx(0.55));
+    CHECK(others.received("Weaken") == Approx(0.7));
     CHECK(others.immunities == std::vector<std::string>{"Numbed"});
-    for (const auto& [name, share] : others.effectsReceived) CHECK(share == Approx(name == "Slow" ? 0.55 : 0.7));
     CHECK(others.ailmentEhp.empty());
-    CHECK(defencesWith({"Effects of Control Effects received +(1–50)%"}).effectsReceived == std::vector<std::pair<std::string, double>>{{"Crowd Control", 1.5}});
+    const Defences control = defencesWith({"Effects of Control Effects received +(1–50)%", "-100% Slow Effect received"});
+    CHECK(control.received("Crowd Control") == Approx(1.5));
+    CHECK(control.received("Paralysis") == Approx(1.5));
+    CHECK(control.received("Slow") == Approx(0.5));   // they add up
+    CHECK(control.received("Numbed") == 1.0);
+    CHECK(control.immunities.empty());
     // What enemies take is not yours.
     CHECK(defencesWith({"When Ignite is inflicted, Ignite spreads and +(15–60)% additional Ignite Damage taken by Nearby enemies"}).ailmentEhp.empty());
 }

@@ -54,6 +54,43 @@ void addImmunities(std::vector<Rule>& r) {
                          out.back().group = m[3].str();
                          return true;
                      }});
+    r.push_back(Rule{re(kStart + "(-)" + kValue + "% to paralysis, weaken, and slow effects received while attack and spell block chance is no less than 50%" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* effect : {"paralysis", "weaken", "slow"}) {
+                             out.push_back(make("EffectReceivedAtHalfBlock", ModType::Base, -std::stod(m[2].str())));
+                             out.back().group = effect;
+                         }
+                         return true;
+                     }});
+    // Crossing the Divine Threshold.
+    r.push_back(Rule{re(kStart + "immune to crowd control effects and curses while inside the divine realm" + kEnd), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"ImmuneToCrowdControl", "ImmuneToCurses"}) {
+                             out.push_back(make(stat, ModType::Flag, 1.0));
+                             out.back().conditions.push_back({"inside divine realm"});
+                         }
+                         return true;
+                     }});
+    // The dummy leaves it full: Config "energy shield is not full".
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% (attack, cast, and )?movement speed when (?:the )?energy shield is not full" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"MovementSpeed", "AttackSpeed", "CastSpeed"}) {
+                             if (stat != std::string_view("MovementSpeed") && !m[2].matched) continue;
+                             out.push_back(make(stat, ModType::Increased, std::stod(m[1].str())));
+                             out.back().conditions.push_back({"energy shield is not full"});
+                         }
+                         return true;
+                     }});
+    // An item's own Armor and Evasion (LoadContext::gearSlotDefence).
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% gear (armor|evasion)" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make(m[2].str() == "armor" ? "GearArmorPct" : "GearEvasionPct", ModType::Increased, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% additional minion damage when life or energy shield is 50% or higher" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion);
+                         mod.conditions.push_back({"life and energy shield below half", true});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Every crowd control effect on you, as a map's "+120% additional crowd control effects received" (owner, 2026-12-25).
     r.push_back(Rule{re(kStart + "effects of control effects received ([+-]?)" + kValue + "%" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("EffectReceived", ModType::Base, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));

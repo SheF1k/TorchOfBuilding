@@ -105,6 +105,8 @@ const Row kRows[] = {
     {"enemy count", "Enemies in the fight", G::Enemy, K::Count},
     {"seconds between enemy hits", "Enemy hits you every (s, 0 = one hit)", G::Enemy, K::Number, false, 0.5},
     {"enemies defeated per second", "Enemies you defeat a second", G::Enemy, K::Number, false, 0.5},
+    {"energy shield is not full", "Energy Shield is not full", G::Combat, K::Flag},
+    {"life and energy shield below half", "Life and Energy Shield both below 50%", G::Combat, K::Flag},
     {"minions linked", "Minions your Mind Control links to", G::Combat, K::Count},
     {"stack of deflection", "Stacks of Deflection", G::Combat, K::Count},
     {"enemy critical strike chance", "Enemy Critical Strike Chance (5% if unset)", G::Enemy, K::Percent},

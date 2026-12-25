@@ -136,7 +136,7 @@ struct LoadContext {
     // Each worn item's own gear defences, by slot (gearSlotDefence).
     struct GearDefence {
         std::string source;
-        double energyShield = 0.0, energyShieldPct = 0.0, armor = 0.0, evasion = 0.0, unused = 0.0;
+        double energyShield = 0.0, energyShieldPct = 0.0, armor = 0.0, armorPct = 0.0, evasion = 0.0, evasionPct = 0.0, unused = 0.0;
     };
     std::map<std::string, GearDefence> gearDefence;
     void weaponConditions();

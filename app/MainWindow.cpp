@@ -2188,11 +2188,10 @@ void MainWindow::showDefenceRows() {
         for (const std::string& name : d.immunities) names << QString::fromStdString(name);
         defRow("Immune to", names.join(", "));
     }
-    if (!d.effectsReceived.empty()) {
-        QStringList effects;
-        for (const auto& [name, share] : d.effectsReceived) effects << QString("%1 %2").arg(QString::fromStdString(name), pct(share * 100.0, 0));
-        defRow("Effect on you", effects.join(", "));
-    }
+    QStringList effects;
+    for (const auto& e : d.effectsReceived)
+        if (e.own && e.share > 0.0) effects << QString("%1 %2").arg(QString::fromStdString(e.effect), pct(e.share * 100.0, 0));
+    if (!effects.empty()) defRow("Effect on you", effects.join(", "));
     // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
     // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
     auto resistance = [&](const QString& name, const Defences::Resistance& res) {

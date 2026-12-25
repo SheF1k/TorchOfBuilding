@@ -537,7 +537,7 @@ TEST_CASE("Netherrealm: Numbed, Paralysis, Slow and Weaken Effect received make 
     CHECK(lines(weak, "-50% Weaken Effect received") == Lines{"-14% additional damage"});
     CHECK(lines(paralysed, "-40% Paralysis Effect received") == Lines{"+9% additional damage taken", "+30% additional Physical damage taken"});
     CHECK(lines(numbed, "-50% Numbed Effect received") == Lines{"+25% additional Lightning damage taken"});
-    // Every crowd control effect, and beside an effect's own line; Numbed is none.
+    // Every crowd control effect, added to an effect's own line (owner, 2026-12-25); Numbed is none.
     const std::string control = "Effects of Control Effects received +(1–50)%";
     CHECK(lines(slowed, control) == Lines{"-45% additional Attack and Cast Speed", "-45% additional Movement Speed"});
     CHECK(lines("You are constantly Blinded", control) == Lines{"-30% additional damage"});
@@ -545,7 +545,17 @@ TEST_CASE("Netherrealm: Numbed, Paralysis, Slow and Weaken Effect received make 
     CHECK(lines(slowed, "-50% Weaken Effect received") == readMapLine(slowed).lines);   // each its own
     nlohmann::json both = attackBuild(false, false);
     both["extra_lines"] = {control, "-50% Slow Effect received"};
-    CHECK(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines == Lines{"-22.5% additional Attack and Cast Speed", "-22.5% additional Movement Speed"});
+    CHECK(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines == readMapLine(slowed).lines);
+    // The slate's, with both Block Chances at 50%.
+    const std::string blocks = "-50% to Paralysis, Weaken, and Slow effects received while Attack and Spell Block Chance is no less than 50%";
+    both["extra_lines"] = {blocks, "+50% Attack and Spell Block Chance"};
+    CHECK(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines == Lines{"-15% additional Attack and Cast Speed", "-15% additional Movement Speed"});
+    CHECK(lines(slowed, blocks) == readMapLine(slowed).lines);
+    // Crossing the Divine Threshold.
+    both["extra_lines"] = {"[Crossing the Divine Threshold] Immune to Crowd Control Effects and Curses while inside the Divine Realm"};
+    CHECK_FALSE(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines.empty());
+    both["config"]["flags"].push_back("inside divine realm");
+    CHECK(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines.empty());
     for (const auto& [map, own] : {std::pair{slowed, "Slow"}, {weak, "Weaken"}, {paralysed, "Paralysis"}, {numbed, "Numbed"}})
         CHECK(lines(map, "-100% " + std::string(own) + " Effect received").empty());
 }

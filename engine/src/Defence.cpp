@@ -302,14 +302,30 @@ static double fullShieldEvery(const ModDB& db, const EvalContext& ctx) {
 }
 
 // "-36% Ignite Effect received", and Numbed, Paralysis, Slow and Weaken alike: that much weaker on you, Ignite's Scorch too, and at
-// -100% you are immune (owner, 2026-12-25). ASSUMED: several lines add up.
-double effectReceived(const ModDB& db, const EvalContext& ctx, std::string_view effect) {
-    double percent = 100.0;
-    for (const Mod& m : db.mods())
-        if (m.stat == "EffectReceived" && db.applies(m, ctx) &&
-            std::ranges::equal(m.group, effect, [](char a, char b) { return a == std::tolower(static_cast<unsigned char>(b)); }))
-            percent += db.effectiveValue(m, ctx);
-    return std::max(0.0, percent / 100.0);
+// -100% you are immune. "Effects of Control Effects received +50%" is for every crowd control effect and adds to an effect's own
+// line (owner, 2026-12-25).
+double Defences::received(std::string_view effect) const {
+    const auto at = std::ranges::find(effectsReceived, effect, &EffectReceived::effect);
+    return at == effectsReceived.end() ? 1.0 : at->share;
+}
+
+static void setEffectsReceived(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    static constexpr std::pair<const char*, bool> kEffects[] = {   // crowd control (tlidb) or not
+        {"Ignite", false}, {"Numbed", false}, {"Frostbite", true}, {"Weaken", true}, {"Blinding", true}, {"Paralysis", true}, {"Slow", true}, {"Crowd Control", false}};
+    d.effectsReceived.clear();
+    auto percent = [&](std::string name) {
+        std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        double sum = 0.0;
+        for (const Mod& m : db.mods())
+            if ((m.stat == "EffectReceived" || (m.stat == "EffectReceivedAtHalfBlock" && d.attackBlock >= 50.0 && d.spellBlock >= 50.0)) && m.group == name && db.applies(m, ctx))
+                sum += db.effectiveValue(m, ctx);
+        return sum;
+    };
+    const double all = percent("crowd control");
+    for (const auto& [name, control] : kEffects) {
+        const double own = percent(name), total = own + (control ? all : 0.0);
+        if (own != 0.0 || total != 0.0) d.effectsReceived.push_back({name, std::max(0.0, 1.0 + total / 100.0), own != 0.0});
+    }
 }
 
 // The ailments kept off you, for the Main tab: no ailment on you is worked out.
@@ -326,12 +342,9 @@ void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
         {"ImmuneToCrowdControl", "Crowd Control"}, {"ImmuneToWeaken", "Weaken"}, {"ImmuneToBlinding", "Blinding"},
         {"ImmuneToBlindingAndWeaken", "Blinding and Weaken"}, {"ImmuneToParalysis", "Paralysis"}, {"ImmuneToSlow", "Slow"},
         {"ImmuneToParalysisAndSlow", "Paralysis and Slow"}, {"ImmuneToTaunt", "Taunt"}, {"ImmuneToCurses", "Curses"}};
-    d.effectsReceived.clear();
-    for (const auto& [flag, name] : kImmunities) {
-        const double received = effectReceived(db, ctx, name);
-        if (db.flag(flag, ctx) || received <= 0.0) d.immunities.push_back(name);
-        else if (received != 1.0) d.effectsReceived.push_back({name, received});
-    }
+    setEffectsReceived(d, db, ctx);
+    for (const auto& [flag, name] : kImmunities)
+        if (db.flag(flag, ctx) || d.received(name) <= 0.0) d.immunities.push_back(name);
     // Precise: Harmony and Purify, for a while after each cast of their Restoration Skill.
     for (const Mod& m : db.mods()) {
         EvalContext own = ctx;
@@ -509,7 +522,7 @@ static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double e
 static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
     d.ailmentEhp.clear();
     for (const auto& [name, of] : {std::pair{"Ignite", &d.fireEhp}, {"Trauma", &d.physicalEhp}, {"Wilt", &d.erosionEhp}}) {
-        double plain = 1.0, more = name == std::string_view("Ignite") ? effectReceived(db, ctx, "Ignite") : 1.0;
+        double plain = 1.0, more = name == std::string_view("Ignite") ? d.received("Ignite") : 1.0;
         for (const Mod& m : db.mods()) {
             if (m.stat != "AilmentDamageTaken" || m.group.front() != std::tolower(name[0]) || !db.applies(m, ctx)) continue;
             const double value = db.effectiveValue(m, ctx) / 100.0;
