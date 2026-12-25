@@ -3,6 +3,7 @@
 //
 // Usage: tob_coverage <data dir> <output.md>
 // One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
+// Many builds, one a line on the standard input: <data dir> --serve (serve.h).
 // Upgrade sets from options given as JSON: <data dir> --upgrades <request.json | -> [--threads <n>] (upgrades_json.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
@@ -15,6 +16,7 @@
 #include "tob/Upgrades.h"
 
 #include "json_report.h"
+#include "serve.h"
 #include "upgrades_json.h"
 
 #include <nlohmann/json.hpp>
@@ -424,6 +426,18 @@ int jsonBuild(const std::string& dataDir, const std::string& buildFile) {
     }
 }
 
+// --serve. Only a data set that does not load ends it early; a bad request gets an error line (serve.h).
+int serveBuilds(const std::string& dataDir) {
+    try {
+        const tob::GameData data = tob::GameData::load(dataDir);
+        coverage::serve(data, std::cin, std::cout, TOB_VERSION);
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
 // --upgrades <request.json | -> [--threads <n>]: nothing is written to the standard output until the sets are found.
 int upgrades(const std::string& dataDir, const std::string& requestFile, int threads) {
     try {
@@ -589,6 +603,7 @@ int main(int argc, char** argv) {
                      "what --stat inert, all and sheet print)\n";
         return 2;
     }
+    if (argc == 3 && std::string(argv[2]) == "--serve") return serveBuilds(argv[1]);
     if (argc == 4 && std::string(argv[2]) == "--upgrades") return upgrades(argv[1], argv[3], 1);
     if (argc == 6 && std::string(argv[2]) == "--upgrades" && std::string(argv[4]) == "--threads" && threadCount(argv[5]) > 0)
         return upgrades(argv[1], argv[3], threadCount(argv[5]));
@@ -628,6 +643,7 @@ int main(int argc, char** argv) {
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
                      "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
                      "       tob_coverage <data dir> --build <build.json> --json\n"
+                     "       tob_coverage <data dir> --serve\n"
                      "       tob_coverage <data dir> --upgrades <request.json | -> [--threads <n>]\n";
         return 2;
     }

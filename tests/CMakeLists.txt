@@ -52,8 +52,10 @@ add_executable(tob_tests
     test_upgrade_sets.cpp
     test_loadouts.cpp
     test_coverage_json.cpp
+    test_coverage_serve.cpp
     test_coverage_upgrades.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/json_report.cpp
+    ${CMAKE_SOURCE_DIR}/tools/coverage/serve.cpp
     ${CMAKE_SOURCE_DIR}/tools/coverage/upgrades_json.cpp
     no_dialogs.cpp
 )
