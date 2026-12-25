@@ -1065,4 +1065,8 @@ TEST_CASE("Barrier: 20% of Life and Energy Shield, absorbing half of a hit, on a
     const Defences armor = defences({moves, "+10000 Armor", "Adds 0.5% of Armor to Barrier Shield"});
     CHECK(armor.barrierShield == Approx(0.2 * (armor.maxLife + armor.maxEnergyShield) + armor.armor * 0.005));
     CHECK(defences({"(16–20)% chance to gain a Barrier on defeat"}).barrierShield == 0.0);
+    // The Config's switch for "while Barrier is active" lines gives it too.
+    nlohmann::json ticked = attackBuild(false, false);
+    ticked["config"]["flags"] = {"barrier is active"};
+    CHECK(calculateDefences(loadBuild(attackData(), ticked)).barrierAbsorption == Approx(0.5));
 }

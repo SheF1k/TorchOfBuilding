@@ -144,7 +144,7 @@ std::string resistanceText(const Defences::Resistance& res) {
 // Absorption Rate" adds points to the 50%, and "additional Barrier Shield while the skill lasts" is left out.
 static void setBarrier(Defences& d, const ModDB& db, const Config& config, const EvalContext& ctx) {
     constexpr double kShare = 0.2, kAbsorbs = 50.0;
-    if (!(db.flag("BarrierSource", ctx) || config.flag("barrier active")) || db.flag("BarrierAbsorbsNothing", ctx)) return;
+    if (!(db.flag("BarrierSource", ctx) || config.flag("barrier is active")) || db.flag("BarrierAbsorbsNothing", ctx)) return;
     d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
                                         (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
     d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
