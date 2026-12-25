@@ -164,7 +164,7 @@ struct Defences {
     // kills (LifeSwing.cpp's rule); `damage` is damage you take, and can.
     struct Loss {
         enum class Pool { Life, Shield, Damage } pool = Pool::Life;
-        enum class Of { Max, Current, Flat } of = Of::Current;
+        enum class Of { Max, Current, Flat, MaxPools } of = Of::Current;   // MaxPools: of Max Life and Max Energy Shield together
         double amount = 0.0;    // % or points
         std::string need;       // "Time", "Cast", "Hit", "Wilt", "Whimsy", or "Full": as the pool fills up, at most once an interval
         double interval = 0.0, every = 0.0;
@@ -273,6 +273,8 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
 void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's restores (Defences::restores), read with `ctx`.
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx);
+// The ailments kept off you: the chance and Defences::immunities, read with `ctx`.
+void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's losses (Defences::losses) from its lines, read with `ctx`; the calculated skill's own costs are added with its rates.
 void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs

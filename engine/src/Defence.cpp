@@ -161,18 +161,30 @@ void setFightRates(Defences& d, const std::function<double(std::string_view)>& p
     for (Defences::Loss& l : d.losses) l.every = l.need == "Time" ? l.interval : every(l.need, l.interval);
 }
 
+// A restore or loss from a skill's own card or its support, whose need is "Terra" or "Link": it counts while you use that skill, so it
+// is asked as that skill; you stand in your Terra (owner, 2026-11-07, Thornfield: Retribution). Written as one each second.
+static bool ownSkills(const Mod& m, const ModDB& db, EvalContext ctx, std::string& need) {
+    if (need == "Terra" || need == "Link") {
+        ctx.skillName = m.skillScope;
+        need = "Time";
+    }
+    return db.applies(m, ctx);
+}
+
 void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx) {
     using Loss = Defences::Loss;
     d.losses.clear();
     for (const Mod& m : db.mods()) {
         if (m.stat == "SelfDamageCurrentLife" && !m.group.empty() && db.applies(m, ctx))   // Ritual of Offering
             d.losses.push_back({Loss::Pool::Life, Loss::Of::Current, m.value, "Time", std::stod(m.group), 0.0});
-        if (m.stat != "PoolLoss" || !db.applies(m, ctx)) continue;
+        if (m.stat != "PoolLoss") continue;
         const auto a = m.group.find('|'), b = m.group.find('|', a + 1), c = m.group.find('|', b + 1);
+        std::string need = m.group.substr(b + 1, c - b - 1);
+        if (!ownSkills(m, db, ctx, need)) continue;
         const std::string pool = m.group.substr(0, a), of = m.group.substr(a + 1, b - a - 1);
         d.losses.push_back({pool == "life" ? Loss::Pool::Life : pool == "shield" ? Loss::Pool::Shield : Loss::Pool::Damage,
-                            of == "max" ? Loss::Of::Max : of == "current" ? Loss::Of::Current : Loss::Of::Flat, db.effectiveValue(m, ctx),
-                            m.group.substr(b + 1, c - b - 1), std::stod(m.group.substr(c + 1)), 0.0});
+                            of == "max" ? Loss::Of::Max : of == "current" ? Loss::Of::Current : of == "pools" ? Loss::Of::MaxPools : Loss::Of::Flat,
+                            db.effectiveValue(m, ctx), need, std::stod(m.group.substr(c + 1)), 0.0});
     }
 }
 
@@ -198,7 +210,8 @@ void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx) {
     using Restore = Defences::Restore;
     d.restores.clear();
     for (const Mod& m : db.mods()) {
-        if ((m.stat != "Restore" && m.stat != "NumbedLifeRestore") || (m.requiredTags & bit(SkillTag::Minion)) || !db.applies(m, ctx)) continue;
+        if ((m.stat != "Restore" && m.stat != "NumbedLifeRestore") || (m.requiredTags & bit(SkillTag::Minion))) continue;
+        if (m.stat == "NumbedLifeRestore" && !db.applies(m, ctx)) continue;
         const double amount = db.effectiveValue(m, ctx);
         if (amount <= 0.0 || m.group.empty()) continue;
         if (m.stat == "NumbedLifeRestore") {   // Backup Power: "3% Missing Life and Energy Shield", its group the interval
@@ -208,9 +221,11 @@ void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx) {
         }
         const auto a = m.group.find('|'), b = m.group.find('|', a + 1), c = m.group.find('|', b + 1);
         const std::string pool = m.group.substr(0, a), of = m.group.substr(a + 1, b - a - 1);
+        std::string need = m.group.substr(b + 1, c - b - 1);
+        if (!ownSkills(m, db, ctx, need)) continue;
         d.restores.push_back({pool == "life" ? Restore::Pool::Life : pool == "shield" ? Restore::Pool::Shield : Restore::Pool::Mana,
-                              of == "max" ? Restore::Of::Max : of == "missing" ? Restore::Of::Missing : Restore::Of::Flat, amount,
-                              m.group.substr(b + 1, c - b - 1), std::stod(m.group.substr(c + 1)), 0.0});
+                              of == "max" ? Restore::Of::Max : of == "missing" ? Restore::Of::Missing : Restore::Of::Flat, amount, need,
+                              std::stod(m.group.substr(c + 1)), 0.0});
     }
 }
 
@@ -283,7 +298,8 @@ static double fullShieldEvery(const ModDB& db, const EvalContext& ctx) {
 }
 
 // The ailments kept off you, for the Main tab: no ailment on you is worked out.
-static void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
+void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.immunities.clear();
     const double avoidance = db.sum(ModType::Base, {"AvoidElementalAilments"}, ctx) +
                              db.sum(ModType::Base, {"AvoidElementalAilmentsPerErosion"}, ctx) * std::max(0.0, d.erosion.effective);
     d.ailmentAvoidance = std::clamp(avoidance, 0.0, 100.0);
@@ -308,7 +324,11 @@ std::string resistanceText(const Defences::Resistance& res) {
 // Barrier (Defence.h). Its Shield takes "+25% Barrier Shield" and "Adds 0.5% of Armor to Barrier Shield"; ASSUMED: "+8% Barrier
 // Absorption Rate" adds points to the 50%, and "additional Barrier Shield while the skill lasts" is left out.
 static void setBarrier(Defences& d, const ModDB& db, const Config& config, const EvalContext& ctx) {
-    constexpr double kShare = 0.2, kAbsorbs = 50.0;
+    constexpr double kShare = 0.2;
+    // Webbed Arcane Headscarf: "creates a Barrier that absorbs 63% damage". ASSUMED: in place of the 50%.
+    double kAbsorbs = 50.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "BarrierAbsorbs" && db.applies(m, ctx)) kAbsorbs = std::max(kAbsorbs, m.value);
     if (!(db.flag("BarrierSource", ctx) || config.flag("barrier is active")) || db.flag("BarrierAbsorbsNothing", ctx)) return;
     d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
                                         (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
@@ -423,6 +443,7 @@ Defences calculateDefences(const BuildState& build) {
     if (const auto spent = config.var("mana consumed per second"); spent && !config.var("mana consumed recently"))   // the first pass's
         config.vars["mana consumed recently"] = *spent * constants::kRecentlySeconds;
     const VarResolver resolver = [&](const std::string& name, const EvalContext& c) -> std::optional<double> {
+        if (name == "max spell burst") return std::floor(db.sum(ModType::Base, {"MaxSpellBurst"}, c));   // "when Spell Burst is charging"
         if (name != "sealed mana compensation") return std::nullopt;
         for (const BuildState::SealedSkill& sealed : build.sealedSkills)
             if (sealed.name == c.skillName) {
@@ -513,8 +534,11 @@ Defences calculateDefences(const BuildState& build) {
         kArmorCap, armorShare * (kArmorNonPhysicalRate + db.sum(ModType::Base, {"ArmorNonPhysicalRate"}, ctx)) / 100.0);
     d.evasion = db.flag("EvasionFixedZero", ctx) ? 0.0 : std::max(0.0, scaled(db, "Evasion", kEvasionPerLevel * levels, ctx));
     // "+3% Evade Upper limit" (Silent Monologue) adds to the 75%; Hidden Mastery's "Unable to evade".
+    Config evading = config;   // Piece for the Crown asks for the Evasion (Extremity's)
+    evading.vars.try_emplace("evasion", d.evasion);
+    const EvalContext evadeCtx{0, 0, &evading, "", nullptr};
     const double evadeCap =
-        db.flag("CannotEvade", ctx) ? 0.0 : std::clamp(kEvadeCap + db.sum(ModType::Base, {"MaxEvade"}, ctx) / 100.0, 0.0, 1.0);
+        db.flag("CannotEvade", ctx) ? 0.0 : std::clamp(kEvadeCap + db.sum(ModType::Base, {"MaxEvade"}, evadeCtx) / 100.0, 0.0, 1.0);
     auto evade = [&](double evasion) {
         return accuracy > 0.0
                    ? std::clamp(1.0 - accuracy * 1.15 / (accuracy + 0.5 * std::pow(evasion, 0.75)), 0.0, evadeCap)
@@ -523,6 +547,9 @@ Defences calculateDefences(const BuildState& build) {
     d.evadeChance = evade(d.evasion);
     const bool noSpellPenalty = db.sum(ModType::Base, {"NoSpellEvasionPenalty"}, ctx) > 0.0;
     d.spellEvadeChance = evade(d.evasion * (noSpellPenalty ? 1.0 : kSpellEvasionShare) * db.more({"SpellEvasion"}, ctx));
+    // "Lucky Evading": rolled twice, the better one kept. ASSUMED: each roll at the capped chance, as Block's.
+    if (db.flag("EvasionLucky", evadeCtx))
+        for (double* chance : {&d.evadeChance, &d.spellEvadeChance}) *chance = 1.0 - (1.0 - *chance) * (1.0 - *chance);
     // A Netherrealm map's "Unlucky Evasion": rolled twice, the worse one kept, as Unlucky crits are.
     if (db.flag("EvasionUnlucky", ctx)) {
         d.evadeChance *= d.evadeChance;
@@ -592,6 +619,9 @@ Defences calculateDefences(const BuildState& build) {
     d.shieldRegainAsRestoration = shieldRegain * toRestoration;
     d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
     d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
+    // Ancestral Hate: the additional bonuses to Energy Shield's interval on Life's too, "up to -65%".
+    if (const double most = db.sum(ModType::Base, {"ShieldIntervalToLife"}, ctx); most > 0.0)
+        d.lifeRegainInterval *= std::max(1.0 - most / 100.0, db.more({"ShieldRegainInterval"}, ctx));
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     if (db.flag("CannotBlockAttacks", ctx)) d.attackBlock = 0.0;   // Arcane Shield

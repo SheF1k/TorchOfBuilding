@@ -91,7 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
+        "EvasionLucky", "ShieldIntervalToLife", "BarrierAbsorbs", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
         "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
         "ShieldPerFullLoss", "SevereChargingProgress", "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
@@ -221,6 +221,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     repentanceAndProfane();   // Buffs.cpp
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
+    setAilmentAvoidance(r.defences, db, character);   // Defence.cpp; again, with Fervor and the channelled stacks known
     if (channelled && s.is("Howling Gale")) galeSeconds();   // Channelling.cpp
     tides();   // Tides.cpp
     holyDomain();   // HolyDomain.cpp

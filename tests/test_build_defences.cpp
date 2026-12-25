@@ -2070,3 +2070,100 @@ TEST_CASE("Interlocking Soul: Life for Summon Skills and Minions' attacks") {
     build["config"]["vars"]["troop skill casts per second"] = 0.5;
     CHECK(lossEvery(calculateMainSkillDps(loadBuild(gameData(), build)).defences, "Summon") == Approx(2.0));
 }
+
+TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enamor and others") {
+    auto of = [](const std::vector<std::string>& lines, const nlohmann::json& vars = nlohmann::json::object()) { return spellWith(lines, vars).defences; };
+    const std::string life = "+1000 Max Life", shield = "+1000 Max Energy Shield";
+    // Tranquil Stir, Illusory Chimera: only on a build with Spell Burst.
+    const std::string charging = "Regenerates 10% of Life per second when Spell Burst is charging", burst = "+2 to Max Spell Burst";
+    CHECK(of({charging}).lifeRegenPerSecond == 0.0);
+    const Defences bursting = of({charging, burst});
+    CHECK(bursting.lifeRegenPerSecond == Approx(0.1 * bursting.maxLife));
+    const std::string refills = "Restores 7% Energy Shield per second while Spell Burst is charging";
+    CHECK(of({shield, refills, burst}).shieldRecovery(0.5) == Approx(70.0));
+    CHECK(of({shield, refills}).shieldRecovery(0.5) == 0.0);
+    // Torment, with what gives it.
+    const std::string torment = "Restores 6% of Missing Life and Energy Shield when gaining Torment. Interval: 0.5 s";
+    CHECK(of({torment}).lifeRecovery(0.5) == 0.0);
+    const Defences tormented = of({torment, "Gains a stack of Torment when dealing Damage Over Time"});
+    CHECK(tormented.lifeRecovery(0.5) == Approx(0.06 * 0.5 * tormented.maxLife / 0.5).epsilon(0.01));
+    // Chaotic Ending, Dawn Break, Verdant Steps.
+    auto immune = [](const Defences& d, const char* to) { return std::ranges::find(d.immunities, to) != d.immunities.end(); };
+    const std::string freeze = "Immune to Freeze when Focus Blessing reaches max stacks";
+    CHECK_FALSE(immune(of({freeze}), "Freeze"));
+    CHECK(immune(of({freeze, "Gains 1 stack of Focus Blessing on hit"}), "Freeze"));
+    CHECK_FALSE(immune(of({freeze, "Gains 1 stack of Focus Blessing on hit"}, {{"focus blessing", 1}}), "Freeze"));
+    const std::string fervent = "Immune to Trauma while Fervor is active";
+    CHECK_FALSE(immune(of({fervent}), "Trauma"));
+    CHECK(immune(of({fervent, "Gains Fervor when there are enemies Nearby"}), "Trauma"));
+    const std::string origins = "When simultaneously affected by Origin of Rock and Origin of Erosion, you and your Minions are immune to Wilt and Trauma";
+    auto magi = [&](std::vector<const char*> summons) {
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}, {"passive", nlohmann::json::array()}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {origins}}}}}};
+        for (const char* s : summons) build["skills"]["passive"].push_back({{"name", s}, {"level", 20}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    CHECK_FALSE(immune(magi({"Summon Rock Magus"}), "Wilt"));
+    CHECK(immune(magi({"Summon Rock Magus", "Summon Erosion Magus"}), "Wilt"));
+    // Enamor: the slot a Defensive Skill is in.
+    auto slot = [&](const char* where) {
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}, {{"name", "Bubble Shield"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {std::string("When a Defensive Skill is equipped in the ") + where + " slot, +20% Elemental Resistance"}}}}}};
+        build["skills"]["active"][1]["name"] = "Frost Shield";
+        return calculateDefences(loadBuild(gameData(), build)).lightning.total;
+    };
+    CHECK(slot("second") == Approx(slot("third") + 20.0));
+    // Webbed Arcane Headscarf: in place of the Barrier's 50%.
+    const std::string gains = "Gains Barrier while standing still. Interval: 0.5 s.", web = "When Max Life is higher than 1800 , creates a Barrier that aborbs 63% damage";
+    CHECK(of({gains, web}).barrierAbsorption == Approx(0.5));
+    CHECK(of({gains, web, life}).barrierAbsorption == Approx(0.63));
+    // Piece for the Crown: Lucky Evading, its limit 10 lower.
+    const std::string crown = "While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s";
+    CHECK(of({"+200000 Evasion"}).evadeChance == Approx(0.75));
+    CHECK(of({"+200000 Evasion", crown}).evadeChance == Approx(1.0 - 0.35 * 0.35));
+    CHECK(of({crown}).evadeChance == Approx(of({}).evadeChance));
+    // Ancestral Hate: Energy Shield Regain Interval's additional bonuses on Life's, 65% at most.
+    const std::string hate = "[Ancestral Hate] Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65%";
+    CHECK(of({"-40% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.5));
+    CHECK(of({hate, "-40% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.3));
+    CHECK(of({hate, "-90% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.175));
+    // Divine Ember.
+    const std::string ember = "You cannot restore Life or Mana if you have gained Agility Blessing recently";
+    CHECK_FALSE(of({ember}).cannotRestoreLife);
+    CHECK(of({ember, "Gains 1 stack of Agility Blessing on hit"}).cannotRestoreLife);
+    // Iris in Vigilant.
+    auto vigilant = [&](bool in) {
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"While in Vigilant, Iris -36% additional damage taken"}}}}},
+                                {"config", {{"flags", nlohmann::json::array()}}}};
+        if (in) build["config"]["flags"].push_back("in vigilant");
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences.physicalEhp.taken;
+    };
+    CHECK(vigilant(true) == Approx(0.64 * vigilant(false)));
+    // Mind Control: 0.5% of Max Life a second for its link.
+    nlohmann::json mind = {{"skills", {{"main", "Mind Control"}, {"active", {{{"name", "Mind Control"}, {"level", 20}}}}}}};
+    const Defences linked = calculateMainSkillDps(loadBuild(gameData(), mind)).defences;
+    CHECK(linked.lifeRecovery(0.5) == Approx(0.005 * linked.maxLife));
+    // Beneath the Styx: with an excess stack of Min Channeled Stacks.
+    const std::string styx = "Immune to Trauma, Ignite, and Wilt when there are at least 1 excess stack(s) of Min Channeled Stacks";
+    auto channelled = [&](const char* min) {
+        nlohmann::json build = mind;
+        build["items"] = nlohmann::json::array({{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {styx, min}}}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    CHECK(immune(channelled("Min Channeled Stacks +30"), "Wilt"));
+    CHECK_FALSE(immune(channelled("Min Channeled Stacks +0"), "Wilt"));
+    // Thornfield: 20% of Max Life and Energy Shield every second, True Damage; only while it is used.
+    nlohmann::json thorns = {{"skills", {{"main", "Thornfield"}, {"active", {{{"name", "Thornfield"}, {"level", 20}}}}}},
+                             {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {shield}}}}}};
+    const Defences field = calculateMainSkillDps(loadBuild(gameData(), thorns)).defences;
+    REQUIRE(field.losses.size() == 1);
+    CHECK(field.losses[0].of == Defences::Loss::Of::MaxPools);
+    CHECK(field.losses[0].amount == 20.0);
+    CHECK(field.losses[0].every == 1.0);
+    Defences taking = field;
+    taking.enemyHitEvery = 1.0;
+    Defences spared = taking;
+    spared.losses.clear();
+    CHECK(hitSurvival(taking).repeated < hitSurvival(spared).repeated);
+}

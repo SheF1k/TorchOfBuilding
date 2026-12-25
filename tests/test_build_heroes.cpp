@@ -1208,6 +1208,12 @@ TEST_CASE("Escapist: Blast Nova's bombs (owner, 2026-11-07)") {
     CHECK(bombs({"+50% Attack Speed"}).castsPerSecond == Approx(3.0));
     CHECK(bombs({"+50% Attack Speed", "+20% additional Attack Speed"}).castsPerSecond == Approx(3.6));
     CHECK(bombs({"+40% additional Bomb Throwing Speed"}).castsPerSecond == Approx(2.8));
+    // Dangerous Runaway: 14% of Max Life, the 2 s interval and then the next throw (setFightRates).
+    const char* restoring = "When throwing Bombs, restores 14% Max Life and Max Energy Shield. Interval: 2";
+    const Defences thrown = bombs({restoring}).defences;
+    CHECK(thrown.lifeRecovery(0.5) == Approx(0.14 / 3.0 * thrown.maxLife));
+    const Defences seldom = bombs({restoring, "-75% additional Bomb Throwing Speed"}).defences;
+    CHECK(seldom.lifeRecovery(0.5) == Approx(0.14 / 6.0 * seldom.maxLife));
     // Firepower Coverage's penalty only while moving (Config "standing still while attacking").
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}).castsPerSecond == Approx(2.0));
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}, {}, "Test Arrows", true).castsPerSecond == Approx(2.0 * 0.73));

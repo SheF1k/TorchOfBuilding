@@ -1596,6 +1596,8 @@ void LoadContext::elixirSkills() {
             static constexpr const char* kSlots[] = {"first", "second", "third", "fourth", "fifth"};
             if (card && i < std::size(kSlots) && entry.value("enabled", true) && (cardTags(*card) & bit(SkillTag::Restoration)))   // Enamor
                 b.config.flags.try_emplace(std::string("restoration skill in the ") + kSlots[i] + " slot", true);
+            if (card && i < std::size(kSlots) && entry.value("enabled", true) && defensiveCard(*card))
+                b.config.flags.try_emplace(std::string("defensive skill in the ") + kSlots[i] + " slot", true);
             if (!card || !(cardTags(*card) & bit(SkillTag::Elixir)) || effectsElsewhere(name)) continue;
             // Its slot's "Cast by hand" box off (owner, 2026-12-04): only a Medium casts it.
             if (!entry.value("hand_cast", true) && mediumOf(arr(entry, "supports")).empty()) continue;

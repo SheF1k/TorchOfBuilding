@@ -839,6 +839,7 @@ void CalcContext::attackRate() {
     // any Multistrike (owner's dummy test, 2026-11-07).
     if (throwsBombs) {
         const double throws = bombThrowsPerSecond(ctx), perThrow = bombsPerThrow(ctx);
+        r.bombThrowsPerSecond = throws;
         const auto [spare, spareDamage] = spareBombs(ctx);
         // A Spare Bomb is a use at its damage factor: counted as that share of a use (its ailments too, ASSUMED).
         attacksPerSecond = throws * perThrow * (1.0 + spare * spareDamage);

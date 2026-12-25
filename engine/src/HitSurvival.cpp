@@ -280,7 +280,7 @@ private:
             if (times <= 0.0) continue;
             double& pool = l.pool == Loss::Pool::Shield ? shield_ : life_;
             const double top = l.pool == Loss::Pool::Shield ? topShield_ : maxLife_;
-            const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : pool));
+            const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : l.of == Loss::Of::MaxPools ? maxLife_ + topShield_ : pool));
             if (l.pool == Loss::Pool::Damage) {
                 take(amount, step);
                 lastHit_ = step;

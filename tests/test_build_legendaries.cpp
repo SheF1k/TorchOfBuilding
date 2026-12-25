@@ -675,7 +675,7 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     CHECK(strike({range, evasion, gray, lucky}) == Approx(even + spread / 4.0));
     CHECK(strike({range, evasion, gray, reap}) == Approx(even - spread / 4.0));
     CHECK(strike({range, "+1000 gear Evasion", gray, reap}) == Approx(strike({range, "+1000 gear Evasion"})));   // no Extremity
-    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").inert);
+    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").mods.at(0).stat == "EvasionLucky");
     // Power of Conviction reads your Evasion: +1% per 600, up to +200%.
     const SkillDpsResult some = run("Test Strike", {"+60000 gear Evasion", "Power of Conviction"});
     const double steps = std::floor(some.defences.evasion / 600.0);

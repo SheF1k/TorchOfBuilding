@@ -104,6 +104,7 @@ void CalcContext::shieldCharge() {
     setShieldCharge(r.defences, db, character);
     setRestores(r.defences, db, character);
     setLosses(r.defences, db, character);
+    setAilmentAvoidance(r.defences, db, character);   // "when Focus Blessing reaches max stacks"
 }
 
 // The calculated skill's own Life costs (skillCosts: its cost turned into Life, "Consumes 5% of current Life on skill use" and "per
@@ -138,6 +139,11 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
         if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
         if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;
         if (need == "SentryCrit") return tags & bit(SkillTag::Sentry) ? hits * r.critChance : 0.0;
+        if (need == "Bomb") return r.bombThrowsPerSecond;
+        if (need == "Torment") {   // Spacetime Cutting's comes with every tick of Damage Over Time (as its stacks, Buffs.cpp)
+            const EvalContext you{0, 0, &build.config, "", nullptr};
+            return build.mods.flag("TormentSource", you) ? 1e9 : build.mods.flag("TormentOnReap", you) ? r.reapsPerSecond : 0.0;
+        }
         if (need == "Reaping") return r.reapsPerSecond;
         if (need == "SpellBurst") return r.spellBurstsPerSecond;
         if (need == "Tangle") return build.main.clockworkCore || build.main.spellTangle ? r.castsPerSecond : 0.0;

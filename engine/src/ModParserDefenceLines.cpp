@@ -57,6 +57,69 @@ void addImmunities(std::vector<Rule>& r) {
                      }});
 }
 
+// Immunities with a condition (Chaotic Ending, Dawn Break, Beneath the Styx, Verdant Steps, Illusory Chimera).
+void addStateImmunities(std::vector<Rule>& r) {
+    auto immune = [](std::vector<const char*> stats, Condition when) {
+        return [=](const std::smatch&, std::vector<Mod>& out, std::string&) {
+            for (const char* stat : stats) {
+                out.push_back(make(stat, ModType::Flag, 1.0));
+                out.back().conditions.push_back(when);
+            }
+            return true;
+        };
+    };
+    r.push_back(Rule{re(kStart + "immune to freeze when focus blessing reaches max stacks" + kEnd), immune({"ImmuneToFreeze"}, {"focus blessing at max"})});
+    r.push_back(Rule{re(kStart + "immune to trauma while fervor is active" + kEnd), immune({"ImmuneToTrauma"}, {"fervor"})});
+    r.push_back(Rule{re(kStart + "immune to trauma, ignite, and wilt when there are at least " + kValue + " excess stacks?(?:\\(s\\))? of min channeled stacks" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string& err) {
+                         return immune({"ImmuneToTrauma", "ImmuneToIgnite", "ImmuneToWilt"}, {{}, false, "excess min channeled stacks", std::stod(m[1].str())})(m, out, err);
+                     }});
+    auto origins = [](std::vector<const char*> stats, std::vector<const char*> needed) {
+        return [=](const std::smatch&, std::vector<Mod>& out, std::string&) {
+            for (const char* stat : stats) {
+                out.push_back(make(stat, ModType::Flag, 1.0));
+                for (const char* origin : needed) out.back().conditions.push_back({std::string("affected by origin of ") + origin});
+            }
+            return true;
+        };
+    };
+    r.push_back(Rule{re(kStart + "when simultaneously affected by origin of ice, origin of fire, and origin of thunder, you and your minions are immune to elemental ailments?" + kEnd),
+                     origins({"ImmuneToElementalAilments"}, {"ice", "fire", "thunder"})});
+    r.push_back(Rule{re(kStart + "when simultaneously affected by origin of rock and origin of erosion, you and your minions are immune to wilt and trauma" + kEnd),
+                     origins({"ImmuneToWilt", "ImmuneToTrauma"}, {"rock", "erosion"})});
+}
+
+// Lines that depend on what you equip or are in.
+void addEquippedLines(std::vector<Rule>& r) {
+    auto elemental = [](std::vector<Mod>& out, const std::string& prefix, double value) {
+        for (const char* type : {"Fire", "Cold", "Lightning"}) out.push_back(make(prefix + type + "Resistance", ModType::Base, value));
+    };
+    r.push_back(Rule{re(kStart + "when a defensive skill is equipped in the (first|second|third|fourth|fifth) slot, \\+?" + kValue + "% elemental resistance" + kEnd),   // Enamor
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         elemental(out, "", std::stod(m[2].str()));
+                         for (Mod& mod : out) mod.conditions.push_back({"defensive skill in the " + m[1].str() + " slot"});
+                         return true;
+                     }});
+    // The follower's Frost Shield (Potent Resistance), at its share of the time.
+    r.push_back(Rule{re("^(?:potent resistance ?: ?)?\\+?" + kValue + "% max elemental and erosion resistances? to affected allies(?: while this skill lasts)?" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         elemental(out, "Max", std::stod(m[1].str()));
+                         out.push_back(make("MaxErosionResistance", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "while in vigilant, iris -" + kValue + "% additional damage taken" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())));
+                         out.back().conditions.push_back({"in vigilant"});
+                         return true;
+                     }});
+    // Webbed Arcane Headscarf ("aborbs", as the game writes it).
+    r.push_back(Rule{re(kStart + "when max life is higher than " + kValue + " ?, creates a barrier that abs?orbs " + kValue + "% damage" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierAbsorbs", ModType::Base, std::stod(m[2].str())));
+                         out.back().conditions.push_back({{}, false, "max life", std::stod(m[1].str()) + 1e-6});
+                         return true;
+                     }});
+}
+
 // Lines that follow the Blessings, the Kismets installed or the attributes.
 void addFollowingLines(std::vector<Rule>& r) {
     r.push_back(Rule{re(kStart + kValue + R"(% elemental resistance and erosion resistance for each stack of tenacity blessing\. stacks up to (\d+) time(?:s|\(s\))?)" + kEnd),
@@ -574,6 +637,8 @@ void addMinionDefences(std::vector<Rule>& r) {
 
 void addDefenceLineRules(std::vector<Rule>& r) {
     addImmunities(r);
+    addStateImmunities(r);
+    addEquippedLines(r);
     addFollowingLines(r);
     addNearbyLines(r);
     addTakenLines(r);

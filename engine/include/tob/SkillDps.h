@@ -150,6 +150,7 @@ struct SkillDpsResult {
     int endlessCasts = 0;
     double hitDps = 0.0;        // dps = hitDps + ailment DPS + reapingDps + explosionDps + deteriorationDps (+ illOmenDps)
     double reapingDps = 0.0;
+    double bombThrowsPerSecond = 0.0;   // Escapist's
     double reapsPerSecond = 0.0;   // reaps a second from every source (the next pass's Blur gains from Reaping)
     // Blur gained on Reaping, from the reaps' own timing (Ailments.cpp blurOnReaps; 0: not worked out): its time
     // average, its average when each reap lands, and the seconds between Blur coming back.

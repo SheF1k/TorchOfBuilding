@@ -1812,7 +1812,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "You gain an Elemental Shield that absorbs up to 2500 Elemental Damage",
           "Creates a bastion centered on you. You take -20% additional damage from enemies outside the bastion",
           "Affected allies take -5% additional Elemental Damage while this skill lasts",
-          "Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts",
           "Blocking is not guaranteed",
           "After revealing a Bounty Order, gains 2 chance(s) to refresh Bounty Orders",
           "During the Surgical Preparation phase, Surgical Instrument refresh attempts +2 (takes effect immediately after entering the Surgical Preparation phase)",
@@ -2619,6 +2618,8 @@ TEST_CASE("Defence lines read whole keep their conditions, ranges and a core tal
     CHECK(parseModLine("12% of damage taken is transferred to a random Minion, and 25% chance for enemies to explode when defeated by Minions' "
                        "Attacks or Spells, dealing True Damage equal to 250% of their Max Life to enemies within a 6m radius")
               .mods.at(0).stat == "TakenToMinion");
-    // Left out: what it needs is not worked out.
-    CHECK(parseModLine("Immune to Trauma while Fervor is active").inert);
+    CHECK(parseModLine("Immune to Trauma while Fervor is active").mods.at(0).stat == "ImmuneToTrauma");
+    CHECK(parseModLine("Immune to Trauma while Fervor is active").mods.at(0).conditions.at(0).flag == "fervor");
+    CHECK(parseModLine("Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts").mods.at(0).stat ==
+          "MaxFireResistance");
 }

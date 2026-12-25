@@ -769,13 +769,17 @@ TOB_NOINLINE std::optional<ParseResult> rawLegendaryLines(const std::string& who
     }
     // Silent Monologue (tlidb hover; owner, 2026-11-05): Extremity's hits deal only their highest or lowest value.
     // ASSUMED: Reap What You Sow's Unlucky Damage is always up, as a Min Damage hit comes well within its 8 s. Piece for
-    // the Crown changes Evade only.
+    // the Crown changes Evade only (Defence.cpp).
     static const Re kExtremity = re(R"(^has extremity when evasion is no less than (\d+)$)");
     static const Re kReap = re(R"(^while having extremity, gains unlucky damage when dealing min damage\. lasts [\d.]+ ?s$)");
-    static const Re kCrown = re(R"(^while having extremity, gains lucky evading and -[\d.]+% evade upper limit when dealing max damage\. lasts [\d.]+ ?s$)");
-    if (rxMatch(whole, nm, kCrown)) {
+    static const Re kCrown = re(R"(^while having extremity, gains lucky evading and -([\d.]+)% evade upper limit when dealing max damage\. lasts [\d.]+ ?s$)");
+    if (rxMatch(whole, nm, kCrown)) {   // up all fight like it: a Max Damage hit comes well within its 8 s
+        for (Mod mod : {make("EvasionLucky", ModType::Flag, 1.0), make("MaxEvade", ModType::Base, -std::stod(nm[1].str()))}) {
+            mod.conditions.push_back({"", false, "evasion", 100000.0});
+            mod.source = std::string(source);
+            result.mods.push_back(std::move(mod));
+        }
         result.ok = true;
-        result.inert = true;
         return result;
     }
     const bool extremity = rxMatch(whole, nm, kExtremity);

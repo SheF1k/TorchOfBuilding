@@ -99,7 +99,7 @@ private:
             const Loss& l = d.losses[i];
             if (l.every <= 0.0 || l.pool == Loss::Pool::Shield || (l.pool == Loss::Pool::Damage && d_.maxEnergyShield > 0.0)) continue;
             for (; nextLoss_[i] <= t; nextLoss_[i] += l.every)
-                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? maxLife_ : life_), l.pool == Loss::Pool::Life, tot);
+                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Current ? life_ : maxLife_), l.pool == Loss::Pool::Life, tot);
         }
         if (d_.cannotRestoreLife) return;
         for (std::size_t i = 0; i < d.restores.size(); ++i) {
