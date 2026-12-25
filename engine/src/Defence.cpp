@@ -29,9 +29,9 @@ constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
 constexpr double kDefaultEnemyLevel = 90.0;
 constexpr double kInjuryBufferCap = 80.0;       // tlidb Injury Buffer
 constexpr double kDefaultFightSeconds = 60.0;   // ASSUMED
-// Enemy crits. No source gives a monster's own crit chance (tlidb, tli-dps-calc's monster table; looked 2026-12-22), so
-// enemies crit only by a line or the Config. 150% damage: "All units", tlidb Critical Strike.
-constexpr double kDefaultEnemyCritChance = 0.0, kDefaultEnemyCritDamage = 100.0 + constants::kBaseCritDamagePct;
+// Enemy crits. No source gives a monster's own crit chance (tlidb, tli-dps-calc's monster table; looked 2026-12-22): 5%,
+// as the owner has it (2026-12-25), unless the Config says otherwise. 150% damage: "All units", tlidb Critical Strike.
+constexpr double kDefaultEnemyCritChance = 5.0, kDefaultEnemyCritDamage = 100.0 + constants::kBaseCritDamagePct;
 
 // A monster's Accuracy at levels 1-90 (680 from 90 on): tli-dps-calc's monster table, from its CC0 data
 // (data/derived/npc-reference.json, https://github.com/SheF1k/tli-dps-calc; 2026-12-02). It spans tlidb's 130-680.
@@ -66,13 +66,16 @@ Config withAttributes(const ModDB& db, Config config) {
 }
 
 // How often the enemy's hits crit, and what a crit multiplies the hit by after Critical Strike Damage Mitigation, which
-// takes its % (up to 100%) off the damage above a normal hit (tlidb).
+// takes its % (up to 100%) off the damage above a normal hit (tlidb). A Netherrealm map adds Rating (100 a point of
+// chance, as yours) and Critical Strike Damage.
 void setEnemyCrits(Defences& d, const ModDB& db, const EvalContext& ctx) {
     const Config& config = *ctx.config;
     d.enemyCritChance = db.flag("EnemyGuaranteedCrit", ctx)
                             ? 1.0
-                            : std::clamp(config.varOr("enemy critical strike chance", kDefaultEnemyCritChance) / 100.0, 0.0, 1.0);
-    const double extra = std::max(0.0, config.varOr("enemy critical strike damage", kDefaultEnemyCritDamage) / 100.0 - 1.0);
+                            : std::clamp((config.varOr("enemy critical strike chance", kDefaultEnemyCritChance) +
+                                          db.sum(ModType::Base, {"EnemyCritRating"}, ctx) / 100.0) / 100.0, 0.0, 1.0);
+    const double extra = std::max(0.0, (config.varOr("enemy critical strike damage", kDefaultEnemyCritDamage) +
+                                        db.sum(ModType::Base, {"EnemyCritDamage"}, ctx)) / 100.0 - 1.0);
     const double mitigation = std::clamp(db.sum(ModType::Base, {"CritDamageMitigation"}, ctx) / 100.0, 0.0, 1.0);
     d.enemyCritMultiplier = 1.0 + extra * (1.0 - mitigation);
 }
@@ -376,6 +379,7 @@ Defences calculateDefences(const BuildState& build) {
         e.taken = taken(t, true, true);
         e.maxHit = e.taken > 0.0 ? d.ehpPool / e.taken : std::numeric_limits<double>::infinity();
         e.maxCritHit = e.maxHit / d.enemyCritMultiplier;
+        e.averageHit = e.maxHit / critAverage;
         e.attackEhp = attackAvoid > 0.0 ? e.maxHit / critAverage / attackAvoid : std::numeric_limits<double>::infinity();
         e.spellEhp = spellAvoid > 0.0 ? e.maxHit / critAverage / spellAvoid : std::numeric_limits<double>::infinity();
         const double dot = taken(t, false, true);

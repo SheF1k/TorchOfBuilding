@@ -99,7 +99,7 @@ const Row kRows[] = {
     {"enemy accuracy", "Enemy Accuracy", G::Enemy, K::Count, false, 10.0},
     {"enemy count", "Enemies in the fight", G::Enemy, K::Count},
     {"seconds between enemy hits", "Enemy hits you every (s, 0 = one hit)", G::Enemy, K::Number, false, 0.5},
-    {"enemy critical strike chance", "Enemy Critical Strike Chance", G::Enemy, K::Percent},
+    {"enemy critical strike chance", "Enemy Critical Strike Chance (5% if unset)", G::Enemy, K::Percent},
     {"enemy critical strike damage", "Enemy Critical Strike Damage (150% if unset)", G::Enemy, K::Percent},
     {"not fighting an elite", "Enemy is not an Elite", G::Enemy, K::Flag},
     {"enemy locked on", "Enemy is Locked On (Track)", G::Enemy, K::Flag},

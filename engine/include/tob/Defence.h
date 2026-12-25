@@ -89,9 +89,9 @@ struct Defences {
     // duration", or 60 s when that is unset (ASSUMED).
     double enemyHitEvery = 0.0, enemyFightSeconds = 60.0;
     // The enemy's Critical Strikes on you: the chance (0-1; 1 by Malign Embrace while the enemy is Nearby, else Config
-    // "enemy critical strike chance", 0 unset) and what one multiplies a hit by, after your Critical Strike Damage
+    // "enemy critical strike chance", 5% unset) and what one multiplies a hit by, after your Critical Strike Damage
     // Mitigation (Config "enemy critical strike damage", 150% unset).
-    double enemyCritChance = 0.0, enemyCritMultiplier = 1.5;
+    double enemyCritChance = 0.05, enemyCritMultiplier = 1.5;
     // hitSurvival's hits: it rolls no dice, so they are crits only when every hit is one (owner, 2026-12-22).
     double simulatedCrit() const { return enemyCritChance >= 1.0 ? enemyCritMultiplier : 1.0; }
 
@@ -101,6 +101,7 @@ struct Defences {
         double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation; no crit
         double maxHit = 0.0;     // the biggest single normal hit survived: pool / taken
         double maxCritHit = 0.0; // ... of a hit that crits, before its crit
+        double averageHit = 0.0;     // the biggest hit survived with the enemy's crits averaged in (not your avoidance)
         double attackEhp = 0.0;  // average over many attack hits: evade and Attack Block count
         double spellEhp = 0.0;   // ... spell hits: Spell Block counts
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only

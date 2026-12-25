@@ -33,8 +33,10 @@ struct MapLine {
     struct Ailment {
         std::vector<std::string> lines;
         std::vector<std::string> immunities;   // the stats that make a build immune to it
+        std::string state;                     // what it leaves you ("Blinded"), for the lines that need it
     };
     std::vector<Ailment> ailments;
+    std::string needs;                // counts only while another line keeps you so ("Upon being Blinded, ..."): an Ailment's state
     bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
     std::string note;
 };

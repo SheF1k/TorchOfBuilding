@@ -149,7 +149,9 @@ public:
         };
         auto* top = new QHBoxLayout;
         top->setSpacing(12);
-        top->addWidget(label(card.title, "color: #c9a57c;", 16), 1, Qt::AlignVCenter);
+        keywords::Label* title = label(card.title, "color: #c9a57c;", 16);
+        title->setName();
+        top->addWidget(title, 1, Qt::AlignVCenter);
         if (!card.counter.isEmpty()) {
             QLabel* counter = label(card.counter, "color: #f2f2f2;", 16);
             counter->setWordWrap(false);

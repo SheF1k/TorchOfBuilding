@@ -36,7 +36,8 @@ struct Glossary {
     std::vector<std::unique_ptr<Word>> words;
     QHash<QString, const Word*> titles;
     QHash<QString, const Word*> cores;
-    QHash<QString, std::vector<std::pair<QString, const Word*>>> forms;   // by first word, the longest wording first
+    // By first word, the longest wording first; without a word: a name that only contains a keyword, passed over whole.
+    QHash<QString, std::vector<std::pair<QString, const Word*>>> forms;
     QHash<QString, std::vector<Hit>> found;                               // find()'s answers
 
     const Word* add(const QString& title, const QStringList& lines) {
@@ -98,9 +99,25 @@ void addCores(Glossary& g, const nlohmann::json& boards, const nlohmann::json& c
     }
 }
 
+void sortForms(Glossary& g) {
+    for (auto& list : g.forms)
+        std::stable_sort(list.begin(), list.end(), [](const auto& a, const auto& b) { return a.first.size() > b.first.size(); });
+}
+
+// Names that contain a keyword become forms of no keyword. Not a name that is also how a stat is written: the aura
+// Elemental Resistance, whose word is a keyword in "+4% Elemental Resistance" (the owner's in-game screenshot).
+void addNames(Glossary& g, const QStringList& names) {
+    QStringList holding;
+    for (const QString& n : names)
+        if (n != "Elemental Resistance" && !find(n).empty()) holding << n;
+    for (const QString& n : holding) addForm(g, n, nullptr);
+    g.found.clear();
+    sortForms(g);
+}
+
 }  // namespace
 
-void load(const QString& dataDir) {
+void load(const QString& dataDir, const QStringList& names) {
     Glossary& g = glossary();
     g = Glossary{};
     const QDir json(QDir(dataDir).filePath("json"));
@@ -121,8 +138,8 @@ void load(const QString& dataDir) {
             addForm(g, title, word);
         }
     addCores(g, readJson(json, "talent_boards.json"), readJson(json, "crafting.json"));
-    for (auto& list : g.forms)
-        std::stable_sort(list.begin(), list.end(), [](const auto& a, const auto& b) { return a.first.size() > b.first.size(); });
+    sortForms(g);
+    addNames(g, names);
 }
 
 std::vector<const Word*> all() {
@@ -158,7 +175,7 @@ const std::vector<Hit>& find(const QString& text) {
                 const qsizetype after = i + form.size();
                 if (after > text.size() || QStringView(text).mid(i, form.size()) != form) continue;
                 if (after < text.size() && inWord(form.back()) && inWord(text[after])) continue;
-                hits.push_back({int(i), int(form.size()), word});
+                if (word) hits.push_back({int(i), int(form.size()), word});
                 next = after;
                 break;
             }
@@ -203,12 +220,14 @@ QString html(const QString& text, const QColor& textColour) {
 // --- Text and Label ----------------------------------------------------------------------------------
 
 void Text::set(const QString& text, const QFont& font, double width, const QColor& colour, Qt::Alignment align, const Word* whole,
-               const Word* except) {
-    const QString key = QString("%1|%2|%3|%4|%5|%6|").arg(font.key()).arg(width).arg(colour.rgba()).arg(int(align)).arg(quintptr(whole)).arg(quintptr(except)) + text;
+               const std::vector<const Word*>& except) {
+    QString key = QString("%1|%2|%3|%4|%5|").arg(font.key()).arg(width).arg(colour.rgba()).arg(int(align)).arg(quintptr(whole));
+    for (const Word* w : except) key += QString("%1|").arg(quintptr(w));
+    key += text;
     if (layout_ && key == key_) return;
     key_ = key;
     hits_ = whole ? std::vector<Hit>{{0, int(text.size()), whole}} : find(text);
-    std::erase_if(hits_, [&](const Hit& h) { return h.word == except; });
+    std::erase_if(hits_, [&](const Hit& h) { return std::find(except.begin(), except.end(), h.word) != except.end(); });
     QString shown = text;
     shown.replace('\n', QChar::LineSeparator);
     layout_ = std::make_unique<QTextLayout>(shown, font);
@@ -274,8 +293,13 @@ void Label::setWhole(const Word* word) {
     update();
 }
 
-void Label::setExcept(const Word* word) {
-    except_ = word;
+void Label::setExcept(std::vector<const Word*> words) {
+    except_ = std::move(words);
+    update();
+}
+
+void Label::setName() {
+    name_ = true;
     update();
 }
 
@@ -284,10 +308,11 @@ bool Label::plain() const {
 }
 
 bool Label::hasKeywords() const {
+    if (name_) return false;
     if (!plain()) return text().contains(QString("href=\"") + kLink);
     if (whole_) return true;
     const auto& hits = keywords::find(text());
-    return std::any_of(hits.begin(), hits.end(), [this](const Hit& h) { return h.word != except_; });
+    return std::any_of(hits.begin(), hits.end(), [this](const Hit& h) { return std::find(except_.begin(), except_.end(), h.word) == except_.end(); });
 }
 
 // The text's box, as QLabel works it out.
@@ -379,8 +404,10 @@ public:
 
     const Word* word() const { return word_; }
 
-    void fill(const Word* word) {
+    // above: the keywords of the cards it was opened from, the first opened first.
+    void fill(const Word* word, std::vector<const Word*> above) {
         word_ = word;
+        above.push_back(word);
         setStyleSheet(QString("#keywordCard { border-radius: %1px; border: 1px solid #3c3e44; background: #17181b; }").arg(theme::radius()));
         auto* fresh = new QWidget;
         fresh->setAttribute(Qt::WA_TranslucentBackground);
@@ -391,7 +418,7 @@ public:
             auto* l = new Label(text);
             l->setTextFormat(Qt::PlainText);
             l->setWordWrap(true);
-            l->setExcept(word);
+            l->setExcept(above);
             l->setStyleSheet(QString("color: %1; font-size: 14px; background: transparent;").arg(colour));
             v->addWidget(l);
             return l;
@@ -667,7 +694,9 @@ private:
         if (spare_.empty()) spare_.push_back(new WordCard);
         WordCard* c = spare_.back();
         spare_.pop_back();
-        c->fill(word);
+        std::vector<const Word*> above;
+        for (const WordCard* o : open_) above.push_back(o->word());
+        c->fill(word, std::move(above));
         c->move(spot(c->size(), where, source));
         open_.push_back(c);
         disconnect(gone_);   // a page rebuilt under the pointer: its label goes without a word

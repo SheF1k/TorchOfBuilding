@@ -631,8 +631,14 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     auto* head = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     titles->setSpacing(2);
-    titles->addWidget(label(card.name, c.name, 1.35, true));
-    if (!card.typeLine.isEmpty()) titles->addWidget(label(card.typeLine, dim));
+    keywords::Label* title = label(card.name, c.name, 1.35, true);
+    title->setName();
+    titles->addWidget(title);
+    if (!card.typeLine.isEmpty()) {
+        keywords::Label* type = label(card.typeLine, dim);
+        type->setName();   // the base's name on a legendary
+        titles->addWidget(type);
+    }
     if (card.requiredLevel > 0) titles->addWidget(label(QString("Require lv %1").arg(card.requiredLevel), dim));
     if (card.energy > 0) {
         titles->addWidget(label(QString("Energy %1").arg(card.energy), ink));

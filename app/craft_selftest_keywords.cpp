@@ -4,6 +4,7 @@
 
 #include "CraftBoard.h"
 #include "GearView.h"
+#include "KeywordNames.h"
 #include "Keywords.h"
 #include "SkillCard.h"
 
@@ -214,6 +215,74 @@ void checkHeldCard() {
     key(window, QEvent::KeyRelease, Qt::Key_Control);
 }
 
+// A keyword that is only part of a thing's name is none there (owner, 2026-12-25: the base "Eternal Sleep Ice Ring").
+void checkNames(const Selftest& self) {
+    const QString folder = QString::fromStdString(self.dataDir.string());
+    const QStringList names = gameNames(self.game, self.data, folder);
+    keywords::load(folder);   // without the names: which of them hold a keyword
+    QStringList holding;
+    for (const QString& n : names)
+        if (const auto& found = keywords::find(n); !found.empty() && found.front().length < n.size()) holding << n;
+    keywords::load(folder, names);
+    QStringList wrong;
+    for (const QString& n : holding)
+        if (n != "Elemental Resistance" && !keywords::find(n).empty()) wrong << n;
+    if (!wrong.isEmpty()) std::cout << "       with a keyword: " << wrong.join(", ").toStdString() << std::endl;
+    check(holding.size() > 250 && holding.contains("Eternal Sleep Ice Ring") && wrong.isEmpty(),
+          "the " + std::to_string(holding.size()) + " names that contain a keyword stay plain");
+    check(hits("they enter Eternal Sleep for 2s", {"Eternal Sleep"}) && hits("Eternal Sleep", {"Eternal Sleep"}),
+          "Eternal Sleep is a keyword where it is meant");
+    check(hits("Dance Step: Eternal Sleep", {"Dance Step: Eternal Sleep"}), "a keyword that contains another stays one");
+    check(hits("+4% Elemental Resistance", {"Elemental"}) && hits("Supports Shadow Shot. +10% Defense", {"Defense"}),
+          "a name in a line is passed over, the line's own keywords are not");
+
+    ItemCard ring;
+    ring.name = "Eternal Sleep Ice Ring";
+    ring.rows.push_back({"Enemies enter Eternal Sleep for 2s", QColor("#e05050")});
+    ItemCardPopup popup(nullptr);
+    popup.showCard(ring, QRect(300, 300, 90, 120));
+    const auto* line = labelWith(&popup, "Eternal Sleep");
+    check(line && line->text() == ring.rows[0].text, "on the ring's card the affix line has the keyword and the name has not");
+    popup.hide();
+    // A name that is a keyword whole is still the card's title.
+    SkillCard::showFor(self.game.skill("Blind"), "Blind", 20, {}, QRect(300, 300, 40, 40));
+    bool title = false, linked = false;
+    for (QLabel* l : SkillCard::instance()->findChildren<QLabel*>())
+        if (const auto* k = dynamic_cast<const keywords::Label*>(l); k && k->text() == "Blind") title = true, linked = linked || k->hasKeywords();
+    check(!keywords::find("Blind").empty() && title && !linked, "a skill card's title is no keyword");
+    SkillCard::hideNow();
+}
+
+// Cards opened from cards: none shows a keyword whose card is open above it, so they cannot go in circles (owner,
+// 2026-12-25: Ailment, Trauma, Ailment, Ignite ...).
+void checkNoCircles() {
+    QWidget window;
+    window.show();
+    ItemCard gloves;
+    gloves.name = "Thunder Manipulator";
+    gloves.rows.push_back({"Inflicts 4 additional stack(s) of Numbed", QColor("#e05050")});
+    ItemCardPopup popup(&window);
+    popup.showCard(gloves, QRect(300, 300, 90, 120));
+    key(window, QEvent::KeyPress, Qt::Key_Control);
+    const QStringList path{"Numbed", "Elemental Ailment", "Frostbite", "Ailment", "Trauma"};
+    const QWidget* card = &popup;
+    bool opened = true, plain = true;
+    for (const QString& title : path) {
+        opened = opened && pointAt(card, title, true);
+        if (!opened) break;
+        card = keywords::openCards().back();
+        for (const QString& above : openTitles())
+            if (above != "Frostbite") plain = plain && !labelWith(card, above);   // Frostbite Rating has another card of that title
+    }
+    check(opened && openTitles() == path, "the owner's chain of cards opens");
+    check(plain, "no card marks a keyword that is open above it");
+    check(!pointAt(card, "Ailment", true) && openTitles() == path, "Trauma's card does not open Ailment again");
+    check(pointAt(keywords::openCards()[1], "Ignite", true) && openTitles() == QStringList{"Numbed", "Elemental Ailment", "Ignite"},
+          "another keyword of a card above takes the place of what it had opened");
+    key(window, QEvent::KeyRelease, Qt::Key_Control);
+    check(openTitles().isEmpty(), "and all go with Ctrl");
+}
+
 void checkSkillCard(const Selftest& self) {
     // Rich text: the skill cards' lines.
     const nlohmann::json* card = self.game.skill("Berserking Blade");
@@ -231,5 +300,7 @@ void selftestKeywords(const Selftest& self) {
     checkPageKeyword();
     checkPaintedRow();
     checkHeldCard();
+    checkNames(self);
+    checkNoCircles();
     checkSkillCard(self);
 }

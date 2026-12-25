@@ -13,6 +13,7 @@
 #include "PactEditor.h"
 #include "FollowerEditor.h"
 #include "GameImages.h"
+#include "KeywordNames.h"
 #include "Keywords.h"
 #include "HoverStyle.h"
 #include "SkillBoard.h"
@@ -927,7 +928,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         craftData_ = files.editors.get();
         setSkillIconDir(QDir(dataDir_).filePath("icons"));
         loadGameImages(dataDir_);
-        keywords::load(dataDir_);
+        keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
     } catch (const std::exception& e) {
         output_->setHtml("<h2>Could not load game data</h2><p>" + html(e.what()) + "</p>");
         return;

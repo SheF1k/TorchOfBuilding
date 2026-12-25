@@ -201,7 +201,8 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
 TEST_CASE("Netherrealm: the immunities that keep a map's ailments off count as modelled") {
     const std::pair<const char*, const char*> kLines[] = {
         {"Immune to Frostbite", "ImmuneToFrostbite"}, {"Immune to Numbed", "ImmuneToNumbed"}, {"Immune to Weaken", "ImmuneToWeaken"},
-        {"Immune to Blinding", "ImmuneToBlinding"}, {"Immune to Paralysis", "ImmuneToParalysis"}, {"Immune to Paralysis and Slow", "ImmuneToParalysis"},
+        {"Immune to Blinding", "ImmuneToBlinding"}, {"Immune to Paralysis", "ImmuneToParalysis"}, {"Immune to Paralysis and Slow", "ImmuneToParalysisAndSlow"},
+        {"Immune to Slow", "ImmuneToSlow"}, {"Immune to Ignite", "ImmuneToIgnite"},
         {"Immune to both Blinding and Weaken", "ImmuneToBlindingAndWeaken"}, {"Immune to Elemental Ailments", "ImmuneToElementalAilments"},
         {"Immune to Ailments", "ImmuneToElementalAilments"}, {"Immune to crowd control effects", "ImmuneToCrowdControl"}};
     for (const auto& [line, stat] : kLines) {
@@ -293,8 +294,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
     CHECK(readMapLine("+10% additional monster Life").lifeFactor == Approx(1.1));
     CHECK(readMapLine("The stage has 2 more Rare monsters with Cold Blessing").kind == Kind::NoEffect);
     // One monster's own state, your distance or an ailment on you is not guessed at.
-    for (const char* given : {"Rare monsters take -10% additional damage from attacks dealt from more than 6 m away", "Upon being Blinded, you gain -10% additional Attack and Cast Speed",
-                              "-10% additional damage taken for Cursed Rare monsters", "You lose 5 Blur Rating every second"}) {
+    for (const char* given : {"-10% additional damage taken for Cursed Rare monsters", "You lose 5 Blur Rating every second"}) {
         INFO(given);
         CHECK(readMapLine(given).kind == Kind::NotCounted);
     }
@@ -303,7 +303,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
 TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to be") {
     std::ifstream file(std::string(TOB_DATA_DIR) + "/json/map_modifiers_owner.json");
     const nlohmann::json kept = nlohmann::json::parse(file);
-    CHECK(kept["modifiers"].size() >= 58);
+    CHECK(kept["modifiers"].size() >= 92);
     int counted = 0;
     for (const auto& m : kept["modifiers"]) {
         INFO(m["text"].get<std::string>());
@@ -314,7 +314,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 32);
+    CHECK(counted >= 51);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -350,6 +350,93 @@ TEST_CASE("Netherrealm: Blind costs all damage and Paralysis has you take more, 
         CHECK(row.toughness == Approx(c.toughness).margin(1e-9));
     }
     CHECK(run({}, "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently").damage == Approx(-0.2));
+}
+
+TEST_CASE("Netherrealm: Scorch, Slow and constant Paralysis are always up, unless the build is immune") {
+    const GameData data = attackData();
+    const std::string scorch = "When Magic and Rare monsters take damage, there is a 100% chance to inflict Scorch on you. Lasts for 5s. Interval: 0.5s";
+    const std::string slow = "Rare monsters inflict a stack of Slow effect on targets within 8 m of them for 3 s every 2 s. Stacks up to 3 times.";
+    const std::string paralysed = "You are constantly Paralyzed. The Paralysis Effect gains an additional effect: +50% additional Physical Damage taken";
+    auto run = [&](const std::string& own, int level = 0) {
+        nlohmann::json build = attackBuild(false, false);
+        if (!own.empty()) build["extra_lines"].push_back(own);
+        return netherrealmReport(data, build, {level, {scorch, slow, paralysed}});
+    };
+    const MapReport bare = run("");
+    CHECK(bare.town.defences.fire.effective - bare.map.defences.fire.effective == Approx(20.0));
+    CHECK(bare.town.defences.erosion.effective - bare.map.defences.erosion.effective == Approx(20.0));
+    const MapReport deep = run("", 90);   // Deep Space
+    CHECK(deep.town.defences.fire.effective - deep.map.defences.fire.effective == Approx(30.0));
+    CHECK(bare.rows[1].damage == Approx(-0.18));
+    CHECK(bare.rows[1].line.elites);
+    CHECK(bare.map.defences.physicalEhp.maxHit == Approx(bare.town.defences.physicalEhp.maxHit / 1.15 / 1.5));
+    struct Case { const char* line; bool scorch, slow, paralysed; };
+    for (const Case& c : {Case{"Immune to Ignite", false, true, true}, Case{"Immune to Elemental Ailments", false, true, true}, Case{"Immune to Slow", true, false, true},
+                          Case{"Immune to Paralysis", true, true, false}, Case{"Immune to Paralysis and Slow", true, false, false},
+                          Case{"Immune to crowd control effects", true, false, false}, Case{"Immune to Frostbite", true, true, true}}) {
+        INFO(c.line);
+        const MapReport r = run(c.line);
+        CHECK(r.rows[0].line.lines.empty() == !c.scorch);
+        CHECK(r.rows[1].line.lines.empty() == !c.slow);
+        CHECK(r.rows[2].line.lines.empty() == !c.paralysed);
+    }
+}
+
+TEST_CASE("Netherrealm: what follows from Blind or Paralysis counts while another affix keeps you so") {
+    const std::string blinds = "Rare monsters will be forced to Blink near you when they are within 8m of you; +50% chance for Magic and Rare monsters to inflict Blind and Paralysis for 4 s on hit";
+    const std::string constant = "You are constantly Paralyzed.";
+    const std::string slower = "Upon being Blinded, you gain -46% additional Attack and Cast Speed", weaker = "Upon receiving Paralysis, you deal -46% additional damage";
+    auto damage = [&](const std::string& line, const std::string& with, const std::string& own = "") {
+        nlohmann::json build = attackBuild(false, false);
+        if (!own.empty()) build["extra_lines"].push_back(own);
+        return netherrealmReport(attackData(), build, {0, {line, with}}).rows[0].damage;
+    };
+    CHECK(damage(slower, blinds) == Approx(-0.46));
+    CHECK(damage(weaker, blinds) == Approx(-0.46));
+    CHECK(damage(weaker, constant) == Approx(-0.46));
+    CHECK(damage(slower, constant) == Approx(0.0).margin(1e-9));
+    CHECK(damage(slower, "+40% additional Drop Quantity") == Approx(0.0).margin(1e-9));
+    CHECK(damage(slower, blinds, "Immune to Blinding") == Approx(0.0).margin(1e-9));
+    CHECK(damage(weaker, blinds, "Immune to Blinding") == Approx(-0.46));
+}
+
+TEST_CASE("Netherrealm: monsters' crits go up from 5% and 150% (owner, 2026-12-25)") {
+    const std::string line = "+5,900 Base Critical Strike Rating and +100% Critical Strike Damage for monsters";
+    auto run = [&](const std::string& own) {
+        nlohmann::json build = attackBuild(false, false);
+        if (!own.empty()) build["extra_lines"].push_back(own);
+        return netherrealmReport(attackData(), build, {0, {line}});
+    };
+    const MapReport r = run("");
+    CHECK(r.rows[0].line.kind == Kind::Counted);
+    CHECK(r.town.defences.enemyCritChance == Approx(0.05));
+    CHECK(r.map.defences.enemyCritChance == Approx(0.64));
+    CHECK(r.map.defences.enemyCritMultiplier == Approx(2.5));
+    CHECK(r.map.defences.fireEhp.maxHit == Approx(r.town.defences.fireEhp.maxHit));   // a normal hit's
+    CHECK(r.rows[0].toughness == Approx(1.025 / 1.96 - 1.0));
+    CHECK(run("+100% Critical Strike Damage Mitigation").rows[0].toughness == Approx(0.0).margin(1e-9));
+}
+
+TEST_CASE("Netherrealm: attacks from afar go by the Config's distance") {
+    auto damage = [&](double metres) {
+        nlohmann::json build = attackBuild(false, false);
+        if (metres > 0.0) build["config"]["vars"]["metres from the dummy"] = metres;
+        return netherrealmReport(attackData(), build, {0, {"Rare monsters take -90% additional damage from attacks dealt from more than 6 m away"}}).rows[0].damage;
+    };
+    CHECK(damage(0.0) == Approx(0.0).margin(1e-9));
+    CHECK(damage(6.0) == Approx(0.0).margin(1e-9));
+    CHECK(damage(8.0) == Approx(-0.9));
+}
+
+TEST_CASE("Netherrealm: Armor taken by Rare monsters' hits, and what no source gives") {
+    CHECK(readMapLine("When Rare monsters hit a target, they reduce the target's Armor by -60% for 4 s").lines == std::vector<std::string>{"-60% additional Armor"});
+    for (const char* text : {"When Magic and Rare monsters are defeated, there is a 100% chance to inflict Rot on you. Lasts for 5s",
+                             "Monsters deal +15% additional damage to Life",
+                             "Deal -17% additional damage for each Curse effect you have received"}) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::NotCounted);
+        CHECK(readMapLine(text).note != "The calculation does not read this wording");
+    }
 }
 
 TEST_CASE("Netherrealm: Rare monsters under control effects, on a build that uses them") {

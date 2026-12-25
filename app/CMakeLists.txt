@@ -59,6 +59,8 @@ add_library(tob_app_ui STATIC
     Effects.h
     HoverStyle.h
     HoverStyle.cpp
+    KeywordNames.h
+    KeywordNames.cpp
     Keywords.h
     Keywords.cpp
     Theme.h

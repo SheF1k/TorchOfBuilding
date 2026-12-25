@@ -26,7 +26,9 @@ struct Word {
 };
 
 // Reads the glossary from the data folder's json; until then (or without it) no word is a keyword.
-void load(const QString& dataDir);
+// names: the game's named things (gameNames): a keyword that is only part of one, as in the base "Eternal Sleep Ice Ring",
+// stays plain wherever that name stands (owner, 2026-12-25).
+void load(const QString& dataDir, const QStringList& names = {});
 // All of them, for the checks.
 std::vector<const Word*> all();
 const Word* named(const QString& title);
@@ -49,9 +51,9 @@ QString html(const QString& text, const QColor& textColour = Qt::white);
 // crafting boards share.
 class Text {
 public:
-    // whole: the text is this one keyword, whatever find() says; except: this one stays plain (its own card).
+    // whole: the text is this one keyword, whatever find() says; except: these stay plain (Label::setExcept).
     void set(const QString& text, const QFont& font, double width, const QColor& colour, Qt::Alignment align = Qt::AlignLeft,
-             const Word* whole = nullptr, const Word* except = nullptr);
+             const Word* whole = nullptr, const std::vector<const Word*>& except = {});
     double height() const { return height_; }
     // Draws it in the painter's pen, in the rect by align's vertical part.
     void draw(QPainter& p, const QRectF& rect, Qt::Alignment align);
@@ -72,7 +74,9 @@ class Label : public QLabel {
 public:
     explicit Label(const QString& text = {}, QWidget* parent = nullptr);
     void setWhole(const Word* word);   // the whole text is one keyword (a Blending Ritual's name)
-    void setExcept(const Word* word);  // this one is plain here: the card is its own
+    // These are plain here: a keyword card's own, and those of the cards it was opened from, so cards never open in circles.
+    void setExcept(std::vector<const Word*> words);
+    void setName();                    // the text is a name or title: no word of it is a keyword
     bool hasKeywords() const;
     bool overKeyword() const { return over_; }   // the pointer is on one
     // Where its keyword of this title stands (null rect: none), for the checks.
@@ -88,7 +92,8 @@ private:
     QRectF textRect() const;
     void layOut() const;
     const Word* whole_ = nullptr;
-    const Word* except_ = nullptr;
+    std::vector<const Word*> except_;
+    bool name_ = false;
     bool over_ = false;
     mutable Text text_;
 };
