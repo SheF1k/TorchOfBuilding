@@ -2347,6 +2347,13 @@ TEST_CASE("Frostfire Rampage: its uptime, Restless Ice-Fire, Ice-Fire Radiance's
     CHECK(traitValue(alone, "Frostfire Rampage duration") == std::format("{:.2f} s", rampage->seconds));
     CHECK(rampage->held == Approx(rampage->seconds / cycle));
     CHECK(alone.hitDps == Approx(out + (in - out) * rampage->held));
+    // Ice-Fire Radiance: Life Regeneration at each start, down to 0 over 3 s: 1.5 s' worth of it a cycle.
+    const SkillDpsResult healing = run({"Ice-Fire Radiance"});
+    const auto again = std::ranges::find_if(healing.chanceStates, [](const ChanceState& c) { return c.var == "frostfire rampage up"; });
+    REQUIRE(again != healing.chanceStates.end());
+    REQUIRE(1.0 / again->eventsPerSecond > 3.0);
+    CHECK(healing.defences.lifeRegenPerSecond - alone.defences.lifeRegenPerSecond ==
+          Approx(0.10 * 1.5 * again->eventsPerSecond * healing.defences.maxLife));
     // Restless Ice-Fire: +24% Elemental Penetration during it.
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 100}}).hitDps > in);
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 0}}).hitDps == Approx(out));

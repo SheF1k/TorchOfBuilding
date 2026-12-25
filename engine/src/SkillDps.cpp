@@ -91,6 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
+        "AvoidPerChanneledStack", "EvasionPerMobilityUse", "FinisherRegain", "TroopRegainToYou", "FrostfireRegen", "TerraTrueDamagePerSpeed", "TerraDamageTakenPerSpeed",
         "EvasionLucky", "ShieldIntervalToLife", "BarrierAbsorbs", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
         "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
         "ShieldPerFullLoss", "SevereChargingProgress", "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
@@ -222,6 +223,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
     setAilmentAvoidance(r.defences, db, character);   // Defence.cpp; again, with Fervor and the channelled stacks known
+    windBarrier();   // DefenceUses.cpp
     if (channelled && s.is("Howling Gale")) galeSeconds();   // Channelling.cpp
     tides();   // Tides.cpp
     holyDomain();   // HolyDomain.cpp
@@ -236,6 +238,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     angerBurst();   // Anger.cpp
     if (build.vendetta.cooldown > 0.0) vendettaSting();   // Vendetta.cpp
     projectileSpeedShares();   // BonusShares.cpp
+    redShoes();   // DefenceUses.cpp
     mobilitySkills();   // Speed.cpp
     ferocity();   // Buffs.cpp
     elementalAilments();   // Ailments.cpp
@@ -624,6 +627,18 @@ TOB_NOINLINE std::optional<SkillDpsResult> incarnationBlend(const BuildState& bu
     return r;
 }
 
+// Ice-Fire Radiance: "Regenerates 10% Life and Mana per second when entering Frostfire Rampage. The effect gradually falls off
+// to 0 within 3 s", on average over a cycle.
+static void frostfireRegen(SkillDpsResult& r, const ModDB& db, const EvalContext& character, double cycle) {
+    double percent = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "FrostfireRegen" && db.applies(m, character)) percent += m.value * radianceIntegral(0.0, cycle, std::stod(m.group)) / cycle;
+    if (percent <= 0.0 || r.defences.cannotRestoreLife) return;
+    ModDB with = db;
+    with.add(calc::builtin("LifeRegenPct", ModType::Base, percent, "Ice-Fire Radiance"));
+    r.defences.lifeRegenPerSecond += lifeRegeneration(with, character, r.defences.maxLife) - lifeRegeneration(db, character, r.defences.maxLife);
+}
+
 TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& build) {
     const EvalContext character{0, 0, &build.config, "", nullptr};
     const ModDB& db = build.mods;
@@ -669,6 +684,7 @@ TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& buil
         if (!setRadiance) out.config.vars["frostfire radiance"] = radianceOut * 100.0;
         blendResults(r, calculateMainOnly(out), 1.0 - uptime);
     }
+    frostfireRegen(r, db, character, cycle);
     calc::traitStat(r, "Frostfire Rampage uptime", calc::traitPercent(uptime), {{"One every", calc::traitSeconds(cycle)}});
     calc::traitStat(r, "Frostfire Rampage duration", calc::traitSeconds(duration));
     calc::traitStat(r, "Frostfire Rampage cooldown", calc::traitSeconds(cooldown));

@@ -166,6 +166,10 @@ private:
         if (!d_.cannotRestoreLife) life_ = std::min(topLife_, life_ + blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * (topLife_ - life_));
         shield_ += blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * missingShield();
         if (d_.shieldCharge.startsOnBlock && blocks_ >= 1.0) startCharge(step);
+        // Arcane Shield's Secondary Physical Damage, the Block Chance's share of it. ASSUMED: lowered as a Physical hit is.
+        if (!saves_) return;
+        for (const Defences::Loss& l : d_.losses)
+            if (l.need == "Block" && l.of == Defences::Loss::Of::Flat) take(l.amount * blocks_ * d_.physicalEhp.taken, step);
     }
     // The pool's order (Defences::ehpPool): Mana's share while it lasts, then Energy Shield but for what bypasses it.
     void take(double amount, int step) {

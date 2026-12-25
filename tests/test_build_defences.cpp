@@ -2189,3 +2189,86 @@ TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enam
     spared.losses.clear();
     CHECK(hitSurvival(taking).repeated < hitSurvival(spared).repeated);
 }
+
+TEST_CASE("Defences that grow with what you use: channelled stacks, Mobility Skills, Combo Finishers, Blocks, Movement Speed") {
+    auto run = [](const char* skill, const std::vector<std::string>& lines, const nlohmann::json& active = nlohmann::json::array(), bool jumps = true) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        for (const auto& a : active) build["skills"]["active"].push_back(a);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (!jumps) build["config"]["flags_off"] = nlohmann::json::array({"used mobility skill recently"});
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    // Wind Barrier: at 5 stacks held, at most 8; nothing without channelling.
+    const std::string wind = "When the supported skill is channeled, +2% chance to avoid damage for every channeled stack, up to 8 time(s)";
+    CHECK(run("Test Channel", {wind}).defences.avoidChance == Approx(0.10));
+    CHECK(run("Test Channel", {wind, "+5 Max Channeled Stacks"}).defences.avoidChance == Approx(0.16));
+    CHECK(run("Test Beam", {wind}).defences.avoidChance == Approx(0.06));   // (1 + 5) / 2 on average
+    CHECK(run("Test Strike", {wind}).defences.avoidChance == 0.0);
+    // Emergency Avoidance: one use in 4 s holds a stack, a Mobility main skill all 4.
+    const std::string flee = "Gains a stack of buff when you use the supported skill: 10% Evasion per stack of buffs", evasion = "+10000 Evasion";
+    const nlohmann::json leap = nlohmann::json::array({{{"name", "Test Leap"}}});
+    const double still = run("Test Strike", {evasion}).defences.evasion;
+    CHECK(run("Test Strike", {evasion, flee}, leap).defences.evasion == Approx(1.1 * still));
+    CHECK(run("Test Strike", {evasion, flee}, leap, false).defences.evasion == Approx(still));
+    CHECK(run("Test Strike", {evasion, flee}).defences.evasion == Approx(still));
+    CHECK(run("Test Leap", {evasion, flee}).defences.evasion == Approx(1.4 * still));
+    // Vajra Handguards: one attack of a combo's three is the Finisher.
+    const std::string vajra = "+15% Life Regain and Shield Regain for Combo Finishers";
+    CHECK(run("Test Combo", {vajra}).defences.lifeRegain == Approx(5.0));
+    CHECK(run("Test Combo", {vajra}).defences.shieldRegain == Approx(5.0));
+    CHECK(run("Test Strike", {vajra}).defences.lifeRegain == 0.0);
+    // Arcane Shield: the Block Chance's share of 500 at each hit, lowered as a Physical hit; only in hits over time.
+    const std::string life = "+20000 Max Life", block = "+50% Attack and Spell Block Chance", hurts = "You take 500 Secondary Physical Damage when Blocking";
+    auto survived = [&](const std::vector<std::string>& lines) {
+        Defences d = run("Test Strike", lines).defences;
+        d.enemyHitEvery = 1.0;
+        return hitSurvival(d).repeated;
+    };
+    CHECK(survived({life, block, hurts}) < survived({life, block}));
+    CHECK(survived({life, hurts}) == Approx(survived({life})));
+    // The follower's Life Tonic.
+    CHECK(run("Test Strike", {"Restores 3% Max Life per second while the skill lasts"}).defences.lifeRecovery(0.5) ==
+          Approx(0.03 * run("Test Strike", {}).defences.maxLife));
+    // Red Shoes of Cruelty: +100% Movement Speed is 8% of both pools a second and +38% damage; capped at 15% and 75%.
+    const std::string shoes = "[Red Shoes of Cruelty] While Main Terra Skill is active, takes True Damage equal to a percentage of Max Life and Energy Shield. "
+                              "This percentage equals 8% of Movement Speed bonus, up to 15%";
+    const std::string harder = "While Main Terra Skill is active, additionally increases the damage taken by enemies within the Terra Skill Area by a percentage "
+                               "that equals 38% of Movement Speed bonus, up to 75%";
+    const double terra = run("Test Terra", {"+100% Movement Speed"}).dps;
+    const SkillDpsResult running = run("Test Terra", {shoes, harder, "+100% Movement Speed"});
+    REQUIRE(terra > 0.0);
+    CHECK(running.dps == Approx(1.38 * terra));
+    REQUIRE(running.defences.losses.size() == 1);
+    CHECK(running.defences.losses[0].amount == Approx(8.0));
+    CHECK(running.defences.losses[0].of == Defences::Loss::Of::MaxPools);
+    CHECK(run("Test Terra", {shoes, harder, "+300% Movement Speed"}).dps == Approx(1.75 * terra));
+    CHECK(run("Test Terra", {shoes, harder, "+300% Movement Speed"}).defences.losses.at(0).amount == Approx(15.0));
+    CHECK(run("Test Strike", {shoes, harder, "+100% Movement Speed"}).defences.losses.empty());
+}
+
+TEST_CASE("Alloy Covenant and United Stand: a share of the troops' Regain is yours; a support's Evasion reaches you") {
+    const std::string theirs = "+20% Life Regain and Energy Shield Regain for Minions",
+                      yours = "20% of the Life and Energy Shield Regain Effect of Synthetic Troop Minions is also applied to you";
+    auto regain = [](const char* skill, const std::vector<std::string>& lines) {
+        nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        const Defences d = calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+        CHECK(d.lifeRegain == Approx(d.shieldRegain));
+        return d.lifeRegain;
+    };
+    CHECK(regain("Summon Machine Guard", {theirs}) == 0.0);
+    CHECK(regain("Summon Machine Guard", {theirs, yours}) == Approx(4.0));
+    CHECK(regain("Chain Lightning", {theirs, yours}) == 0.0);
+    // Emergency Avoidance as a support, on the Mobility Skill cast every 4 s.
+    auto evasion = [](bool supported) {
+        nlohmann::json blink = {{"name", "Blink"}, {"level", 20}};
+        if (supported) blink["supports"] = {{{"name", "Emergency Avoidance"}, {"level", 20}}};
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}, blink}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"+10000 Evasion"}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences.evasion;
+    };
+    CHECK(evasion(true) > evasion(false) * 1.04);
+    CHECK(evasion(true) < evasion(false) * 1.07);
+}

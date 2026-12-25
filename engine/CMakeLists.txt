@@ -45,6 +45,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Attacks.cpp
     src/mechanics/Blessings.cpp
     src/mechanics/DefenceStates.cpp
+    src/mechanics/DefenceUses.cpp
     src/mechanics/NewGod.cpp
     src/mechanics/StackLoss.cpp
     src/mechanics/Chains.cpp

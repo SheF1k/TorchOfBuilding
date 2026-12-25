@@ -68,6 +68,21 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
     const auto& ll = lion["follower"]["player_lines"];
     check(std::count_if(ll.begin(), ll.end(), [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("For each "); }) == 4,
           "Adaptive Armor's four lines reach the player, always up");
+    const auto shared = [](const nlohmann::json& list, const std::string& text) {
+        return std::ranges::find_if(list, [&](const nlohmann::json& l) { return (l.is_string() ? l.get<std::string>() : l.value("text", "")) == text; });
+    };
+    const auto shieldMax = shared(ll, "-10% Max Elemental and Erosion Resistance");
+    check(shieldMax != ll.end() && shieldMax->is_object() && std::abs(shieldMax->value("uptime", 0.0) - 4.0 / 6.0) < 1e-9 &&
+              shared(ll, "Lasts 4s") == ll.end(),
+          "Frost Shield's effect on allies reaches the player, 4 s of 6 s");
+    nlohmann::json tonic = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                          {"innate", {{"name", "Tartarus: Life Tonic III"}}}}}};
+    FollowerEditor::writeLines(tonic, followers, skills);
+    const auto& tl = tonic["follower"]["player_lines"];
+    const auto heals = shared(tl, "Restores 3% Max Life per second while the skill lasts"),
+               atOnce = shared(tl, "Restores 30% Max Life when casting this skill if you are at Low Life. Interval: 10 s");
+    check(heals != tl.end() && heals->is_object() && std::abs(heals->value("uptime", 0.0) - 4.0 / 6.0) < 1e-9 && atOnce != tl.end() && atOnce->is_string(),
+          "Life Tonic heals the player: its regeneration for 4 s of 6 s, its Low Life heal in full");
     // GRosa2_Mana's Selene (owner, 2026-12-05): Tactical Synergy on both Charging Warcry (3 s of 4 s) and Shadow Dash
     // (3 s cooldown) is one buff, always up; Shadow Dash's debuff stacks refresh on each cast, so its 5 stacks hold.
     nlohmann::json selene = {

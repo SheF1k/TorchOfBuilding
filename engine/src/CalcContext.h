@@ -104,6 +104,11 @@ struct CalcContext {
     double shieldChargeStartsEvery();
     void fortitude();
     void shieldCharge();
+    // --- DefenceUses.cpp
+    void windBarrier();
+    void emergencyAvoidance();
+    void finisherRegain(double share);
+    void redShoes();
 
     // --- SpellBurst.cpp -------------------------------------------------------------------------------------
     std::optional<double> otherUsesCache;

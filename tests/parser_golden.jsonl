@@ -3928,7 +3928,7 @@
 {"in":"You have a Lv. 20 Precise Cruelty.","mods":[{"group":"precise cruelty","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}
 {"in":"You have a Lv. 20 Precise Spell Amplification.","mods":[{"group":"precise spell amplification","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}
 {"in":"You lose 1 stack(s) of Fortify when a skill is cast","inert":true,"ok":true}
-{"in":"You take 500 Secondary Physical Damage when Blocking","inert":true,"ok":true}
+{"in":"You take 500 Secondary Physical Damage when Blocking","mods":[{"group":"damage|flat|Block|0","stat":"PoolLoss","type":"Base","value":500.0}],"ok":true}
 {"in":"Your Minions can only deal Elemental Damage","mods":[{"group":"elemental","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Your Minions can only deal Erosion Damage","mods":[{"group":"erosion","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Your Minions can only deal Physical Damage","mods":[{"group":"physical","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}

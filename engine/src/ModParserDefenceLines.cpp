@@ -137,6 +137,66 @@ void addEquippedLines(std::vector<Rule>& r) {
 }
 
 // Lines that follow the Blessings, the Kismets installed or the attributes.
+// Lines whose size the calculation works out (mechanics/DefenceUses.cpp).
+void addUseLines(std::vector<Rule>& r) {
+    r.push_back(Rule{re("^when (?:the supported|this) skill is channeled, \\+?" + kValue + "% chance to avoid damage for every channeled stack, up to (\\d+) times?(?:\\(s\\))?" + kEnd),   // Wind Barrier
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("AvoidPerChanneledStack", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^gains a stack of buff when you use the supported skill: \\+?" + kValue + "% evasion per stack of buffs?" + kEnd),   // Emergency Avoidance
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("EvasionPerMobilityUse", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% life regain and (?:energy )?shield regain for combo finishers" + kEnd),   // Vajra Handguards
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FinisherRegain", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Alloy Covenant, United Stand: the troops' own Regain, and its share for you (Defence.cpp).
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% life regain and energy shield regain for minions" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"LifeRegain", "ShieldRegain"}) {
+                             out.push_back(make(stat, ModType::Base, std::stod(m[1].str())));
+                             out.back().requiredTags = bit(SkillTag::Minion);
+                         }
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + kValue + "% of the life and energy shield regain effect of synthetic troop minions is also applied to you" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("TroopRegainToYou", ModType::Base, std::stod(m[1].str())));
+                         out.back().conditions.push_back({"has synthetic troops"});
+                         return true;
+                     }});
+    // Ice-Fire Radiance (SkillDps.cpp frostfireBlend). Its Mana part is not counted.
+    r.push_back(Rule{re("^regenerates " + kValue + "% life and mana per second when entering frostfire rampage\\. the effect gradually falls off to 0 within ([\\d.]+) ?s" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FrostfireRegen", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Red Shoes of Cruelty: a share of the Movement Speed bonus, up to a most.
+    r.push_back(Rule{re("^(?:\\[[^\\]]+\\] ?)?while main terra skill is active, takes true damage equal to a percentage of max life and energy shield\\. this percentage equals " + kValue +
+                        "% of movement speed bonus, up to " + kValue + "%" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TerraTrueDamagePerSpeed", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^while main terra skill is active, additionally increases the damage taken by enemies within the terra skill area by a percentage that equals " + kValue +
+                        "% of movement speed bonus, up to " + kValue + "%" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TerraDamageTakenPerSpeed", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
 void addFollowingLines(std::vector<Rule>& r) {
     r.push_back(Rule{re(kStart + kValue + R"(% elemental resistance and erosion resistance for each stack of tenacity blessing\. stacks up to (\d+) time(?:s|\(s\))?)" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -655,6 +715,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addImmunities(r);
     addStateImmunities(r);
     addEquippedLines(r);
+    addUseLines(r);
     addFollowingLines(r);
     addNearbyLines(r);
     addTakenLines(r);

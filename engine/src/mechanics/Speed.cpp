@@ -187,6 +187,7 @@ void CalcContext::mobilitySkills() {
                                              "{:.1f}% of the time{}", m.name, mobilityInterval, castTime, loopShare * 100.0,
                                              byHand ? "" : " (the main skill is not cast by hand)"));
     }
+    emergencyAvoidance();   // DefenceUses.cpp
     // "For every Mobility Skill cast recently" (owner, 2026-11-01: from the build's rates): the one cast every 4 s, or a
     // Mobility main skill's own casts of the last 4 s.
     // With the Config switch on, those lines sit at their stack cap (owner, 2026-11-03).

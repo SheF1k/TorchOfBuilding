@@ -291,7 +291,13 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         if (!c) continue;
         const QString skill = qs(s.value("name", ""));
         const std::size_t first = out.size();
-        for (const QString& l : skillLines(*c)) out.push_back({skill, l, reachesPlayer(l)});
+        // Under "Casts this skill to grant allies a defensive effect:" the lines up to "Lasts 4s" are yours too (Frost Shield, Life Tonic).
+        bool forAllies = false;
+        for (const QString& l : skillLines(*c)) {
+            if (l.startsWith("Lasts ")) forAllies = false;
+            out.push_back({skill, l, forAllies || reachesPlayer(l)});
+            if (l.endsWith(":") && l.contains("allies")) forAllies = true;
+        }
         nlohmann::json mods = s.value("supports", nlohmann::json::array());
         const bool hasTempered = !s.value("tempered", "").empty();
         if (hasTempered) mods.push_back(s.value("tempered", ""));
@@ -315,6 +321,7 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
                 out[i] = {out[i].source, held, reachesPlayer(held)};
             // ASSUMED: Adaptive Armor's bonuses always hold; unlike Potent Resistance, its text does not say "while this skill lasts".
             if (out[i].text.startsWith("For each ") && out[i].text.contains(" Skill, grants ")) continue;
+            if (out[i].text.contains("if you are at Low Life. Interval")) continue;   // Life Tonic's heal, at once
             out[i].uptime = uptime;
             if (uptime < 1.0) out[i].duration = timing.duration, out[i].cooldown = timing.cooldown;
         }

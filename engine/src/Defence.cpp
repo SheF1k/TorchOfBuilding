@@ -605,7 +605,13 @@ Defences calculateDefences(const BuildState& build) {
     // Full Load doubles both for a share of the time (load/CastEffects.cpp): the average, each part under the cap.
     const double doubled = std::clamp(db.sum(ModType::Base, {"RegainDoubled"}, ctx) / 100.0, 0.0, 1.0);
     auto regain = [&](const char* stat) {
-        const double value = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx);
+        double value = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx);
+        // Alloy Covenant, United Stand: a share of the troops' Regain.
+        if (const double share = db.sum(ModType::Base, {"TroopRegainToYou"}, ctx); share > 0.0) {
+            const EvalContext troop{bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop), 0, &config, "", nullptr};
+            const EvalContext you{0, 0, &config, "", nullptr};
+            value += share / 100.0 * std::max(0.0, db.sum(ModType::Base, {stat}, troop) - db.sum(ModType::Base, {stat}, you));
+        }
         return (1.0 - doubled) * std::clamp(value, 0.0, kRegainCap) + doubled * std::clamp(2.0 * value, 0.0, kRegainCap);
     };
     const double lifeRegain = d.cannotRestoreLife ? 0.0 : regain("LifeRegain");

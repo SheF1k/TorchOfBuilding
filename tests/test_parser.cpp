@@ -1211,8 +1211,8 @@ TEST_CASE("Block: chance lines parse, block triggers are inert (the dummy never 
     CHECK(ronin.mods[1].stat == "AttackBlock");
     CHECK(ronin.mods[1].value == -30.0);
     for (const Mod& mod : ronin.mods) CHECK(mod.conditions.at(0).flag == "dual wielding");
-    for (const char* line : {"Counterattack triggered on Block", "Paralyze enemies Nearby when Blocking",
-                             "You take 500 Secondary Physical Damage when Blocking"}) {
+    CHECK(parseModLine("You take 500 Secondary Physical Damage when Blocking").mods.at(0).group == "damage|flat|Block|0");
+    for (const char* line : {"Counterattack triggered on Block", "Paralyze enemies Nearby when Blocking"}) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         CHECK(r.ok);

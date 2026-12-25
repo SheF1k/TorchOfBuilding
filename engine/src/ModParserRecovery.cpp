@@ -27,6 +27,8 @@ struct Trigger {
 constexpr Trigger kTriggers[] = {
     {"per second", "Time"},
     {"per second while moving", "Moving"},
+    {"per second while the skill lasts", "Time"},   // the follower's Life Tonic, at its share of the time
+    {"when casting this skill if you are at low life", "Low"},   // its other line. ASSUMED: it is cast as you get there
     {"when not at full life", "Time"},
     {"when using skills", "Cast"},
     {"when casting a spell skill", "Spell"},
@@ -113,6 +115,10 @@ void addLossRules(std::vector<Rule>& r) {
                      }});
     r.push_back(Rule{re("^loses " + kValue + " life on hit" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Plain Echo
                          out.push_back(poolLoss("life", "flat", "Hit", "0", m[1].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^you take " + kValue + " secondary physical damage when blocking" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Arcane Shield
+                         out.push_back(poolLoss("damage", "flat", "Block", "0", m[1].str()));
                          return true;
                      }});
     r.push_back(Rule{re("^takes " + kValue + " true damage every ([\\d.]+) ?s" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Chest Armors
