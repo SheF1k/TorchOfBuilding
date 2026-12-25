@@ -41,6 +41,15 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   out: the results panel and the Sheet's Hero Trait Effects both list `SkillDpsResult::traitStats`.
   A legendary's (The Three Saints' levels) go in `gearStats`, shown the same way.
 
+The Mana section of the Sheet is filled after the skill's steps finish. It shows flat
+Mana regeneration per second from the base rate and equipped sources. Both regeneration rows show only when a line in
+use changes them. Instant restoration rows show a rate ceiling
+per source, based on the selected skill's events and the source's interval. Config can supply
+`eligible mana restoration hits per second` or `eligible mana restoration uses per second` for a different cadence.
+The percentage rates stay in percent per second. Focus Blessing's regen enters that rate while the Blessing is active.
+Mana Regeneration Speed scales both regeneration rates. Instant restoration has its own rows and interval caps.
+These recovery rates do not limit the casts used for DPS.
+
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query
    (`base`, `flagSet`, `db.sum`, ...) uses.
