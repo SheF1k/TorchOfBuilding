@@ -519,7 +519,7 @@ static std::optional<std::string> minionLine(const std::string& s) {
     static const Re kConvert =
         re(R"(^converts ([\d.]+)% of (\w+) damage dealt by (?:the )?minions summoned by (?:this|the supported) skill to (\w+) damage$)");
     static const Re kSummoned = re(R"(^(.+) for (?:the )?minions summoned by (?:this|the supported) skill((?: .+)?)$)");
-    static const Re kLife = re(R"(^([+-]?[\d.]+% (?:additional )?)minion max life$)");
+    static const Re kLife = re(R"(^([+-]?[\d.]+% (?:additional )?)minion max life(?: \(not affected by aura effects\))?$)");
     static const Re kDouble = re(R"(^(\+?[\d.]+%) chance for (?:synthetic troop )?minions to deal double damage(.*)$)");
     static const Re kWhenDeal = re(R"(^when minions (?:summoned by this skill )?deal damage, ([+-]?[\d.]+% .+)$)");
     // Lines for every minion: their Penetration, added and converted damage, "+30% additional damage for Minions when ...".

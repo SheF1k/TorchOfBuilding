@@ -4,6 +4,7 @@
 #include "CommandTicks.h"
 #include "LoadContext.h"
 #include "tob/Constants.h"
+#include "tob/MinionDefence.h"
 
 #include <format>
 
@@ -592,8 +593,6 @@ void LoadContext::bond() {
 }
 
 // Synthetic Troops (owner, 2026-11-03). Command is the build's, from its gains a second (Config "command" sets it).
-// The troops' Max Life is the table's hp x increased x additional Minion Life, as any Life; the nearest troop's (Spell
-// Tangle) is the main skill's, else the first troop skill's (Config "synthetic troop max life" sets it).
 void LoadContext::syntheticTroops() {
     if (b.config.flag("has synthetic troops")) {
         const EvalContext character{0, 0, &b.config, "", nullptr};
@@ -640,28 +639,58 @@ void LoadContext::syntheticTroops() {
             }
             b.command = std::move(g);
         }
-        std::string troopName = (b.main.tags & bit(SkillTag::SyntheticTroop)) ? b.main.name : "";
-        for (const std::string& name : b.activeSkills)
-            if (const nlohmann::json* card = data.skill(name); troopName.empty() && card && (cardTags(*card) & bit(SkillTag::SyntheticTroop)))
-                troopName = name;
-        const nlohmann::json* troopCard = data.skill(troopName);
-        if (troopCard && data.minions.is_object()) {
-            const int level = std::clamp(b.skillLevels.contains(troopName) ? b.skillLevels[troopName] : kBaseSkillLevel, 1, kBaseSkillLevel);
-            double hp = 0.0;
-            for (const auto& row : arr(obj(data.minions, "synthetic_troop"), "levels"))
-                if (row.value("level", 0) == level) hp = row.value("hp", 0.0);
-            const EvalContext troopCtx{cardTags(*troopCard) | bit(SkillTag::Minion), 0, &b.config, troopName, nullptr};
-            double inc = 0.0, more = 1.0;
-            for (const Mod& m : b.mods.mods()) {
-                if (m.stat != "MaxLife" || !(m.requiredTags & bit(SkillTag::Minion)) || !b.mods.applies(m, troopCtx)) continue;
-                if (m.type == ModType::Increased) inc += b.mods.effectiveValue(m, troopCtx);
-                else if (m.type == ModType::Additional) more *= 1.0 + b.mods.effectiveValue(m, troopCtx) / 100.0;
-            }
-            if (hp > 0.0) b.config.vars.try_emplace("synthetic troop max life", hp * (1.0 + inc / 100.0) * more);
-        }
         if ((b.main.tags & bit(SkillTag::SyntheticTroop)) && data.minions.is_object())
             if (const nlohmann::json* card = data.skill(b.main.name)) loadTroops(b, data, *card);
     }
+}
+
+// Each summon skill's Minion stats from tlidb's table, and what damage lines read of them. The nearest troop's Max Life and Energy
+// Shield (Spell Tangle, Self-Destruct) are the main skill's troop's, else the first troop skill's; Config "synthetic troop max life"
+// and "... max energy shield" set them.
+void LoadContext::minionStats() {
+    if (!data.minions.is_object()) return;
+    std::set<std::string> seen;
+    for (const char* list : {"active", "passive"})
+        for (const auto& s : arr(skills, list)) {
+            const std::string name = s.is_object() ? s.value("name", "") : "";
+            const nlohmann::json* card = name.empty() ? nullptr : data.skill(name);
+            if (!card || !(cardTags(*card) & bit(SkillTag::Summon)) || (cardTags(*card) & bit(SkillTag::Support))) continue;
+            BuildState::Summon out;
+            out.magus = (cardTags(*card) & bit(SkillTag::SpiritMagus)) != 0;
+            if (!out.magus && !obj(data.minions, "troops").contains(card->value("name", ""))) continue;
+            if (!seen.insert(name).second) continue;
+            out.name = name;
+            out.tags = cardTags(*card);
+            out.level = b.skillLevels.contains(name) ? b.skillLevels[name] : kBaseSkillLevel;
+            const auto onMap = std::ranges::find(b.magi.inMap, name, &std::pair<std::string, int>::first);
+            out.count = !out.magus ? troopCount(b, *card, out.level) : onMap != b.magi.inMap.end() ? onMap->second : 1;
+            const nlohmann::json& table = obj(data.minions, out.magus ? "spirit_magus" : "synthetic_troop");
+            const nlohmann::json& rows = arr(table, "levels");
+            for (const auto& row : rows)
+                if (row.value("level", 0) == std::clamp(out.level, 1, static_cast<int>(rows.size()))) {
+                    out.life = row.value("hp", 0.0);
+                    out.armor = row.value("armour", 0.0);
+                }
+            out.shield = obj(table, "fixed").value("shield", 0.0);
+            out.resistance = obj(table, "fixed").value("Fire Resistance", 0.0);
+            if (out.life > 0.0 && out.count > 0) b.summons.push_back(std::move(out));
+        }
+    // Mind Control: Enthrall links to your Minions. ASSUMED: to all of them, within its own limit of 6.
+    double linked = 0.0;
+    for (const BuildState::Summon& s : b.summons) linked += s.count;
+    b.config.vars.try_emplace("minions linked", linked);
+    const BuildState::Summon* troop = nullptr;
+    for (const BuildState::Summon& s : b.summons)
+        if (!s.magus && (!troop || s.name == b.main.name)) troop = &s;
+    if (!troop) return;
+    // Peril of Synthetic Troops adds a share of your Max Life and Energy Shield: those are worked out only for it.
+    const bool peril = std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "PlayerLifeToMinions" || m.stat == "PlayerShieldToMinions"; });
+    const Defences yours = peril ? calculateDefences(b) : Defences{};
+    for (const MinionDefences& d : minionDefences(b, yours))
+        if (d.skill == troop->name) {
+            b.config.vars.try_emplace("synthetic troop max life", d.maxLife);
+            if (d.maxEnergyShield > 0.0) b.config.vars.try_emplace("synthetic troop max energy shield", d.maxEnergyShield);
+        }
 }
 
 // The kinds of Spirit Magus summoned (Friend of Spirit Magi's "at least 2 type(s) of Spirit Magus at the same time"): each

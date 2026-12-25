@@ -35,6 +35,7 @@
 #include "Wording.h"
 #include "StatRows.h"
 
+#include "tob/MinionDefence.h"
 #include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
@@ -2034,6 +2035,67 @@ void MainWindow::openAdvancedDummy() {
     }
 }
 
+// Below the Minions (addMinions), the hits on you whose transferred share kills one, when a hit you survive could.
+static void addTransferred(StatRows* rows, const std::vector<tob::MinionDefences>& minions, const tob::Defences& d, bool crit) {
+    if (d.toMinion <= 0.0 || minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
+    const tob::Defences::TypeEhp* yours[] = {&d.physicalEhp, &d.fireEhp, &d.coldEhp, &d.lightningEhp, &d.erosionEhp};
+    const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
+    std::vector<QStringList> grid;
+    bool dies = false;
+    for (std::size_t t = 0; t < std::size(types); ++t) {
+        const tob::MinionDefences& first = *std::min_element(minions.begin(), minions.end(),
+                                                             [t](const auto& a, const auto& b) { return a.yourHit[t] < b.yourHit[t]; });
+        const double kills = first.yourHit[t] / (crit ? d.enemyCritMultiplier : 1.0), max = crit ? yours[t]->maxCritHit : yours[t]->maxHit;
+        dies = dies || kills < max;
+        grid.push_back({types[t], whole(kills), whole(max)});
+    }
+    const QString share = QString::number(d.toMinion * 100.0, 'g', 3);
+    const QString muted = theme::css(theme::current().muted);
+    if (!dies) {
+        rows->addNote(QString("<span style='color:%1'>They take %2 % of each hit on you, and live through that part of any hit you survive</span>").arg(muted, share));
+        return;
+    }
+    rows->addNote(QString("<span style='color:%1'>They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive</span>").arg(muted, share));
+    rows->addGrid({"", "Kills a Minion", crit ? "Max hit (crit)" : "Max hit"}, grid);
+}
+
+// What your Synthetic Troops and Spirit Magi live through (tob/MinionDefence.h), three summon skills side by side.
+static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& minions, bool crit) {
+    if (minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("Immune"); };
+    rows->addNote(QString("<span style='color:%1'>Your Minions: the biggest %2 each survives</span>")
+                      .arg(theme::css(theme::current().muted), crit ? "hit, before its Critical Strike," : "hit"));
+    constexpr std::size_t kSideBySide = 3;
+    for (std::size_t from = 0; from < minions.size(); from += kSideBySide) {
+        const std::size_t to = std::min(minions.size(), from + kSideBySide);
+        QStringList header{""};
+        std::vector<QStringList> grid;
+        auto row = [&](const QString& name, auto value) {
+            QStringList cells{name};
+            for (std::size_t i = from; i < to; ++i) cells << value(minions[i]);
+            grid.push_back(cells);
+        };
+        auto any = [&](double tob::MinionDefences::*what) {
+            return std::any_of(minions.begin() + from, minions.begin() + to, [&](const tob::MinionDefences& m) { return m.*what >= 0.5; });
+        };
+        for (std::size_t i = from; i < to; ++i)
+            header << QString::fromStdString(minions[i].skill).remove(QRegularExpression("^(Summon |Module: )"));
+        row("Life", [&](const auto& m) { return whole(m.maxLife); });
+        if (any(&tob::MinionDefences::maxEnergyShield)) row("Energy Shield", [&](const auto& m) { return whole(m.maxEnergyShield); });
+        if (any(&tob::MinionDefences::lifePerSecond)) row("Life a second", [&](const auto& m) { return whole(m.lifePerSecond); });
+        if (any(&tob::MinionDefences::regainPerSecond)) row("Regain a second, at half", [&](const auto& m) { return whole(m.regainPerSecond); });
+        if (any(&tob::MinionDefences::block)) row("Block Chance", [&](const auto& m) { return QString("%1%").arg(std::llround(m.block)); });
+        if (any(&tob::MinionDefences::lifeLostPerSecond)) row("Life lost a second", [&](const auto& m) { return whole(m.lifeLostPerSecond); });
+        const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
+        for (std::size_t t = 0; t < std::size(types); ++t)
+            row(types[t], [&](const auto& m) { return whole(crit ? m.types[t].maxCritHit : m.types[t].maxHit); });
+        rows->addGrid(header, grid);
+    }
+}
+
 // Hits taken with Injury Buffer (tob/HitSurvival.h): the biggest one of each type you live through at the moment it lands,
 // and once its delayed part is spent; with the Config's enemy hit interval, also the biggest one taken again and again.
 static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
@@ -2121,13 +2183,19 @@ void MainWindow::showDefenceRows() {
         defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
     else if (d.spellAvoidChance > 0)
         defRow("Chance to avoid damage", QString("%1 Attack, %2 Spell").arg(pct(d.avoidChance * 100.0, 0), pct(d.spellAvoidChance * 100.0, 0)));
-    if (d.deflectionLess > 0) defRow("Deflection", QString("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
+    if (d.enemyHitEvery > 0 && d.deflectionHeld > 0)
+        defRow("Deflection", QString("%1 of %2 stacks <span style='color:%3'>when a hit lands</span>").arg(QString::number(d.deflectionHeld, 'g', 2), QString::number(d.deflectionMax), muted));
+    else if (d.deflectionLess > 0) defRow("Deflection", QString("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
     if (d.ailmentAvoidance > 0) defRow("Chance to avoid Elemental Ailments", pct(d.ailmentAvoidance, 0));
     if (!d.immunities.empty()) {
         QStringList names;
         for (const std::string& name : d.immunities) names << QString::fromStdString(name);
         defRow("Immune to", names.join(", "));
     }
+    QStringList effects;
+    for (const auto& e : d.effectsReceived)
+        if (e.own && e.share > 0.0) effects << QString("%1 %2").arg(QString::fromStdString(e.effect), pct(e.share * 100.0, 0));
+    if (!effects.empty()) defRow("Effect on you", effects.join(", "));
     // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
     // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
     auto resistance = [&](const QString& name, const Defences::Resistance& res) {
@@ -2142,15 +2210,17 @@ void MainWindow::showDefenceRows() {
     defRow("Block chance", QString("%1 Attack%3, %2 Spell%4").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0),
                                                                        d.attackBlockLucky && !d.spellBlockLucky ? " (Lucky)" : "",
                                                                        !d.spellBlockLucky ? "" : d.attackBlockLucky ? ", Lucky" : " (Lucky)"));
-    defRow("Block ratio", pct(d.blockRatio, 0));
+    defRow("Block ratio", d.blockRatio == d.spellBlockRatio ? pct(d.blockRatio, 0)
+                                                            : QString("%1 Attack, %2 Spell").arg(pct(d.blockRatio, 0), pct(d.spellBlockRatio, 0)));
     if (d.blockedAvoidChance > 0) defRow("Chance to avoid Blocked damage", pct(d.blockedAvoidChance * 100.0, 0));
     if (d.bulwark > 0) defRow("Bulwark", QString("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
     if (d.stoneskin > 0.0)
         defRow("Stoneskin", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
+    if (d.temporaryMana >= 0.5) defRow("Temporary Mana", QString::number(std::llround(d.temporaryMana)));
     if (d.temporaryLife >= 0.5) defRow("Temporary Life", QString::number(std::llround(d.temporaryLife)));
-    if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of the damage you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
+    if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of each hit you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
     for (const Defences::FatalSave& s : d.fatalSaves) {
         QString shown = s.restores <= 0.0 ? QString("%1 chance to keep 1 Life").arg(pct(s.chance, 0))
                                           : QString("restores %1 of Max Life%2").arg(pct(s.restores, 0), s.everything ? ", Energy Shield and Mana" : "");
@@ -2184,10 +2254,17 @@ void MainWindow::showDefenceRows() {
                                              pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
     for (const Defences::RestorationSkill& s : d.restorationSkills) {
         QString more = s.seconds > 0.0 ? QString(" over %1 s").arg(QString::number(s.seconds, 'g', 3)) : QString(" at once");
-        if (s.below < 100.0) more += QString(", under %1 Life").arg(pct(s.below, 0));
-        more += s.every > 0.0 ? QString(", every %1 s").arg(QString::number(s.every, 'f', 1)) : QString(", once a fight");
+        using On = RestorationTrigger::On;
+        if (s.on == On::Life && s.below < 100.0) more += QString(", under %1 Life").arg(pct(s.below, 0));
+        if (s.on == On::Shield) more += QString(", under %1 Energy Shield").arg(pct(s.below, 0));
+        if (s.on == On::Severe) more += QString(", on a Severe Injury");
+        if (s.on == On::Ready) more += QString(", whatever your Life");
+        const bool ready = s.on == On::Ready;   // its charges are used up before the fight
+        if (s.every > 0.0) more += QString(", every %1 s").arg(QString::number(ready ? std::max(s.every, s.cooldown) : s.every, 'f', 1));
+        else if (s.severeCharge <= 0.0) more += ready ? QString(", no charge left for a fight") : QString(", once a fight");
+        if (s.severeCharge > 0.0) more += QString(", charged by Severe Injuries");
         if (s.charges > 1.0) more += QString(", %1 charges").arg(s.charges);
-        const double low = s.below <= 35.0 ? s.atLowLife : 1.0;
+        const double low = s.on == On::Life && s.below <= 35.0 ? s.atLowLife : 1.0;
         defRow(QString::fromStdString(s.name), QString("%1 Life <span style='color:%2'>%3</span>").arg(QString::number(std::llround(s.life * low)), muted, more));
     }
     // What comes back each second, with half of the pool missing (Regain and some restores give a share of that).
@@ -2197,7 +2274,7 @@ void MainWindow::showDefenceRows() {
     };
     recovery("Life recovery", d.lifeRecovery(0.5), ", with half your Life missing");
     recovery("Energy Shield recovery", d.shieldRecovery(0.5), ", with half of it missing, before Charge");
-    recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", skills spend %1").arg(std::llround(d.manaSpent)) : QString());
+    recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", you spend %1").arg(std::llround(d.manaSpent)) : QString());
     recovery("Life you spend", d.lifeLoss(0.5), ", with half your Life left");
     recovery("Energy Shield you spend", d.shieldLoss(0.5), ", with half of it left");
     // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
@@ -2218,7 +2295,12 @@ void MainWindow::showDefenceRows() {
                                   {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
         ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
+    for (const auto& [ailment, ehp] : d.ailmentEhp)
+        defRow(QString::fromStdString(ailment + " Damage survived"), std::isfinite(ehp) ? whole(ehp) : QString("Immune"));
     addHitSurvival(defenceStats_, d);
+    const std::vector<tob::MinionDefences> minions = tob::minionDefences(state_, d);
+    addMinions(defenceStats_, minions, critHit);
+    addTransferred(defenceStats_, minions, d, critHit);
     defenceStats_->end();
 }
 

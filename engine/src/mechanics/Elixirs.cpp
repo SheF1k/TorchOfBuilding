@@ -27,6 +27,11 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
     for (const auto& e : build.elixirs) {
         const EvalContext ectx{e.tags, 0, &cfg, e.name, nullptr};
         double progress = db.sum(ModType::Base, {"ElixirChargingProgress"}, ectx);
+        // Every Elixir Skill's card: "Defeating a Normal/Magic/Rare/Boss enemy grants 1/3/6/100 Charging Progress". ASSUMED: Normal ones.
+        if (const double defeats = cfg.varOr("enemies defeated per second", 0.0); defeats > 0.0) {
+            progress += defeats;
+            breakdown.add("Buffs", std::format("{}: +{:g} Charging Progress per second (enemies defeated)", e.name, defeats));
+        }
         // Tumbleweed Seed (owner, 2026-12-07): progress for every N m moved, at most once an interval; nothing while
         // standing still. Config "constantly moving" moves the whole fight at the Movement Speed (6.5 m/s base);
         // "metres moved per second" sets the pace.
@@ -102,8 +107,14 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
             heal.seconds = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
             heal.every = casts[i] > 0.0 ? 1.0 / casts[i] : 0.0;
+            for (const Mod& m : db.mods())
+                if (m.stat == "SevereChargingProgress" && db.applies(m, ectx)) {
+                    heal.severeCharge += m.value / (15.0 * (1.0 - std::clamp(db.sum(ModType::Base, {"ElixirChargeRefund"}, ectx) / 100.0, 0.0, 0.95)));
+                    heal.severeEvery = std::stod(m.group);
+                }
             heal.charges = 1.0 + db.sum(ModType::Base, {"MaxRestorationCharges"}, ectx);
-            heal.below = e.restoresBelow;
+            heal.trigger = e.restoresOn;
+            heal.cooldown = std::max(e.cooldown, db.sum(ModType::Base, {"PrepareInterval"}, ectx));
             heal.atLowLife = effect > 0.0 ? 1.0 + sum(ModType::Increased, "RestorationEffectAtLow") / effect : 1.0;
             heal.sticky = db.flag("RestorationSticky", ectx);
             heal.moreTaken = db.sum(ModType::Base, {"RestorationMoreTaken"}, ectx);

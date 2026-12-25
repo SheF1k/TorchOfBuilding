@@ -18,7 +18,7 @@
 // "Cannot be interrupted" protects only a charge that is already running, for the time its line gives from the start,
 // whether the charge started by itself or was made to (owner, 2026-12-25).
 // Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. A Barrier
-// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED); Stoneskin
+// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED) but for one gained by itself; Stoneskin
 // before it, renewed by each cast.
 //
 // Stasis Vault (I See No Doomsday Today, tlidb: "70% of Hit Damage taken is not settled immediately, but is settled as 50% of that
@@ -44,9 +44,11 @@
 // charge alone, and never take the last point of Life (as in mechanics/LifeSwing.cpp). True Damage you take from your own lines is
 // damage: Energy Shield first, it stops the charge, and it can kill. ASSUMED: "per second" ones come once a second.
 //
-// Restoration Skills (Defences::restorationSkills), over many hits only: a charge is used when Life falls under its %, no two
-// heals at once (tlidb: Mediums are "disabled while any Restoration Skill is active"), and a heal ends at full Life (tlidb).
-// ASSUMED: by hand you drink a Tonic at Low Life, at once, and one charge fills at a time.
+// Restoration Skills (Defences::restorationSkills), over many hits only: by hand you use one at Low Life, a trigger on its own
+// condition, whatever your Life (owner, 2026-12-25): what casts whenever a charge is there wastes it at full Life, so it has used
+// them all before the first hit. A heal ends at full Life (tlidb); while one is under way Mediums Life and
+// Rejuvenation are disabled (tlidb), and you use no other by hand.
+// ASSUMED: by hand at once; one charge fills at a time; casting a skill again starts its heal anew, and different skills' heals add up.
 #include "tob/HitSurvival.h"
 
 #include <algorithm>
@@ -92,15 +94,21 @@ double blockChance(const Defences& d) {
 }
 
 class Fight {
+    using On = RestorationTrigger::On;
+    // The charges of a Restoration Skill.
+    // `aided`: the step from which a Severe Injury charges it again, `share`: what those gave of the next charge.
+    struct Stock { int charges, next, ready, aided; double share; };   // next: the step the next charge comes at, 0 when full or never; ready: castable from it
+
 public:
     Fight(const Defences& d, bool saves)
         : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
-          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana)),
+          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana) + d.temporaryMana),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
           maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
           fullReady_(d.losses.size(), 0) {
-        for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges), 0});
+        for (const Defences::RestorationSkill& s : d.restorationSkills)
+            stock_.push_back(s.on == On::Ready ? Stock{0, s.every > 0.0 ? toSteps(s.every) : 0, toSteps(s.cooldown), 0, 0.0} : Stock{static_cast<int>(s.charges), 0, 0, 0, 0.0});
     }
 
     std::optional<double> run(double hit, int every, int hits) {
@@ -134,9 +142,13 @@ private:
             shield -= absorbed;
             hit -= absorbed;
         };
+        if (saves_) hit *= d_.deflectedHits;
         absorb(stoneskin_, d_.stoneskinAbsorption);
-        absorb(barrier_, d_.barrierAbsorption);
-        if (healing_) hit *= 1.0 + healing_->moreTaken / 100.0;
+        if (const bool up = barrier_ > 0.0; up) {
+            absorb(barrier_, d_.barrierAbsorption);
+            if (d_.barrierBreaks > 0.0 && shield_ < d_.barrierBreaksBelow && ++barrierHits_ >= d_.barrierBreaks) barrier_ = 0.0;
+        }
+        for (const Healing& h : healing_) hit *= 1.0 + h.skill->moreTaken / 100.0;
         if (step < lessUntil_) hit *= less_;
         if (const double vault = hit * d_.held; vault > 0.0) {
             held_.push_back({vault * d_.heldTaken, 1, step + toSteps(d_.heldSeconds), 1});
@@ -149,12 +161,19 @@ private:
         lastHit_ = step;
         if (life_ <= 0.0) return;
         react("HitTaken", step);
-        if (hit - held > kSevereInjury * (maxLife_ + topShield_)) react("Severe", step);
+        if (hit - held > kSevereInjury * (maxLife_ + topShield_)) {
+            react("Severe", step);
+            severe_ = step;
+        }
         if (blocks_ <= 0.0) return;
         react("Block", step, blocks_);
         if (!d_.cannotRestoreLife) life_ = std::min(topLife_, life_ + blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * (topLife_ - life_));
         shield_ += blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * missingShield();
         if (d_.shieldCharge.startsOnBlock && blocks_ >= 1.0) startCharge(step);
+        // Arcane Shield's Secondary Physical Damage, the Block Chance's share of it. ASSUMED: lowered as a Physical hit is.
+        if (!saves_) return;
+        for (const Defences::Loss& l : d_.losses)
+            if (l.need == "Block" && l.of == Defences::Loss::Of::Flat) take(l.amount * blocks_ * d_.physicalEhp.taken, step);
     }
     // The pool's order (Defences::ehpPool): Mana's share while it lasts, then Energy Shield but for what bypasses it.
     void take(double amount, int step) {
@@ -205,27 +224,44 @@ private:
                 ++stock_[i].charges;
                 stock_[i].next = stock_[i].charges < static_cast<int>(d_.restorationSkills[i].charges) ? step + toSteps(d_.restorationSkills[i].every) : 0;
             }
-        if (healing_) {
-            life_ = std::min(topLife_, life_ + healEach_);
-            if (step >= healUntil_ || (life_ >= topLife_ && !healing_->sticky)) healing_ = nullptr;
-            return;
-        }
+        if (severe_ == step)
+            for (std::size_t i = 0; i < stock_.size(); ++i) aid(stock_[i], d_.restorationSkills[i], step);
+        bool active = !healing_.empty();
+        for (const Healing& h : healing_) life_ = std::min(topLife_, life_ + h.each);
+        std::erase_if(healing_, [&](const Healing& h) { return step >= h.until || (life_ >= topLife_ && !h.skill->sticky); });
         if (d_.cannotRestoreLife) return;
         for (std::size_t i = 0; i < stock_.size(); ++i) {
             const Defences::RestorationSkill& s = d_.restorationSkills[i];
-            if (stock_[i].charges <= 0 || life_ >= std::min(topLife_, s.below / 100.0 * maxLife_)) continue;
+            if (stock_[i].charges <= 0 || step < stock_[i].ready || !wanted(s, step, active)) continue;
             --stock_[i].charges;
+            stock_[i].ready = s.cooldown > 0.0 ? step + toSteps(s.cooldown) : 0;
             if (stock_[i].next == 0 && s.every > 0.0) stock_[i].next = step + toSteps(s.every);
+            active = true;
             const double amount = s.life * (life_ < kLowLife * maxLife_ ? s.atLowLife : 1.0);
             if (s.seconds <= 0.0) {
                 life_ = std::min(topLife_, life_ + amount);
-                return;
+                continue;
             }
-            healing_ = &s;
-            healEach_ = amount / toSteps(s.seconds);
-            healUntil_ = step + toSteps(s.seconds);
-            return;
+            std::erase_if(healing_, [&](const Healing& h) { return h.skill == &s; });
+            if (life_ < topLife_ || s.sticky) healing_.push_back({&s, amount / toSteps(s.seconds), step + toSteps(s.seconds)});
         }
+    }
+    // Emergency Aid: a Severe Injury's Charging Progress. ASSUMED: none is kept with all the charges there.
+    static void aid(Stock& stock, const Defences::RestorationSkill& s, int step) {
+        if (s.severeCharge <= 0.0 || step < stock.aided) return;
+        stock.aided = step + (s.severeEvery > 0.0 ? toSteps(s.severeEvery) : 1);
+        for (stock.share += s.severeCharge; stock.share >= 1.0 && stock.charges < static_cast<int>(s.charges); stock.share -= 1.0) ++stock.charges;
+        if (stock.charges >= static_cast<int>(s.charges)) stock.share = stock.next = 0;
+    }
+    // Whether what casts the skill does so now; `active`: a Restoration Skill is.
+    bool wanted(const Defences::RestorationSkill& s, int step, bool active) const {
+        switch (s.on) {
+            case On::Life: return !active && life_ < std::min(topLife_, s.below / 100.0 * maxLife_);
+            case On::Shield: return shield_ < s.below / 100.0 * topShield_;
+            case On::Severe: return severe_ == step;
+            case On::Ready: return true;
+        }
+        return false;
     }
     void takeLess(double percent, double seconds, int step) {
         const double less = 1.0 - percent / 100.0;
@@ -250,9 +286,10 @@ private:
             const double before = std::floor((step - 1) / (l.every * kStepsPerSecond) + 1e-9);
             const double times = std::floor(step / (l.every * kStepsPerSecond) + 1e-9) - before;
             if (times <= 0.0) continue;
+            if (l.pool == Loss::Pool::Mana) continue;   // Mana taken before Life is not lowered by it
             double& pool = l.pool == Loss::Pool::Shield ? shield_ : life_;
             const double top = l.pool == Loss::Pool::Shield ? topShield_ : maxLife_;
-            const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : pool));
+            const double amount = times * (l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Max ? top : l.of == Loss::Of::MaxPools ? maxLife_ + topShield_ : pool));
             if (l.pool == Loss::Pool::Damage) {
                 take(amount, step);
                 lastHit_ = step;
@@ -291,6 +328,7 @@ private:
             low_ = false;
             if (d_.leaveLowLess > 0.0) takeLess(d_.leaveLowLess, d_.leaveLowSeconds, step);
         }
+        if (d_.barrierEvery > 0.0 && barrier_ <= 0.0 && step % toSteps(d_.barrierEvery) == 0) barrier_ = d_.barrierShield, barrierHits_ = 0;
         if (d_.stoneskinEvery > 0.0 && step % toSteps(d_.stoneskinEvery) == 0) stoneskin_ = d_.stoneskin;
         if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
         if (d_.temporaryLifeEvery > 0.0 && step % toSteps(d_.temporaryLifeEvery) == 0) temporary_ = std::max(temporary_, d_.temporaryLife);
@@ -340,15 +378,19 @@ private:
     bool charging_ = false;
     double maxLife_, blocks_;
     double barrier_, stoneskin_, bulwark_;   // what is left of them
+    int barrierHits_ = 0;      // taken by this one while the Energy Shield was low
     std::vector<int> ready_;   // when each restore a hit sets off can come again
     std::vector<int> saveReady_, fullReady_;   // ... and each of d_.fatalSaves, and of the losses at a full pool
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
     int lessUntil_ = 0;
-    struct Stock { int charges, next; };   // next: the step the next charge comes at, 0 when full or never
     std::vector<Stock> stock_;
-    const Defences::RestorationSkill* healing_ = nullptr;   // the heal under way
-    double healEach_ = 0.0;
-    int healUntil_ = 0;
+    struct Healing {
+        const Defences::RestorationSkill* skill;
+        double each;   // a step
+        int until;
+    };
+    std::vector<Healing> healing_;   // the heals under way
+    int severe_ = -1;                // the step of the last Severe Injury
     bool low_ = false;             // at Low Life when last looked at
     double temporary_ = d_.temporaryLife;
     std::vector<Parts> losing_, held_, delayed_, restoringLife_, restoringShield_;

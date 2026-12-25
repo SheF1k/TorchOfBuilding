@@ -4,6 +4,7 @@
 #include "CalcContext.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
+#include "tob/MinionDefence.h"
 
 namespace tob::calc {
 
@@ -39,6 +40,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
+    minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
     troopSkillMods();   // Troops.cpp
     fullBloom();   // Magi.cpp
@@ -49,6 +51,13 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopAilments();   // Troops.cpp
     troopSheet();   // Troops.cpp
     return r;
+}
+
+// "+1% additional damage for every 2300 Armor they have" (Stone Refinement).
+void CalcContext::minionArmor() {
+    if (cfg.var("minion armor") || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "minion armor"; })) return;
+    for (const MinionDefences& d : minionDefences(build, r.defences))
+        if (d.skill == s.name) cfg.vars["minion armor"] = d.armor;
 }
 
 void CalcContext::troopMods() {
@@ -319,6 +328,7 @@ void CalcContext::troopOverload() {
         } else if (period > 0.0 && spawn <= 0.0 && life <= 0.0) {
             r.overload = OverloadCycle{cycles, names, cooldown, kOverloadSeconds * durationScale, false};
         }
+        overloadShare = first + later;
         const double effect = grants * (1.0 + db.sum(ModType::Increased, {"OverloadEffect", "EmpowerEffect"}, ctx) / 100.0) *
                               db.more({"OverloadEffect", "EmpowerEffect"}, ctx) * machinesJoy(cooldown, kOverloadSeconds * durationScale);
         const double firstEffect = effect * db.more({"OverloadFirstEffect"}, ctx);
@@ -1060,6 +1070,10 @@ void CalcContext::troopSheet() {
         });
     }
     r.castsPerSecond = 0.0;
+    // Interlocking Soul (DefenceStates.cpp). ASSUMED: a Minion attacks with its skills that have the Attack tag.
+    for (std::size_t i = 0; i < n; ++i)
+        if (!s.minions.skills[i].empower && (s.minions.skills[i].tags & bit(SkillTag::Attack))) r.minionAttacksPerSecond += s.minions.troops * alive * perSecond[i];
+    r.summonUsesPerSecond = recasts;
     r.breakdown.add("DPS", std::format("{:.3g} troops x {:.4g} = {:.4g} DPS", s.minions.troops * alive, perTroop, r.dps));
 }
 

@@ -27,6 +27,8 @@ struct Trigger {
 constexpr Trigger kTriggers[] = {
     {"per second", "Time"},
     {"per second while moving", "Moving"},
+    {"per second while the skill lasts", "Time"},   // the follower's Life Tonic, at its share of the time
+    {"when casting this skill if you are at low life", "Low"},   // its other line. ASSUMED: it is cast as you get there
     {"when not at full life", "Time"},
     {"when using skills", "Cast"},
     {"when casting a spell skill", "Spell"},
@@ -41,7 +43,15 @@ constexpr Trigger kTriggers[] = {
     {"and knocks back nearby enemies when at low life", "Low"},
     {"when suffer a severe injury", "Severe"},
     {"when suffering a severe injury", "Severe"},
+    {"when summon skills are used", "Summon"},
     {"when taking a severe injury", "Severe"},   // Resilient
+    {"when gaining torment", "Torment"},
+    // Config "enemies defeated per second"; the dummy is never defeated. ASSUMED: each one defeated is Desecrated, or in Purgatory.
+    {"on defeat", "Defeat"},
+    {"when defeating an enemy", "Defeat"},
+    {"to you and nearby allies when defeating an enemy", "Defeat"},
+    {"when defeating a desecrated target", "Defeat"},
+    {"when defeating enemies within the range of purgatory", "Defeat"},
 };
 
 // The triggers known, for the pattern: any other wording stays with the later rules.
@@ -69,7 +79,7 @@ bool restores(const std::smatch& m, std::vector<Mod>& out, std::string&) {
     return true;
 }
 
-// What your own lines take: "PoolLoss" mods, their group "<life|shield|damage>|<max|current|flat>|<need>|<interval>" (Defence.cpp
+// What your own lines take: "PoolLoss" mods, their group "<life|shield|mana|damage>|<max|current|flat>|<need>|<interval>" (Defence.cpp
 // setLosses; "damage" is damage you take, not Life you lose).
 Mod poolLoss(const char* pool, const char* of, const char* need, const std::string& interval, const std::string& value) {
     Mod mod = make("PoolLoss", ModType::Base, std::stod(value));
@@ -78,6 +88,10 @@ Mod poolLoss(const char* pool, const char* of, const char* need, const std::stri
 }
 
 void addLossRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re("^spends " + kValue + "% life and mana on defeat" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "mana"}) out.push_back(poolLoss(pool, "max", "Defeat", "0", m[1].str()));   // ASSUMED: of the max
+                         return true;
+                     }});
     r.push_back(Rule{re("^loses " + kValue + " life and " + kValue + " energy shield every second" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(poolLoss("life", "flat", "Time", "1", m[1].str()));
                          out.push_back(poolLoss("shield", "flat", "Time", "1", m[2].str()));
@@ -113,8 +127,54 @@ void addLossRules(std::vector<Rule>& r) {
                          out.push_back(poolLoss("life", "flat", "Hit", "0", m[1].str()));
                          return true;
                      }});
+    r.push_back(Rule{re("^you take " + kValue + " secondary physical damage when blocking" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Arcane Shield
+                         out.push_back(poolLoss("damage", "flat", "Block", "0", m[1].str()));
+                         return true;
+                     }});
     r.push_back(Rule{re("^takes " + kValue + " true damage every ([\\d.]+) ?s" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {   // Chest Armors
                          out.push_back(poolLoss("damage", "flat", "Time", m[2].str(), m[1].str()));
+                         return true;
+                     }});
+}
+
+// What a skill or its Terra gives and takes while you use it (Defence.cpp ownSkills): asked as that skill.
+void addSkillStateRules(std::vector<Rule>& r) {
+    // ASSUMED: Spell Burst charges all fight; it does nothing without one.
+    r.push_back(Rule{re("^regenerates " + kValue + "% of life per second when spell burst is charging" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("LifeRegenPct", ModType::Base, std::stod(m[1].str())));
+                         out.back().conditions.push_back({{}, false, "max spell burst", 1.0});
+                         return true;
+                     }});
+    auto restore = [](const char* group, const std::string& value) {
+        Mod mod = make("Restore", ModType::Base, std::stod(value));
+        mod.group = group;
+        return mod;
+    };
+    r.push_back(Rule{re("^restores " + kValue + "% energy shield per second while spell burst is charging" + kEnd), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(restore("shield|max|Time|1", m[1].str()));
+                         out.back().conditions.push_back({{}, false, "max spell burst", 1.0});
+                         return true;
+                     }});
+    // Snow Shell, and the follower's Terrain Cover.
+    r.push_back(Rule{re("^when (?:you and your allies are|the follower and allies are) on a terra spawned by (?:the supported|this) skill, " + kValue + "% max energy shield will be restored per second" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(restore("shield|max|Terra|1", m[1].str()));
+                         return true;
+                     }});
+    // Mind Control: its one link on the dummy.
+    r.push_back(Rule{re("^" + kValue + "% max life per second per link" + kEnd), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(restore("life|max|Link|1", m[1].str()));
+                         return true;
+                     }});
+    // Dangerous Runaway.
+    r.push_back(Rule{re("^when throwing bombs, restores " + kValue + "% max life and max energy shield\\. interval: ?([\\d.]+)(?: ?s)?" + kEnd), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const std::string pool : {"life", "shield"}) out.push_back(restore((pool + "|max|Bomb|" + m[2].str()).c_str(), m[1].str()));
+                         return true;
+                     }});
+    // Thornfield and its Retribution. "Of Max Life and Energy Shield": of the two together.
+    r.push_back(Rule{re("^you take true damage equal to " + kValue + "% of max life and energy shield every second (?:while this skill's terra is active|if you are inside the supported skill's terra)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(poolLoss("damage", "pools", "Terra", "1", m[1].str()));
                          return true;
                      }});
 }
@@ -127,11 +187,24 @@ Mod regeneration(const char* stat, ModType type, const std::string& sign, const 
 
 void addRecoveryRules(std::vector<Rule>& r) {
     addLossRules(r);
+    addSkillStateRules(r);
     // Not those with rules of their own: Mana alone (ModParserRaw.cpp) and Sentinel's on Block (ModParserRulesDefence.cpp).
     r.push_back(Rule{re("^(?!restores [^ ]+ mana )(?!restores [^ ]+ missing life and energy shield when blocking)"
+                        "(?:instantly |while selves of all realms is active and for [\\d.]+ ?s after its effect ends, )?"   // Selves: always up (owner, 2026-12-22)
                         "(?:([\\d.]+)% chance to )?restores? " + kValue + "(%)? (?:of )?((?:max |missing )?)"
                         "((?:max )?(?:life|energy shield|mana)(?:, energy shield, and mana| and (?:max )?(?:energy shield|mana))?) "
                         "(" + triggerWords() + ")(?:\\. interval: ?([\\d.]+) ?s)?" + kEnd), restores});
+    r.push_back(Rule{re("^minions summoned by this skill grant " + kValue + "% life regeneration to you and allies" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("LifeRegenPct", ModType::Base, std::stod(m[1].str())));   // Module: Restoration Protocol
+                         return true;
+                     }});
+    // On an enemy under 3 Crowd Control effects (CalcContext::controlRestores).
+    r.push_back(Rule{re("^(?:regenerates|restores) " + kValue + "% (?:of )?max life( and max mana)? every second for ([\\d.]+) ?s (upon defeating|upon hitting) an enemy under at least 3 (?:crowd control|control) effects" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("RestoreUnderControl", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = (m[2].matched ? "both|" : "life|") + (m[4].str() == "upon hitting" ? std::string("0") : m[3].str());
+                         return true;
+                     }});
     // Magnus' Laws and the like: "Restores 25% of Max Life and Mana per 3 s when Tenacity Blessing is active".
     r.push_back(Rule{re("^restores " + kValue + "% of max life and mana per ([\\d.]+) ?s when tenacity blessing is active" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -230,6 +303,18 @@ void addRecoveryRules(std::vector<Rule>& r) {
     r.push_back(Rule{re("^regains additional (life based on missing energy shield|energy shield based on missing life)" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make(m[1].str().starts_with("life") ? "LifeRegainFromShield" : "ShieldRegainFromLife", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(?:\[[^\]]+\] )?additional bonuses to energy shield regain interval also apply to life regain interval, up to -([\d.]+)%$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldIntervalToLife", ModType::Base, std::stod(m[1].str())));   // Ancestral Hate
+                         return true;
+                     }});
+    // Divine Ember. ASSUMED: while you have the Blessing you keep gaining it; that it stops Mana too is not counted.
+    r.push_back(Rule{re("^you cannot restore life or mana if you have gained agility blessing recently" + kEnd),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CannotRestoreLife", ModType::Flag, 1.0));
+                         out.back().conditions.push_back({"agility blessing active"});
                          return true;
                      }});
     r.push_back(Rule{re("^cannot restore life" + kEnd),

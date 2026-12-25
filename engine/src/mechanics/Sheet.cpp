@@ -33,42 +33,44 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
     }
 }
 
+CalcContext::ManaRates CalcContext::manaRates(const Defences& d, double uses, double hits) {
+    // Base flat Mana regeneration: the in-game Mana help.
+    const double speed = std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0) * db.more({"ManaRegenSpeed"}, character);
+    ManaRates out{(7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character)) * speed, (1.75 + db.sum(ModType::Base, {"ManaRegenPct"}, character)) * speed};
+    // A cap from the event rate and each source's interval. For compound skills the Config can supply eligible player events.
+    const bool spellSkill = (s.tags & bit(SkillTag::Spell)) != 0;
+    for (const Mod& m : db.mods()) {
+        const bool onHit = m.stat == "ManaRestoreOnHit", onUse = m.stat == "ManaRestoreOnUse";
+        if (!onHit && !onUse && m.stat != "ManaRestoreOnSpellUsePct") continue;
+        if (!db.applies(m, character) || (!onHit && !onUse && !spellSkill)) continue;
+        const double rate = onHit ? cfg.varOr("eligible mana restoration hits per second", hits)
+                                  : cfg.varOr("eligible mana restoration uses per second", uses);
+        const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / std::stod(m.group));
+        (onHit || onUse ? out.restoreFlat : out.restorePct) += amount;
+    }
+    for (const Defences::Restore& m : d.restores)
+        if (m.pool == Defences::Restore::Pool::Mana && m.every > 0.0 && m.of != Defences::Restore::Of::Missing)
+            (m.of == Defences::Restore::Of::Flat ? out.restoreFlat : out.restorePct) += m.amount / m.every;
+    return out;
+}
+
 void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
     if (flagSet("MysticMercurySource")) return;   // Unsullied Blade only restores Mana through Realm of Mercury.
     // Each row only when a line in use changes it, as the sheet's other rows.
     const auto changed = [&](ModType type, std::string_view stat) { return !db.contributions(type, {stat}, character).empty(); };
     const bool faster = changed(ModType::Increased, "ManaRegenSpeed") || changed(ModType::Additional, "ManaRegenSpeed");
-    // Base flat Mana regeneration: the in-game Mana help.
-    const double speed = std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0) * db.more({"ManaRegenSpeed"}, character);
-    const double flat = (7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character)) * speed;
+    const bool direct = !s.neverByHand && !sentry && !channelled && !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
+    const ManaRates rates = manaRates(out.defences, direct ? std::max(0.0, out.castsPerSecond - triggeredMainCasts(false)) : 0.0,
+                                      direct && out.averageHit > 0.0 ? out.castsPerSecond * out.hitsPerCast : 0.0);
+    const auto [flat, percent, restoreFlat, restorePct] = rates;
     if (faster || changed(ModType::Base, "ManaRegenFlat"))
         out.sheet.push_back({"Mana", "Flat Mana Regeneration per Second", std::format("{:.6g}", flat), {}});
-    const double percent = (1.75 + db.sum(ModType::Base, {"ManaRegenPct"}, character)) * speed;
     if (faster || changed(ModType::Base, "ManaRegenPct"))
         out.sheet.push_back({"Mana", "Mana Regeneration % per Second", std::format("{:.6g}%", percent), {}});
-    // A cap from the event rate and each source's interval. For compound skills the Config can supply eligible player events.
-    const bool direct = !s.neverByHand && !sentry && !channelled &&
-                        !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
-    const bool spellSkill = (s.tags & bit(SkillTag::Spell)) != 0;
-    double restoreFlat = 0.0, restorePct = 0.0;
-    for (const Mod& m : db.mods()) {
-        const bool onHit = m.stat == "ManaRestoreOnHit", onUse = m.stat == "ManaRestoreOnUse";
-        if (!onHit && !onUse && m.stat != "ManaRestoreOnSpellUsePct") continue;
-        if (!db.applies(m, character) || (!onHit && !onUse && !spellSkill)) continue;
-        const double uses = direct ? std::max(0.0, out.castsPerSecond - triggeredMainCasts(false)) : 0.0;
-        const double hits = direct && out.averageHit > 0.0 ? out.castsPerSecond * out.hitsPerCast : 0.0;
-        const double rate = onHit ? cfg.varOr("eligible mana restoration hits per second", hits)
-                                  : cfg.varOr("eligible mana restoration uses per second", uses);
-        const double interval = std::stod(m.group);
-        const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / interval);
-        (onHit || onUse ? restoreFlat : restorePct) += amount;
-    }
-    for (const Defences::Restore& m : out.defences.restores)
-        if (m.pool == Defences::Restore::Pool::Mana && m.every > 0.0 && m.of != Defences::Restore::Of::Missing)
-            (m.of == Defences::Restore::Of::Flat ? restoreFlat : restorePct) += m.amount / m.every;
     out.defences.manaRecovery = flat + restoreFlat + (percent + restorePct) / 100.0 * out.defences.maxMana;
     // An attack's rate is not known where the costs are worked out on the first pass.
     out.defences.manaSpent = build.config.var("mana consumed recently") ? out.manaConsumedPerSecond : manaSpentPerSecond(out.castsPerSecond);
+    out.defences.manaSpent += out.defences.manaLoss();
     if (restoreFlat > 0.0)
         out.sheet.push_back({"Mana", "Potential Mana Restoration per Second", std::format("{:.6g}", restoreFlat), {}});
     if (restorePct > 0.0)

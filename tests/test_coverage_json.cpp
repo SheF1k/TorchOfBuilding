@@ -29,7 +29,7 @@ TEST_CASE("Coverage JSON: line statuses, a player's text, and infinity") {
     const std::string odd = "quote \" back \\ tab \t bell \x07 \xE4\xB8\xAD\xE6\x96\x87";
     const std::string source = "Gear: Gloves: " + odd;
     build["items"].push_back({{"slot", "Gloves"}, {"name", odd},
-                              {"lines", {"+10% damage", "no such line", "-36% Wilt Damage taken", "bad \xFF byte"}}});
+                              {"lines", {"+10% damage", "no such line", "Minions are immune to Frostbite and Freeze", "bad \xFF byte"}}});
     const GameData data = attackData();
     const std::string out = coverage::dumpReport(coverage::buildReport(data, build, "1.2.3"));
     CHECK(out.find('\n') == std::string::npos);
@@ -42,7 +42,7 @@ TEST_CASE("Coverage JSON: line statuses, a player's text, and infinity") {
     CHECK_FALSE(byLine["+10% damage"].contains("reason"));
     CHECK(byLine["no such line"].at("status") == "unsupported");
     CHECK(byLine["no such line"].at("reason") == parseModLine("no such line").error);
-    CHECK(byLine["-36% Wilt Damage taken"].at("status") == "inert");
+    CHECK(byLine["Minions are immune to Frostbite and Freeze"].at("status") == "inert");
     CHECK(j.at("unsupported").get<int>() == 2);
 
     // A multiplier of 0 damage taken makes the biggest hit infinite; JSON has no number for it.

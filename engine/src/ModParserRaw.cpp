@@ -414,10 +414,18 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"", true, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
         return single(std::move(mod));
     }
-    // Barrier (Defence.cpp setBarrier): a source counts as keeping it up (owner, 2026-12-25); "on defeat" ones do not.
+    // Barrier (Defence.cpp setBarrier): a source counts as keeping it up (owner, 2026-12-25); an "on defeat" one only once the
+    // Config has enemies defeated.
     static const Re kBarrierSource = re(
-        R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
-    if (rxMatch(whole, nm, kBarrierSource)) return single(make("BarrierSource", ModType::Flag, 1.0));
+        R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|every \d+ times?(?:\(s\))? the supported skill is used, gains a barrier if there's no barrier\. interval: [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
+    if (rxMatch(whole, nm, kBarrierSource)) {
+        Mod mod = make("BarrierSource", ModType::Flag, 1.0);
+        static const Re kEvery = re(R"(gains barrier (?:every|while standing still\. interval:) ([\d.]+) ?s)");   // by itself, each time it is gone
+        if (std::smatch em; rxSearch(whole, em, kEvery)) mod.group = em[1].str();
+        return single(std::move(mod));
+    }
+    static const Re kBarrierOnDefeat = re(R"(^\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier on defeat\.?$)");
+    if (rxMatch(whole, nm, kBarrierOnDefeat)) return single(make("BarrierOnDefeat", ModType::Flag, 1.0));
     // A map's "-60% Duration for Damage Over Time effects received by Rare monsters", as readMapLine writes it.
     static const Re kEnemyDotDuration = re(R"(^(-[\d.]+)% additional duration of damage over time on enemies$)");
     if (rxMatch(whole, nm, kEnemyDotDuration)) return single(make("EnemyDotDuration", ModType::Additional, std::stod(nm[1].str())));
@@ -613,7 +621,7 @@ bool naturesPartyLine(const std::string& whole, std::smatch& nm, const std::stri
     static const Re kFrost = re(R"(^frost magus: restores [\d.]+% of missing life and energy shield to you on hit\. interval: [\d.]+ ?s\. \+?([\d.]+) max frostbite rating per nourishment stack$)");
     static const Re kThunder = re(R"(^thunder magus: inflicts numbed on hit\. interval: [\d.]+ ?s\. \+?([\d.]+)% additional lightning damage dealt to numbed enemies per nourishment stack$)");
     static const Re kFire = re(R"(^fire magus: \+?([\d.]+)% additional critical strike damage and (-?[\d.]+)% critical strike rating per nourishment stack$)");
-    static const Re kRock = re(R"(^rock magus: transfers [\d.]+% of damage taken to this minion, and adds physical damage equal to ([\d.]+)% of armor per nourishment stack, up to ([\d.]+) physical damage per stack$)");
+    static const Re kRock = re(R"(^rock magus: transfers ([\d.]+)% of damage taken to this minion, and adds physical damage equal to ([\d.]+)% of armor per nourishment stack, up to ([\d.]+) physical damage per stack$)");
     static const Re kErosion = re(R"(^erosion magus: inflicts deterioration on hit$)");
     static const Re kJoy = re(R"(^(?:\[machine's joy\] )?\+?([\d.]+)% additional overload effect on hit\. stacks up to (\d+) times?(?:\(s\))? \(multiplies\)\. removes all stacks when casting a trait skill$)");
     std::vector<std::pair<const char*, double>> found;
@@ -621,13 +629,14 @@ bool naturesPartyLine(const std::string& whole, std::smatch& nm, const std::stri
     if (rxMatch(whole, nm, kFrost)) found = {{"NourishFrostbite", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kThunder)) found = {{"NourishLightning", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kFire)) found = {{"NourishCritDamage", std::stod(nm[1].str())}, {"NourishCritRating", std::stod(nm[2].str())}};
-    else if (rxMatch(whole, nm, kRock)) found = {{"NourishArmor", std::stod(nm[1].str())}, {"NourishArmorCap", std::stod(nm[2].str())}};
+    else if (rxMatch(whole, nm, kRock)) found = {{"NourishArmor", std::stod(nm[2].str())}, {"NourishArmorCap", std::stod(nm[3].str())}, {"TakenToMinion", std::stod(nm[1].str())}};
     else if (rxMatch(whole, nm, kErosion)) found = {{"NourishDeterioration", 1.0}};
     else if ((joy = rxMatch(whole, nm, kJoy))) found = {{"MachinesJoy", std::stod(nm[1].str())}, {"MachinesJoyStacks", std::stod(nm[2].str())}};
     else return false;
     for (const auto& [stat, amount] : found) {
         Mod mod = make(stat, ModType::Base, amount);
-        if (!joy) mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+        if (mod.stat == "TakenToMinion") mod.group = "Summon Rock Magus";   // off your own hits (Defence.cpp)
+        else if (!joy) mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
         mod.source = source;
         result.mods.push_back(std::move(mod));
     }
@@ -768,13 +777,17 @@ TOB_NOINLINE std::optional<ParseResult> rawLegendaryLines(const std::string& who
     }
     // Silent Monologue (tlidb hover; owner, 2026-11-05): Extremity's hits deal only their highest or lowest value.
     // ASSUMED: Reap What You Sow's Unlucky Damage is always up, as a Min Damage hit comes well within its 8 s. Piece for
-    // the Crown changes Evade only.
+    // the Crown changes Evade only (Defence.cpp).
     static const Re kExtremity = re(R"(^has extremity when evasion is no less than (\d+)$)");
     static const Re kReap = re(R"(^while having extremity, gains unlucky damage when dealing min damage\. lasts [\d.]+ ?s$)");
-    static const Re kCrown = re(R"(^while having extremity, gains lucky evading and -[\d.]+% evade upper limit when dealing max damage\. lasts [\d.]+ ?s$)");
-    if (rxMatch(whole, nm, kCrown)) {
+    static const Re kCrown = re(R"(^while having extremity, gains lucky evading and -([\d.]+)% evade upper limit when dealing max damage\. lasts [\d.]+ ?s$)");
+    if (rxMatch(whole, nm, kCrown)) {   // up all fight like it: a Max Damage hit comes well within its 8 s
+        for (Mod mod : {make("EvasionLucky", ModType::Flag, 1.0), make("MaxEvade", ModType::Base, -std::stod(nm[1].str()))}) {
+            mod.conditions.push_back({"", false, "evasion", 100000.0});
+            mod.source = std::string(source);
+            result.mods.push_back(std::move(mod));
+        }
         result.ok = true;
-        result.inert = true;
         return result;
     }
     const bool extremity = rxMatch(whole, nm, kExtremity);

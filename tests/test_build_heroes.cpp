@@ -969,6 +969,15 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     const double life = r.defences.maxLife * (1.0 - row(r, "Berserk", nullptr) / 100.0);
     const double share = (r.berserkDuration - 0.9) / r.berserkDuration;
     CHECK(row(r, "Berserk", "Life consumed a second") / (0.1 * life) == Approx(uses + spirit * share).epsilon(0.04));
+    // The Brave's Dirge (owner, 2026-12-25): its damage follows the cycle's falls into Low Life. Berserk takes Life to under
+    // 35%, the build-up brings it back; a swing that stays above it never gives any.
+    const char* dirge = "+30% additional damage for 2s upon entering Low Life";
+    const char *heavy = "Consumes 30% of current Life on skill use", *quick = "Regenerates 60% Life per second";
+    const double gain = rehan({heavy, quick, dirge}).uncappedDps / rehan({heavy, quick}).uncappedDps;
+    CAPTURE(gain);
+    CHECK(gain > 1.01);
+    CHECK(gain < 1.299);
+    CHECK(rehan({regen, dirge}).uncappedDps == Approx(rehan({regen}).uncappedDps));
 }
 
 TEST_CASE("Seething Silhouette: the Seething Spirit continues your combo (owner's clip, 2026-12-04)") {
@@ -1199,6 +1208,12 @@ TEST_CASE("Escapist: Blast Nova's bombs (owner, 2026-11-07)") {
     CHECK(bombs({"+50% Attack Speed"}).castsPerSecond == Approx(3.0));
     CHECK(bombs({"+50% Attack Speed", "+20% additional Attack Speed"}).castsPerSecond == Approx(3.6));
     CHECK(bombs({"+40% additional Bomb Throwing Speed"}).castsPerSecond == Approx(2.8));
+    // Dangerous Runaway: 14% of Max Life, the 2 s interval and then the next throw (setFightRates).
+    const char* restoring = "When throwing Bombs, restores 14% Max Life and Max Energy Shield. Interval: 2";
+    const Defences thrown = bombs({restoring}).defences;
+    CHECK(thrown.lifeRecovery(0.5) == Approx(0.14 / 3.0 * thrown.maxLife));
+    const Defences seldom = bombs({restoring, "-75% additional Bomb Throwing Speed"}).defences;
+    CHECK(seldom.lifeRecovery(0.5) == Approx(0.14 / 6.0 * seldom.maxLife));
     // Firepower Coverage's penalty only while moving (Config "standing still while attacking").
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}).castsPerSecond == Approx(2.0));
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}, {}, "Test Arrows", true).castsPerSecond == Approx(2.0 * 0.73));
@@ -2332,6 +2347,13 @@ TEST_CASE("Frostfire Rampage: its uptime, Restless Ice-Fire, Ice-Fire Radiance's
     CHECK(traitValue(alone, "Frostfire Rampage duration") == std::format("{:.2f} s", rampage->seconds));
     CHECK(rampage->held == Approx(rampage->seconds / cycle));
     CHECK(alone.hitDps == Approx(out + (in - out) * rampage->held));
+    // Ice-Fire Radiance: Life Regeneration at each start, down to 0 over 3 s: 1.5 s' worth of it a cycle.
+    const SkillDpsResult healing = run({"Ice-Fire Radiance"});
+    const auto again = std::ranges::find_if(healing.chanceStates, [](const ChanceState& c) { return c.var == "frostfire rampage up"; });
+    REQUIRE(again != healing.chanceStates.end());
+    REQUIRE(1.0 / again->eventsPerSecond > 3.0);
+    CHECK(healing.defences.lifeRegenPerSecond - alone.defences.lifeRegenPerSecond ==
+          Approx(0.10 * 1.5 * again->eventsPerSecond * healing.defences.maxLife));
     // Restless Ice-Fire: +24% Elemental Penetration during it.
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 100}}).hitDps > in);
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 0}}).hitDps == Approx(out));

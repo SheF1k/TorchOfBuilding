@@ -364,7 +364,10 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     double total = regular + base("Additional" + t + "Blessing");
     if (fixedMax) total = std::min(total, fixedMax->value);
     cfg.vars[var] = total;
-    if (total > 0) cfg.flags[var + " active"] = true;
+    if (total > 0) {
+        cfg.flags[var + " active"] = true;
+        defenceFlag(var + " active");   // Divine Ember's "cannot restore Life ... if you have gained Agility Blessing recently"
+    }
     if (max > 0 && full && regular >= max - 1e-9) cfg.flags[var + " at max"] = true;
     return total;
 }

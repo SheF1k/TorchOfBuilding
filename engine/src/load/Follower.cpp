@@ -5,9 +5,30 @@
 
 namespace tob::load {
 
+// Breakthrough: Adaptive Armor's "Among other skills equipped by Followers: for each Cold Skill" (owner's screenshot,
+// 2026-12-25): every skill the follower has but the Frost Shield tempered with it. ASSUMED: its Initial Skill counts too.
+static void followerSkillTypes(BuildState& b, const GameData& data, const nlohmann::json& f) {
+    std::vector<std::string> names;
+    if (const auto innate = f.find("innate"); innate != f.end() && innate->is_object()) names.push_back(innate->value("name", ""));
+    for (const auto& s : arr(f, "skills"))
+        if (s.is_object()) names.push_back(s.value("name", ""));
+    if (const auto own = std::ranges::find_if(names, [](const std::string& n) { return n.starts_with("Origin Tartarus: Frost Shield"); }); own != names.end())
+        names.erase(own);
+    static constexpr std::pair<const char*, SkillTag> kTypes[] = {
+        {"cold", SkillTag::Cold}, {"fire", SkillTag::Fire}, {"lightning", SkillTag::Lightning}, {"erosion", SkillTag::Erosion}};
+    for (const auto& [type, tag] : kTypes) {
+        const auto count = std::ranges::count_if(names, [&](const std::string& n) {
+            const nlohmann::json* card = n.empty() ? nullptr : data.skill(n);
+            return card && (cardTags(*card) & bit(tag));
+        });
+        if (count > 0) b.config.vars.try_emplace(std::string("other follower ") + type + " skills", static_cast<double>(count));
+    }
+}
+
 void LoadContext::followerLines() {
     if (build.contains("follower")) {
         const auto& f = build["follower"];
+        followerSkillTypes(b, data, f);
         // A line with an uptime (a follower skill's buff or debuff that is not always up, owner) counts at that
         // share of its value: the time-averaged effect of an independent multiplier. One on its skill's cycle (skill,
         // duration, cooldown) is a timed buff of that skill: the Dummy turns it on and off on the cycle (owner,

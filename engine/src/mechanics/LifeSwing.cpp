@@ -27,6 +27,8 @@ namespace tob::calc {
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
 // Life never drops below 1 (a cost cannot kill).
+// Falling into Low Life opens a window of `load.lowWindow` s (The Brave's Dirge's damage; owner, 2026-12-25: by the Life cycle, as
+// here); falling into it again starts the window anew. Life that is always low (sealed) never falls into it.
 // The Berserk cycle (lifeCycle) runs the build-up and Berserk one after the other, each for its length, as one swing
 // (owner's recording, 2026-11-09, Ritual of Offering: Life went 1332-1439 of 1491, down in Berserk, back up in the
 // build-up); each part reads its own stretch of it. Regain waits while no hit lands and comes at the first
@@ -37,7 +39,7 @@ constexpr double kLowShare = 0.35, kFullShare = 0.95;
 
 struct Totals {
     double missing = 0.0, life = 0.0, consumed = 0.0, selfTaken = 0.0;
-    int steps = 0, low = 0, full = 0;
+    int steps = 0, low = 0, full = 0, entered = 0;
 };
 
 LifeSwing averages(const Totals& tot) {
@@ -50,6 +52,7 @@ LifeSwing averages(const Totals& tot) {
     out.selfDamagePerSecond = tot.selfTaken / seconds;
     out.lowShare = static_cast<double>(tot.low) / tot.steps;
     out.fullShare = static_cast<double>(tot.full) / tot.steps;
+    out.enteredShare = static_cast<double>(tot.entered) / tot.steps;
     return out;
 }
 
@@ -71,6 +74,11 @@ public:
         nextCast_ = load.casts > 0.0 ? t + 1.0 / load.casts : kMaxRun * 2.0;
         nextSpirit_ = load.spiritCasts > 0.0 ? t + load.spiritDelay + 1.0 / load.spiritCasts : kMaxRun * 2.0;
         nextRestore_ = load.restoreEvery > 0.0 ? t + load.restoreEvery : kMaxRun * 2.0;
+        nextLoss_.clear();
+        nextGain_.clear();
+        if (!load.rates) return;
+        for (const Defences::Loss& l : load.rates->losses) nextLoss_.push_back(t + l.every);
+        for (const Defences::Restore& r : load.rates->restores) nextGain_.push_back(t + r.every);
     }
     void run(const LifeLoad& load, int steps, Totals& tot) {
         for (int i = 0; i < steps; ++i) advance(load, tot);
@@ -82,12 +90,32 @@ private:
         life_ -= amount;
         (isConsumed ? tot.consumed : tot.selfTaken) += amount;
     }
+    // The Defences' own losses and restores of Life that come at a rate. ASSUMED: damage you take from your own lines leaves Life
+    // alone while there is Energy Shield.
+    void rates(const Defences& d, double t, Totals& tot) {
+        using Loss = Defences::Loss;
+        using Restore = Defences::Restore;
+        for (std::size_t i = 0; i < d.losses.size(); ++i) {
+            const Loss& l = d.losses[i];
+            if (l.every <= 0.0 || l.pool == Loss::Pool::Shield || (l.pool == Loss::Pool::Damage && d_.maxEnergyShield > 0.0)) continue;
+            for (; nextLoss_[i] <= t; nextLoss_[i] += l.every)
+                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Current ? life_ : maxLife_), l.pool == Loss::Pool::Life, tot);
+        }
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < d.restores.size(); ++i) {
+            const Restore& r = d.restores[i];
+            if (r.every <= 0.0 || r.pool != Restore::Pool::Life) continue;
+            for (; nextGain_[i] <= t; nextGain_[i] += r.every)
+                life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - life_)));
+        }
+    }
     void advance(const LifeLoad& load, Totals& tot) {
         const double t = ++step_ * kStep;
         take(load.perSecondShare / 100.0 * life_ * kStep, true, tot);
         life_ = std::min(top_, life_ + d_.lifeRegenPerSecond * kStep);
         if (load.selfDamageInterval > 0.0)
             for (; nextSelf_ <= t; nextSelf_ += load.selfDamageInterval) take(load.selfDamageShare / 100.0 * life_, false, tot);
+        if (load.rates) rates(*load.rates, t, tot);
         if (load.casts > 0.0)
             for (; nextCast_ <= t; nextCast_ += 1.0 / load.casts) take(load.perCastFlat + load.perCastShare / 100.0 * life_, true, tot);
         if (load.spiritCasts > 0.0)
@@ -112,6 +140,10 @@ private:
         tot.life += life_;
         tot.low += life_ < kLowShare * maxLife_ ? 1 : 0;   // Low and Full Life as the Config's switches (load/Config.cpp)
         tot.full += life_ >= kFullShare * maxLife_ ? 1 : 0;
+        const bool low = life_ < load.lowBelow / 100.0 * maxLife_;
+        if (low && !low_) enteredUntil_ = t + load.lowWindow;
+        low_ = low;
+        tot.entered += t <= enteredUntil_ ? 1 : 0;
         ++tot.steps;
     }
 
@@ -127,6 +159,9 @@ private:
     long long step_ = 0;
     double nextSelf_ = 0.0, nextCast_ = 0.0, nextSpirit_ = 0.0, nextRestore_ = 0.0, nextRegain_;
     std::vector<Restoration> restoring_;
+    std::vector<double> nextLoss_, nextGain_;   // for LifeLoad::rates, each one's next time
+    bool low_ = true;               // at Low Life when last looked at: the start is no fall into it
+    double enteredUntil_ = -1.0;
 };
 } // namespace
 
@@ -145,7 +180,13 @@ LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
         if (chunk > 0 && std::abs(average - last) <= kSettled * sim.top()) break;
         last = average;
     }
-    return averages(tot);
+    LifeSwing out = averages(tot);
+    if (load.lowWindow > 0.0) {   // falls come seconds apart, at any rate: counted over longer than a stretch
+        tot = {};
+        sim.run(load, 12 * kChunkSteps, tot);
+        out.enteredShare = averages(tot).enteredShare;
+    }
+    return out;
 }
 
 // The Berserk cycle: the build-up (`a`, `secondsA` long) then Berserk (`b`, `secondsB`), over and over, as one swing.

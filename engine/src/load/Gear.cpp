@@ -303,6 +303,8 @@ void LoadContext::wornGear() {
                 for (const Mod& m : parseModLine(text, source).mods) {
                     if (m.stat == "GearEnergyShield" && m.conditions.empty())
                         (m.type == ModType::Base ? flat : pct) += m.value;
+                    if (m.stat == "GearArmorPct") own.armorPct += m.value;
+                    if (m.stat == "GearEvasionPct") own.evasionPct += m.value;
                     // "+1615 gear Evasion", "+800 gear Armor": the item's own, for gearSlotDefence.
                     if (gearLine && m.type == ModType::Base && m.conditions.empty())
                         (m.stat == "Armor" ? own.armor : m.stat == "Evasion" ? own.evasion : own.unused) += m.value;
@@ -349,16 +351,16 @@ void LoadContext::fixedWeaponStats() {
 // x (1 + its own "+X% gear Energy Shield" + the slot's increased Defense) x each additional one (in game, Heartless on a
 // Rosa build: +30% of the helmet's and gloves' gear Energy Shield, 120 base lines included, 2026-12-05). A slot's
 // increased Defense adds to the item's own % (owner, 2026-12-23: "+40% Defense gained from Chest Armor", issue #51).
-// "Evasion gained from Helmet" and the like count for that defence only. ASSUMED: gear Armor and Evasion have no local %
-// lines; a shield's lines go by the Off Hand.
+// "Evasion gained from Helmet" and the like count for that defence only. "+40% gear Evasion", "+50% Gear Armor": the
+// item's own %, as Energy Shield's (owner's Opening Heart, 2026-12-25: (1615 + 646) x 1.31 = the card's 2962). A shield's lines go by the Off Hand.
 void LoadContext::gearSlotDefence() {
     const EvalContext ctx{0, 0, &b.config, "", nullptr};
     for (const auto& [slot, own] : gearDefence) {
-        // What the slot's lines add to one of its defences, `flat` its sum of base lines and `pct` its own %.
-        auto gained = [&](const char* one, double flat, double pct) {
+        // What the slot's lines add to one of its defences, `flat` its sum of base lines and `pct` its own %, `counted` when that is in already.
+        auto gained = [&](const char* one, double flat, double pct, bool counted) {
             const std::string all = "GearDefenseFor:" + slot, only = one + slot;
             const double increased = b.mods.sum(ModType::Increased, {all, only}, ctx);
-            return flat * ((1.0 + (pct + increased) / 100.0) * b.mods.more({all, only}, ctx) - (1.0 + pct / 100.0));
+            return flat * ((1.0 + (pct + increased) / 100.0) * b.mods.more({all, only}, ctx) - (1.0 + (counted ? pct : 0.0) / 100.0));
         };
         auto add = [&](const char* to, double value) {
             if (value == 0.0) return;
@@ -369,9 +371,9 @@ void LoadContext::gearSlotDefence() {
             m.source = own.source + " (" + slot + " Defense)";
             b.mods.add(m);
         };
-        add("MaxEnergyShield", gained("GearShieldFor:", own.energyShield, own.energyShieldPct));
-        add("Armor", gained("GearArmorFor:", own.armor, 0.0));
-        add("Evasion", gained("GearEvasionFor:", own.evasion, 0.0));
+        add("MaxEnergyShield", gained("GearShieldFor:", own.energyShield, own.energyShieldPct, true));
+        add("Armor", gained("GearArmorFor:", own.armor, own.armorPct, false));
+        add("Evasion", gained("GearEvasionFor:", own.evasion, own.evasionPct, false));
     }
 }
 

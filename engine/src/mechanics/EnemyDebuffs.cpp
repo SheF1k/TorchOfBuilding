@@ -199,6 +199,7 @@ void CalcContext::crowdControl() {
             types += cfg.flag(f) ? 1.0 : 0.0;
         cfg.vars["crowd control types"] = types;
     }
+    controlRestores();   // DefenceUses.cpp
     illWill();
     // Thea's Mountain of Sins (owner, 2026-11-10): -20% Erosion Resistance on the Desecrated dummy while it is under any
     // crowd control effect (Sacrificial Pawn among them), taken off its resistance as other cuts.

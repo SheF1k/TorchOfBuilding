@@ -100,8 +100,20 @@ struct CalcContext {
     bool chargeKnown = false;   // the Energy Shield Charge is worked out with what the build does (shieldCharge)
     void defenceStates();
     void overShield();
+    void defenceDamage();
+    double shieldChargeStartsEvery();
     void fortitude();
     void shieldCharge();
+    // --- DefenceUses.cpp
+    void windBarrier();
+    void emergencyAvoidance();
+    void finisherRegain(double share);
+    void redShoes();
+    void controlRestores();
+    void deflectionGains();
+    void deflectionSources();
+    void thrillBarrier();
+    double agilityDevoured = 0.0;   // NewGod.cpp: Agility Blessing stacks at each devouring
 
     // --- SpellBurst.cpp -------------------------------------------------------------------------------------
     std::optional<double> otherUsesCache;
@@ -403,6 +415,8 @@ struct CalcContext {
     double terraCastRate = 0.0;
     void warcry();
     void fervor();
+    double fervorToLife(double rating, double perSecond);
+    double blurFromAvoiding();
     void tranquility();
     void fervorDistance(bool fervorOn);
     void blur();
@@ -493,6 +507,7 @@ struct CalcContext {
     std::vector<double> speeds;
     std::vector<double> magusCycle;
     double overloadUp{};          // troopOverload: the share of the time Overload is up
+    double overloadShare = 0.0;   // ... with or without a speed bonus, for the Minions' own defences
     double overloadSpeed{};       // troopOverload: its increased speed while up (averaged into troopDb as overloadUp x it)
     double overloadUpDamage = 1.0;    // troopOverload: its damage multiplier while up, and on average (troopDb holds the average)
     double overloadAverageDamage = 1.0;
@@ -514,6 +529,7 @@ struct CalcContext {
     std::vector<double> sheetCritMultiplier;
     SkillDpsResult troopsAndMagi();
     void troopMods();
+    void minionArmor();
     void commandSteps();
     void troopUses();
     void recentlySummoned();
@@ -620,6 +636,7 @@ struct CalcContext {
     // --- Rosa.cpp -------------------------------------------------------------------------------------------
     void unsulliedBlade();
     void mysticMercury();
+    double lifeCostShare();
     double skillCost();          // Context.cpp: the main skill's cost a cast (Mana, or Life with ManaCostToLife)
     double manaSpentPerSecond(double useRate);
     double skillCostPerCast();   // Context.cpp: the main skill's Mana Cost a cast (0 when it costs Life)
@@ -676,6 +693,10 @@ struct CalcContext {
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------
     void fillSheet();
+    // What comes back of Mana a second, as points and as % of Max Mana, at this many uses and hits a second of the main skill.
+    struct ManaRates { double regenFlat = 0.0, regenPct = 0.0, restoreFlat = 0.0, restorePct = 0.0; };
+    ManaRates manaRates(const Defences& d, double uses, double hits);
+    double temporaryMana();
     void manaRecoverySheet(SkillDpsResult& out);
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.

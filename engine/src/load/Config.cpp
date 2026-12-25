@@ -81,6 +81,10 @@ void LoadContext::situationFlags() {
             }
         }
     }
+    // A build with a source of a Barrier has it up (owner, 2026-12-25), for damage lines "while Barrier is active" too. ASSUMED: also
+    // with a New God devouring it every 4 s, and Guard's (every 5 uses, at most once 6 s) lasts until the next.
+    const bool defeats = b.config.varOr("enemies defeated per second", 0.0) > 0.0;
+    if ((hasStat("BarrierSource") || (defeats && hasStat("BarrierOnDefeat"))) && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
     if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
     // "if you haven't used any Restoration Skills recently" holds unless the build has one (owner, 2026-11-05).
@@ -199,6 +203,7 @@ void LoadContext::lifeAndManaStates() {
         b.config.flags.try_emplace("low energy shield", false);
         // With no Max Energy Shield at all (No Loose Ends), "while you have no Energy Shield" holds.
         if (d.maxEnergyShield <= 0.0) b.config.flags.try_emplace("no energy shield", true);
+        if (b.config.flag("low life") && (b.config.flag("no energy shield") || b.config.flag("low energy shield"))) b.config.flags.try_emplace("life and energy shield below half", true);
         // The enemy: at Low Life only with a line that deems it so (a trait's "deem this enemy to be at Low Life");
         // ASSUMED: the dummy is never at Full Life. "Low Life or Full Life" is either one.
         b.config.flags.try_emplace("enemy at low life", b.mods.flag("DeemEnemyLowLife", character) ||

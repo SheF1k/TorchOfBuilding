@@ -38,6 +38,7 @@ struct Defences {
     double maxLife = 0.0;
     double maxMana = 0.0;
     double maxEnergyShield = 0.0;
+    double shieldFullEvery = 0.0;   // s between two times it is full and a line takes it; 0: none does
     struct Seal {
         std::string skill;
         double percent = 0.0;   // of Max Mana, or of Max Life when it seals Life
@@ -93,7 +94,15 @@ struct Defences {
     double spellAvoidChance = 0.0;            // against spells: "avoid Spell Damage" added
     double blockedAvoidChance = 0.0;          // "chance to avoid Blocked damage", 0-1
     double deflectionLess = 0.0;              // max Deflection after an evade: this share less of the next hit
+    // With Config "seconds between enemy hits": the stacks an attack that lands meets on average, of how many, and what they
+    // leave of each of hitSurvival's many hits (which all land: no evade gives any there).
+    double deflectionHeld = 0.0, deflectionMax = 0.0, deflectedHits = 1.0;
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
+    double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
+    // {"Slow", 0.45}: "-55% Slow Effect received", every crowd control effect's lines added in (0: immune). `own`: a line names it.
+    struct EffectReceived { std::string effect; double share = 1.0; bool own = false; };
+    std::vector<EffectReceived> effectsReceived;
+    double received(std::string_view effect) const;   // 1 when no line changes it
     std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...
     // Fire, Cold, Lightning, Erosion: the lines' total, the cap, and what applies (the lower of the two).
     struct Resistance {
@@ -106,7 +115,9 @@ struct Defences {
     double spellBlock = 0.0;
     bool blockLucky = false;    // Crosser: both chances rolled twice
     bool attackBlockLucky = false, spellBlockLucky = false;   // which are (Cause Without Effect: the higher one)
-    double blockRatio = 30.0;   // %
+    double blockRatio = 30.0;   // %, against attacks; Castling's is each form's own Block Chance
+    double spellBlockRatio = 30.0;
+    double blurAvoid = 0.0;     // of avoidChance, what Blur gives (0-1)
     // Regain (tlidb Regain manual): on hit, this % of missing Life / Energy Shield at once, at most 30%, once per interval
     // (base 0.5 s, each its own). Twinblade Onslaught (owner, 2026-11-08) turns a share of both into Restoration Over Time,
     // in place of dual wielding's Attack Block: what is left as Regain, and that share. The shares add (Rebirth's too), up to
@@ -159,8 +170,8 @@ struct Defences {
     // What your own skills and lines take from you, once every `every` seconds (0: never): played over many hits. A cost never
     // kills (LifeSwing.cpp's rule); `damage` is damage you take, and can.
     struct Loss {
-        enum class Pool { Life, Shield, Damage } pool = Pool::Life;
-        enum class Of { Max, Current, Flat } of = Of::Current;
+        enum class Pool { Life, Shield, Mana, Damage } pool = Pool::Life;
+        enum class Of { Max, Current, Flat, MaxPools } of = Of::Current;   // MaxPools: of Max Life and Max Energy Shield together
         double amount = 0.0;    // % or points
         std::string need;       // "Time", "Cast", "Hit", "Wilt", "Whimsy", or "Full": as the pool fills up, at most once an interval
         double interval = 0.0, every = 0.0;
@@ -171,19 +182,35 @@ struct Defences {
     double lostAtFull(Loss::Pool pool) const;
     double lifeLoss(double left) const;
     double shieldLoss(double left) const;
-    // Restoration Skills (Restoration.h): played over many hits, a charge each time Life falls under `below` %.
+    double manaLoss() const;       // beside what skills cost
+    double manaRestored() const;   // by lines, beside regeneration; not shares of what is missing
+    // Restoration Skills (Restoration.h): played over many hits, a charge each time what casts them says so.
     struct RestorationSkill {
         std::string name;
         double life = 0.0;        // points
         double seconds = 0.0, every = 0.0, charges = 1.0, below = 100.0, atLowLife = 1.0;
         bool sticky = false;
         double moreTaken = 0.0;   // %
+        RestorationTrigger::On on = RestorationTrigger::On::Life;   // On::Shield: `below` is Energy Shield's
+        double cooldown = 0.0;    // the least s between two casts: its own, Preparation's timer or an event Medium's events
+        std::string medium;
+        double severeCharge = 0.0, severeEvery = 0.0;   // Emergency Aid: charges a Severe Injury gives, at most once so many s
     };
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
     // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
+    double temporaryMana = 0.0;    // Elixir of Immortality's: more Mana for the damage taken from Mana first
+    double troopOverload = 0.0;    // the share of the time (0-1) your Synthetic Troops have Overload
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
-    double toMinion = 0.0;   // "X% of damage taken is transferred to a random Minion": the share (0-1), in TypeEhp::taken
+    // "X% of damage taken is transferred to a random Minion": of hits, not of damage over time (tlidb Damage Transfer: "Hit
+    // Damage and Secondary Damage"); a line at most 60%, all at most 90%. The sum (0-1) is in TypeEhp::taken; what kills the
+    // Minion that takes it: MinionDefence.h.
+    struct Transfer {
+        std::string skill;   // whose Minions take it; empty: a random one of all
+        double share = 0.0;
+    };
+    std::vector<Transfer> transfers;
+    double toMinion = 0.0;
     double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
     // duration", or 60 s when that is unset (ASSUMED).
@@ -198,6 +225,9 @@ struct Defences {
     // Barrier (tlidb: a Shield of 20% of the sum of Max Life and Max Energy Shield, absorbing 50% of the Hit Damage taken): up on
     // a build with a source of it (owner, 2026-12-25), both 0 without one. Once a hit, or once for many hits (ASSUMED).
     double barrierShield = 0.0, barrierAbsorption = 0.0;   // absorption: 0-1
+    // Over many hits: gained again this many seconds apart once it is gone (0: not by itself; "Cannot gain another Barrier when a
+    // Barrier is present", tlidb). Webbed Arcane Headscarf's is gone after barrierBreaks hits under barrierBreaksBelow Energy Shield.
+    double barrierEvery = 0.0, barrierBreaks = 0.0, barrierBreaksBelow = 0.0;
     // Stoneskin: the same with 70%, in front of the Barrier, whole again every stoneskinEvery seconds (Defence.cpp).
     double stoneskin = 0.0, stoneskinAbsorption = 0.0, stoneskinEvery = 0.0;
     // The Hit Damage taken that empties `pool` behind a shield, and behind both.
@@ -220,6 +250,9 @@ struct Defences {
         double dotEhp = 0.0;     // damage over time: resistance and damage-taken lines only
     };
     TypeEhp physicalEhp, fireEhp, coldEhp, lightningEhp, erosionEhp;
+    // Ignite, Trauma or Wilt Damage lived through, when a line of yours changes it from other damage over time of its type (infinite: none).
+    struct AilmentEhp { std::string ailment; double ehp = 0.0; };
+    std::vector<AilmentEhp> ailmentEhp;
 };
 
 // Config "enemy level" (default 90, the formula's cap) and "enemy accuracy" (default: tli-dps-calc's monster Accuracy at
@@ -257,6 +290,8 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
 void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's restores (Defences::restores), read with `ctx`.
 void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx);
+// The ailments kept off you: the chance and Defences::immunities, read with `ctx`.
+void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx);
 // The build's losses (Defences::losses) from its lines, read with `ctx`; the calculated skill's own costs are added with its rates.
 void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs
