@@ -401,6 +401,15 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.damageTypes = resistanceTypes(nm[2].str());
         return single(std::move(mod));
     }
+    // A Netherrealm map's "Rare monsters take -90% additional damage from attacks dealt from more than 6 m away", as
+    // readMapLine writes it: by Config "metres from the dummy" (4 m unless set, so in reach).
+    static const Re kAttacksBeyond = re(R"(^([+-][\d.]+)% additional attack damage beyond ([\d.]+) m$)");
+    if (rxMatch(whole, nm, kAttacksBeyond)) {
+        Mod mod = make("Damage", ModType::Additional, std::stod(nm[1].str()));
+        mod.requiredTags |= bit(SkillTag::Attack);
+        mod.conditions.push_back({"", false, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
+        return single(std::move(mod));
+    }
     // A Netherrealm map's "+30% Monster Fire Resistance" (the owner's game log, 2026-12-25): all its monsters.
     static const Re kMonsterResistance = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance$)");
     if (rxMatch(whole, nm, kMonsterResistance)) {

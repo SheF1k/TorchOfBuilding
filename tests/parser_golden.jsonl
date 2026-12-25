@@ -3162,8 +3162,8 @@
 {"in":"Immediately starts Charging Energy Shield when Tangle casts a skill. Interval: 2 s(Max Active Divinity: 1)","inert":true,"interval":2.0,"ok":true}
 {"in":"Immediately starts Energy Shield Charge upon entering Low Energy Shield status(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"Immune to Elemental Ailments","mods":[{"stat":"ImmuneToElementalAilments","type":"Flag","value":1.0}],"ok":true}
-{"in":"Immune to Ignite","inert":true,"ok":true}
-{"in":"Immune to Slow","inert":true,"ok":true}
+{"in":"Immune to Ignite","mods":[{"stat":"ImmuneToIgnite","type":"Flag","value":1.0}],"ok":true}
+{"in":"Immune to Slow","mods":[{"stat":"ImmuneToSlow","type":"Flag","value":1.0}],"ok":true}
 {"in":"Immune to Trauma","inert":true,"ok":true}
 {"in":"Immune to curses while wielding a Two-Handed weapon","inert":true,"ok":true}
 {"in":"In general, the Projectiles shot by this skill cannot hit the same enemy","inert":true,"ok":true}
