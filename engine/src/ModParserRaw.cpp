@@ -416,7 +416,7 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     }
     // Barrier (Defence.cpp setBarrier): a source counts as keeping it up (owner, 2026-12-25); "on defeat" ones do not.
     static const Re kBarrierSource = re(
-        R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
+        R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|every \d+ times?(?:\(s\))? the supported skill is used, gains a barrier if there's no barrier\. interval: [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
     if (rxMatch(whole, nm, kBarrierSource)) return single(make("BarrierSource", ModType::Flag, 1.0));
     // A map's "-60% Duration for Damage Over Time effects received by Rare monsters", as readMapLine writes it.
     static const Re kEnemyDotDuration = re(R"(^(-[\d.]+)% additional duration of damage over time on enemies$)");

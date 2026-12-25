@@ -336,7 +336,7 @@ static void setBarrier(Defences& d, const ModDB& db, const Config& config, const
     double kAbsorbs = 50.0;
     for (const Mod& m : db.mods())
         if (m.stat == "BarrierAbsorbs" && db.applies(m, ctx)) kAbsorbs = std::max(kAbsorbs, m.value);
-    if (!(db.flag("BarrierSource", ctx) || config.flag("barrier is active")) || db.flag("BarrierAbsorbsNothing", ctx)) return;
+    if (!config.flag("barrier is active") || db.flag("BarrierAbsorbsNothing", ctx)) return;   // on with a source of it (load/Config.cpp)
     d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
                                         (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
     d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
@@ -492,9 +492,6 @@ Defences calculateDefences(const BuildState& build) {
     // (Context.cpp); they read 0 here before (Killer_Sage_forking's sheet, 2026-11-11).
     Config config = withAttributes(db, build.config);
     setReach(config, db);
-    // A build with a source of a Barrier has it up (owner, 2026-12-25; setBarrier), for "while Barrier is active" too.
-    if (const EvalContext plain{0, 0, &config, "", nullptr}; !db.flag("BarrierAbsorbsNothing", plain))
-        config.flags.try_emplace("barrier is active", db.flag("BarrierSource", plain));
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
     if (const auto spent = config.var("mana consumed per second"); spent && !config.var("mana consumed recently"))   // the first pass's

@@ -2337,3 +2337,30 @@ TEST_CASE("Thrill Barrier and Hardened Barrier, and the immunity after a Restora
     REQUIRE(immune.size() == 1);
     CHECK(immune[0] == "Elemental Ailments (for 4 s after Life Tonic)");
 }
+
+TEST_CASE("A source of a Barrier turns damage lines on too, unless Config switches Barrier off (owner, 2026-12-25)") {
+    auto run = [](const std::vector<std::string>& lines, bool off = false) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Strike";
+        build["skills"]["active"][0]["name"] = "Test Strike";
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (off) build["config"]["flags_off"] = {"barrier is active"};
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    const std::string moves = "100% chance to gain a Barrier for every 5 m you move", more = "+20% additional damage while Barrier is active",
+                      chimera = "Gains Thrill Barrier and Hardened Barrier simultaneously for 5 s when gaining Barrier";
+    const double plain = run({}).hitDps;
+    CHECK(run({more}).hitDps == Approx(plain));
+    CHECK(run({more, moves}).hitDps == Approx(1.2 * plain));
+    CHECK(run({chimera, moves}).hitDps == Approx(1.2 * plain));
+    CHECK(run({more, "(16–20)% chance to gain a Barrier on defeat"}).hitDps == Approx(plain));
+    CHECK(run({more, "Every 5 time(s) the supported skill is used, gains a Barrier if there's no Barrier. Interval: 6 s"}).hitDps == Approx(1.2 * plain));   // Guard
+    // Switched off, it is gone from the defences as well.
+    CHECK(run({more, moves}, true).hitDps == Approx(plain));
+    CHECK(run({moves}).defences.barrierShield > 0.0);
+    CHECK(run({moves}, true).defences.barrierShield == 0.0);
+    // Tenacity Blessing gained each second with a Barrier.
+    const std::string tenacity = "Gains 1 stack(s) of Tenacity Blessing every 1 s when having Barrier";
+    CHECK(run({tenacity, moves}).defences.physicalEhp.taken < run({moves}).defences.physicalEhp.taken);
+    CHECK(run({tenacity}).defences.physicalEhp.taken == Approx(run({}).defences.physicalEhp.taken));
+}

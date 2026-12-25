@@ -81,6 +81,9 @@ void LoadContext::situationFlags() {
             }
         }
     }
+    // A build with a source of a Barrier has it up (owner, 2026-12-25), for damage lines "while Barrier is active" too. ASSUMED: also
+    // with a New God devouring it every 4 s, and Guard's (every 5 uses, at most once 6 s) lasts until the next.
+    if (hasStat("BarrierSource") && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
     if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
     // "if you haven't used any Restoration Skills recently" holds unless the build has one (owner, 2026-11-05).

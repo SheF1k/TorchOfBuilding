@@ -14,7 +14,7 @@ Netherrealm
 - Every affix, Compass and Probe line that is not counted says why.
 
 Calculation
-- Barrier counts in max hit on every tab, for a build that has a source of it. DPS is the same.
+- Barrier counts in max hit on every tab, for a build that has a source of it.
 - "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" counts while
   you have that Origin, and grows with Origin of Spirit Magus Effect. The Fire, Ice, Rock and Erosion lines do too.
 - Sage's Ingredient with a chance to Reap 2 times counts, and grows with Elixir Skill Effect.
@@ -60,8 +60,10 @@ Defences and recovery
 - The follower's Frost Shield and Life Tonic reach you without ticking their lines.
 - With "seconds between enemy hits" set in Config, Deflection counts from Reaping, moving and being hit too, and so does what
   keeps hits from using it up, like Falling Stars and Into the Night.
-- Thrill Barrier and Hardened Barrier add their +20% additional damage: Guild Guard Boots, and Illusory Chimera while Config's
-  Barrier active is on.
+- Thrill Barrier and Hardened Barrier add their +20% additional damage: Guild Guard Boots, and Illusory Chimera while you have
+  a Barrier.
+- Damage lines "while Barrier is active" and Tenacity Blessing gained with a Barrier count on a build with a source of one, so
+  its DPS can go up. Barrier active in Config switches it off.
 - Precise: Harmony's and Precise: Purify's immunities are listed.
 - The Brave's Dirge's damage after entering Low Life counts for as often as your own costs and recovery take your Life there.
 - The Main tab shows what your Synthetic Troops and Spirit Magi survive: their Life, Energy Shield, recovery and biggest hit

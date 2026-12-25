@@ -284,9 +284,7 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          static const Re kOffDummy = re(
                              R"(^(on defeat|on taking damage|when taking (?:\w+ )?damage|when blocking|)"
                              R"(if you have blocked recently|after taking a hit.*|)"
-                             R"(every [\d.]+ ?s if you have blocked recently|)"
-                             // ASSUMED: a dummy test has no Barrier unless a skill grants one; the Config can set stacks.
-                             R"(every [\d.]+ ?s when having barrier)$)");
+                             R"(every [\d.]+ ?s if you have blocked recently)$)");
                          // Sources that need something else in the build; SkillDps checks it.
                          static const std::vector<std::pair<Re, const char*>> kNeeds = {
                              {re(R"(^upon inflicting damage to a frostbitten enemy$)"), "Frostbite"},
@@ -347,6 +345,14 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          if (rxMatch(trigger, kPerMetre)) {
                              Mod mod = blessingSource(name + "BlessingSource", {}, chance, stacks);
                              mod.conditions.push_back({"moved recently"});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }
+                         // A Barrier, up on a build with a source of it (owner, 2026-12-25; load/Config.cpp).
+                         static const Re kBarrier = re(R"(^every ([\d.]+) ?s when having barrier$)");
+                         if (rxMatch(trigger, tm, kBarrier)) {
+                             Mod mod = blessingSource(name + "BlessingSource", "every " + tm[1].str(), chance, stacks);
+                             mod.conditions.push_back({"barrier is active"});
                              out.push_back(std::move(mod));
                              return true;
                          }

@@ -1079,8 +1079,9 @@ TEST_CASE("Blessing sources: dummy-test triggers count, others are recognised wi
     CHECK(mobility.conditions[0].flag == "used mobility skill recently");
     CHECK(parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s if you have Blocked recently").mods.at(0).stat ==
           "TenacityBlessingSourceOffDummy");
-    CHECK(parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s when having Barrier").mods.at(0).stat ==
-          "TenacityBlessingSourceOffDummy");
+    const ParseResult barrier = parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s when having Barrier");
+    CHECK(barrier.mods.at(0).stat == "TenacityBlessingSource");
+    CHECK(barrier.mods.at(0).conditions.at(0).flag == "barrier is active");
     CHECK(parseModLine("After taking a hit, gains 1 stack of Tenacity Blessing every 0.25 s for 2 s").mods.at(0).stat ==
           "TenacityBlessingSourceOffDummy");
     // Sources that need something else in the build.
