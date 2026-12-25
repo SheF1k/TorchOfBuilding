@@ -20,6 +20,21 @@
 namespace tob::parser {
 
 void addDefenceRules(std::vector<Rule>& r) {
+    // Sentinel's missing-pool restoration applies to the pools left by a resolved block.
+    r.push_back(Rule{re(std::string("^restores ") + kNum + "% missing life and energy shield when blocking$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MissingPoolsRestoreOnBlock", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    for (ModType t : {ModType::Increased, ModType::Additional}) {
+        r.push_back(qualifiedRule("energy shield charge speed", "EnergyShieldChargeSpeed", t));
+        r.push_back(qualifiedRule("energy shield charge interval", "EnergyShieldChargeInterval", t));
+    }
+    r.push_back(Rule{re(std::string("^when casting a skill, lose ") + kNum + "% of current life and energy shield$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CurrentPoolsLossOnCast", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // --- Defences ------------------------------------------------------------------------------
     r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% mana regeneration speed$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
