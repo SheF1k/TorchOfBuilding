@@ -984,6 +984,8 @@ TEST_CASE("Gear Armor and gear Evasion %: the item's own, beside its slot's line
     };
     const double evasion = worn({}).evasion, armor = worn({}).armor;
     CHECK(worn({"+1000 gear Evasion", "+(30–50)% gear Evasion"}).evasion - evasion == Approx(1500));
+    // The owner's corroded Opening Heart (2026-12-25): its card shows 2962 Evasion.
+    CHECK(std::round(worn({"+1615 gear Evasion", "+31% gear Evasion", "+646 gear Evasion"}).evasion - evasion) == 2962);
     CHECK(worn({"+1000 Gear Armor", "+500 Gear Armor", "+40% Gear Armor"}).armor - armor == Approx(2100));
     CHECK(worn({"+40% gear Evasion"}, {"+1000 gear Evasion"}).evasion - evasion == Approx(1000));   // not another item's
     CHECK(worn({"+1000 gear Evasion", "+40% gear Evasion"}, {"+50% additional Helmet, Glove, and Boot Defense"}).evasion - evasion == Approx(2100));

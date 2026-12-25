@@ -352,7 +352,7 @@ void LoadContext::fixedWeaponStats() {
 // Rosa build: +30% of the helmet's and gloves' gear Energy Shield, 120 base lines included, 2026-12-05). A slot's
 // increased Defense adds to the item's own % (owner, 2026-12-23: "+40% Defense gained from Chest Armor", issue #51).
 // "Evasion gained from Helmet" and the like count for that defence only. "+40% gear Evasion", "+50% Gear Armor": the
-// item's own %, as Energy Shield's (ASSUMED). A shield's lines go by the Off Hand.
+// item's own %, as Energy Shield's (owner's Opening Heart, 2026-12-25: (1615 + 646) x 1.31 = the card's 2962). A shield's lines go by the Off Hand.
 void LoadContext::gearSlotDefence() {
     const EvalContext ctx{0, 0, &b.config, "", nullptr};
     for (const auto& [slot, own] : gearDefence) {
