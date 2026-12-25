@@ -43,7 +43,7 @@ public:
     SettingsDialog(Window window, QWidget* parent);
 
     void refresh();   // every control as the settings are now (each time it opens)
-    void showPane(const QString& name);
+    void showPane(const QString& name);   // by its name in the list
     // Every setting as in a fresh install, but the game folder and the Privacy pane's: those are answers, not tastes.
     // Also the Summary's sections and a version skipped in the update window.
     void resetToDefaults();
@@ -60,7 +60,10 @@ private:
     void addNamed(QVBoxLayout* pane, const QString& text, QWidget* control);
     void addNote(QVBoxLayout* pane, const QString& text, int indent = 0);
     void addHeading(QVBoxLayout* pane, const QString& text);
+    // "Restart now", shown while a setting taken at the start is not the running one.
+    QWidget* addRestart(QVBoxLayout* pane, const char* name);
     void addGeneral();
+    void addLanguage(QVBoxLayout* pane);
     void addBuilds();
     void addCrafting();
     void addTheme();
@@ -72,6 +75,7 @@ private:
     void showGameFolder();
     void showBuildsFolder();
     void showScale();
+    void showLanguage();
 
     Window window_;
     QListWidget* names_;
@@ -83,6 +87,7 @@ private:
     QPushButton* usualFolder_ = nullptr;
     QComboBox* scale_ = nullptr;
     QWidget* restart_ = nullptr;   // shown while the size picked is not the running one
+    QWidget* languageRestart_ = nullptr;
     QButtonGroup* themes_ = nullptr;
     QButtonGroup* shapes_ = nullptr;
     std::vector<std::pair<QCheckBox*, std::function<bool()>>> checks_;

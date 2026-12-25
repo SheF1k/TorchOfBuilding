@@ -7,6 +7,7 @@
 #include "SkillPicker.h"
 #include "Theme.h"
 #include "GameImages.h"
+#include "Lang.h"
 #include "HeroEditor.h"
 #include "NewItemWizard.h"
 
@@ -107,7 +108,7 @@ QString dpsText(double v) {
 }
 
 QString changeText(double base, double now) {
-    if (!std::isfinite(now) || !std::isfinite(base)) return "DPS could not be worked out";
+    if (!std::isfinite(now) || !std::isfinite(base)) return GearEditor::tr("DPS could not be worked out");
     if (base <= 0.0) return dpsText(now) + " DPS";
     const double change = now / base - 1.0;
     QString pct = (change >= 0 ? "+" : "") + QString::number(change * 100.0, 'f', 2) + "%";
@@ -2169,6 +2170,16 @@ const SlotPlace kSlotGrid[] = {{"Helmet", "Helmet", ""}, {"Chest", "Chest", ""},
                                {"Ring 1", "Ring", "L"},  {"Ring 2", "Ring", "R"},    {"Main Hand", "Main hand", "M"},
                                {"Off Hand", "Off hand", "O"}};
 
+// The worn slots' names, looked up where one is shown (a slot's own name is its key in the build).
+[[maybe_unused]] constexpr const char* kSlotWords[] = {
+    QT_TRANSLATE_NOOP("GearEditor", "Helmet"),    QT_TRANSLATE_NOOP("GearEditor", "Chest"),
+    QT_TRANSLATE_NOOP("GearEditor", "Amulet"),    QT_TRANSLATE_NOOP("GearEditor", "Necklace"),
+    QT_TRANSLATE_NOOP("GearEditor", "Gloves"),    QT_TRANSLATE_NOOP("GearEditor", "Belt"),
+    QT_TRANSLATE_NOOP("GearEditor", "Boots"),     QT_TRANSLATE_NOOP("GearEditor", "Ring"),
+    QT_TRANSLATE_NOOP("GearEditor", "Ring 1"),    QT_TRANSLATE_NOOP("GearEditor", "Ring 2"),
+    QT_TRANSLATE_NOOP("GearEditor", "Main hand"), QT_TRANSLATE_NOOP("GearEditor", "Off hand"),
+    QT_TRANSLATE_NOOP("GearEditor", "Main Hand"), QT_TRANSLATE_NOOP("GearEditor", "Off Hand")};
+
 // "+1.23% DPS" for a menu entry (menus show plain text).
 QString plainChange(double base, double now) {
     if (!std::isfinite(now) || !std::isfinite(base) || base <= 0.0) return {};
@@ -2191,7 +2202,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     for (const SlotPlace& place : kSlotGrid) {
         auto* tile = new ItemTile;
         const QString slot = place.slot;
-        tile->setEmpty(place.label);
+        tile->setEmpty(tr(place.label));
         tile->setCorner(place.corner);
         tile->setAcceptsDrops(true);
         slotGrid->addWidget(tile, at / 2, at % 2);
@@ -2217,8 +2228,8 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     left->addWidget(warning_);
     // The game's Details toggle: the hover cards show tier boxes, section headings with counts and roll ranges. Under
     // the weapon slots, above the help (owner, 2026-10-31).
-    details_ = new QCheckBox("Details");
-    details_->setToolTip("Item cards show each affix's tier, the sections with their counts, and each roll's range");
+    details_ = new QCheckBox(tr("Details"));
+    details_->setToolTip(tr("Item cards show each affix's tier, the sections with their counts, and each roll's range"));
     details_->setChecked(QSettings().value("gearDetails", false).toBool());
     popup_->setDetails(details_->isChecked());
     connect(details_, &QCheckBox::toggled, this, [this](bool on) {
@@ -2226,9 +2237,9 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
         popup_->setDetails(on);
     });
     left->addWidget(details_);
-    auto* help = new QLabel("Hover an item for its card. Double-click an item or drag it onto a slot to wear it; "
+    auto* help = new QLabel(tr("Hover an item for its card. Double-click an item or drag it onto a slot to wear it; "
                             "double-click a worn item or drag it to the inventory to take it off; right-click for more. "
-                            "Ctrl- or Shift-click inventory items (or Select) to delete several at once.");
+                            "Ctrl- or Shift-click inventory items (or Select) to delete several at once."));
     help->setWordWrap(true);
     help->setStyleSheet("color: palette(placeholder-text)");
     help->setMaximumWidth(2 * 92 + 6);
@@ -2239,7 +2250,7 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     // Right: the inventory grid, then the selected item.
     auto* right = new QVBoxLayout;
     auto* bagHead = new QHBoxLayout;
-    bagTitle_ = new QLabel("Inventory");
+    bagTitle_ = new QLabel(tr("Inventory"));
     QFont titleFont = bagTitle_->font();
     titleFont.setBold(true);
     bagTitle_->setFont(titleFont);
@@ -2257,14 +2268,14 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
         });
     }
     // Price checks read from the game's log while the app is open (owner, 2026-12-06); the main window keeps them.
-    QPushButton* fromGame = button("Import from game...", bagHead);
-    fromGame->setToolTip("Items you price-checked in game since the app opened: pick which to add to the inventory");
+    QPushButton* fromGame = button(tr("Import from game..."), bagHead);
+    fromGame->setToolTip(tr("Items you price-checked in game since the app opened: pick which to add to the inventory"));
     connect(fromGame, &QPushButton::clicked, this, &GearEditor::importFromGame);
-    QPushButton* add = button("New item...", bagHead);
+    QPushButton* add = button(tr("New item..."), bagHead);
     stylePrimaryButton(add);
     right->addLayout(bagHead);
     bagSearch_ = new QLineEdit;
-    bagSearch_->setPlaceholderText("Search the inventory by name or affix");
+    bagSearch_->setPlaceholderText(tr("Search the inventory by name or affix"));
     bagSearch_->setClearButtonEnabled(true);
     connect(bagSearch_, &QLineEdit::textChanged, this, [this] { refresh(); });
     right->addWidget(bagSearch_);
@@ -2288,29 +2299,29 @@ GearEditor::GearEditor(const CraftData& data, QWidget* parent) : QWidget(parent)
     selectedLayout->addWidget(selectedTitle_);
     auto* form = new QFormLayout;
     name_ = new QLineEdit;
-    form->addRow("Name", name_);
+    form->addRow(tr("Name"), name_);
     // Energy unlocks support skill slots. Gear Empowerment rolls it; level 82+ items hold up to 61, chests and
     // two-handed weapons up to 122 (owner).
     energy_ = new QSpinBox;
     energy_->setRange(0, 61);
-    energy_->setToolTip("The item's Energy, as shown on its tooltip");
-    form->addRow("Energy", energy_);
+    energy_->setToolTip(tr("The item's Energy, as shown on its tooltip"));
+    form->addRow(tr("Energy"), energy_);
     selectedLayout->addLayout(form);
     linesBox_ = new QWidget;
     auto* linesLayout = new QVBoxLayout(linesBox_);
     linesLayout->setContentsMargins(0, 0, 0, 0);
-    auto* hint = new QLabel("This item has no crafter record (an older build file): type its affixes, one per "
-                            "row, as shown in game. Affixes that are not gear go in the Config tab's Custom modifiers.");
+    auto* hint = new QLabel(tr("This item has no crafter record (an older build file): type its affixes, one per "
+                            "row, as shown in game. Affixes that are not gear go in the Config tab's Custom modifiers."));
     hint->setWordWrap(true);
     linesLayout->addWidget(hint);
     lines_ = new QPlainTextEdit;
     linesLayout->addWidget(lines_);
     selectedLayout->addWidget(linesBox_, 1);
     auto* buttons = new QHBoxLayout;
-    wearButton_ = button("Wear", buttons);
-    editButton_ = button("Edit in Crafter...", buttons);
-    duplicateButton_ = button("Duplicate", buttons);
-    deleteButton_ = button("Delete", buttons);
+    wearButton_ = button(tr("Wear"), buttons);
+    editButton_ = button(tr("Edit in Crafter..."), buttons);
+    duplicateButton_ = button(tr("Duplicate"), buttons);
+    deleteButton_ = button(tr("Delete"), buttons);
     buttons->addStretch();
     selectedLayout->addLayout(buttons);
     right->addWidget(selectedBox, 1);
@@ -2674,7 +2685,8 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
 
 void GearEditor::hoverTile(ItemTile* tile) {
     if (!build_ || tile->id() <= 0) return;
-    ItemCard card = cardFor(tile->id());
+    ItemCard card = inLanguage(cardFor(tile->id()));
+    if (!card.wornIn.isEmpty()) card.wornIn = tr(card.wornIn.toUtf8());
     if (const QString dps = dpsTooltip(tile->id()); !dps.isEmpty()) card.notes << dps;
     popup_->showCard(card, QRect(tile->mapToGlobal(QPoint(0, 0)), tile->size()));
 }
@@ -2730,40 +2742,40 @@ void GearEditor::slotMenu(const QString& slot, const QPoint& at) {
     popup_->hide();
     QMenu menu(this);
     if (!slotOpen(slot)) {
-        menu.addAction("The main-hand weapon is two-handed")->setEnabled(false);
+        menu.addAction(tr("The main-hand weapon is two-handed"))->setEnabled(false);
         menu.exec(at);
         return;
     }
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     const long long current = equipped.contains(slot.toStdString()) ? equipped[slot.toStdString()].get<long long>() : 0;
     const double base = dpsOf_ ? dpsOf_(*build_) : 0.0;
-    menu.addSection(slot);
+    menu.addSection(tr(slot.toUtf8()));
     bool any = false;
     for (const auto& item : inventory()) {
         const long long id = item.value("id", 0LL);
         const QString worn = wornSlot(id);
         if (!fits(slot, item) || id == current) continue;
-        QString text = itemLabel(item);
-        if (!worn.isEmpty()) text += "  (from " + worn + ")";
+        QString text = shownLabel(item);
+        if (!worn.isEmpty()) text += "  " + tr("(from %1)").arg(tr(worn.toUtf8()));
         if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
-            text += "  (takes off the Vorax Gear in " + vorax + ")";
+            text += "  " + tr("(takes off the Vorax Gear in %1)").arg(tr(vorax.toUtf8()));
         if (dpsOf_)
             if (const QString change = plainChange(base, dpsOf_(withWorn(slot, id))); !change.isEmpty()) text += "    " + change;
         connect(menu.addAction(text), &QAction::triggered, this, [this, slot, id] { wear(slot, id); });
         any = true;
     }
-    if (!any) menu.addAction("Nothing in the inventory fits")->setEnabled(false);
+    if (!any) menu.addAction(tr("Nothing in the inventory fits"))->setEnabled(false);
     if (current > 0) {
         menu.addSeparator();
-        QString off = "Take off";
+        QString off = tr("Take off");
         if (dpsOf_)
             if (const QString change = plainChange(base, dpsOf_(withWorn(slot, 0))); !change.isEmpty()) off += "    " + change;
         connect(menu.addAction(off), &QAction::triggered, this, [this, slot] { wear(slot, 0); });
-        connect(menu.addAction("Edit in Crafter..."), &QAction::triggered, this, [this, current] {
+        connect(menu.addAction(tr("Edit in Crafter...")), &QAction::triggered, this, [this, current] {
             select(current);
             editItem();
         });
-        connect(menu.addAction("Duplicate"), &QAction::triggered, this, [this, current] {
+        connect(menu.addAction(tr("Duplicate")), &QAction::triggered, this, [this, current] {
             select(current);
             duplicateItem();
         });
@@ -2784,23 +2796,38 @@ void GearEditor::itemMenu(long long id, const QPoint& at) {
         if (!fits(slot, *item) || !slotOpen(slot)) continue;
         const nlohmann::json* current =
             equipped.contains(slot.toStdString()) ? findItem(equipped[slot.toStdString()].get<long long>()) : nullptr;
-        QString text = "Wear in " + slot + (current ? " (replacing " + itemLabel(*current) + ")" : QString());
+        const QString where = tr(slot.toUtf8());
+        QString text = current ? tr("Wear in %1 (replacing %2)").arg(where, shownLabel(*current)) : tr("Wear in %1").arg(where);
         if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
-            text += " (takes off the Vorax Gear in " + vorax + ")";
+            text += " " + tr("(takes off the Vorax Gear in %1)").arg(tr(vorax.toUtf8()));
         if (dpsOf_)
             if (const QString change = plainChange(base, dpsOf_(withWorn(slot, id))); !change.isEmpty()) text += "    " + change;
         connect(menu.addAction(text), &QAction::triggered, this, [this, slot = slot, id] { wear(slot, id); });
     }
     menu.addSeparator();
-    connect(menu.addAction("Edit in Crafter..."), &QAction::triggered, this, &GearEditor::editItem);
-    connect(menu.addAction("Duplicate"), &QAction::triggered, this, &GearEditor::duplicateItem);
-    connect(menu.addAction("Delete..."), &QAction::triggered, this, &GearEditor::deleteItem);
+    connect(menu.addAction(tr("Edit in Crafter...")), &QAction::triggered, this, &GearEditor::editItem);
+    connect(menu.addAction(tr("Duplicate")), &QAction::triggered, this, &GearEditor::duplicateItem);
+    connect(menu.addAction(tr("Delete...")), &QAction::triggered, this, &GearEditor::deleteItem);
     menu.exec(at);
 }
 
-QString GearEditor::itemLabel(const nlohmann::json& item) const {
+// The name in the app's language; a duplicate's "(copy)" is kept behind it.
+QString GearEditor::shownName(const nlohmann::json& item) const {
+    static const QString kCopy = " (copy)";
+    QString name = qs(item.value("name", "")), copies;
+    while (name.endsWith(kCopy)) {
+        name.chop(kCopy.size());
+        copies += " " + tr("(copy)");
+    }
+    return lang::name(name) + copies;
+}
+
+QString GearEditor::shownLabel(const nlohmann::json& item) const { return labelOf(item, true); }
+QString GearEditor::itemLabel(const nlohmann::json& item) const { return labelOf(item, false); }
+
+QString GearEditor::labelOf(const nlohmann::json& item, bool shown) const {
     const std::string name = item.value("name", "");
-    QString label = qs(name);
+    QString label = shown ? shownName(item) : qs(name);
     if (!build_ || !build_->contains("inventory")) return label;
     std::vector<const nlohmann::json*> same;
     for (const auto& other : (*build_)["inventory"])
@@ -2816,7 +2843,7 @@ QString GearEditor::itemLabel(const nlohmann::json& item) const {
             return std::find(lines.begin(), lines.end(), line) != lines.end();
         });
         if (!shared) {
-            QString text = qs(line.get<std::string>());
+            QString text = shown ? lang::line(qs(line.get<std::string>())) : qs(line.get<std::string>());
             if (text.size() > 40) text = text.left(38) + "…";
             return label + " (" + text + ")";
         }
@@ -2827,12 +2854,12 @@ QString GearEditor::itemLabel(const nlohmann::json& item) const {
         const auto& lines = o->value("lines", nlohmann::json::array());
         for (const auto& line : item.value("lines", nlohmann::json::array()))
             if (std::find(lines.begin(), lines.end(), line) == lines.end()) {
-                QString text = qs(line.get<std::string>());
+                QString text = shown ? lang::line(qs(line.get<std::string>())) : qs(line.get<std::string>());
                 if (text.size() > 40) text = text.left(38) + "…";
                 return label + " (" + text + ")";
             }
     }
-    return label + " (identical copy)";
+    return label + " " + (shown ? tr("(identical copy)") : QString("(identical copy)"));
 }
 
 QString GearEditor::otherVoraxSlot(const nlohmann::json& equipped, long long id) const {
@@ -2913,10 +2940,10 @@ QString GearEditor::slotTooltip(const QString& slot, long long id) const {
     const std::string key = slot.toStdString();
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     const long long current = equipped.contains(key) ? equipped[key].get<long long>() : 0;
-    if (id == current) return "Worn now: " + dpsText(base) + " DPS";
+    if (id == current) return tr("Worn now: %1 DPS").arg(dpsText(base));
     const nlohmann::json* item = findItem(id);
-    const QString what = id == 0 ? QString("Empty") : item ? itemLabel(*item) : QString("?");
-    return "<b>" + what.toHtmlEscaped() + "</b> in " + slot + ": " + changeText(base, dpsOf_(withWorn(slot, id)));
+    const QString what = id == 0 ? tr("Empty") : item ? shownLabel(*item) : QString("?");
+    return tr("<b>%1</b> in %2: %3").arg(what.toHtmlEscaped(), tr(slot.toUtf8()), changeText(base, dpsOf_(withWorn(slot, id))));
 }
 
 QString GearEditor::dpsTooltip(long long id) const {
@@ -2927,19 +2954,19 @@ QString GearEditor::dpsTooltip(long long id) const {
     const auto& equipped = build_->value("equipped", nlohmann::json::object());
     for (auto it = equipped.begin(); it != equipped.end(); ++it)
         if (it.value().get<long long>() == id)
-            rows << "Worn in " + qs(it.key()) + ". Without it: " + changeText(base, dpsOf_(withWorn(qs(it.key()), 0)));
+            rows << tr("Worn in %1. Without it: %2").arg(tr(it.key().c_str()), changeText(base, dpsOf_(withWorn(qs(it.key()), 0))));
     if (rows.isEmpty())
         for (const auto& [slot, tile] : slots_) {
             if (!fits(slot, *item) || !slotOpen(slot)) continue;
             const std::string key = slot.toStdString();
             const nlohmann::json* current = equipped.contains(key) ? findItem(equipped[key].get<long long>()) : nullptr;
-            QString replacing = current ? "replacing " + itemLabel(*current).toHtmlEscaped() : "empty now";
+            QString replacing = current ? tr("replacing %1").arg(shownLabel(*current).toHtmlEscaped()) : tr("empty now");
             if (const QString vorax = otherVoraxSlot(equipped, id); !vorax.isEmpty() && vorax != slot)
-                replacing += "; takes off the Vorax Gear in " + vorax;
-            rows << "In " + slot + " (" + replacing + "): " + changeText(base, dpsOf_(withWorn(slot, id)));
+                replacing += tr("; takes off the Vorax Gear in %1").arg(tr(vorax.toUtf8()));
+            rows << tr("In %1 (%2): %3").arg(tr(slot.toUtf8()), replacing, changeText(base, dpsOf_(withWorn(slot, id))));
         }
     if (rows.isEmpty()) return {};
-    return "<b>" + itemLabel(*item).toHtmlEscaped() + "</b><br>" + rows.join("<br>");
+    return "<b>" + shownLabel(*item).toHtmlEscaped() + "</b><br>" + rows.join("<br>");
 }
 
 QStringList GearEditor::wornSlots() {
@@ -3038,11 +3065,11 @@ void GearEditor::refresh() {
     for (auto& [slot, tile] : slots_) {
         const std::string key = slot.toStdString();
         const nlohmann::json* item = equipped.contains(key) ? findItem(equipped[key].get<long long>()) : nullptr;
-        if (item) tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), itemLabel(*item));
+        if (item) tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), shownLabel(*item));
         else
             for (const SlotPlace& place : kSlotGrid)
-                if (slot == place.slot) tile->setEmpty(place.label);
-        tile->setDisabledText(slotOpen(slot) ? QString() : "Two-handed weapon");
+                if (slot == place.slot) tile->setEmpty(tr(place.label));
+        tile->setDisabledText(slotOpen(slot) ? QString() : tr("Two-handed weapon"));
         tile->setSelected(item && item->value("id", 0LL) == selectedId_);
     }
 
@@ -3055,11 +3082,15 @@ void GearEditor::refresh() {
         const long long id = item.value("id", 0LL);
         if (!wornSlot(id).isEmpty()) continue;
         ++notWorn;
-        const QString text = qs(item.value("name", "") + " " + item.value("lines", nlohmann::json::array()).dump());
+        QString text = qs(item.value("name", "") + " " + item.value("lines", nlohmann::json::array()).dump());
+        if (!lang::english()) {   // found by either language's words
+            text += " " + shownName(item);
+            for (const auto& l : item.value("lines", nlohmann::json::array())) text += " " + lang::line(qs(l.get<std::string>()));
+        }
         if (std::any_of(words.begin(), words.end(), [&](const QString& w) { return !text.contains(w, Qt::CaseInsensitive); }))
             continue;
         auto* tile = new ItemTile;
-        tile->setItem(id, rarityOf(item), pictureOf(item), itemLabel(item));
+        tile->setItem(id, rarityOf(item), pictureOf(item), shownLabel(item));
         tile->setSelected(id == selectedId_);
         connect(tile, &ItemTile::hovered, this, [this, tile] { hoverTile(tile); });
         connect(tile, &ItemTile::left, popup_, &QWidget::hide);
@@ -3072,15 +3103,15 @@ void GearEditor::refresh() {
     }
     bag_->setTiles(tiles);
     picker_->setShown(bag_);
-    bagTitle_->setText(words.isEmpty() ? QString("Inventory (%1 not worn)").arg(notWorn)
-                                       : QString("Inventory (%1 of %2 not worn)").arg(tiles.size()).arg(notWorn));
+    bagTitle_->setText(words.isEmpty() ? tr("Inventory (%1 not worn)").arg(notWorn)
+                                       : tr("Inventory (%1 of %2 not worn)").arg(tiles.size()).arg(notWorn));
 
     // Items worn in slots the grid has no place for (from older build files) still count; say so.
     QStringList extra;
     for (auto it = equipped.begin(); it != equipped.end(); ++it)
         if (std::none_of(slots_.begin(), slots_.end(), [&](const auto& e) { return e.first.toStdString() == it.key(); }))
             extra << qs(it.key());
-    warning_->setText(extra.isEmpty() ? QString() : "Also worn (from the build file): " + extra.join(", "));
+    warning_->setText(extra.isEmpty() ? QString() : tr("Also worn (from the build file): %1").arg(extra.join(", ")));
     updating_ = wasUpdating;
     showItem();
 }
@@ -3090,8 +3121,8 @@ void GearEditor::showItem() {
     updating_ = true;
     nlohmann::json* item = selectedItem();
     const QString worn = item ? wornSlot(selectedId_) : QString();
-    selectedTitle_->setText(!item ? QString("No item selected")
-                                  : itemLabel(*item) + (worn.isEmpty() ? QString("  (in the inventory)") : "  (worn: " + worn + ")"));
+    selectedTitle_->setText(!item ? tr("No item selected")
+                                  : shownLabel(*item) + "  " + (worn.isEmpty() ? tr("(in the inventory)") : tr("(worn: %1)").arg(tr(worn.toUtf8()))));
     name_->setText(item ? qs(item->value("name", "")) : QString());
     QStringList lines;
     if (item)
@@ -3103,7 +3134,7 @@ void GearEditor::showItem() {
     name_->setEnabled(item != nullptr);
     lines_->setReadOnly(!item || item->contains("craft"));
     linesBox_->setVisible(item && !item->contains("craft"));
-    wearButton_->setText(worn.isEmpty() ? "Wear" : "Take off");
+    wearButton_->setText(worn.isEmpty() ? tr("Wear") : tr("Take off"));
     for (QPushButton* b : {wearButton_, editButton_, duplicateButton_, deleteButton_}) b->setEnabled(item != nullptr);
     editButton_->setEnabled(item && item->contains("craft"));
     updating_ = wasUpdating;
@@ -3218,7 +3249,7 @@ void GearEditor::duplicateItem() {
 void GearEditor::deleteItem() {
     nlohmann::json* item = selectedItem();
     if (!item) return;
-    if (QMessageBox::question(this, "Delete item", "Delete \"" + qs(item->value("name", "")) + "\" from the inventory?") !=
+    if (QMessageBox::question(this, tr("Delete item"), tr("Delete \"%1\" from the inventory?").arg(shownName(*item))) !=
         QMessageBox::Yes)
         return;
     const long long id = item->value("id", 0LL);
@@ -3243,16 +3274,16 @@ int GearEditor::deletePicked(bool ask) {
     for (long long id : picker_->picked())
         if (const nlohmann::json* item = findItem(id); item && wornSlot(id).isEmpty()) {
             ids.insert(id);
-            names << itemLabel(*item);
+            names << shownLabel(*item);
         }
     if (ids.empty()) return 0;
     popup_->hide();
     const int n = static_cast<int>(ids.size());
-    if (ask && !confirmBatchDelete(this, "Delete items",
-                                   n == 1 ? QString("Delete 1 item from the inventory?")
-                                          : QString("Delete %1 items from the inventory?").arg(n),
-                                   names, "Worn items are not in the inventory grid and stay worn. Undo (Ctrl+Z) brings "
-                                          "them all back."))
+    if (ask && !confirmBatchDelete(this, tr("Delete items"),
+                                   n == 1 ? tr("Delete 1 item from the inventory?")
+                                          : tr("Delete %1 items from the inventory?").arg(n),
+                                   names, tr("Worn items are not in the inventory grid and stay worn. Undo (Ctrl+Z) brings "
+                                             "them all back.")))
         return 0;
     nlohmann::json& inv = inventory();
     inv.erase(std::remove_if(inv.begin(), inv.end(), [&](const nlohmann::json& i) { return ids.count(i.value("id", 0LL)) > 0; }),

@@ -20,7 +20,7 @@ int g_runningScale = 100;
 
 constexpr const char* kScaleVariable = "QT_SCALE_FACTOR";
 constexpr const char* kKeys[] = {"uiScale", "start/reopenLast", "builds/folder", "builds/backups", "autosaveSeconds", "watchGameLog", "keywordHint",
-                                 "dummy"};   // reset() removes them ("dummy" the whole group)
+                                 "dummy", "language"};   // reset() removes them ("dummy" the whole group; "language": Lang.h)
 
 int number(const char* key, int usual, int low, int high) {
     bool ok = false;

@@ -1,0 +1,38 @@
+# The app in other languages
+
+A pilot (2026-12-25): the Settings window and the Gear tab in Simplified Chinese (`zh_CN`), chosen under Settings > General
+and applied when the app starts. Everything else is in English.
+
+**English stays the working language.** Builds, the engine, the parser, share codes and every key hold the game's English
+text. A text is translated where it is drawn and nowhere else, so a build and its DPS are the same in every language.
+
+Two kinds of text (`app/Lang.h`):
+
+| | The app's own words | The game's text |
+|---|---|---|
+| In the code | `tr("...")` | `lang::line(...)`, `lang::name(...)` |
+| Kept in | `app/lang/<code>.ts` (Qt Linguist) | `data/json/lang/<code>.json` |
+| Comes from | translators | tlidb's pages in that language, matched by the game's modifier ids (`tools/scraper/languages.py`) |
+| If missing | English | English |
+
+Never write a translation of a game line by hand or by guess: a line tlidb does not have stays in English.
+
+## Changing or adding a text of the app
+1. Write it as `tr("...")`, whole sentences with `%1` for what is put in; never glue parts together, word order differs.
+2. `cmake --build --preset msvc-release --target tob_lupdate` puts it in every `.ts`.
+3. Translate it there. A text marked `unfinished` is a draft no native speaker has confirmed: it is shown, and Qt Linguist
+   lists it. Marking it done in Linguist is the review.
+
+## Translating another tab
+Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, show its game lines through `lang::line` and
+names through `lang::name`, and add its pages to `pages()` in `languages.py`. Texts that are compared or saved (tab names,
+slots, combo entries read with `currentText`) need a key of their own first. Then add it to the `language` run of
+`tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
+
+## Adding a language
+tlidb has `cn`, `tw`, `ko`, `ja` and `ru`. Add the code to `CODES` in `languages.py`, `TOB_LANGUAGES` in
+`app/CMakeLists.txt` and `lang::all()`; run `python tools/scraper/languages.py <code>` (about 15 minutes the first time, the
+pages are then kept in `data/raw/`), and `tob_lupdate`. `lang::start` names the font for Chinese; another script may need its own.
+
+`TOB_LANG=<code>` starts the app in a language without changing the setting; `TOB_LANGUAGE_SHOT=<folder>` makes the
+`language` run save pictures.

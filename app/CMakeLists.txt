@@ -1,7 +1,7 @@
 if(DEFINED ENV{QT_DIR})
     list(APPEND CMAKE_PREFIX_PATH "$ENV{QT_DIR}")
 endif()
-find_package(Qt6 6.5 QUIET COMPONENTS Widgets Network)
+find_package(Qt6 6.5 QUIET COMPONENTS Widgets Network OPTIONAL_COMPONENTS LinguistTools)
 if(NOT Qt6_FOUND)
     message(WARNING "Qt6 not found: skipping the desktop app. Set QT_DIR / CMAKE_PREFIX_PATH or use -DTOB_BUILD_APP=OFF.")
     return()
@@ -63,6 +63,8 @@ add_library(tob_app_ui STATIC
     KeywordNames.cpp
     Keywords.h
     Keywords.cpp
+    Lang.h
+    Lang.cpp
     Theme.h
     Theme.cpp
     StatRows.h
@@ -176,6 +178,7 @@ add_library(tob_app_main OBJECT
     window_check_config.cpp
     window_check_dummy.cpp
     window_check_import.cpp
+    window_check_language.cpp
     window_check_loadouts.cpp
     window_check_netherrealm.cpp
     window_check_notes.cpp
@@ -224,6 +227,34 @@ qt_add_resources(TorchOfBuilding app_icon PREFIX "/" FILES
 # The same code linked to another file, only for the checks (not shipped, not built unless asked for).
 add_executable(tob_app_linkcheck EXCLUDE_FROM_ALL)
 target_link_libraries(tob_app_linkcheck PRIVATE tob_app_main)
+
+# The app's words in other languages (Lang.h): app/lang/<code>.ts, edited with Qt Linguist, built into both. After a change
+# to a tr() text: cmake --build --preset msvc-release --target tob_lupdate, then translate what is new in the .ts.
+set(TOB_LANGUAGES zh_CN)
+if(Qt6LinguistTools_FOUND)
+    list(TRANSFORM TOB_LANGUAGES REPLACE "(.+)" "${CMAKE_CURRENT_SOURCE_DIR}/lang/\\1.ts" OUTPUT_VARIABLE tob_ts)
+    qt_add_lrelease(TS_FILES ${tob_ts} QM_FILES_OUTPUT_VARIABLE tob_qm)
+    # Qt's own words (the buttons of its dialogs), from the Qt installed.
+    foreach(code ${TOB_LANGUAGES})
+        set(qt_words "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm")
+        if(EXISTS "${qt_words}")
+            list(APPEND tob_qm "${qt_words}")
+        endif()
+    endforeach()
+    foreach(qm ${tob_qm})
+        get_filename_component(alias "${qm}" NAME)
+        set_source_files_properties("${qm}" PROPERTIES QT_RESOURCE_ALIAS "${alias}")
+    endforeach()
+    foreach(app TorchOfBuilding tob_app_linkcheck)
+        qt_add_resources(${app} app_lang PREFIX "/lang" FILES ${tob_qm})
+    endforeach()
+    # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
+    add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none
+        SettingsDialog.cpp GearView.cpp Editors.cpp -ts ${tob_ts}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
+else()
+    message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")
+endif()
 set_target_properties(tob_app_linkcheck PROPERTIES WIN32_EXECUTABLE ON)
 
 # Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir> [area ...], one file per

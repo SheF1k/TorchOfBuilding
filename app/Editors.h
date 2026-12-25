@@ -355,6 +355,10 @@ private:
     // "Headless Cleric Wand #2 (+30% Cast Speed)" when another inventory item has the same name: a number, and
     // the first line no same-named item shares.
     QString itemLabel(const nlohmann::json& item) const;
+    // The same in the app's language (Lang.h), for what the tab shows.
+    QString shownLabel(const nlohmann::json& item) const;
+    QString shownName(const nlohmann::json& item) const;
+    QString labelOf(const nlohmann::json& item, bool shown) const;
     nlohmann::json& inventory();
     nlohmann::json* selectedItem();
     nlohmann::json* itemById(long long id);

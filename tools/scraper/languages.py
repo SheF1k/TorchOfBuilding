@@ -1,0 +1,191 @@
+"""The game's own text in other languages, from tlidb: data/json/lang/<code>.json (the app's Lang.h reads it).
+
+    python tools/scraper/languages.py zh_CN [--fetch-only] [--en-raw <folder with the English pages>]
+
+tlidb serves every page in each of the game's languages under the same slug, and every modifier with the same game id
+(data-modifier-id), so a line is matched to our English line by its id, never by a translation of our own. Kept:
+
+  lines  English line -> its text, numbers left out on both sides: "+# Max Life" -> "+{0} 最大生命" (key() here and
+         lang::key in app/Lang.cpp must agree). A number the text says that English does not stays as it is.
+         Some lines hold only for some of their numbers (template()): "fixed", line -> [[number or null, ...], text].
+  names  items, gear types and categories by their English name, matched by the page they link to; body parts; core talents.
+
+A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab so far: gear types, Vorax limbs, legendaries and the Craft page.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import re
+import sys
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+
+import tlidb_scraper as tlidb
+
+CODES = {"zh_CN": "cn"}   # the app's name for a language -> tlidb's
+
+RANGE = r"\(\s*-?\d+(?:\.\d+)?\s*[–-]\s*-?\d+(?:\.\d+)?\s*\)"
+NUMBER = r"\d+(?:\.\d+)?"
+TOKEN = re.compile(rf"{NUMBER}{RANGE}|{RANGE}|{NUMBER}")   # "52(43–60)", "(43–60)" or "52"
+
+
+BRACKETS = re.compile(r"\[([^\]]+)\]")
+
+
+def key(line: str) -> str:
+    return TOKEN.sub("#", " ".join(line.split()))
+
+
+def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | None:
+    """The other language's line with "{i}" where English has its i-th number, and which of English's numbers it holds for
+    (None: any). Numbers are paired by value and by standing before a "%". One that cannot be told from another ("1% for
+    every 1 stack" the other way round) or that the other language says in words ("a stack") holds for that value only, so
+    no roll is ever shown in the wrong place. None when a rolled range cannot be told."""
+    def numbers(text: str) -> list[tuple[str, bool]]:
+        return [(re.sub(r"\s", "", m.group()).replace("-", "–"), text[m.end():].lstrip().startswith("%")) for m in TOKEN.finditer(text)]
+
+    ours, theirs = numbers(english), numbers(other)
+    holds: list[str | None] = [None] * len(ours)
+    slot: dict[int, int] = {}   # their number -> ours
+    for number in dict.fromkeys(ours):
+        mine = [i for i, n in enumerate(ours) if n == number]
+        found = [i for i, n in enumerate(theirs) if n == number]
+        pair = len(mine) == 2 and mine[1] == mine[0] + 1 and re.search(r"#\s*[–-]\s*#", key(english)) is not None   # "Adds 3 - 3"
+        if len(mine) == len(found) and (len(mine) == 1 or pair):
+            slot.update(zip(found, mine))
+        elif "(" in number[0]:
+            return None
+        else:
+            for i in mine:
+                holds[i] = number[0]
+    if any("(" in n[0] and i not in slot for i, n in enumerate(theirs)):
+        return None
+    parts, end = [], 0
+    for i, m in enumerate(TOKEN.finditer(other)):
+        parts += [other[end:m.start()], "{%d}" % slot[i] if i in slot else m.group()]
+        end = m.end()
+    return tuple(holds), " ".join(("".join(parts) + other[end:]).split())
+
+
+def pages() -> list[str]:
+    legendaries = json.loads((tlidb.JSON_DIR / "legendaries.json").read_text(encoding="utf-8"))
+    return ([t.replace(" ", "_") for t in tlidb.GEAR_TYPES] + [t.replace(": ", "_").replace(" ", "_") for t in tlidb.VORAX_TYPES]
+            + ["Craft", "Legendary_Gear", "Matchless_Legendary_gear"] + [l["slug"] for l in legendaries.values()])
+
+
+def modifiers(soup: BeautifulSoup) -> dict[str, list[list[str]]]:
+    out: dict[str, list[list[str]]] = {}
+    for span in soup.select("span[data-modifier-id]"):
+        for tier in span.select("span.tier"):
+            tier.decompose()
+        out.setdefault(span["data-modifier-id"], []).append(tlidb.text_lines(span))
+    return out
+
+
+def names(soup: BeautifulSoup) -> dict[str, collections.Counter]:
+    out: dict[str, collections.Counter] = {}
+    for a in soup.select("a[href]"):
+        text = " ".join(a.get_text().split())
+        if text and re.fullmatch(r"[^/?#:]+", a["href"]):
+            out.setdefault(a["href"], collections.Counter())[text] += 1
+    return out
+
+
+def words(soup: BeautifulSoup) -> list[str]:
+    """The page's tabs ("Belt /12") and its items' body parts ("Waist"), in order: both languages have the same ones."""
+    tabs = [re.sub(r"\s*/\d+\s*$", "", a.get_text(" ", strip=True)) for a in soup.select("a.nav-link[data-bs-toggle]")]
+    cards = [c.find_all("div", recursive=False) for c in soup.select("div.flex-grow-1")]
+    return tabs + [divs[-1].get_text(strip=True) if divs else "" for divs in cards]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("code", choices=CODES)
+    ap.add_argument("--fetch-only", action="store_true")
+    ap.add_argument("--en-raw", type=Path, default=tlidb.RAW_DIR)
+    args = ap.parse_args()
+    tlidb.LANG = CODES[args.code]
+    tlidb.RAW_DIR = tlidb.REPO_ROOT / "data" / "raw" / tlidb.LANG
+    fetcher = tlidb.Fetcher()
+    slugs = list(dict.fromkeys(pages()))
+    lines: dict[str, collections.Counter] = {}
+    named: dict[str, collections.Counter] = {}
+    unmatched: list[str] = []
+    missing = []
+    for i, slug in enumerate(slugs, 1):
+        try:
+            other_html = fetcher.get(slug)
+        except RuntimeError as e:
+            missing.append(f"{slug}: {e}")
+            continue
+        if i % 25 == 0:
+            print(f"[{i}/{len(slugs)}] {slug}", flush=True)
+        if args.fetch_only:
+            continue
+        english = BeautifulSoup((args.en_raw / f"{slug}.html").read_text(encoding="utf-8"), "html.parser")
+        other = BeautifulSoup(other_html, "html.parser")
+        theirs = modifiers(other)
+        for mod, found in modifiers(english).items():
+            for ours, text in zip(found, theirs.get(mod, [])):
+                # Line by line when both break alike, else the whole effect as one.
+                pairs = zip(ours, text) if len(ours) == len(text) else []
+                if not pairs:
+                    unmatched.append(" | ".join(ours))
+                for en, line in pairs:
+                    made = template(en, line)
+                    if made is None:
+                        unmatched.append(en)
+                    else:
+                        holds, line = made
+                        # A Blending Ritual named after a core talent: "[Affliction] +30 Affliction ...".
+                        if (a := BRACKETS.match(en)) and (b := BRACKETS.match(line)):
+                            named.setdefault(a.group(1), collections.Counter())[b.group(1)] += 1
+                        lines.setdefault((key(en), holds), collections.Counter())[line] += 1
+        links = names(other)
+        for href, texts in names(english).items():
+            if href in links:
+                named.setdefault(texts.most_common(1)[0][0], collections.Counter())[links[href].most_common(1)[0][0]] += 1
+        ours, theirs_words = words(english), words(other)
+        if len(ours) == len(theirs_words):
+            for en, word in zip(ours, theirs_words):
+                if en and word and not re.search(r"\d", en):
+                    named.setdefault(en, collections.Counter())[word] += 1
+    if missing:
+        print("not fetched:", *missing, sep="\n  ")
+    if args.fetch_only:
+        return 0
+
+    # Two wordings of one English line: the usual one, unless they put its numbers in another order.
+    order = lambda text: re.findall(r"\{\d+\}", text)
+    unsure = {k: c for k, c in lines.items() if len(c) > 1 and len({tuple(order(t)) for t in c}) > 1}
+    best = {k: min(c, key=lambda t: (-c[t], t)) for k, c in lines.items() if k not in unsure}
+    fixed: dict[str, list] = {}
+    for (line, holds), text in sorted(best.items(), key=lambda e: (e[0][0], [h or "" for h in e[0][1]])):
+        if any(holds):
+            fixed.setdefault(line, []).append([list(holds), text])
+    out = {
+        "_comment": f"The game's {args.code} text, from tlidb's /{tlidb.LANG}/ pages (tools/scraper/languages.py), matched by the "
+                    "game's modifier ids and by page. Do not edit by hand.",
+        "lines": {line: text for (line, holds), text in sorted(best.items(), key=lambda e: e[0][0]) if not any(holds)},
+        "fixed": fixed,
+        # tlidb's own menu links the gear types in English on every page: a name left as it is counts for nothing.
+        "names": {k: min(o, key=lambda t: (-o[t], t)) for k, c in sorted(named.items()) if (o := {t: n for t, n in c.items() if t != k})},
+    }
+    path = tlidb.JSON_DIR / "lang" / f"{args.code}.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    left = sorted({key(u) for u in unmatched} - {line for line, _ in best})
+    print(f"{len(out['lines'])} lines, {len(fixed)} fixed ones, {len(out['names'])} names; {len(left)} lines not matched")
+    for k in left:
+        print("  not matched:", k)
+    for (line, _), c in sorted(unsure.items(), key=lambda e: e[0][0]):
+        print("  two orders:", line, dict(c))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
