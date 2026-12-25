@@ -21,6 +21,19 @@ Calculation
 - Howling Gale's card lines no longer show as unread. Its DPS is the same.
 
 Defences and recovery
+- Tenacity Blessing and Fortitude lower the damage you take, from the stacks your build holds. So your max hits can go up;
+  DPS is the same.
+- Bulwark and Stoneskin count in max hit and have their own rows on the Main tab.
+- The Main tab shows Energy Shield Charge, and the Life, Energy Shield and Mana you recover a second.
+- Hits over time play out the Energy Shield Charge, what starts it or keeps it from being interrupted, and what restores
+  Life and Energy Shield when you are hit, Block or are at Low Life.
+- Life Regain counts sealed Life as missing, in Rehan's damage too.
+- Chance to avoid Spell Damage, Blocked damage and Elemental Ailments, the Evade upper limit, Deflection on Evade and what
+  you are immune to are read and shown.
+- Buffs a cast gives for a few seconds count for the time they are up: Inspiring Warcry, All In, Resurgence, Resilient,
+  Safeguard Ring, Full Load and more.
+- Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.
+- Resistances from Tenacity stacks or Fire Resistance, Energy Shield from Max Mana, and pools fixed at a value count.
 - These lines count now: Fire Resistance fixed at a value, Defense from all Armor, resistances at a minimum Armor, Block
   Ratio below a share of Life, Regain with only 1 Ring equipped, and Resurgence's Life and Energy Shield Regain.
 - The Sheet shows Mana Regeneration from every source: flat from gear, while Focus Blessing is active, and for Mana
