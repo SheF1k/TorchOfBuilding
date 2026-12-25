@@ -233,6 +233,39 @@ TEST_CASE("Netherrealm: Frosted is always up while clearing, unless the build is
     }
 }
 
+TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
+    // The numbers are made up: the player's log gives the real ones.
+    const std::pair<const char*, const char*> kRead[] = {
+        {"-10% additional player damage", "-10% additional damage"},
+        {"The player -10% additional Aura Effect", "-10% additional Aura Effect"},
+        {"-10% additional Curse Effect against monsters", "-10% additional Curse Effect"},
+        {"+10% additional monster damage", "+10% additional damage taken"},
+        {"-10% Elemental Resistance within 2 s when you receive damage", "-10% Elemental Resistance"},
+        {"-10% Erosion Resistance within 5s when you receive damage. Stacks up to 4 times.", "-40% Erosion Resistance"},
+        {"-10% additional Armor within 5s when you receive damage.", "-10% additional Armor"},
+        {"-10% additional Evasion for you for 2 s when you are hit", "-10% additional Evasion"},
+        {"-10% Block Ratio for you for 5 s when you block", "-10% Block Ratio"},
+        {"Rare monsters make the target take +10% additional damage for 4 s. Stacks up to 3 times.", "+30% additional damage taken"},
+        {"The player +10% additional damage taken when at Low Mana", "+10% additional damage taken when at Low Mana"},
+        {"Upon entering the Low Life status, you receive +10% additional damage for 5 s", "+10% additional damage taken when at Low Life"},
+        {"Upon leaving the Full Life status, you receive +10% additional damage for 5s.", "+10% additional damage taken when not at Full Life"},
+    };
+    for (const auto& [given, mod] : kRead) {
+        INFO(given);
+        const MapLine line = readMapLine(given);
+        CHECK(line.kind == Kind::Counted);
+        CHECK(line.lines == std::vector<std::string>{mod});
+    }
+    CHECK(readMapLine("+10% additional monster Life").lifeFactor == Approx(1.1));
+    CHECK(readMapLine("The stage has 2 more Rare monsters with Cold Blessing").kind == Kind::NoEffect);
+    // One monster's own state, your distance or an ailment on you is not guessed at.
+    for (const char* given : {"Rare monsters take -10% additional damage from attacks dealt from more than 6 m away", "Upon being Blinded, you gain -10% additional Attack and Cast Speed",
+                              "-10% additional damage taken for Cursed Rare monsters", "You lose 5 Blur Rating every second"}) {
+        INFO(given);
+        CHECK(readMapLine(given).kind == Kind::NotCounted);
+    }
+}
+
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
     const GameData& data = gameData();
     std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
