@@ -315,6 +315,7 @@ private:
     AffixRow& rowAt(int slot);
     const AffixRow& rowAt(int slot) const;
     void refreshBoard();
+    void settlePicks();
     void refreshHeader();
     void placeExtraRolls();
     std::vector<std::string> boardTiers(int slot) const;
