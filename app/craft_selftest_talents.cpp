@@ -332,6 +332,20 @@ void checkTalentCards(const Selftest& self, const nlohmann::json& talentBuild, T
             checkPicture(prismName(old) == "Ethereal Prism: Phantasmagoria" && !prismImage(prismName(old).toStdString()).isNull(),
                          "a prism with the Random Affix amplifying base is Phantasmagoria, with its picture");
         }
+        {   // every base a prism can have gives it a name with a picture, crafted now or saved before it was named
+            QStringList bare;
+            int hazes = 0;
+            for (const auto& base : data.prisms["base"]) {
+                const std::string baseText = base.value("text", "");
+                const nlohmann::json made = PrismDialog(data.prisms, {{"rarity", "rare"}, {"base_text", baseText}}).prism();
+                if (prismImage(prismName(made).toStdString()).isNull()) bare << prismName(made) + " (" + QString::fromStdString(baseText) + ")";
+                if (base.value("kind", "") != "addition") continue;
+                const nlohmann::json old = {{"name", "Ethereal Prism"}, {"base_text", baseText}};
+                hazes += made.value("name", "") == "Ethereal Prism: Haze" && prismName(old) == "Ethereal Prism: Haze";
+            }
+            check(hazes == 10, "a prism that adds to the core talent is Haze, crafted or saved before it was named");
+            checkPicture(bare.isEmpty(), std::string("every crafted prism has its picture") + (bare.isEmpty() ? "" : ": ") + bare.join("; ").toStdString());
+        }
         prismPage.hide();
     }
     {   // Reselect, Reset and the warnings box (owner, 2026-11-08).

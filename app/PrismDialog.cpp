@@ -262,12 +262,15 @@ nlohmann::json PrismDialog::prismOf(const Choice& c) const {
         }
     }
     // Named as in game: after the core talent a replacement brings, "Phantasmagoria" for the one that amplifies its
-    // Random Affixes (tlidb's Ethereal_Prism_Phantasmagoria), else plain "Ethereal Prism".
+    // Random Affixes (tlidb's Ethereal_Prism_Phantasmagoria), "Haze" for the ones that add to the core talent, else
+    // plain "Ethereal Prism".
     p["name"] = old_.value("name", "Ethereal Prism");
     if (b >= 0 && prisms_["base"][b].value("kind", "") == "replacement")
         p["name"] = "Ethereal Prism: " + prisms_["base"][b].value("core", "");
     else if (b >= 0 && prisms_["base"][b].value("kind", "") == "amplify")
         p["name"] = "Ethereal Prism: Phantasmagoria";
+    else if (b >= 0 && prisms_["base"][b].value("kind", "") == "addition")
+        p["name"] = "Ethereal Prism: Haze";
     else if (old_.value("name", "").rfind("Ethereal Prism: ", 0) == 0 && old_.value("base_text", "") != p.value("base_text", ""))
         p["name"] = "Ethereal Prism";
     return p;
@@ -378,10 +381,14 @@ ModDpsValue PrismDialog::shownDps(const QString& id) const { return modDps_ ? mo
 // --- Prism inventory -----------------------------------------------------------------------------
 
 QString prismName(const nlohmann::json& prism) {
-    // A Phantasmagoria saved before it had its name: its base is "+75% to the effects of Random Affixes on this Prism".
+    // A Phantasmagoria or a Haze saved before it had its name goes by its base: "+75% to the effects of Random Affixes on
+    // this Prism", "Adds an additional effect to the Core Talent on the ...".
     const std::string name = prism.value("name", "Ethereal Prism");
-    if (name == "Ethereal Prism" && prism.value("base_text", "").find("to the effects of Random Affixes on this Prism") != std::string::npos)
-        return "Ethereal Prism: Phantasmagoria";
+    if (name == "Ethereal Prism") {
+        const std::string base = prism.value("base_text", "");
+        if (base.find("to the effects of Random Affixes on this Prism") != std::string::npos) return "Ethereal Prism: Phantasmagoria";
+        if (base.starts_with("Adds an additional effect to the Core Talent")) return "Ethereal Prism: Haze";
+    }
     return qs(name);
 }
 
