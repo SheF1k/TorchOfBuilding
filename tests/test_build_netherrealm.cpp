@@ -155,8 +155,8 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
 
 TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)") {
     const std::string stays = " This effect persists even when you enter the Full Life status again.";
-    CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage"});
-    CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken"});
+    CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage when at Full Life"});
+    CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken when at Full Life"});
     // Rare monsters' own healing and Frosted are not in the calculation.
     CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").kind == Kind::NotCounted);
     CHECK(readMapLine("When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s").kind == Kind::NotCounted);
@@ -172,6 +172,31 @@ TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)")
     CHECK(b.erosionEhp.dotEhp / a.erosionEhp.dotEhp == Approx(left / (left + 0.25)));
     CHECK(b.fireEhp.maxHit / a.fireEhp.maxHit == Approx(1.0 / 1.3));
     CHECK(b.coldEhp.maxHit == Approx(a.coldEhp.maxHit));
+}
+
+TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build seals (owner, 2026-12-25)") {
+    const GameData data = attackData();
+    const std::vector<std::string> map = {
+        "Upon leaving the Full Life status, you deal -23% additional damage for 3 s. This effect persists even when you enter the Full Life status again.",
+        "Upon leaving the Full Life status, you take +25% additional damage for 5 s. This effect persists even when you enter the Full Life status again.",
+        "At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times.",
+        "At Low Mana, you deal -10% additional damage"};
+    // Each line's own damage and toughness, with the seals given.
+    auto rows = [&](const std::vector<std::string>& seals) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& s : seals) build["extra_lines"].push_back(s);
+        std::vector<double> out;
+        const MapReport r = netherrealmReport(data, build, {0, map});
+        for (const MapReport::Row& row : r.rows) {
+            CHECK(row.line.kind == Kind::Counted);
+            out.push_back(std::round((row.damage + row.toughness) * 1000.0) / 1000.0);
+        }
+        return out;
+    };
+    CHECK(rows({}) == std::vector<double>{-0.23, -0.2, 0.0, 0.0});                       // at Full Life
+    CHECK(rows({"Seals 10% Max Life"}) == std::vector<double>{0.0, 0.0, 0.0, 0.0});      // neither full nor low
+    CHECK(rows({"Seals 95% Max Life"}) == std::vector<double>{0.0, 0.0, -0.27, 0.0});    // always at Low Life
+    CHECK(rows({"Seals 95% Max Mana"}) == std::vector<double>{-0.23, -0.2, 0.0, -0.1});  // always at Low Mana
 }
 
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {

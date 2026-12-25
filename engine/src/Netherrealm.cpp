@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
 #include <limits>
@@ -27,6 +28,19 @@ using Kind = MapLine::Kind;
 const auto kFlags = std::regex::icase | std::regex::optimize;
 
 bool has(const std::string& text, const std::regex& pattern) { return std::regex_search(text, pattern); }
+
+std::string lower(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// "energy shield" -> "Energy Shield".
+std::string title(const std::string& given) {
+    std::string s = lower(given);
+    for (std::size_t i = 0; i < s.size(); ++i)
+        if (i == 0 || s[i - 1] == ' ') s[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[i])));
+    return s;
+}
 
 MapLine notCounted(MapLine line, std::string note) {
     line.kind = Kind::NotCounted;
@@ -51,11 +65,7 @@ std::optional<MapLine> triggeredLine(const MapLine& line) {
     static const std::regex kShield(R"(^upon receiving damage beyond [\d.]+% max energy shield recently, you have ([+-][\d.]+)% additional max energy shield\. \(can be triggered up to (\d+) times?)", kFlags);
     static const std::regex kRegain(R"(increase the target's energy shield and life regain by ([+-][\d.]+)% for [\d.]+ s, up to (\d+) stacks?)", kFlags);
     static const std::regex kArmor(R"(^([+-][\d.]+)% additional player (armor|evasion|max life|max energy shield)\.?$)", kFlags);
-    static const std::regex kFullLife(R"(^upon leaving the full life status, you (deal|take) ([+-][\d.]+)% additional damage for ([\d.]+) s\.)", kFlags);
     std::smatch m;
-    if (std::regex_search(line.text, m, kFullLife))
-        return asMod(line, m[2].str() + (m[1] == "deal" ? "% additional damage" : "% additional damage taken"),
-                     "For " + m[3].str() + " s after leaving Full Life");
     if (std::regex_search(line.text, m, kBlock))
         return asMod(line, m[1].str() + "% Attack and Spell Block Chance", "After you block");
     if (std::regex_search(line.text, m, kShield))
@@ -67,16 +77,33 @@ std::optional<MapLine> triggeredLine(const MapLine& line) {
     return std::nullopt;
 }
 
+// Lines about Low or Full Life, Mana or Energy Shield go by the build's natural state (owner, 2026-12-25): what its seals
+// leave, or its Config (LoadContext::lifeAndManaStates). A build that seals its Life is never at Full Life, so it cannot
+// leave it either; one that is at Full Life leaves it when hit. ASSUMED: it then stays so for the fight.
+std::optional<MapLine> stateLine(const MapLine& line) {
+    static const std::regex kLeaving(R"(^upon leaving the full (life|mana|energy shield) status, you (deal|take) ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\b)", kFlags);
+    static const std::regex kAt(R"(^(?:when )?at (low|full) (life|mana|energy shield), you (deal|take) ([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\.?$)", kFlags);
+    auto during = [&](const std::string& amount, const std::string& type, bool taken, const std::string& state) {
+        return asMod(line, amount + "% additional " + type + (taken ? "damage taken" : "damage") + " when at " + state,
+                     "Only on a build that is at " + state + " by itself, from what it seals");
+    };
+    std::smatch m;
+    if (std::regex_search(line.text, m, kLeaving)) return during(m[3], m[4], lower(m[2]) == "take", "Full " + title(m[1]));
+    if (std::regex_search(line.text, m, kAt)) return during(m[4], m[5], lower(m[3]) == "take", title(m[1]) + " " + title(m[2]));
+    return std::nullopt;
+}
+
 // "you deal -9% additional damage every 3 s. Stacks up to 3 times.", "-2% additional damage dealt by you. Stacks up to 30
 // time(s)": at full stacks. ASSUMED: the stacks add up before they multiply.
 std::optional<MapLine> stackingLine(const MapLine& line) {
-    static const std::regex kEvery(R"(^(at low life, )?you deal ([+-]?[\d.]+)% additional ((?:[a-z]+ )*)damage every [\d.]+ s\. stacks up to (\d+) times?)", kFlags);
+    static const std::regex kEvery(R"(^(?:at (low|full) (life|mana|energy shield), )?you deal ([+-]?[\d.]+)% additional ((?:[a-z]+ )*)damage every [\d.]+ s\. stacks up to (\d+) times?)", kFlags);
     static const std::regex kDealt(R"(([+-][\d.]+)% additional damage dealt by you\. stacks up to (\d+) time)", kFlags);
     std::smatch m;
     if (std::regex_search(line.text, m, kEvery)) {
-        const double total = std::stod(m[2]) * std::stod(m[4]);
-        return asMod(line, std::format("{:+g}% additional {}damage{}", total, m[3].str(), m[1].matched ? " when at Low Life" : ""),
-                     "At " + m[4].str() + " stacks" + (m[1].matched ? ", when the build is at Low Life" : ""));
+        const double total = std::stod(m[3]) * std::stod(m[5]);
+        const std::string state = m[1].matched ? title(m[1]) + " " + title(m[2]) : "";
+        return asMod(line, std::format("{:+g}% additional {}damage{}", total, m[4].str(), state.empty() ? "" : " when at " + state),
+                     "At " + m[5].str() + " stacks" + (state.empty() ? "" : ", only on a build that is at " + state + " by itself, from what it seals"));
     }
     if (std::regex_search(line.text, m, kDealt))
         return asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])), "At " + m[2].str() + " stacks");
@@ -145,6 +172,7 @@ MapLine readMapLine(const std::string& given) {
     if (has(given, kElsewhere)) return notCounted(line, "Only in its own part of the map");
     const std::string text = std::regex_replace(given, kStage, "");
     if (auto read = stackingLine(line)) return *read;
+    if (auto read = stateLine(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = monsterLine(line, text)) return *read;
     // "-30% additional Cold Damage for you": the build's own line. Anything with a clause around it is not guessed at.
