@@ -1697,6 +1697,27 @@ TEST_CASE("Restoration Skills: a Tonic's heal, its charges and its supports") {
     // Its Medium says when; Resurrection Warcry heals at each cast.
     CHECK(with({{"name", "Life Tonic"}, {"supports", {{{"name", "Activation Medium: Life"}, {"values", {16.0, 76.0}}}}}}).restorationSkills.at(0).below == 76.0);
     CHECK(with({{"name", "Life Tonic"}, {"supports", {{{"name", "Activation Medium: Rejuvenation"}}}}}).restorationSkills.at(0).below == 50.0);
+    // On any other trigger it is cast on that trigger's condition, not at Low Life (owner, 2026-12-25).
+    using On = RestorationTrigger::On;
+    const auto on = [&](const char* medium, const std::vector<std::string>& lines = {}) {
+        return with({{"name", "Life Tonic"}, {"level", 20}, {"supports", {{{"name", medium}, {"values", {16.0, 60.0}}}}}}, lines).restorationSkills;
+    };
+    CHECK(plain.on == On::Life);
+    CHECK(plain.medium.empty());
+    CHECK(on("Activation Medium: Rejuvenation").at(0).on == On::Life);
+    for (const char* medium : {"Activation Medium: Perpetual Motion", "Activation Medium: Elite", "Activation Medium: Boss", "Activation Medium: Start"}) {
+        INFO(medium);
+        CHECK(on(medium).at(0).on == On::Ready);
+        CHECK(on(medium).at(0).cooldown == 0.5);
+    }
+    CHECK(on("Activation Medium: Energy Shield").at(0).on == On::Shield);
+    CHECK(on("Activation Medium: Energy Shield").at(0).below == 60.0);
+    CHECK(on("Activation Medium: Severe Injury").at(0).on == On::Severe);
+    CHECK(on("Preparation").at(0).on == On::Ready);
+    CHECK(on("Preparation").at(0).cooldown == 8.0);
+    CHECK(on("Activation Medium: Lock On").at(0).on == On::Life);   // you cast it
+    CHECK(on("Activation Medium: Lock On").at(0).below == 35.0);
+    CHECK(on("Activation Medium: Spell Burst").empty());   // Frost Spike activates none
     const Defences warcry = with({{"name", "Resurrection Warcry"}, {"level", 20}});
     REQUIRE(warcry.restorationSkills.size() == 1);
     CHECK(warcry.restorationSkills[0].life == Approx(1160.0));
@@ -1723,6 +1744,32 @@ TEST_CASE("Restoration Skills over many hits: used at their Life, charged again,
     CHECK(timeOfDeath(tonic(8.0, 0.0, 1.0), hit, 4.0, 600.0) == 4.0);    // half of it came in time
     CHECK_FALSE(timeOfDeath(tonic(2.0, 4.0, 1.0, 35.0, 2.0), hit, 4.0, 600.0));   // full again each time
     CHECK(hitSurvival(tonic(0.0, 1.0, 5.0)).full == Approx(hitSurvival(plain).full));
+    // A trigger's own condition (owner, 2026-12-25). Hits of 70% of the pool every 4 s. A trigger that needs only a charge used
+    // the first before the fight: the next comes `every` s in, or never without Charging Progress.
+    using On = RestorationTrigger::On;
+    const auto triggered = [&](On on, double every, double below = 100.0) {
+        Defences d = tonic(1.0, every, 1.0, below);
+        d.restorationSkills[0].on = on;
+        return d;
+    };
+    CHECK(timeOfDeath(triggered(On::Ready, 0.0), hit, 4.0, 600.0) == 4.0);
+    CHECK(timeOfDeath(triggered(On::Ready, 3.0), hit, 4.0, 600.0).value_or(1e9) > 4.0);
+    CHECK(timeOfDeath(triggered(On::Ready, 4.5), hit, 4.0, 600.0) == 4.0);   // charged after the second hit
+    Defences rare = triggered(On::Ready, 3.0);
+    rare.restorationSkills[0].cooldown = 5.0;   // Preparation's timer
+    CHECK(timeOfDeath(rare, hit, 4.0, 600.0) == 4.0);
+    CHECK(timeOfDeath(triggered(On::Severe, 0.0), hit, 4.0, 600.0) == 8.0);   // 70% is one
+    const double small = 0.4 * plain.ehpPool;
+    CHECK(timeOfDeath(triggered(On::Severe, 0.0), small, 4.0, 600.0) == timeOfDeath(plain, small, 4.0, 600.0));
+    CHECK(timeOfDeath(triggered(On::Shield, 0.0, 60.0), hit, 4.0, 600.0) == 4.0);   // no Energy Shield, so never under 60% of it
+    // Energy Shield as big as Life, hits of 80% of it: it is at 20%, then gone with 40% Life left.
+    const auto shielded = [&](double below) {
+        Defences d = triggered(On::Shield, 0.0, below);
+        d.maxEnergyShield = d.maxLife;
+        return timeOfDeath(d, 0.8 * d.maxLife, 1.5, 600.0);
+    };
+    CHECK(shielded(10.0) == 4.5);   // cast at the second hit
+    CHECK(shielded(60.0) == 3.0);   // at the first, at full Life: wasted
     Defences none = tonic(2.0, 4.0, 1.0);
     none.cannotRestoreLife = true;
     CHECK(timeOfDeath(none, hit, 4.0, 600.0) == 4.0);

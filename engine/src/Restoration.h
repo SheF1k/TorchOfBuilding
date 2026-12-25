@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tob/Build.h"
 #include "tob/Mod.h"
 
 #include <format>
@@ -16,10 +17,11 @@ struct RestorationHeal {
     double seconds = 0.0;       // given evenly over them; 0: at once
     double every = 0.0;         // s between charges; 0: never charged again
     double charges = 1.0;
-    double below = 100.0;       // cast once Life is under this %
+    RestorationTrigger trigger{};
     double atLowLife = 1.0;     // times as much when cast at Low Life
     bool sticky = false;        // goes on at full Life
     double moreTaken = 0.0;     // % additional damage taken meanwhile
+    double cooldown = 0.0;      // the least s between two casts, however many charges are left
 
     Mod mod() const {
         Mod m{};
@@ -27,7 +29,8 @@ struct RestorationHeal {
         m.type = ModType::Base;
         m.value = amount;
         m.source = name;
-        m.group = std::format("{}|{}|{}|{}|{}|{}|{}|{}", flat ? 1 : 0, seconds, every, charges, below, atLowLife, sticky ? 1 : 0, moreTaken);
+        m.group = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", flat ? 1 : 0, seconds, every, charges, trigger.below, atLowLife,
+                              sticky ? 1 : 0, moreTaken, static_cast<int>(trigger.on), cooldown, trigger.medium);
         return m;
     }
 };

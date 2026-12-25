@@ -1053,9 +1053,23 @@ static SkillDpsResult firingPasses(const BuildState& build) {
     return second;
 }
 
+// Restoration Skills on an event Medium: cast no more often than its events (mediumEvents), and never without any.
+static void restorationEvents(SkillDpsResult& r, const BuildState& build) {
+    std::erase_if(r.defences.restorationSkills, [&](Defences::RestorationSkill& s) {
+        if (s.on != RestorationTrigger::On::Ready) return false;
+        const std::optional<double> events = mediumEvents(s.medium, r, build);
+        if (!events) return false;
+        r.mediumEventRates[s.medium] = *events;
+        if (*events <= 0.0 || 1.0 / *events > s.cooldown) r.mediumEventsShort = true;   // Full DPS pools every part's events
+        if (*events > 0.0) s.cooldown = std::max(s.cooldown, 1.0 / *events);
+        return *events <= 0.0;
+    });
+}
+
 SkillDpsResult calculateFiring(const BuildState& build) {
     SkillDpsResult r = firingPasses(build);
     chargeStartRates(r, build);   // DefenceStates.cpp
+    restorationEvents(r, build);
     return r;
 }
 

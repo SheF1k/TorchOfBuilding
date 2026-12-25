@@ -320,9 +320,11 @@ static std::vector<double> numbers(const std::string& group) {   // "1|2.5|..."
 static void setRestorationSkills(Defences& d, const ModDB& db, const EvalContext& ctx) {
     for (const Mod& m : db.mods()) {
         if (m.stat != "RestorationHeal" || !db.applies(m, ctx)) continue;
-        const std::vector<double> part = numbers(m.group);
+        const std::size_t last = m.group.rfind('|');   // then the Activation Medium's name
+        const std::vector<double> part = numbers(m.group.substr(0, last));
         d.restorationSkills.push_back({m.source, part.at(0) > 0.0 ? m.value : m.value / 100.0 * d.maxLife, part.at(1), part.at(2), part.at(3), part.at(4),
-                                       part.at(5), part.at(6) > 0.0, part.at(7)});
+                                       part.at(5), part.at(6) > 0.0, part.at(7),
+                                       static_cast<RestorationTrigger::On>(static_cast<int>(part.at(8))), part.at(9), m.group.substr(last + 1)});
     }
 }
 

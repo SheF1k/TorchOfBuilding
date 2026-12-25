@@ -2182,10 +2182,16 @@ void MainWindow::showDefenceRows() {
                                              pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
     for (const Defences::RestorationSkill& s : d.restorationSkills) {
         QString more = s.seconds > 0.0 ? QString(" over %1 s").arg(QString::number(s.seconds, 'g', 3)) : QString(" at once");
-        if (s.below < 100.0) more += QString(", under %1 Life").arg(pct(s.below, 0));
-        more += s.every > 0.0 ? QString(", every %1 s").arg(QString::number(s.every, 'f', 1)) : QString(", once a fight");
+        using On = RestorationTrigger::On;
+        if (s.on == On::Life && s.below < 100.0) more += QString(", under %1 Life").arg(pct(s.below, 0));
+        if (s.on == On::Shield) more += QString(", under %1 Energy Shield").arg(pct(s.below, 0));
+        if (s.on == On::Severe) more += QString(", on a Severe Injury");
+        if (s.on == On::Ready) more += QString(", whatever your Life");
+        const bool ready = s.on == On::Ready;   // its charges are used up before the fight
+        if (s.every > 0.0) more += QString(", every %1 s").arg(QString::number(ready ? std::max(s.every, s.cooldown) : s.every, 'f', 1));
+        else more += ready ? QString(", no charge left for a fight") : QString(", once a fight");
         if (s.charges > 1.0) more += QString(", %1 charges").arg(s.charges);
-        const double low = s.below <= 35.0 ? s.atLowLife : 1.0;
+        const double low = s.on == On::Life && s.below <= 35.0 ? s.atLowLife : 1.0;
         defRow(QString::fromStdString(s.name), QString("%1 Life <span style='color:%2'>%3</span>").arg(QString::number(std::llround(s.life * low)), muted, more));
     }
     // What comes back each second, with half of the pool missing (Regain and some restores give a share of that).

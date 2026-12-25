@@ -171,13 +171,16 @@ struct Defences {
     double lostAtFull(Loss::Pool pool) const;
     double lifeLoss(double left) const;
     double shieldLoss(double left) const;
-    // Restoration Skills (Restoration.h): played over many hits, a charge each time Life falls under `below` %.
+    // Restoration Skills (Restoration.h): played over many hits, a charge each time what casts them says so.
     struct RestorationSkill {
         std::string name;
         double life = 0.0;        // points
         double seconds = 0.0, every = 0.0, charges = 1.0, below = 100.0, atLowLife = 1.0;
         bool sticky = false;
         double moreTaken = 0.0;   // %
+        RestorationTrigger::On on = RestorationTrigger::On::Life;   // On::Shield: `below` is Energy Shield's
+        double cooldown = 0.0;    // the least s between two casts: its own, Preparation's timer or an event Medium's events
+        std::string medium;
     };
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life

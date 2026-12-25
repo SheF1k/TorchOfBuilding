@@ -99,7 +99,8 @@ struct LoadContext {
         bool handCast = false;
         double cardCastSpeed = 0.0;
         std::string medium;   // the Activation Medium in its first support slot, if any (SkillDps renews event Media)
-        double restoresLife = 0.0, restoresWithin = 0.0, restoresBelow = 100.0;   // Resurrection Warcry's "Restores 1160 Life within 4s"
+        double restoresLife = 0.0, restoresWithin = 0.0;   // Resurrection Warcry's "Restores 1160 Life within 4s"
+        RestorationTrigger restoresOn;
         double costsLife = 0.0;   // Bull's Rage: "Mana Cost 15%", "This skill costs Life instead of Mana"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
     };

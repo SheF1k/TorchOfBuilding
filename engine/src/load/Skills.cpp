@@ -27,18 +27,24 @@ std::string mediumOf(const nlohmann::json& supports) {
     return {};
 }
 
-// The Life, in %, under which a Restoration Skill is cast: its Activation Medium's ("when HP is lower than (20-95)%", its second
-// value; Rejuvenation's 50%), else `byHand`.
-double restoresBelow(const nlohmann::json& supports, double byHand) {
+// What casts a Restoration Skill (owner, 2026-12-25: a trigger casts it on its own condition, not at Low Life): its Activation
+// Medium ("when HP is lower than (20-95)%", its second value; Rejuvenation's 50%) or Preparation, else you, once Life is under
+// `byHand` %. Lock On and Resonance Activation act on your own casts.
+RestorationTrigger restoresOn(const nlohmann::json& supports, double byHand) {
+    using On = RestorationTrigger::On;
     for (const auto& sup : supports) {
         if (!sup.is_object()) continue;
         const std::string name = sup.value("name", "");
-        if (name == "Activation Medium: Rejuvenation") return 50.0;
-        if (name != "Activation Medium: Life") continue;
+        if (name == "Preparation") return {On::Ready, 100.0, name};
+        if (!name.starts_with("Activation Medium: ") || name.ends_with(": Lock On") || name.ends_with(": Resonance Activation")) continue;
+        if (name.ends_with(": Rejuvenation")) return {On::Life, 50.0, name};
+        if (name.ends_with(": Severe Injury")) return {On::Severe, 100.0, name};
+        const bool life = name.ends_with(": Life");
+        if (!life && !name.ends_with(": Energy Shield")) return {On::Ready, 100.0, name};
         const nlohmann::json& values = arr(sup, "values");
-        return values.size() > 1 && values.back().is_number() ? values.back().get<double>() : 50.0;
+        return {life ? On::Life : On::Shield, values.size() > 1 && values.back().is_number() ? values.back().get<double>() : 50.0, name};
     }
-    return byHand;
+    return {On::Life, byHand, {}};
 }
 
 // Bull's Rage: "This skill costs Life instead of Mana".
@@ -1385,7 +1391,7 @@ void LoadContext::activeSkillCards() {
                 if (const std::string line = l.is_string() ? l.get<std::string>() : ""; rxSearch(line, heal, kHeals)) {
                     buff.restoresLife = std::stod(heal[1].str());
                     buff.restoresWithin = std::stod(heal[2].str());
-                    buff.restoresBelow = restoresBelow(supports, 100.0);
+                    buff.restoresOn = restoresOn(supports, 100.0);
                 }
             if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
         } else if (defensiveCard(*card) && name != b.main.name && (byHand || otherwiseCast)) {
@@ -1617,7 +1623,7 @@ void LoadContext::elixirSkills() {
                 if (rxMatch(line, m, kHeals)) {
                     e.restoresLife = std::stod(m[1].str());
                     e.restoresWithin = std::stod(m[2].str());
-                    e.restoresBelow = restoresBelow(arr(entry, "supports"), 35.0);
+                    e.restoresOn = restoresOn(arr(entry, "supports"), 35.0);
                 }
                 if (line == "casts this skill and gains an elixir effect:") inEffect = true;
                 else if (rxMatch(line, m, kLasts)) {
@@ -1893,7 +1899,8 @@ void LoadContext::miraculousGainSkills() {
 
 // Resurrection Warcry's heal at each cast. "Not affected by Warcry effects" (tlidb); Restoration Effect and Duration are.
 Mod LoadContext::warcryHeal(const EmpowerBuff& buff, double cycle, const EvalContext& ctx) const {
-    RestorationHeal heal{buff.name, buff.restoresLife, true, buff.restoresWithin, cycle, 1.0, buff.restoresBelow};
+    RestorationHeal heal{buff.name, buff.restoresLife, true, buff.restoresWithin, cycle, 1.0, buff.restoresOn};
+    heal.cooldown = std::max(cycle, b.mods.sum(ModType::Base, {"PrepareInterval"}, ctx));
     const double more = b.mods.more({"RestorationEffect"}, ctx), increased = 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffect"}, ctx) / 100.0;
     heal.amount *= increased * more;
     heal.atLowLife = increased > 0.0 ? 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffectAtLow"}, ctx) / 100.0 / increased : 1.0;
