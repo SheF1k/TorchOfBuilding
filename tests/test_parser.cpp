@@ -2617,8 +2617,10 @@ TEST_CASE("Defence lines read whole keep their conditions, ranges and a core tal
     CHECK(parseModLine("Immune to Ignite Damage").mods.at(0).stat == "ImmuneToIgniteDamage");   // not a map's Scorch
     CHECK(parseModLine("+12% Evade upper limit").mods.at(0).stat == "MaxEvade");
     CHECK(parseModLine("Cannot block Attacks").mods.at(0).stat == "CannotBlockAttacks");
-    // Left out: what they need is not worked out.
-    for (const char* line : {"Upon taking fatal damage, you have a 50% chance to keep at least 1 Life", "Immune to Trauma while Fervor is active",
-                             "+10% additional Max Life, Max Mana, and Max Energy Shield when an Elixir Skill is active"})
-        CHECK(parseModLine(line).inert);
+    CHECK(parseModLine("[Determined] Upon taking fatal damage, you have a 50% chance to keep at least 1 Life").mods.at(0).stat == "FatalSave");
+    CHECK(parseModLine("12% of damage taken is transferred to a random Minion, and 25% chance for enemies to explode when defeated by Minions' "
+                       "Attacks or Spells, dealing True Damage equal to 250% of their Max Life to enemies within a 6m radius")
+              .mods.at(0).stat == "TakenToMinion");
+    // Left out: what it needs is not worked out.
+    CHECK(parseModLine("Immune to Trauma while Fervor is active").inert);
 }

@@ -1,7 +1,7 @@
 // The smaller defence lines, read whole as written (ModParserRaw.cpp tries these with its own): what keeps ailments, spells
 // and blocked damage off you, resistances and pools that follow another value, and values a line fixes. Defence.cpp reads them.
 //
-// Left inert: what needs an enemy defeated or a fatal hit, and the chance to be spared an
+// Left inert: what needs an enemy defeated, and the chance to be spared an
 // ailment's damage only (no ailment on you is worked out).
 
 #include "ModParserInternal.h"
@@ -155,6 +155,97 @@ void addNearbyLines(std::vector<Rule>& r) {
                      }});
 }
 
+// Damage that goes elsewhere or is less while something holds.
+void addTakenLines(std::vector<Rule>& r) {
+    // On the dummy while a Curse of the build's is on it.
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken from cursed enemies" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("IncomingDamage", ModType::Additional, -std::stod(m[1].str()));
+                         mod.conditions.push_back({"cursed"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // With a Summon Skill equipped; an Elixir's (Saltpeter Mushroom Distillate) goes on with what its enemies do when defeated.
+    r.push_back(Rule{re(kStart + kValue + "% of damage taken is transferred to a random minion( while having bond)?(?:, and [\\d.]+% chance for enemies to explode when defeated .*)?" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TakenToMinion", ModType::Base, std::stod(m[1].str()));
+                         mod.conditions.push_back({"summons minions"});
+                         if (m[2].matched) mod.conditions.push_back({"having bond"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Modularization: Shared Burden, a support of the skill whose Minions take it: they are there while the skill is.
+    r.push_back(valueRule("^when there is 1 or more minions summoned by the supported skill, " + kValue +
+                              "% of damage taken is transferred to a minion summoned by the supported skill",
+                          "TakenToMinion"));
+    // Resurrection Warcry.
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken by you for each enemy affected(?: by warcry)?, stacking up to (\\d+) times" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("IncomingDamage", ModType::Additional, -std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "enemies affected by warcry", .maxSteps = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Barrier's, up on a build with a source of it (Defence.cpp).
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional armor when you don't have a barrier" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(nearby(make("Armor", ModType::Additional, -std::stod(m[1].str())), "barrier is active", true));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + R"(\+?)" + kValue + "% energy shield regain while barrier is active" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(nearby(make("ShieldRegain", ModType::Base, std::stod(m[1].str())), "barrier is active", false));
+                         return true;
+                     }});
+    // Over-Shield Module (mechanics/DefenceStates.cpp overShield).
+    r.push_back(Rule{re(kStart + "- ?" + kValue + R"(% additional damage taken when casting ingenuity overload for ([\d.]+) ?s)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TakenAfterOverload", ModType::Additional, -std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
+// Stasis Vault's delay and what a hit that would kill you sets off (HitSurvival.cpp).
+void addFatalLines(std::vector<Rule>& r) {
+    r.push_back(Rule{re(kStart + "stasis vault gains an additional base effect: while stasis vault is active, " + kValue +
+                        "% of hit damage taken is not settled immediately, but is settled as " + kValue + R"(% of that damage after ([\d.]+) ?s)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("HitsHeld", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str() + "|" + m[3].str();
+                         mod.conditions.push_back({"stasis vault active"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // "FatalSave": its value is the chance, %; the group "<Life left or restored, %>|<also the other pools and the held hits: 0 or
+    // 1>|<less damage taken after it, %>|<for, s>|<interval, s>".
+    auto save = [](double chance, const std::string& group) {
+        Mod mod = make("FatalSave", ModType::Base, chance);
+        mod.group = group;
+        return mod;
+    };
+    r.push_back(Rule{re(kStart + "stasis vault gains an additional base effect: while stasis vault is active, clockwork core triggers spacetime inversion "
+                                 R"(when you take fatal damage\. cooldown: ([\d.]+) ?s)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(save(100.0, "100|1|0|0|" + m[1].str()));
+                         out.back().conditions.push_back({"stasis vault active"});
+                         return true;
+                     }});
+    // Ajax: Iron Curtain (follower). Its card's next line is "Interval: 60s" (tlidb), which a build does not keep.
+    r.push_back(Rule{re(kStart + "instantly restores " + kValue + "% max life to you and -" + kValue +
+                        R"(% additional damage taken for ([\d.]+) ?s when you take fatal damage)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(save(100.0, m[1].str() + "|0|" + m[2].str() + "|" + m[3].str() + "|60"));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "upon taking fatal damage, you have a " + kValue + "% chance to keep at least 1 life" + kEnd),   // Determined
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(save(std::stod(m[1].str()), "0|0|0|0|0"));
+                         return true;
+                     }});
+}
+
 // What a cast gives for some seconds: "CastEffect" mods, averaged over the casts in load/CastEffects.cpp (its group's words).
 void addCastEffects(std::vector<Rule>& r) {
     auto effect = [](const char* stat, ModType type, double value, const std::string& when) {
@@ -180,6 +271,11 @@ void addCastEffects(std::vector<Rule>& r) {
     r.push_back(Rule{re(kStart + "when casting an empower skill, regenerates " + kValue + R"(% life and mana per second\. the effect gradually falls off to 0 within ([\d.]+) ?s)" + kEnd),
                      [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          for (const char* stat : {"LifeRegenPct", "ManaRegenPct"}) out.push_back(effect(stat, ModType::Base, std::stod(m[1].str()), m[2].str() + "|fades|empower"));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + R"(when casting an elixir skill, \+?)" + kValue + R"(% injury buffer\. the effect gradually falls off to 0 within ([\d.]+) ?s)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(effect("InjuryBuffer", ModType::Base, std::stod(m[1].str()), m[2].str() + "|fades|elixir"));
                          return true;
                      }});
     r.push_back(Rule{re(kStart + R"(doubles life regain and shield regain for ([\d.]+) ?s when casting an empower skill or defensive skill\. interval: ?([\d.]+) ?s)" + kEnd),
@@ -228,6 +324,8 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addImmunities(r);
     addFollowingLines(r);
     addNearbyLines(r);
+    addTakenLines(r);
+    addFatalLines(r);
     addCastEffects(r);
     // Avoidance. tlidb writes "avoidElemental".
     r.push_back(valueRule(R"(^\+?)" + kValue + "% chance to avoid spell damage", "AvoidSpellDamage"));
@@ -258,10 +356,12 @@ void addDefenceLineRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    r.push_back(Rule{re(kStart + R"(\+?)" + kValue + "% additional max life, max mana,? and max energy shield" + kEnd),
+    r.push_back(Rule{re(kStart + R"(\+?)" + kValue + "% additional max life, max mana,? and max energy shield( when an elixir skill is active)?" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         for (const char* stat : {"MaxLife", "MaxMana", "MaxEnergyShield"})
+                         for (const char* stat : {"MaxLife", "MaxMana", "MaxEnergyShield"}) {
                              out.push_back(make(stat, ModType::Additional, std::stod(m[1].str())));
+                             if (m[2].matched) out.back().conditions.push_back({"elixir skill active"});
+                         }
                          return true;
                      }});
     r.push_back(flagRule("^your evasion and max energy shield are fixed at 0", {"EvasionFixedZero", "EnergyShieldFixedZero"}));

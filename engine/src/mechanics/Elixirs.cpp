@@ -2,6 +2,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "CastAverage.h"
 
 namespace tob::calc {
 
@@ -123,6 +124,15 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             bottleUptime = uptime;
         }
         downtime *= 1.0 - uptime;
+    }
+    // Mad Doctor's Silver-Plated Lung: Injury Buffer from each Elixir's cast, falling to 0. ASSUMED: the casts come evenly.
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "CastEffect" || !m.group.ends_with("|elixir") || !db.applies(m, character) || totalCasts <= 0.0) continue;
+        Mod given = m;
+        given.stat = m.group.substr(0, m.group.find('|'));
+        given.value *= castAverage(std::stod(m.group.substr(given.stat.size() + 1)), m.group.find("|fades|") != std::string::npos, 1.0 / totalCasts);
+        given.group.clear();
+        out.push_back(std::move(given));
     }
     // "While an Elixir Skill is active": on when one is up at least half of the time (ASSUMED).
     if (!cfg.flags.contains("elixir skill active")) cfg.flags["elixir skill active"] = downtime <= 0.5;

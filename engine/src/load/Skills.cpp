@@ -940,6 +940,12 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
 // "when Minions deal damage" triggers (a curse from gear): the build has Minions while it has a Summon skill.
 // "The nearest Synthetic Troop Minion" lines need a Synthetic Troop skill (its card's "Synthetic Troop" tag).
 void LoadContext::gearCurses() {
+    // "8% of damage taken is transferred to a random Minion": a Summon Skill in any slot, a Magus in a passive one too.
+    for (const char* slots : {"active", "passive"})
+        for (const auto& s : arr(skills, slots))
+            if (const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr;
+                card && (cardTags(*card) & bit(SkillTag::Summon)))
+                b.config.flags.try_emplace("summons minions", true);
     for (const auto& s : arr(skills, "active"))
         if (const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
             card && (cardTags(*card) & bit(SkillTag::Summon))) {

@@ -1466,6 +1466,13 @@ TEST_CASE("Elixir skills: charges, uptime, Elixir Skill Effect, Ingredients and 
           "Damage");
     CHECK(elixirWith({progress, "+8% additional damage while an Elixir Skill is active"}, none).hitDps ==
           Approx(bolt * 1.06 * 1.08));
+    // Its defences: pools while one is up, and Injury Buffer at each cast (every 5 s here), falling to 0 over 3 s.
+    const std::string pools = "+10% additional Max Life, Max Mana, and Max Energy Shield when an Elixir Skill is active";
+    CHECK(elixirWith({progress, pools.c_str()}, none).defences.maxLife == Approx(1.1 * elixirWith({progress}, none).defences.maxLife));
+    CHECK(elixirWith({pools.c_str()}, none).defences.maxLife == Approx(elixirWith({progress}, none).defences.maxLife));   // none cast
+    const char* lung = "When casting an Elixir Skill, +(20–30)% Injury Buffer. The effect gradually falls off to 0 within 3 s";
+    CHECK(elixirWith({progress, lung}, none).defences.injuryBuffer == Approx(30.0 * 3.0 / 10.0));
+    CHECK(elixirWith({lung}, none).defences.injuryBuffer == 0.0);
     CHECK(parseModLine("1.5% Elixir Skill Effect for every Elixir Skill cast recently. Stacks up to 12 time(s)", "test")
               .mods.at(0).stat == "ElixirEffect");
     // The Config's "elixir skills cast recently" wins over the count from the cast rate (12 casts: +18%).

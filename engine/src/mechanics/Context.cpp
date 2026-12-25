@@ -41,6 +41,10 @@ void CalcContext::situationDefaults() {
     } else {
         BuildState withElixirs = build;   // the Elixir Effects' defences (Tenacity Dew's Max Elemental Resistance)
         for (const Mod& m : elixirs) withElixirs.mods.add(m);
+        if (cfg.flag("elixir skill active") && !build.config.flags.contains("elixir skill active")) {
+            defenceFlags.insert("elixir skill active");   // and in laterDefences
+            withElixirs.config.flags["elixir skill active"] = true;
+        }
         r.defences = calculateDefences(withElixirs);
     }
     for (const auto& [var, value] : {std::pair{"max life", r.defences.maxLife}, {"max mana", r.defences.maxMana},
@@ -103,6 +107,7 @@ void CalcContext::laterDefences() {
     for (const std::string& f : defenceFlags) later.config.flags[f] = true;
     if (defenceStacks) {
         if (tenacity > 0.0) later.config.vars["tenacity blessing"] = tenacity;
+        if (const auto shouted = cfg.var("enemies affected by warcry")) later.config.vars["enemies affected by warcry"] = *shouted;
         if (const auto sentries = cfg.var("sentries")) later.config.vars["sentries"] = *sentries;
         if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
     }

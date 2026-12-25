@@ -32,6 +32,10 @@ Defences and recovery
   you are immune to are read and shown.
 - Buffs a cast gives for a few seconds count for the time they are up: Inspiring Warcry, All In, Resurgence, Resilient,
   Safeguard Ring, Full Load and more.
+- Less damage taken from Cursed enemies, damage transferred to a Minion, Resurrection Warcry, Over-Shield Module, and lines
+  that need a Barrier or an active Elixir Skill count.
+- Stasis Vault's delayed damage has its own max hits. Hits over time play what saves you from Fatal Damage: Ajax and
+  Spacetime Inversion. The Main tab lists these, and Determined's chance.
 - Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.
 - Resistances from Tenacity stacks or Fire Resistance, Energy Shield from Max Mana, and pools fixed at a value count.
 - These lines count now: Fire Resistance fixed at a value, Defense from all Armor, resistances at a minimum Armor, Block

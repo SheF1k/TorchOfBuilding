@@ -1514,3 +1514,89 @@ TEST_CASE("Barrier: 20% of Life and Energy Shield, absorbing half of a hit, on a
     ticked["config"]["flags"] = {"barrier is active"};
     CHECK(calculateDefences(loadBuild(attackData(), ticked)).barrierAbsorption == Approx(0.5));
 }
+
+TEST_CASE("Damage taken from Cursed enemies, the share a Minion takes, and lines that need a Barrier") {
+    const std::string cursed = "-15% additional damage taken from Cursed enemies(Max Active Divinity: 1)";
+    const auto with = [](const std::string& skill, const std::vector<std::string>& lines) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}, {{"name", skill}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const double plain = with("Frost Shield", {}).fireEhp.taken;
+    CHECK(with("Frost Shield", {cursed}).fireEhp.taken == Approx(plain));   // no Curse
+    CHECK(with("Biting Cold", {cursed}).fireEhp.taken == Approx(0.85 * with("Biting Cold", {}).fireEhp.taken));
+    // Only with a Summon Skill; two lines add up; damage over time too.
+    const std::string eight = "8% of damage taken is transferred to a random Minion", sixteen = "16% of damage taken is transferred to a random Minion";
+    CHECK(with("Frost Shield", {eight}).toMinion == 0.0);
+    const Defences magus = with("Summon Thunder Magus", {}), shared = with("Summon Thunder Magus", {eight, sixteen});
+    CHECK(shared.toMinion == Approx(0.24));
+    CHECK(shared.fireEhp.taken == Approx(0.76 * magus.fireEhp.taken));
+    CHECK(shared.fireEhp.dotEhp == Approx(magus.fireEhp.dotEhp / 0.76));
+    const std::string bond = "(23–25)% of damage taken is transferred to a random Minion while having Bond";
+    CHECK(with("Summon Thunder Magus", {bond}).toMinion == 0.0);
+    CHECK(with("Summon Thunder Magus", {bond, "Can obtain Bond"}).toMinion == Approx(0.25));
+    // A support's: its skill's Minions take it (Modularization: Shared Burden, as Mia_Sage_2 has it on a Module).
+    std::ifstream mia(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    CHECK(calculateDefences(loadBuild(gameData(), nlohmann::json::parse(mia))).toMinion == Approx(0.043));
+    // Barrier: up on a build with a source of it.
+    const std::string moves = "100% chance to gain a Barrier for every 5 m you move", bare = "-50% additional Armor when you don't have a Barrier";
+    CHECK(defencesWith({"+10000 Armor", bare}).armor == Approx(0.5 * defencesWith({"+10000 Armor"}).armor));
+    CHECK(defencesWith({"+10000 Armor", bare, moves}).armor == Approx(defencesWith({"+10000 Armor"}).armor));
+    CHECK(defencesWith({"+(11–13)% Energy Shield Regain while Barrier is active"}).shieldRegain == 0.0);
+    CHECK(defencesWith({"+(11–13)% Energy Shield Regain while Barrier is active", moves}).shieldRegain == Approx(13));
+}
+
+TEST_CASE("Resurrection Warcry: less damage taken for each enemy it affects, for its share of the time") {
+    const auto with = [](nlohmann::json vars) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}, {{"name", "Resurrection Warcry"}}}}}}, {"config", {{"vars", std::move(vars)}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences.fireEhp.taken;
+    };
+    const double none = with({{"resurrection warcry uptime", 0.0}});
+    CHECK(with({{"resurrection warcry uptime", 1.0}}) == Approx(0.90 * none));   // the Elite dummy counts as 5
+    CHECK(with({{"resurrection warcry uptime", 1.0}, {"enemies affected by warcry", 20.0}}) == Approx(0.84 * none));   // 8 at most
+    CHECK(with({{"resurrection warcry uptime", 0.5}}) == Approx(0.95 * none));
+}
+
+TEST_CASE("Stasis Vault holds part of each hit and settles it later") {
+    const std::string vault = "Stasis Vault gains an additional base effect: While Stasis Vault is active, 70% of Hit Damage taken is not settled "
+                              "immediately, but is settled as 50% of that damage after 4 s";
+    nlohmann::json build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {vault}}});
+    CHECK(calculateDefences(loadBuild(attackData(), build)).held == 0.0);   // no Stasis Vault
+    build["config"]["flags"] = {"stasis vault active"};
+    const Defences d = calculateDefences(loadBuild(attackData(), build));
+    CHECK(d.held == Approx(0.7));
+    CHECK(d.fireEhp.maxHit == Approx(calculateDefences(loadBuild(attackData(), attackBuild(false, false))).fireEhp.maxHit));
+    // 30% at once, 35% after 4 s.
+    const HitSurvival s = hitSurvival(d);
+    CHECK(s.impact == Approx(d.ehpPool / 0.3));
+    CHECK(s.full == Approx(d.ehpPool / 0.65).epsilon(1e-3));
+    CHECK(timeOfDeath(d, d.ehpPool / 0.6) == 4.0);
+    CHECK(timeOfDeath(d, d.ehpPool / 0.29) == 0.0);
+}
+
+TEST_CASE("Fatal hits: what keeps you alive works once an interval, over many hits") {
+    const std::string ajax = "Instantly restores 100% Max Life to you and -50% additional damage taken for 5s when you take Fatal Damage";
+    const Defences plain = defencesWith({}), saved = defencesWith({ajax});
+    REQUIRE(saved.fatalSaves.size() == 1);
+    CHECK(saved.fatalSaves[0].interval == 60.0);
+    CHECK(saved.fireEhp.maxHit == Approx(plain.fireEhp.maxHit));
+    CHECK(hitSurvival(saved).full == Approx(hitSurvival(plain).full));   // not against one hit
+    const double hit = 0.6 * plain.ehpPool;
+    CHECK(timeOfDeath(plain, hit, 2.0, 60.0) == 2.0);
+    // Saved at 2 s, half hits (0.3) at 4 and 6 s, then a whole one.
+    CHECK(timeOfDeath(saved, hit, 2.0, 60.0) == 8.0);
+    // Spacetime Inversion comes again after its cooldown; a chance is shown, not played.
+    const std::string inversion = "Stasis Vault gains an additional base effect: While Stasis Vault is active, Clockwork Core triggers Spacetime Inversion "
+                                  "when you take Fatal Damage. Cooldown: 16 s";
+    nlohmann::json build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {inversion}}});
+    build["config"]["flags"] = {"stasis vault active"};
+    const Defences vault = calculateDefences(loadBuild(attackData(), build));
+    CHECK_FALSE(timeOfDeath(vault, hit, 10.0, 600.0));       // dies every 20 s
+    CHECK(timeOfDeath(vault, hit, 7.0, 600.0) == 21.0);      // saved at 7 s, not again at 21 s
+    const Defences half = defencesWith({"[Determined] Upon taking fatal damage, you have a 50% chance to keep at least 1 Life"});
+    REQUIRE(half.fatalSaves.size() == 1);
+    CHECK(half.fatalSaves[0].chance == 50.0);
+    CHECK(timeOfDeath(half, hit, 2.0, 60.0) == 2.0);
+}

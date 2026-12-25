@@ -143,6 +143,19 @@ struct Defences {
     // Injury Buffer (rules and sources: HitSurvival.cpp): this % of each hit taken is deducted over the next 4 s. The sum
     // of the lines, at most 80. The EHP below does not read it: all of the damage still comes.
     double injuryBuffer = 0.0;
+    // Stasis Vault with I See No Doomsday Today: this share (0-1) of each hit is not taken at once; `heldTaken` of it comes
+    // `heldSeconds` later. Up as the Config's Stasis Vault is. The EHP below does not read it either.
+    double held = 0.0, heldTaken = 0.0, heldSeconds = 0.0;
+    // What a hit that would kill you sets off (HitSurvival.cpp), each once an interval; shown, and played over many hits only.
+    struct FatalSave {
+        double chance = 100.0;        // %
+        double restores = 0.0;        // % of Max Life; 0: "keep at least 1 Life"
+        bool everything = false;      // Spacetime Inversion: Energy Shield and Mana too, and the held hits are gone
+        double takenLess = 0.0, seconds = 0.0;   // % less damage taken, for this long after it
+        double interval = 0.0;        // s
+    };
+    std::vector<FatalSave> fatalSaves;
+    double toMinion = 0.0;   // "X% of damage taken is transferred to a random Minion": the share (0-1), in TypeEhp::taken
     double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
     // duration", or 60 s when that is unset (ASSUMED).

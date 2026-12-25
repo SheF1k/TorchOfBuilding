@@ -2036,14 +2036,18 @@ void MainWindow::openAdvancedDummy() {
 // and once its delayed part is spent; with the Config's enemy hit interval, also the biggest one taken again and again.
 static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     const bool buffer = d.injuryBuffer > 0.0, repeated = d.enemyHitEvery > 0.0;
-    if (!buffer && !repeated) return;
+    const bool vault = d.held > 0.0;
+    if (!buffer && !vault && !repeated) return;
     const tob::HitSurvival s = tob::hitSurvival(d);
     const QLocale numbers(QLocale::English);
     QStringList header{""};
     QString note;
+    if (buffer || vault) header << "On impact" << "After 4 s";
+    if (vault)
+        note += QString("Stasis Vault: %1 % of each hit is held for %2 s, then taken at %3 %. ")
+                    .arg(QString::number(d.held * 100.0, 'g', 3), QString::number(d.heldSeconds, 'g', 3), QString::number(d.heldTaken * 100.0, 'g', 3));
     if (buffer) {
-        header << "On impact" << "After 4 s";
-        note = QString("Injury Buffer %1 %: this part of each hit is taken over the next 4 s. ").arg(QString::number(d.injuryBuffer, 'g', 3));
+        note += QString("Injury Buffer %1 %: this part of each hit is taken over the next 4 s. ").arg(QString::number(d.injuryBuffer, 'g', 3));
     }
     if (repeated) {
         header << QString("Every %1 s").arg(QString::number(d.enemyHitEvery, 'g', 3));
@@ -2055,7 +2059,7 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
                                   {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}}) {
         auto hit = [&](double pool) { return e.taken > 0.0 ? numbers.toString(std::llround(pool / e.taken / d.simulatedCrit())) : QString("-"); };
         QStringList row{QString(name)};
-        if (buffer) row << hit(s.impact) << hit(s.full);
+        if (buffer || vault) row << hit(s.impact) << hit(s.full);
         if (repeated) row << hit(s.repeated);
         grid.push_back(row);
     }
@@ -2143,6 +2147,14 @@ void MainWindow::showDefenceRows() {
         defRow("Stoneskin", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
+    if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of the damage you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
+    for (const Defences::FatalSave& s : d.fatalSaves) {
+        QString shown = s.restores <= 0.0 ? QString("%1 chance to keep 1 Life").arg(pct(s.chance, 0))
+                                          : QString("restores %1 of Max Life%2").arg(pct(s.restores, 0), s.everything ? ", Energy Shield and Mana" : "");
+        if (s.takenLess > 0.0) shown += QString(", then -%1 damage taken for %2 s").arg(pct(s.takenLess, 0), QString::number(s.seconds, 'g', 3));
+        if (s.interval > 0.0) shown += QString(" <span style='color:%1'>every %2 s</span>").arg(muted, QString::number(s.interval, 'g', 3));
+        defRow("On Fatal Damage", shown);
+    }
     // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
     auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing
         if (onHit <= 0.0 && asRestoration <= 0.0) return;

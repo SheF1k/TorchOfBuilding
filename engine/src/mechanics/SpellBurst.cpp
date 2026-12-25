@@ -162,6 +162,7 @@ void CalcContext::spellBurstTiming() {
             uptime = std::min(1.0, hyperSeconds * e.overloads);
         }
         overloadsPerSecond = e.overloads;
+        overShield();   // DefenceStates.cpp
         if (e.explosions > 0.0)
             traitStat(r, "Whimsy Explosion every", traitSeconds(1.0 / e.explosions), {{"Whimsy Essence a second", std::format("{:.1f}", e.whimsyEssence)}});
         if (e.overloads > 0.0)

@@ -21,6 +21,16 @@
 // (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED); Stoneskin
 // before it, renewed by each cast.
 //
+// Stasis Vault (I See No Doomsday Today, tlidb: "70% of Hit Damage taken is not settled immediately, but is settled as 50% of that
+// damage after 4 s"): up as in the DPS, the whole fight unless the Config says not (owner, 2026-12-10). ASSUMED: it holds its share of what Stoneskin and a
+// Barrier leave, Injury Buffer splits the rest, and what is settled is taken at once then, not split again.
+//
+// A hit that would kill you (Defences::fatalSaves; tlidb: Fatal Damage is "the instance of damage that defeats the target"):
+// Spacetime Inversion fills every pool and clears the held hits, Ajax (Iron Curtain) fills Life and halves the damage for 5 s.
+// ASSUMED: you live, what is left of that hit is gone, and it comes again once its interval is over. Only over many hits:
+// against one hit it would make every hit survivable. Only certain ones: no dice are rolled here, as for the enemy's
+// crits (owner, 2026-12-22), so Determined's 50% is shown and not played.
+//
 // Restores (Defences::restores): those that come by themselves or from what you do, each at its own pace; when a hit lands,
 // those "when taking Hit Damage", on a Severe Injury (over half of Max Life and Energy Shield at once, tlidb) and on Block;
 // those at Low Life (under 35%, tlidb) as you get there. Missing Life counts sealed Life (tlidb Life Regain). ASSUMED: a
@@ -73,21 +83,22 @@ double blockChance(const Defences& d) {
 
 class Fight {
 public:
-    explicit Fight(const Defences& d)
-        : d_(d), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(topLife_),
+    Fight(const Defences& d, bool saves)
+        : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(topLife_),
           shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
-          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0) {}
+          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0) {}
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
         const int lifeRegain = toSteps(d_.lifeRegainInterval), shieldRegain = toSteps(d_.shieldRegainInterval);
-        for (int step = 0; step <= last + kBufferTickSteps * kBufferTicks; ++step) {
+        const int tail = std::max(kBufferTickSteps * kBufferTicks, d_.held > 0.0 ? toSteps(d_.heldSeconds) : 0);
+        for (int step = 0; step <= last + tail; ++step) {
             if (step > 0) recover(step);
-            take(due(delayed_, step), step);
+            take(due(delayed_, step) + due(held_, step), step);
             if (step <= last && (step == 0 || step % every == 0)) land(hit, step);
-            if (life_ <= 0.0) return static_cast<double>(step) / kStepsPerSecond;
+            if (life_ <= 0.0 && !saved(step)) return static_cast<double>(step) / kStepsPerSecond;
             if (life_ < kLowLife * maxLife_) react("Low", step);
             if (step > 0 && step % lifeRegain == 0 && life_ < d_.lifeRegainBelow / 100.0 * maxLife_)
                 regain(life_, topLife_, missingLife() + (d_.lifeRegainFromShield ? missingShield() : 0.0), d_.lifeRegain,
@@ -108,6 +119,11 @@ private:
         };
         absorb(stoneskin_, d_.stoneskinAbsorption);
         absorb(barrier_, d_.barrierAbsorption);
+        if (step < lessUntil_) hit *= less_;
+        if (const double vault = hit * d_.held; vault > 0.0) {
+            held_.push_back({vault * d_.heldTaken, 1, step + toSteps(d_.heldSeconds), 1});
+            hit -= vault;
+        }
         const double held = hit * d_.injuryBuffer / 100.0;
         if (charging_ && !firm(step)) charging_ = false;
         take(hit - held, step);
@@ -137,6 +153,27 @@ private:
         shield_ -= fromShield;
         life_ -= amount - fromShield;
         if (d_.shieldCharge.startsOnLow && !wasLow && shield_ < low) startCharge(step);
+    }
+    // Whether something keeps you alive now that your Life is gone.
+    bool saved(int step) {
+        if (!saves_) return false;
+        for (std::size_t i = 0; i < d_.fatalSaves.size(); ++i) {
+            const Defences::FatalSave& s = d_.fatalSaves[i];
+            if (s.chance < 100.0 || step < saveReady_[i]) continue;
+            saveReady_[i] = step + toSteps(s.interval);
+            life_ = std::min(topLife_, s.restores > 0.0 ? s.restores / 100.0 * maxLife_ : 1.0);
+            if (s.everything) {
+                shield_ = topShield_;
+                mana_ = std::max(0.0, d_.unsealedMana);
+                held_.clear();
+            }
+            if (s.takenLess > 0.0) {
+                less_ = 1.0 - s.takenLess / 100.0;
+                lessUntil_ = step + toSteps(s.seconds);
+            }
+            return true;
+        }
+        return false;
     }
     void startCharge(int step) {
         charging_ = true;
@@ -196,6 +233,7 @@ private:
     }
 
     const Defences& d_;
+    bool saves_;   // whether d_.fatalSaves work
     double topLife_, topShield_, life_, shield_, mana_;
     int chargeDelay_, chargeStarts_;   // steps: from the last hit, and between what starts it at once (0: nothing does)
     int lastHit_ = 0, chargeStart_ = 0;
@@ -203,7 +241,10 @@ private:
     double maxLife_, blocks_;
     double barrier_, stoneskin_, bulwark_;   // what is left of them
     std::vector<int> ready_;   // when each restore a hit sets off can come again
-    std::vector<Parts> delayed_, restoringLife_, restoringShield_;
+    std::vector<int> saveReady_;   // ... and each of d_.fatalSaves
+    double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
+    int lessUntil_ = 0;
+    std::vector<Parts> held_, delayed_, restoringLife_, restoringShield_;
 };
 
 // The biggest hit, up to `most`, that does not kill.
@@ -219,16 +260,16 @@ double biggest(const Defences& d, double most, double every, double seconds) {
 } // namespace
 
 std::optional<double> timeOfDeath(const Defences& d, double hit, double every, double seconds) {
-    if (every <= 0.0) return Fight(d).run(hit, 1, 1);
+    if (every <= 0.0) return Fight(d, false).run(hit, 1, 1);
     const int steps = toSteps(every);
     const int length = std::max(1, static_cast<int>(std::lround(seconds * kStepsPerSecond)));
-    return Fight(d).run(hit, steps, (length - 1) / steps + 1);
+    return Fight(d, true).run(hit, steps, (length - 1) / steps + 1);
 }
 
 HitSurvival hitSurvival(const Defences& d) {
     HitSurvival out;
     if (d.ehpPool <= 0.0 || d.unsealedLife <= 0.0) return out;
-    out.impact = d.withBarrier(d.ehpPool / (1.0 - d.injuryBuffer / 100.0));   // at most 80%
+    out.impact = d.withBarrier(d.ehpPool / (1.0 - d.injuryBuffer / 100.0) / std::max(0.01, 1.0 - d.held));   // the buffer: at most 80%
     out.full = biggest(d, out.impact, 0.0, 0.0);
     if (d.enemyHitEvery > 0.0) out.repeated = biggest(d, out.full, d.enemyHitEvery, d.enemyFightSeconds);
     return out;

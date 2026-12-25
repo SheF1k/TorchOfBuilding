@@ -2075,8 +2075,8 @@
 {"in":"-2 to Empower Skill Level","mods":[{"requiredTags":16777216,"stat":"SkillLevel","type":"Base","value":-2.0}],"ok":true}
 {"in":"-2% Elemental Resistance for enemies when a Barrage Skill hits. Stacks up to 6 time(s). Lasts for 2 s","mods":[{"damageTypes":14,"group":"enemy debuff","requiredTags":1073741824,"stat":"Penetration","type":"Base","value":12.0}],"ok":true}
 {"in":"-2% additional damage per stack of Blessing (multiplies)","mods":[{"per":{"exact":false,"multiplies":true,"per":1.0,"var":"stack of blessing"},"stat":"Damage","type":"Additional","value":-2.0}],"multiplies":true,"ok":true}
-{"in":"-2% additional damage taken by you for each enemy affected by warcry, stacking up to 8 times","inert":true,"ok":true}
-{"in":"-2% additional damage taken by you for each enemy affected, stacking up to 8 times","inert":true,"ok":true}
+{"in":"-2% additional damage taken by you for each enemy affected by warcry, stacking up to 8 times","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"enemies affected by warcry"},"stat":"IncomingDamage","type":"Additional","value":-2.0}],"ok":true}
+{"in":"-2% additional damage taken by you for each enemy affected, stacking up to 8 times","mods":[{"per":{"exact":false,"maxSteps":8.0,"multiplies":false,"per":1.0,"var":"enemies affected by warcry"},"stat":"IncomingDamage","type":"Additional","value":-2.0}],"ok":true}
 {"in":"-20% Cold Resistance for 6 s when Cold Pulse hits an enemy","mods":[{"damageTypes":4,"group":"enemy debuff","stat":"Penetration","type":"Base","value":20.0}],"ok":true}
 {"in":"-20% Effect for the supported skill when there are no Elites within 20 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":false,"var":""}],"stat":"EmpowerEffect","type":"Increased","value":-20.0}],"ok":true,"supportScoped":true}
 {"in":"-20% Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Increased","value":-20.0}],"ok":true,"supportScoped":true}
@@ -2440,7 +2440,7 @@
 {"in":"75% of the bonuses for Movement Speed is also applied to the additional Attack Speed of the skill, up to +60% additional Attack Speed","mods":[{"group":"60","stat":"MovementSpeedAttackSpeedShare","type":"Base","value":75.0}],"ok":true}
 {"in":"77.25% Focus Speed for the supported skill","mods":[{"stat":"FocusSpeed","type":"Increased","value":77.25}],"ok":true,"supportScoped":true}
 {"in":"8% additional damage applied to Life","mods":[{"group":"damage applied to life","stat":"Damage","type":"Additional","value":8.0}],"ok":true}
-{"in":"8% of damage taken is transferred to a random Minion","inert":true,"ok":true}
+{"in":"8% of damage taken is transferred to a random Minion","mods":[{"conditions":[{"atLeast":0.0,"flag":"summons minions","negate":false,"var":""}],"stat":"TakenToMinion","type":"Base","value":8.0}],"ok":true}
 {"in":"80% of the damage increase per Barrage Wave of this skill is also applied to Comet's Hit Damage","inert":true,"ok":true}
 {"in":"85% of the Projectile Speed bonus is also applied to Projectile Damage","mods":[{"stat":"ProjectileSpeedToDamage","type":"Base","value":85.0}],"ok":true}
 {"in":"90% of the bonus and additional bonus to Attack Speed is also applied to Burst's Cooldown Recovery Speed","mods":[{"stat":"BurstCdrFromAttackSpeed","type":"Base","value":90.0}],"ok":true}
@@ -3857,7 +3857,7 @@
 {"in":"When the supported skill's Shadow Strike True Body hits an enemy, +46% additional Lightning Damage dealt by the skill to the enemy for 2 s","mods":[{"damageTypes":8,"stat":"Damage","type":"Additional","value":46.0}],"ok":true}
 {"in":"When the supported skill's explosions deal damage, +34% additional Ignite Damage taken by enemies for 4 s","mods":[{"group":"4","stat":"ExplosionIgniteDamageTaken","type":"Additional","value":34.0}],"ok":true,"supportScoped":true}
 {"in":"When there are no enemies nearby, Fervor's effect on the supported skill additionally +60% (does not apply to the basic effects of Fervor)","mods":[{"conditions":[{"atLeast":0.0,"flag":"not nearby the enemy","negate":false,"var":""}],"stat":"FervorExtraEffect","type":"Additional","value":60.0}],"ok":true}
-{"in":"When there is 1 or more Minions summoned by the supported skill, 4.3% of damage taken is transferred to a Minion summoned by the supported skill","inert":true,"ok":true}
+{"in":"When there is 1 or more Minions summoned by the supported skill, 4.3% of damage taken is transferred to a Minion summoned by the supported skill","mods":[{"stat":"TakenToMinion","type":"Base","value":4.3}],"ok":true}
 {"in":"When they differ, the higher one gains Lucky Block","mods":[{"stat":"HigherBlockLucky","type":"Base","value":1.0}],"ok":true}
 {"in":"When triggering Burst, consumes 4 Rage","mods":[{"stat":"BurstRageCost","type":"Base","value":4.0}],"ok":true}
 {"critBuffSeconds":4.0,"in":"When triggering a Critical Strike, gains the following buff for the next 4s: +7% additional damage and -25% Critical Strike Rating on Critical Strike. Interval: 0.5s","mods":[{"critBuffInterval":0.5,"critBuffSeconds":4.0,"stat":"CritHitDamage","type":"Additional","value":7.0},{"critBuffInterval":0.5,"critBuffSeconds":4.0,"stat":"CritRating","type":"Increased","value":-25.0}],"ok":true}

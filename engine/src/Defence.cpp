@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <sstream>
 #include <cctype>
 #include <cmath>
 #include <format>
@@ -275,6 +276,27 @@ static void setStoneskin(Defences& d, const ModDB& db, const EvalContext& ctx) {
         if (m.stat == "StoneskinAbsorption" && db.applies(m, ctx)) d.stoneskinAbsorption = std::clamp(std::stod(m.group) / 100.0, 0.0, 1.0);
 }
 
+// What HitSurvival.cpp plays hit by hit: Stasis Vault's delay, and what a hit that would kill you sets off.
+static void setFatalSaves(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    auto numbers = [](const std::string& group) {
+        std::vector<double> out;
+        std::istringstream in(group);
+        for (std::string part; std::getline(in, part, '|');) out.push_back(std::stod(part));
+        return out;
+    };
+    for (const Mod& m : db.mods()) {
+        if ((m.stat != "HitsHeld" && m.stat != "FatalSave") || !db.applies(m, ctx)) continue;
+        const std::vector<double> part = numbers(m.group);
+        if (m.stat == "HitsHeld") {
+            d.held = std::clamp(m.value / 100.0, 0.0, 1.0);
+            d.heldTaken = part.at(0) / 100.0;
+            d.heldSeconds = part.at(1);
+        } else {
+            d.fatalSaves.push_back({m.value, part.at(0), part.at(1) > 0.0, part.at(2), part.at(3), part.at(4)});
+        }
+    }
+}
+
 Defences calculateDefences(const BuildState& build) {
     Defences d;
     const ModDB& db = build.mods;
@@ -282,6 +304,9 @@ Defences calculateDefences(const BuildState& build) {
     // (Context.cpp); they read 0 here before (Killer_Sage_forking's sheet, 2026-11-11).
     Config config = withAttributes(db, build.config);
     setReach(config, db);
+    // A build with a source of a Barrier has it up (owner, 2026-12-25; setBarrier), for "while Barrier is active" too.
+    if (const EvalContext plain{0, 0, &config, "", nullptr}; !db.flag("BarrierAbsorbsNothing", plain))
+        config.flags.try_emplace("barrier is active", db.flag("BarrierSource", plain));
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
     const VarResolver resolver = [&](const std::string& name, const EvalContext& c) -> std::optional<double> {
@@ -486,6 +511,16 @@ Defences calculateDefences(const BuildState& build) {
     setEnemyCrits(d, db, ectx);
     setBarrier(d, db, build.config, ectx);
     setStoneskin(d, db, ectx);
+    setFatalSaves(d, db, ectx);
+    // Transferred to a Minion: off everything you take, several lines adding up as "taken from Mana" ones do. ASSUMED: after
+    // your mitigation, damage over time too, and there is always a Minion alive to take it.
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "TakenToMinion") continue;
+        EvalContext own = ectx;
+        own.skillName = m.skillScope;   // a support's: its skill's Minions take it from you
+        if (db.applies(m, own)) d.toMinion += db.effectiveValue(m, own) / 100.0;
+    }
+    d.toMinion = std::clamp(d.toMinion, 0.0, 1.0);
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
@@ -529,7 +564,7 @@ Defences calculateDefences(const BuildState& build) {
         const double originMitigation = std::clamp(db.sum(ModType::Base, {origin}, tctx), 0.0, 50.0) / 100.0;
         const double resistance = resistances[u] - (u == Physical ? 0.0 : db.sum(ModType::Base, {"MonsterPenetration"}, tctx));   // a Netherrealm map's
         return (1.0 - armor) * (1.0 - resistance / 100.0) * std::max(0.0, plain) *
-               db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation);
+               db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation) * (1.0 - d.toMinion);
     };
     // Where 1 damage of type t goes: "Converts X% of Physical Damage taken to Fire Damage". Over 100% in total is
     // scaled down to 100%.

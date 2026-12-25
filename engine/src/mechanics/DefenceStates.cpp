@@ -47,10 +47,23 @@ void CalcContext::defenceStates() {
         return kDefences.contains(m.stat) && ((m.per && stacks(m.per->var)) || std::ranges::any_of(m.conditions, [&](const Condition& c) { return stacks(c.var); }));
     });
     defenceStacks = defenceStacks || std::ranges::any_of(db.mods(), [](const Mod& m) { 
-        return m.per && ((m.stat == "TakenConversion" && m.per->var == "max focus blessing") || (m.stat == "ArmorNonPhysicalRate" && m.per->var == "sentries"));
+        return m.per && ((m.stat == "TakenConversion" && m.per->var == "max focus blessing") || (m.stat == "ArmorNonPhysicalRate" && m.per->var == "sentries") ||
+                         (m.stat == "IncomingDamage" && m.per->var == "enemies affected by warcry"));
     });
     if (defenceMods.empty() && !defenceStacks) shieldCharge();
     else laterDefences();   // Context.cpp
+}
+
+// Over-Shield Module: "-50% additional damage taken when casting Ingenuity Overload for 1s", for its share of the time.
+void CalcContext::overShield() {
+    const double casts = overloadsPerSecond;
+    bool given = false;
+    for (const Mod& m : db.mods())
+        if (m.stat == "TakenAfterOverload" && db.applies(m, ctx) && casts > 0.0) {
+            defenceMods.push_back(builtin("IncomingDamage", ModType::Additional, m.value * std::min(1.0, casts * std::stod(m.group)), "Over-Shield Module"));
+            given = true;
+        }
+    if (given) laterDefences();   // Context.cpp
 }
 
 void CalcContext::shieldCharge() {

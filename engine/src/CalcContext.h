@@ -99,6 +99,7 @@ struct CalcContext {
     // --- DefenceStates.cpp ----------------------------------------------------------------------------------
     bool chargeKnown = false;   // the Energy Shield Charge is worked out with what the build does (shieldCharge)
     void defenceStates();
+    void overShield();
     void fortitude();
     void shieldCharge();
 
