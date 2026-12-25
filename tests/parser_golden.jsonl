@@ -2057,7 +2057,7 @@
 {"in":"-10% current Cooldown for this skill upon defeating an enemy. Interval: 0.2s","inert":true,"interval":0.2,"ok":true,"selfScoped":true}
 {"in":"-10% interval for every 1 Sentry(ies) placed by this skill","inert":true,"ok":true}
 {"in":"-100% Gear Physical Damage","mods":[{"damageTypes":1,"stat":"WeaponDamage","type":"Increased","value":-100.0}],"ok":true}
-{"in":"-100% Ignite Effect received","mods":[{"stat":"IgniteEffectReceived","type":"Base","value":-100.0}],"ok":true}
+{"in":"-100% Ignite Effect received","mods":[{"group":"ignite","stat":"EffectReceived","type":"Base","value":-100.0}],"ok":true}
 {"in":"-100% additional Chest Armor Defense","mods":[{"stat":"GearDefenseFor:Chest","type":"Additional","value":-100.0}],"ok":true}
 {"in":"-12% Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Increased","value":-12.0}],"ok":true,"supportScoped":true}
 {"in":"-12% additional damage when this skill is triggered","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":-12.0}],"ok":true}
@@ -2100,7 +2100,7 @@
 {"in":"-30 to All Stats","mods":[{"stat":"Strength","type":"Base","value":-30.0},{"stat":"Dexterity","type":"Base","value":-30.0},{"stat":"Intelligence","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Holy Domain radius","mods":[{"stat":"HolyDomainRadius","type":"Increased","value":-30.0}],"ok":true}
-{"in":"-30% Ignite Effect received","mods":[{"stat":"IgniteEffectReceived","type":"Base","value":-30.0}],"ok":true}
+{"in":"-30% Ignite Effect received","mods":[{"group":"ignite","stat":"EffectReceived","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":-30.0}],"ok":true}
 {"in":"-30% Movement Speed while channeling this skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"channeling this skill","negate":false,"var":""}],"stat":"MovementSpeed","type":"Increased","value":-30.0}],"ok":true}
 {"in":"-30% additional Elixir Skill Effect Duration","mods":[{"stat":"ElixirDuration","type":"Additional","value":-30.0}],"ok":true}
@@ -2132,10 +2132,10 @@
 {"in":"-40% additional Spirit Magus Skill Damage","mods":[{"requiredTags":1099511627776,"stat":"Damage","type":"Additional","value":-40.0}],"ok":true}
 {"in":"-40% additional damage taken by Synthetic Troop Minions","mods":[{"requiredTags":35734127902720,"stat":"IncomingDamage","type":"Additional","value":-40.0}],"ok":true}
 {"in":"-42% additional damage taken if more than 15000 Life has been consumed recently","mods":[{"conditions":[{"atLeast":15000.000001,"flag":"","negate":false,"var":"life points consumed recently"}],"stat":"IncomingDamage","type":"Additional","value":-42.0}],"ok":true}
-{"in":"-45% Numbed Effect received","inert":true,"ok":true}
-{"in":"-45% Paralysis Effect received","inert":true,"ok":true}
-{"in":"-45% Slow Effect received","inert":true,"ok":true}
-{"in":"-48% Weaken Effect received","inert":true,"ok":true}
+{"in":"-45% Numbed Effect received","mods":[{"group":"numbed","stat":"EffectReceived","type":"Base","value":-45.0}],"ok":true}
+{"in":"-45% Paralysis Effect received","mods":[{"group":"paralysis","stat":"EffectReceived","type":"Base","value":-45.0}],"ok":true}
+{"in":"-45% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-45.0}],"ok":true}
+{"in":"-48% Weaken Effect received","mods":[{"group":"weaken","stat":"EffectReceived","type":"Base","value":-48.0}],"ok":true}
 {"in":"-5% Physique and +8% additional damage","mods":[{"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"-5.05% additional damage taken while Frost Shield is active if there are Elites within 10 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"frost shield is active","negate":false,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-5.05}],"ok":true}
 {"in":"-5.09% additional damage taken while Frost Shield is active if there are Elites within 10 m","mods":[{"conditions":[{"atLeast":0.0,"flag":"not fighting an elite","negate":true,"var":""},{"atLeast":0.0,"flag":"frost shield is active","negate":false,"var":""},{"atLeast":0.0,"flag":"not nearby the enemy","negate":true,"var":""}],"stat":"IncomingDamage","type":"Additional","value":-5.09}],"ok":true}
@@ -2148,7 +2148,7 @@
 {"in":"-50% Helmet Defense","mods":[{"stat":"GearDefenseFor:Helmet","type":"Increased","value":-50.0}],"ok":true}
 {"in":"-50% Ill Omen Cumulative Efficiency","mods":[{"stat":"IllOmenEfficiency","type":"Increased","value":-50.0}],"ok":true}
 {"in":"-50% Skill Effect Duration","mods":[{"stat":"SkillEffectDuration","type":"Increased","value":-50.0}],"ok":true}
-{"in":"-50% Slow Effect received","inert":true,"ok":true}
+{"in":"-50% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-50.0}],"ok":true}
 {"in":"-50% additional Attack Speed for the Combo Starter 2 of this skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo starter 2","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":-50.0}],"ok":true,"selfScoped":true}
 {"in":"-50% additional Cooldown Recovery Speed","mods":[{"stat":"CooldownRecoverySpeed","type":"Additional","value":-50.0}],"ok":true}
 {"in":"-50% additional Frostbite Effect","mods":[{"stat":"FrostbiteEffect","type":"Additional","value":-50.0}],"ok":true}
@@ -2156,10 +2156,10 @@
 {"in":"-50% additional Non-Sentry Skill Damage for you","mods":[{"conditions":[{"atLeast":0.0,"flag":"non-sentry main skill","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":-50.0}],"ok":true}
 {"in":"-50% additional Regain Interval","mods":[{"stat":"RegainInterval","type":"Additional","value":-50.0}],"ok":true}
 {"in":"-50% non-Sentry Active Skill damage","mods":[{"conditions":[{"atLeast":0.0,"flag":"non-sentry main skill","negate":false,"var":""}],"stat":"Damage","type":"Increased","value":-50.0}],"ok":true}
-{"in":"-52% Slow Effect received","inert":true,"ok":true}
-{"in":"-53% Slow Effect received","inert":true,"ok":true}
-{"in":"-54% Weaken Effect received","inert":true,"ok":true}
-{"in":"-55% Slow Effect received","inert":true,"ok":true}
+{"in":"-52% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-52.0}],"ok":true}
+{"in":"-53% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-53.0}],"ok":true}
+{"in":"-54% Weaken Effect received","mods":[{"group":"weaken","stat":"EffectReceived","type":"Base","value":-54.0}],"ok":true}
+{"in":"-55% Slow Effect received","mods":[{"group":"slow","stat":"EffectReceived","type":"Base","value":-55.0}],"ok":true}
 {"in":"-57.5% additional Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Additional","value":-57.5}],"ok":true,"supportScoped":true}
 {"in":"-6 Affliction Per Second for every +10% Affliction Effect","mods":[{"per":{"exact":true,"multiplies":false,"per":10.0,"var":"affliction effect"},"stat":"AfflictionPerSecond","type":"Base","value":-6.0}],"ok":true}
 {"in":"-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned","mods":[{"per":{"exact":true,"multiplies":false,"per":5.0,"var":"energy shield currently"},"stat":"EnergyShieldChargeSpeed","type":"Additional","value":-6.0}],"ok":true}

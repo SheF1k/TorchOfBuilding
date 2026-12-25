@@ -527,6 +527,21 @@ TEST_CASE("Netherrealm: Deep Space keeps you Blinded, Weakened, Paralysed and Sl
     CHECK(onDeepSpace({"You are constantly Slowed and always has Max Slow stacks"}, "Immune to Slow").rows[0].line.lines.empty());
 }
 
+TEST_CASE("Netherrealm: Numbed, Paralysis, Slow and Weaken Effect received make them weaker on you") {
+    using Lines = std::vector<std::string>;
+    const std::string slowed = "You are constantly Slowed and always has Max Slow stacks", weak = "You are constantly Weakened. +180% additional crowd control effects received",
+                      paralysed = "You are constantly Paralyzed. The Paralysis Effect gains an additional effect: +50% additional Physical Damage taken",
+                      numbed = "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Numbed on you";
+    auto lines = [](const std::string& map, const std::string& own) { return onDeepSpace({map}, own).rows[0].line.lines; };
+    CHECK(lines(slowed, "-50% Slow Effect received") == Lines{"-15% additional Attack and Cast Speed", "-15% additional Movement Speed"});
+    CHECK(lines(weak, "-50% Weaken Effect received") == Lines{"-14% additional damage"});
+    CHECK(lines(paralysed, "-40% Paralysis Effect received") == Lines{"+9% additional damage taken", "+30% additional Physical damage taken"});
+    CHECK(lines(numbed, "-50% Numbed Effect received") == Lines{"+25% additional Lightning damage taken"});
+    CHECK(lines(slowed, "-50% Weaken Effect received") == readMapLine(slowed).lines);   // each its own
+    for (const auto& [map, own] : {std::pair{slowed, "Slow"}, {weak, "Weaken"}, {paralysed, "Paralysis"}, {numbed, "Numbed"}})
+        CHECK(lines(map, "-100% " + std::string(own) + " Effect received").empty());
+}
+
 TEST_CASE("Netherrealm: the same effect from two affixes counts once, the stronger") {
     const std::string physical = "You are constantly Paralyzed. The Paralysis Effect gains an additional effect: +50% additional Physical Damage taken";
     const std::string stronger = "You are constantly Paralyzed. +120% additional crowd control effects received";

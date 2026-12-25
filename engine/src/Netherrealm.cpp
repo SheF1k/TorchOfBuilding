@@ -350,28 +350,34 @@ std::string scaledLine(const std::string& mod, double factor) {
     return std::format("{:+g}", std::max(-100.0, std::stod(mod.substr(0, end)) * factor)) + mod.substr(end);
 }
 
-// Takes out the ailments a build is immune to, conditions included ("Immune to Frostbite when ..."), and weakens Scorch by
-// "-36% Ignite Effect received" (owner, 2026-12-25).
+// Takes out the ailments a build is immune to, conditions included ("Immune to Frostbite when ..."), and weakens them by
+// "-36% Ignite Effect received" (Scorch) and the like (owner, 2026-12-25).
 void applyImmunities(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
     if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.ailments.empty(); })) return;
     const BuildState state = loadBuild(data, build);
     const EvalContext character{0, 0, &state.config, "", nullptr};
-    const double ignite = std::max(0.0, 1.0 + state.mods.sum(ModType::Base, {"IgniteEffectReceived"}, character) / 100.0);
+    static constexpr std::pair<std::string_view, const char*> kReceived[] = {
+        {"Scorched", "Ignite"}, {"Numbed", "Numbed"}, {"Paralysed", "Paralysis"}, {"Slowed", "Slow"}, {"Weakened", "Weaken"}};
+    auto received = [&](const MapLine::Ailment& a) -> std::pair<double, const char*> {
+        for (const auto& [name, effect] : kReceived)
+            if (a.state == name && !a.curse) return {effectReceived(state.mods, character, effect), effect};
+        return {1.0, ""};
+    };
     for (MapReport::Row& row : rows) {
         if (row.line.ailments.empty()) continue;
         const std::size_t stopped = std::erase_if(row.line.ailments, [&](const MapLine::Ailment& a) {
-            if (a.state == "Scorched" && ignite <= 0.0) return true;
+            if (received(a).first <= 0.0) return true;
             return std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); });
         });
-        bool weaker = false;
         for (MapLine::Ailment& a : row.line.ailments) {
-            if (a.state != "Scorched" || ignite == 1.0) continue;
-            for (std::string& mod : a.lines) mod = scaledLine(mod, ignite);
-            a.strength *= ignite;
-            weaker = true;
+            const auto [factor, effect] = received(a);
+            if (factor == 1.0) continue;
+            for (std::string& mod : a.lines) mod = scaledLine(mod, factor);
+            for (std::string& mod : a.extra) mod = scaledLine(mod, factor);
+            a.strength *= factor;
+            row.line.note += std::format(". Your {} Effect received makes it {:g} times as strong", effect, factor);
         }
         linesOf(row.line);
-        if (weaker) row.line.note += std::format(". Your Ignite Effect received makes it {:g} times as strong", ignite);
         if (row.line.ailments.empty()) row.line.note = "This build is immune to it";
         else if (stopped > 0) row.line.note += ". This build is immune to one of the two";
     }

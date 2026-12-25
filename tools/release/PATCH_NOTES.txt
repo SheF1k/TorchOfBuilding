@@ -74,7 +74,8 @@ Defences and recovery
 - Interlocking Soul's Life for each Minion attack counts in what you spend.
 - What you restore, spend or gain a Barrier from on defeat counts once "Enemies you defeat a second" is set in Config.
 - The Main tab shows the Ignite, Trauma or Wilt Damage you survive when a line of yours changes it.
-- Ignite Effect received weakens Ignite, and Scorch on a Netherrealm map; at -100% you are immune to both.
+- Ignite, Numbed, Paralysis, Slow and Weaken Effect received make each weaker on you, on a Netherrealm map too (Ignite's
+  counts for Scorch); at -100% you are immune.
 - The follower's Emergency Evasion and the Evasion for each stack of Deflection count.
 - Minions show the Life they lose a second to Friend Nemesis and Mind Control: Enthrall. Enthrall's additional damage for each
   Minion it links to counts in DPS.

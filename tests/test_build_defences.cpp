@@ -997,6 +997,12 @@ TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over ti
     CHECK(none.immunities == std::vector<std::string>{"Ignite"});
     REQUIRE(none.ailmentEhp.size() == 1);
     CHECK(std::isinf(none.ailmentEhp[0].ehp));
+    // Numbed, Paralysis, Slow and Weaken alike.
+    const Defences others = defencesWith({"(-55–-45)% Slow Effect received", "-30% Weaken Effect received", "-60% Numbed Effect received", "-40% Numbed Effect received"});
+    CHECK(others.effectsReceived.size() == 2);
+    CHECK(others.immunities == std::vector<std::string>{"Numbed"});
+    for (const auto& [name, share] : others.effectsReceived) CHECK(share == Approx(name == "Slow" ? 0.55 : 0.7));
+    CHECK(others.ailmentEhp.empty());
     // What enemies take is not yours.
     CHECK(defencesWith({"When Ignite is inflicted, Ignite spreads and +(15–60)% additional Ignite Damage taken by Nearby enemies"}).ailmentEhp.empty());
 }

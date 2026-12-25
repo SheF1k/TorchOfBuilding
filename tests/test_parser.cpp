@@ -1760,8 +1760,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s",
           "Gains 1 stack(s) of buff for every 20% of Max Life lost to damage",
           "Effects of Control Effects received +50%",
-          "-45% Numbed Effect received",
-          "-45% Paralysis Effect received",
           "Inflicts Trauma that deals 100 Damage on yourself on Critical Strike",
           "+180% Warcry Area",
           "-25% additional Explosion Area for the supported skill",

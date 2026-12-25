@@ -99,7 +99,7 @@ struct Defences {
     double deflectionHeld = 0.0, deflectionMax = 0.0, deflectedHits = 1.0;
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
     double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
-    double igniteReceived = 1.0;              // of Ignite and Scorch on you (0: immune)
+    std::vector<std::pair<std::string, double>> effectsReceived;   // {"Slow", 0.45}: "-55% Slow Effect received"; 0 is an immunity instead
     std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...
     // Fire, Cold, Lightning, Erosion: the lines' total, the cap, and what applies (the lower of the two).
     struct Resistance {
@@ -289,6 +289,8 @@ void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs
 // (0: never). calculateDefences knows only that you keep hitting; the calculation sets it again from its rates
 // (mechanics/DefenceStates.cpp).
+// The share of Ignite (Scorch too), Numbed, Paralysis, Slow or Weaken that reaches you (0: immune).
+double effectReceived(const ModDB& db, const EvalContext& ctx, std::string_view effect);
 void setFightRates(Defences& d, const std::function<double(std::string_view)>& perSecond);
 
 // A sealing skill's Sealed Mana Compensation: the stats of lines naming it ("for Steadfast", also read for its Precise

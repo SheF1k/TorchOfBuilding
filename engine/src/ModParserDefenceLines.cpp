@@ -48,9 +48,10 @@ void addImmunities(std::vector<Rule>& r) {
     r.push_back(flagRule("^immune to trauma damage", {"ImmuneToTraumaDamage"}));
     r.push_back(flagRule("^immune to wilt damage", {"ImmuneToWiltDamage"}));
     r.push_back(flagRule("^immune to ignite damage", {"ImmuneToIgniteDamage"}));
-    // Ignite and Scorch on you, that much weaker; none at -100% (owner, 2026-12-25).
-    r.push_back(Rule{re(kStart + "(?:\\(-[\\d.]+–)?([+-]?)" + kValue + "% ignite effect received" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         out.push_back(make("IgniteEffectReceived", ModType::Base, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+    // The effect on you, Ignite's Scorch too, that much weaker; none at -100% (owner, 2026-12-25).
+    r.push_back(Rule{re(kStart + "(?:\\(-[\\d.]+–)?([+-]?)" + kValue + "% (ignite|numbed|paralysis|slow|weaken) effect received" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("EffectReceived", ModType::Base, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         out.back().group = m[3].str();
                          return true;
                      }});
     r.push_back(flagRule("^immune to trauma, wilt, and ignite", {"ImmuneToTrauma", "ImmuneToWilt", "ImmuneToIgnite"}));

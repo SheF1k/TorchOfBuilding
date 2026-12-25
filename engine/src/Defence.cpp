@@ -301,6 +301,17 @@ static double fullShieldEvery(const ModDB& db, const EvalContext& ctx) {
     return lost > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
 }
 
+// "-36% Ignite Effect received", and Numbed, Paralysis, Slow and Weaken alike: that much weaker on you, Ignite's Scorch too, and at
+// -100% you are immune (owner, 2026-12-25). ASSUMED: several lines add up.
+double effectReceived(const ModDB& db, const EvalContext& ctx, std::string_view effect) {
+    double percent = 100.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "EffectReceived" && db.applies(m, ctx) &&
+            std::ranges::equal(m.group, effect, [](char a, char b) { return a == std::tolower(static_cast<unsigned char>(b)); }))
+            percent += db.effectiveValue(m, ctx);
+    return std::max(0.0, percent / 100.0);
+}
+
 // The ailments kept off you, for the Main tab: no ailment on you is worked out.
 void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
     d.immunities.clear();
@@ -315,11 +326,12 @@ void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
         {"ImmuneToCrowdControl", "Crowd Control"}, {"ImmuneToWeaken", "Weaken"}, {"ImmuneToBlinding", "Blinding"},
         {"ImmuneToBlindingAndWeaken", "Blinding and Weaken"}, {"ImmuneToParalysis", "Paralysis"}, {"ImmuneToSlow", "Slow"},
         {"ImmuneToParalysisAndSlow", "Paralysis and Slow"}, {"ImmuneToTaunt", "Taunt"}, {"ImmuneToCurses", "Curses"}};
-    // "-36% Ignite Effect received": Ignite and Scorch are that much weaker on you, and at -100% you are immune to them (owner,
-    // 2026-12-25). ASSUMED: several lines add up.
-    d.igniteReceived = std::max(0.0, 1.0 + db.sum(ModType::Base, {"IgniteEffectReceived"}, ctx) / 100.0);
-    for (const auto& [flag, name] : kImmunities)
-        if (db.flag(flag, ctx) || (d.igniteReceived <= 0.0 && std::string_view(name) == "Ignite")) d.immunities.push_back(name);
+    d.effectsReceived.clear();
+    for (const auto& [flag, name] : kImmunities) {
+        const double received = effectReceived(db, ctx, name);
+        if (db.flag(flag, ctx) || received <= 0.0) d.immunities.push_back(name);
+        else if (received != 1.0) d.effectsReceived.push_back({name, received});
+    }
     // Precise: Harmony and Purify, for a while after each cast of their Restoration Skill.
     for (const Mod& m : db.mods()) {
         EvalContext own = ctx;
@@ -497,7 +509,7 @@ static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double e
 static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
     d.ailmentEhp.clear();
     for (const auto& [name, of] : {std::pair{"Ignite", &d.fireEhp}, {"Trauma", &d.physicalEhp}, {"Wilt", &d.erosionEhp}}) {
-        double plain = 1.0, more = name == std::string_view("Ignite") ? d.igniteReceived : 1.0;
+        double plain = 1.0, more = name == std::string_view("Ignite") ? effectReceived(db, ctx, "Ignite") : 1.0;
         for (const Mod& m : db.mods()) {
             if (m.stat != "AilmentDamageTaken" || m.group.front() != std::tolower(name[0]) || !db.applies(m, ctx)) continue;
             const double value = db.effectiveValue(m, ctx) / 100.0;
