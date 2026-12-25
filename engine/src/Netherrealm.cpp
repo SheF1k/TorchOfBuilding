@@ -131,6 +131,10 @@ std::optional<MapLine> stackingLine(const MapLine& line) {
         read.note = "At " + m[2].str() + " stacks, after that many Elites defeated";
         return read;
     }
+    // tlidb: Vengeful Spirit is "+5% additional damage taken"; the line gives the stacks (owner's screenshot, 2026-12-25).
+    static const std::regex kSpirit(R"(^inflicts a stack of vengeful spirit on you when an elite is defeated\b.*\bup to (\d+) stacks?)", kFlags);
+    if (std::regex_search(line.text, m, kSpirit))
+        return asMod(line, std::format("{:+g}% additional damage taken", 5.0 * std::stod(m[1])), "At " + m[1].str() + " stacks, after that many Elites defeated");
     if (std::regex_search(line.text, m, kDealt))
         return asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])), "At " + m[2].str() + " stacks");
     return std::nullopt;
@@ -166,6 +170,11 @@ std::optional<MapLine> plainLine(const MapLine& line) {
                 "% additional Regain Interval", kHit),
         wording(R"(^when magic monsters deal damage to a target, (?:they|the target) additionally (?:increase the target's life regeneration speed by )?([+-][\d.]+)%(?: life regeneration speed)? for [\d.]+ ?s\.?$)",
                 "% additional Life Regeneration Speed", "Near Magic monsters"),
+        wording(R"(^player ([+-][\d.]+)% additional energy shield charge speed\.?$)", "% additional Energy Shield Charge Speed", ""),
+        wording(R"(^when rare monsters hit a target, they additionally increase the target's energy shield charge speed by ([+-][\d.]+)% for [\d.]+ ?s\.?$)",
+                "% additional Energy Shield Charge Speed", kHit),
+        wording(R"(^when magic monsters deal damage to a target, the target additionally ([+-][\d.]+)% energy shield charge speed for [\d.]+ ?s\.?$)",
+                "% additional Energy Shield Charge Speed", "Near Magic monsters"),
     };
     std::smatch m;
     for (const Wording& w : kWordings) {
@@ -379,6 +388,14 @@ void applyControl(std::vector<MapReport::Row>& rows) {
     }
 }
 
+// Lines for the damage your main skill deals (MapLine::damageKind).
+void applyDamageKind(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
+    if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.damageKind.empty(); })) return;
+    const BuildState state = loadBuild(data, build);
+    for (MapReport::Row& row : rows)
+        if (!row.line.damageKind.empty() && !(state.main.tags & bit(row.line.damageKind == "Attack" ? SkillTag::Attack : SkillTag::Spell))) row.line.lines.clear();
+}
+
 // The same ailment or Curse from several lines is on you once, at its strongest (the first of equals).
 void applyStrongest(std::vector<MapReport::Row>& rows) {
     std::map<std::string, const MapLine::Ailment*> strongest;
@@ -458,6 +475,9 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
         return asMod(line, "Enemies " + m[1].str() + "% additional damage taken when having at least 1 crowd control types",
                      "Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)");
     if (has(text, kResistance)) return asMod(line, text);
+    static const std::regex kShorter(R"(^(-[\d.]+)% duration for damage over time effects received by rare monsters\.?$)", kFlags);
+    if (std::regex_search(text, m, kShorter))
+        return asMod(line, m[1].str() + "% additional duration of Damage Over Time on enemies", "Only where your damage depends on how long it lasts, as stacks that are not full");
     // Times what the Config's enemy has.
     static const std::regex kMore(R"(^(\+[\d.]+% additional) (?:monster (armor|(?:fire|cold|lightning|erosion|elemental) resistance)|(armor) for monsters)\.?$)", kFlags);
     if (std::regex_search(text, m, kMore)) return asMod(line, m[1].str() + " monster " + lower(m[2].matched ? m[2] : m[3]));
@@ -503,16 +523,108 @@ std::optional<MapLine> stackLossLine(const MapLine& line) {
     return std::nullopt;
 }
 
+// Rare monsters that live longer: healed once, or with Energy Shield as a share of their Life, both like that much more Life
+// (owner, 2026-12-25). "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to
+// 1 time(s)": the last 60% takes 1 / 0.6 as long, 1.4 times in all.
+std::optional<MapLine> longerLife(const MapLine& line) {
+    static const std::regex kHeals(R"(\brare monsters (?:additionally )?restore (?:additional life equal to )?([\d.]+)% max life within\b)", kFlags);
+    static const std::regex kShield(R"(^adds energy shield equal to ([\d.]+)% of (?:max )?life to (?:magic and )?rare monsters\.?$)", kFlags);
+    static const std::regex kTougher(R"(^rare monsters take -([\d.]+)% additional damage for every ([\d.]+)% energy shield and life lost\. takes effect up to 1 time)", kFlags);
+    std::smatch m;
+    MapLine read = line;
+    read.kind = Kind::Counted;
+    if (std::regex_search(line.text, m, kHeals) || std::regex_search(line.text, m, kShield)) {
+        read.extraLife = std::stod(m[1]) / 100.0;
+    } else if (std::regex_search(line.text, m, kTougher) && std::stod(m[1]) < 100.0) {
+        const double less = std::stod(m[1]) / 100.0, left = std::max(0.0, 1.0 - std::stod(m[2]) / 100.0);
+        read.extraLife = left / (1.0 - less) - left;
+    } else {
+        return std::nullopt;
+    }
+    read.note = "Longer kills, the same DPS";
+    return read;
+}
+
+// What the tab leaves out on purpose (owner, 2026-12-25): what is up only some of the time, the domes, and what protects Normal
+// and Magic monsters only, for it measures against Rare ones.
+std::optional<MapLine> leftOut(const MapLine& line) {
+    static const std::regex kOthers(R"(^normal and magic monsters? gain\b|\bfor all non-elite enemies\b|^adds energy shield equal to [\d.]+% of (?:max )?life to magic monsters\.?$)", kFlags);
+    static const std::regex kDome(R"(\bprotective dome\b)", kFlags);
+    static const std::regex kAvoid(R"(\bdamage avoidance chance\b)", kFlags);
+    static const std::regex kFull(R"(\badditional damage taken for full life rare monsters\b)", kFlags);
+    static const std::regex kBuffer(R"(\binjury buffer for rare monsters\b)", kFlags);
+    static const std::regex kFaster(R"([+][\d.]+% (?:additional )?attack, cast, and movement speed\b)", kFlags);
+    static const std::regex kEvades(R"(% evasion for you for [\d.]+ ?s every \d+ time\S* you evade\b|\bnext attack cannot be evaded\b)", kFlags);
+    if (has(line.text, kOthers)) return notCounted(line, "Only Normal and Magic monsters");
+    if (has(line.text, kDome)) return notCounted(line, "Only while you stand outside the dome");
+    if (has(line.text, kAvoid)) return notCounted(line, "Up only some of the time");
+    if (has(line.text, kFull)) return notCounted(line, "Only until your first hit");
+    if (has(line.text, kBuffer)) return notCounted(line, "It puts your hits off for 4 s, it does not lower them");
+    if (has(line.text, kFaster)) return notCounted(line, "They hit more often, not harder");
+    if (has(line.text, kEvades)) return notCounted(line, "Up only some of the time");
+    static const std::regex kOverTime(R"(^rare monsters take -[\d.]+% additional damage over time\b|^upon taking damage over time for the first time\b)", kFlags);
+    if (has(line.text, kOverTime)) return notCounted(line, "Only for builds that deal Damage Over Time");
+    return std::nullopt;
+}
+
+// "Monsters deal +15% additional damage to Life"; "Rare monsters deal +23% additional damage to Energy Shield for 4 s when they take
+// Spell Damage": up while you deal it (ASSUMED: by the main skill).
+std::optional<MapLine> poolDamageLine(const MapLine& line) {
+    static const std::regex kPool(R"(^(?:rare )?monsters deal ([+-][\d.]+% additional) damage to (life|energy shield)(?: for [\d.]+ ?s when they take (attack|spell) damage)?\.?$)", kFlags);
+    std::smatch m;
+    if (!std::regex_search(line.text, m, kPool)) return std::nullopt;
+    MapLine read = asMod(line, m[1].str() + " monster damage to " + title(m[2]));
+    if (m[3].matched) {
+        read.damageKind = title(m[3]);
+        read.note = "Only on a build whose main skill deals " + read.damageKind + " Damage";
+    }
+    return read;
+}
+
 // Read, but with a number or a state no source gives: said in its own words.
 std::optional<MapLine> knownGap(const MapLine& line) {
-    static const std::regex kBurn(R"(\bchance to inflict (?:maim|rot) on you\b)", kFlags);
-    static const std::regex kToLife(R"(^monsters deal [+-][\d.]+% additional damage to life\.?$)", kFlags);
+    // tlidb: Maim "a special Trauma ... Increases Maim Damage taken when moving", Rot "a special Wilt ... bypass Energy Shield".
+    static const std::regex kMaim(R"(\bchance to inflict maim on you\b)", kFlags), kRot(R"(\bchance to inflict rot on you\b)", kFlags);
     // Owner, 2026-12-25: too conditional to count.
     static const std::regex kOnHit(R"(\bmonsters (?:reduce the target's|capture \d+ stack\S* of) focus blessing\b|\breduce the target's fervor rating\b)", kFlags);
     if (has(line.text, kOnHit)) return notCounted(line, "Only when a monster hits you");
-    if (has(line.text, kBurn)) return notCounted(line, "Damage over time on you; how much is not known");
-    if (has(line.text, kToLife)) return notCounted(line, "The calculation does not tell damage to Life from damage to Energy Shield");
+    if (has(line.text, kMaim)) return notCounted(line, "Physical Damage Over Time, more while you move; how much is not known");
+    if (has(line.text, kRot)) return notCounted(line, "Erosion Damage Over Time that bypasses Energy Shield; how much is not known");
     return std::nullopt;
+}
+
+const char* const kDepends = "Depends on the monster";
+const char* const kNotRead = "The calculation does not read this wording";
+
+// Why a line none of the rules above count is left out, in place of the two notes above; no note: it is about drops or what appears.
+// Boss-only lines, enhanced Rares and Dark Surge Eruptions stay out by the owner's choice (2026-12-25).
+MapLine withReason(MapLine line) {
+    struct Reason {
+        std::regex wording;
+        const char* note;
+    };
+    static const char* const kActivity = "Only during this activity";
+    static const std::vector<Reason> kReasons = {
+        {std::regex(R"(\bplane anchor\b|\bbonus supply\b|\bcreation crystals will be recorded\b|\bto spawn \d+ additional (?:dazzling moonlight casket|statue)\b|^\+[\d.]+% additional drop quantity during trial of the gods\b|\bon the minimap\b)", kFlags), nullptr},
+        {std::regex(R"(\bhave a [\d.]+% chance to be enhanced\b)", kFlags), "Only some of the Rare monsters"},
+        {std::regex(R"(\bfor each dark surge eruption\b)", kFlags), "It builds up during the map"},
+        {std::regex(R"(\bdivine blessing\b)", kFlags), "Only during Trial of the Gods"},
+        {std::regex(R"(^(?:in netherrealm stages, )?bosses (?:take|have)\b|\bstage final bosses\b|\bsafari boss defeated\b)", kFlags), "Only against bosses"},
+        {std::regex(R"(\btrial: god of (?:might|machines|war)\b|\bstatue of machines\b|\btrial stacks\b|\bwraiths?\b|\bvorax-infected\b|\bcorroded by dark surge\b|\bdyed snow monsters?\b|\bcages of original sin\b|\bstacks? of fright\b)", kFlags), kActivity},
+        {std::regex(R"(\bphantom flames\b|\bvoid rifts\b|\bsoul orbs\b|\bfetid swamp\b|\bcast frigid transmission\b)", kFlags), "How much damage it deals is not known"},
+        {std::regex(R"(\battack and cast speed are significantly increased\b)", kFlags), "They hit more often, not harder"},
+        {std::regex(R"(^\+[\d.]+% skill area for (?:magic and )?rare monsters\b)", kFlags), "They reach further, they do not hit harder"},
+        {std::regex(R"(^magic monsters reap\b)", kFlags), "Only when a monster hits you"},
+        {std::regex(R"(\blose [\d.]+ affliction for every\b)", kFlags), "Only for builds that inflict Affliction"},
+    };
+    if (line.kind != Kind::NotCounted || (line.note != kDepends && line.note != kNotRead)) return line;
+    for (const Reason& reason : kReasons) {
+        if (!has(line.text, reason.wording)) continue;
+        if (reason.note) line.note = reason.note;
+        else line = {.text = line.text};
+        break;
+    }
+    return line;
 }
 
 } // namespace
@@ -524,7 +636,7 @@ static MapLine readLine(const std::string& given) {
     static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
-        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|paraly[sz]ed|scorch|maim|rot|slow|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|evaded|injury|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|paraly[sz]ed|scorch|maim|rot|slow|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier|vengeful spirit)\b)", kFlags);
     static const std::regex kMonsters(R"(\bmonsters?\b)", kFlags);
     MapLine line;
     line.text = given;
@@ -543,7 +655,7 @@ static MapLine readLine(const std::string& given) {
     // target's Fervor Rating by 50").
     static const std::regex kLoot(
         R"(\bdrop\w*\b|\bappear\w*\b|\breplicat\w*\b|\bchests?\b|\brewards?\b|\bstage\b|\bgroups?\b|\bchance to have\b|\bcube of rapacity\b|\btrial\b|\bwandering around\b|\badditional rare monsters\b|\bdrones?\b|\bnexus\w*\b)", kFlags);
-    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? "Depends on the monster" : "The calculation does not read this wording");
+    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? kDepends : kNotRead);
     // "The stage has 1 more Rare monsters with Cold Blessing": who else is there, named after a combat word.
     static const std::regex kMore(R"(^the stage has \d+ more )", kFlags);
     if (has(given, kMore)) return line;
@@ -556,6 +668,9 @@ static MapLine readLine(const std::string& given) {
     if (auto read = afterAilmentLine(line)) return *read;
     if (auto read = whileCursedLine(line)) return *read;
     if (auto read = stackLossLine(line)) return *read;
+    if (auto read = longerLife(line)) return *read;
+    if (auto read = leftOut(line)) return *read;
+    if (auto read = poolDamageLine(line)) return *read;
     if (auto read = knownGap(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = plainLine(line)) return *read;
@@ -567,13 +682,13 @@ static MapLine readLine(const std::string& given) {
         while (!mod.empty() && mod.back() == ' ') mod.pop_back();
         return asMod(line, mod);
     }
-    return notCounted(line, has(text, kPlayers) ? "The calculation does not read this wording" : "Depends on the monster");
+    return notCounted(line, has(text, kPlayers) ? kNotRead : kDepends);
 }
 
 MapLine readMapLine(const std::string& given) {
     // What starts when one of them dies stays with you in every fight.
     static const std::regex kRare(R"(\brare monsters?\b|^elites take\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
-    MapLine line = readLine(given);
+    MapLine line = withReason(readLine(given));
     line.elites = line.kind == Kind::Counted && has(given, kRare) && !has(given, kDefeated);
     return line;
 }
@@ -688,7 +803,8 @@ bool otherChange(const Defences& a, const Defences& b) {
     const auto stats = [](const Defences& d) {
         return std::array{d.maxLife, d.maxEnergyShield, d.armorReduction, d.evadeChance, d.spellEvadeChance, d.attackBlock, d.spellBlock,
                           d.fire.effective, d.cold.effective, d.lightning.effective, d.erosion.effective, d.lifeRegain, d.shieldRegain,
-                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond};
+                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond, d.manaRegenSpeedMultiplier, d.barrierShield, d.barrierAbsorption,
+                          d.maxEnergyShield > 0.0 ? d.energyShieldChargeSpeedMultiplier : 0.0, d.maxEnergyShield > 0.0 ? d.energyShieldChargeIntervalMultiplier : 0.0};
     };
     const auto before = stats(a), after = stats(b);
     return !std::ranges::equal(before, after, [](double x, double y) { return std::abs(x - y) < 1e-9; });
@@ -699,10 +815,11 @@ bool otherChange(const Defences& a, const Defences& b) {
 MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, const MapSetup& setup) {
     MapReport report;
     std::vector<const MapLine*> mods;
-    double damageFactor = 1.0;
+    double damageFactor = 1.0, extraLife = 0.0;
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
     applyImmunities(data, build, report.rows);
+    applyDamageKind(data, build, report.rows);
     applyControl(report.rows);
     applyStrongest(report.rows);
     applyNeeds(report.rows);
@@ -712,7 +829,9 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
         if (!row.line.lines.empty()) mods.push_back(&row.line);
         damageFactor *= row.line.damageFactor;
         report.lifeFactor *= row.line.lifeFactor;
+        extraLife += row.line.extraLife;
     }
+    report.lifeFactor *= 1.0 + extraLife;   // shares of the same Life: they add up
     report.town = sideOf(data, build, 1.0, true);
     report.map = sideOf(data, onMap(build, setup.level, mods), damageFactor, true);
     if (report.town.dps > 0.0)

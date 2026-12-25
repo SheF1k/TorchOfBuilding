@@ -414,6 +414,17 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"", true, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
         return single(std::move(mod));
     }
+    // Barrier (Defence.cpp setBarrier): a source counts as keeping it up (owner, 2026-12-25); "on defeat" ones do not.
+    static const Re kBarrierSource = re(
+        R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
+    if (rxMatch(whole, nm, kBarrierSource)) return single(make("BarrierSource", ModType::Flag, 1.0));
+    // A map's "-60% Duration for Damage Over Time effects received by Rare monsters", as readMapLine writes it.
+    static const Re kEnemyDotDuration = re(R"(^(-[\d.]+)% additional duration of damage over time on enemies$)");
+    if (rxMatch(whole, nm, kEnemyDotDuration)) return single(make("EnemyDotDuration", ModType::Additional, std::stod(nm[1].str())));
+    // A map's "Monsters deal +15% additional damage to Life", as readMapLine writes it.
+    static const Re kMonsterDamageTo = re(R"(^([+-][\d.]+)% additional monster damage to (life|energy shield)$)");
+    if (rxMatch(whole, nm, kMonsterDamageTo))
+        return single(make(nm[2].str() == "life" ? "MonsterDamageToLife" : "MonsterDamageToShield", ModType::Additional, std::stod(nm[1].str())));
     // A Netherrealm map's "+25% Erosion Resistance Penetration for Rare monsters", as readMapLine writes it: off your
     // capped resistance when they damage you. ASSUMED: like yours, it can take a resistance below 0.
     static const Re kMonsterPenetration = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance penetration$)");

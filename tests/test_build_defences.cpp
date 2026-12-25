@@ -1446,3 +1446,42 @@ TEST_CASE("What a cast gives for some seconds counts for its share of the time")
     CHECK(empowered.lifeRegenPerSecond == Approx(with("Bull's Rage", {}).lifeRegenPerSecond + 0.05 * 3.0 / 20.0 * empowered.maxLife));
     CHECK(with("Bull's Rage", {"Resurgence"}).lifeRegain > 0.0);
 }
+
+TEST_CASE("Barrier: 20% of Life and Energy Shield, absorbing half of a hit, on a build with a source (tlidb; owner, 2026-12-25)") {
+    auto defences = [](std::vector<std::string> own) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : own) build["extra_lines"].push_back(l);
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences none = defences({"+25% Barrier Shield"});
+    CHECK(none.barrierShield == 0.0);
+    CHECK(none.fireEhp.maxHit == Approx(none.ehpPool / none.fireEhp.taken));
+    for (const char* source : {"100% chance to gain a Barrier for every 5 m you move", "Gains Barrier every 1s", "Gains Barrier while standing still. Interval: 0.3 s."}) {
+        INFO(source);
+        const Defences d = defences({source});
+        const double shield = 0.2 * (d.maxLife + d.maxEnergyShield);
+        CHECK(d.barrierShield == Approx(shield));
+        CHECK(d.barrierAbsorption == Approx(0.5));
+        CHECK(d.ehpPool == Approx(none.ehpPool));
+        // Half of the biggest hit is more than the Shield holds: all of it goes.
+        CHECK(d.fireEhp.maxHit == Approx((d.ehpPool + shield) / d.fireEhp.taken));
+        CHECK(d.fireEhp.dotEhp == Approx(none.fireEhp.dotEhp));   // hits only
+        const HitSurvival hit = hitSurvival(d);
+        CHECK(hit.impact == Approx(d.ehpPool + shield));
+        CHECK(hit.full == Approx(d.ehpPool + shield).epsilon(1e-6));
+    }
+    const char* moves = "100% chance to gain a Barrier for every 5 m you move";
+    const Defences plain = defences({moves});
+    CHECK(defences({moves, "+25% Barrier Shield", "-40% additional Barrier Shield"}).barrierShield == Approx(plain.barrierShield * 1.25 * 0.6));
+    CHECK(defences({moves, "+8% Barrier Absorption Rate"}).barrierAbsorption == Approx(0.58));
+    // A Shield bigger than its share of the hit: the hit is halved, no more.
+    const Defences big = defences({moves, "+900% Barrier Shield"});
+    CHECK(big.fireEhp.maxHit == Approx(big.ehpPool / 0.5 / big.fireEhp.taken));
+    const Defences armor = defences({moves, "+10000 Armor", "Adds 0.5% of Armor to Barrier Shield"});
+    CHECK(armor.barrierShield == Approx(0.2 * (armor.maxLife + armor.maxEnergyShield) + armor.armor * 0.005));
+    CHECK(defences({"(16–20)% chance to gain a Barrier on defeat"}).barrierShield == 0.0);
+    // The Config's switch for "while Barrier is active" lines gives it too.
+    nlohmann::json ticked = attackBuild(false, false);
+    ticked["config"]["flags"] = {"barrier is active"};
+    CHECK(calculateDefences(loadBuild(attackData(), ticked)).barrierAbsorption == Approx(0.5));
+}

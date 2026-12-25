@@ -2,6 +2,7 @@
 
 #include "tob/Build.h"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -59,6 +60,7 @@ struct Defences {
     // Scale the charge rate and the delay independently at the configured shield snapshot.
     double energyShieldChargeSpeedMultiplier = 1.0;
     double energyShieldChargeIntervalMultiplier = 1.0;
+    double manaRegenSpeedMultiplier = 1.0;
     // The Energy Shield Charge in a fight (HitSurvival.cpp), from setShieldCharge.
     struct ShieldCharge {
         double speed = 1.0;              // Charge Speed with no Energy Shield left
@@ -152,6 +154,13 @@ struct Defences {
     // hitSurvival's hits: it rolls no dice, so they are crits only when every hit is one (owner, 2026-12-22).
     double simulatedCrit() const { return enemyCritChance >= 1.0 ? enemyCritMultiplier : 1.0; }
 
+    // Barrier (tlidb: a Shield of 20% of the sum of Max Life and Max Energy Shield, absorbing 50% of the Hit Damage taken): up on
+    // a build with a source of it (owner, 2026-12-25), both 0 without one. Once a hit, or once for many hits (ASSUMED).
+    double barrierShield = 0.0, barrierAbsorption = 0.0;   // absorption: 0-1
+    double withBarrier(double pool) const {   // the Hit Damage taken that empties `pool` behind it
+        return barrierAbsorption >= 1.0 ? pool + barrierShield : std::min(pool / (1.0 - barrierAbsorption), pool + barrierShield);
+    }
+
     // Effective HP by incoming damage type (see calculateDefences).
     double bulwark = 0.0;        // Bulwark: a pool in front of the others, whole again every bulwarkEvery seconds
     double bulwarkEvery = 0.0;
@@ -177,7 +186,7 @@ struct Defences {
 //   taken(T)   = sum over the types U a hit of type T becomes ("Converts X% of Physical Damage taken to Fire Damage";
 //                "random Elemental" is a third each, owner: fair) of share x (1 - Armor reduction for U) x (1 - U's
 //                effective resistance) x (1 + plain damage-taken lines) x each additional damage-taken line.
-//   max hit    = pool / taken(T), a normal hit; one that crits / the enemy's crit multiplier too (the hit before its crit).
+//   max hit    = pool / taken(T), a normal hit (a Barrier absorbs its share first, withBarrier; not for damage over time); one that crits / the enemy's crit multiplier too (the hit before its crit).
 //                Taken conversion comes before mitigation and applies to every form of damage, over 100% scaled back
 //                proportionally (tlidb Damage Type Conversion, Damage Form).
 //   attack EHP = pool / taken(T) / (1 + crit chance x (crit multiplier - 1)) / ((1 - evade) x (1 - avoid) x

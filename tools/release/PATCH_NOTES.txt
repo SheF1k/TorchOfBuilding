@@ -1,6 +1,37 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.1-alpha
+------------
+Netherrealm
+- Follow my game no longer misses the map or mixes up its affixes, which it did on some launches of the game.
+- 81 more affixes, among them Deep Space's constant effects: 173 in all.
+- Curses, constant Blind, Weaken, Paralysis and Slow, and stronger crowd control on you count. So do lost Blessings, Fervor
+  and Blur, by how fast your build gains them back.
+- Rare monsters that heal or gain Energy Shield take longer to kill, at the same DPS.
+- Vengeful Spirit counts at 10 stacks: +50% additional damage taken.
+- Barrier, Energy Shield Charge and Mana Regeneration are listed when a map changes them.
+- Every affix, Compass and Probe line that is not counted says why.
+
+Calculation
+- Barrier counts in max hit on every tab, for a build that has a source of it. DPS is the same.
+- "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" counts while
+  you have that Origin, and grows with Origin of Spirit Magus Effect. The Fire, Ice, Rock and Erosion lines do too.
+- Sage's Ingredient with a chance to Reap 2 times counts, and grows with Elixir Skill Effect.
+- Howling Gale's card lines no longer show as unread. Its DPS is the same.
+
+Defences and recovery
+- These lines count now: Fire Resistance fixed at a value, Defense from all Armor, resistances at a minimum Armor, Block
+  Ratio below a share of Life, Regain with only 1 Ring equipped, and Resurgence's Life and Energy Shield Regain.
+- The Sheet shows Mana Regeneration from every source: flat from gear, while Focus Blessing is active, and for Mana
+  consumed recently. It also shows Mana restored by hits and casts, within each line's interval.
+- The Sheet also shows Energy Shield Charge Speed and Interval, Life and Energy Shield restored on Block, and what a
+  skill takes from both when cast.
+
+Crafting
+- 94 lower affix tiers with bigger numbers than a better tier are gone, such as +43 to +50 Cold Skill Level on boots.
+- Haze prisms you craft or import have their own name and picture.
+
 0.13.0-alpha
 ------------
 Netherrealm (new tab)

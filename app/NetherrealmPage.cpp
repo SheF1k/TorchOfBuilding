@@ -484,7 +484,7 @@ void NetherrealmPage::showMap() {
         QString effect;
         if (line.kind == Kind::NotCounted || line.kind == Kind::Unreadable) effect = "Not counted";
         else if (line.kind == Kind::Counted && share) {
-            effect = effectOf(share->damage, share->toughness, line.lifeFactor);
+            effect = effectOf(share->damage, share->toughness, line.lifeFactor * (1.0 + line.extraLife));
             const bool better = share->damage + share->toughness > 0;
             effect = effect.isEmpty() ? QString(!line.ailments.empty() && share->line.lines.empty() ? "Immune" : share->other ? "Changes below" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
         }
@@ -512,7 +512,7 @@ void NetherrealmPage::showMap() {
         const std::vector<std::string> fight = fightLines(*i);
         for (std::size_t l = 0; l < fight.size(); ++l) {
             const tob::MapLine line = tob::readMapLine(fight[l]);
-            life *= line.lifeFactor;
+            life *= line.lifeFactor * (1.0 + line.extraLife);
             const auto* share = s < slotRows_.size() ? rowAt(slotRows_[s] + static_cast<int>(l)) : nullptr;
             damage *= share ? 1.0 + share->damage : line.damageFactor;
         }
@@ -624,6 +624,8 @@ void NetherrealmPage::showReport() {
         types("Damage over time survived", "%1 damage over time survived", &E::TypeEhp::dotEhp);
         amount("Max Life", a.maxLife, b.maxLife);
         amount("Max Energy Shield", a.maxEnergyShield, b.maxEnergyShield);
+        amount("Barrier Shield", a.barrierShield, b.barrierShield);
+        if (a.barrierAbsorption > 0.0 || b.barrierAbsorption > 0.0) points("Barrier Absorption Rate", a.barrierAbsorption * 100.0, b.barrierAbsorption * 100.0);
         points("Armor damage reduction", a.armorReduction * 100.0, b.armorReduction * 100.0);
         points("Evade chance (attacks)", a.evadeChance * 100.0, b.evadeChance * 100.0);
         points("Evade chance (spells)", a.spellEvadeChance * 100.0, b.spellEvadeChance * 100.0);
@@ -643,6 +645,11 @@ void NetherrealmPage::showReport() {
         if (a.lifeRegain > 0.0 || b.lifeRegain > 0.0) seconds("Life Regain Interval", a.lifeRegainInterval, b.lifeRegainInterval);
         if (a.shieldRegain > 0.0 || b.shieldRegain > 0.0) seconds("Energy Shield Regain Interval", a.shieldRegainInterval, b.shieldRegainInterval);
         amount("Life Regeneration per second", a.lifeRegenPerSecond, b.lifeRegenPerSecond);
+        points("Mana Regeneration Speed", a.manaRegenSpeedMultiplier * 100.0, b.manaRegenSpeedMultiplier * 100.0);
+        if (a.maxEnergyShield > 0.0 || b.maxEnergyShield > 0.0) {   // against the game's own 20% a second, 2 s after a hit
+            points("Energy Shield Charge Speed", a.energyShieldChargeSpeedMultiplier * 100.0, b.energyShieldChargeSpeedMultiplier * 100.0);
+            points("Energy Shield Charge Interval", a.energyShieldChargeIntervalMultiplier * 100.0, b.energyShieldChargeIntervalMultiplier * 100.0, -1);
+        }
     }
     // The table is as tall as its rows, and gone while it has none to show.
     const bool rowsShown = showAll_ || table_->rowCount() > hidden;

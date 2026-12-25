@@ -17,7 +17,8 @@
 // 35%, as Low Life is.
 // "Cannot be interrupted" protects only a charge that is already running, for the time its line gives from the start,
 // whether the charge started by itself or was made to (owner, 2026-12-25).
-// Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. Barrier is not counted.
+// Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. A Barrier
+// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED).
 //
 // Restores (Defences::restores): those that come by themselves or from what you do, each at its own pace; when a hit lands,
 // those "when taking Hit Damage", on a Severe Injury (over half of Max Life and Energy Shield at once, tlidb) and on Block;
@@ -76,7 +77,7 @@ public:
           shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
-          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), bulwark_(d.bulwark), ready_(d.restores.size(), 0) {}
+          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), bulwark_(d.bulwark), ready_(d.restores.size(), 0) {}
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
@@ -99,6 +100,9 @@ public:
 
 private:
     void land(double hit, int step) {
+        const double absorbed = std::min(barrier_, hit * d_.barrierAbsorption);
+        barrier_ -= absorbed;
+        hit -= absorbed;
         const double held = hit * d_.injuryBuffer / 100.0;
         if (charging_ && !firm(step)) charging_ = false;
         take(hit - held, step);
@@ -191,7 +195,7 @@ private:
     int lastHit_ = 0, chargeStart_ = 0;
     bool charging_ = false;
     double maxLife_, blocks_;
-    double bulwark_;   // what is left of it
+    double barrier_, bulwark_;   // what is left of them
     std::vector<int> ready_;   // when each restore a hit sets off can come again
     std::vector<Parts> delayed_, restoringLife_, restoringShield_;
 };
@@ -218,7 +222,7 @@ std::optional<double> timeOfDeath(const Defences& d, double hit, double every, d
 HitSurvival hitSurvival(const Defences& d) {
     HitSurvival out;
     if (d.ehpPool <= 0.0 || d.unsealedLife <= 0.0) return out;
-    out.impact = d.ehpPool / (1.0 - d.injuryBuffer / 100.0);   // at most 80%
+    out.impact = d.withBarrier(d.ehpPool / (1.0 - d.injuryBuffer / 100.0));   // at most 80%
     out.full = biggest(d, out.impact, 0.0, 0.0);
     if (d.enemyHitEvery > 0.0) out.repeated = biggest(d, out.full, d.enemyHitEvery, d.enemyFightSeconds);
     return out;
