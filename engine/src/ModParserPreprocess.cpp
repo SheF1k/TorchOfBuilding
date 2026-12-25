@@ -898,6 +898,16 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
         result.playerBuff = true;
         result.effectStat = "OriginEffect";
     }
+    // Gear: "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" (and
+    // Fire, Ice, Rock, Erosion): one more line of that Origin, so only while you have it (originFlag, load/Skills.cpp).
+    // Scaled as the Origin is, like Plague Source's (owner, 2026-12-25).
+    static const Re kNamedOriginExtra =
+        re(R"(^origin of (thunder|fire|ice|rock|erosion) gains an additional effect: (\+?[\d.]+% additional [a-z]+ damage)$)");
+    if (std::smatch om; rxMatch(s, om, kNamedOriginExtra)) {
+        s = om[2].str() + " while affected by origin of " + om[1].str();
+        result.playerBuff = true;
+        result.effectStat = "OriginEffect";
+    }
     // Plague Source: "Origin of Spirit Magus provided by the supported skill gains an additional effect: +4.6% additional
     // Erosion Damage": one more line of the Origin, on you, scaled as the Origin is (owner, 2026-12-07). Lines for the Magi
     // (Wicked's "... for all Spirit Magi") stay as they are.

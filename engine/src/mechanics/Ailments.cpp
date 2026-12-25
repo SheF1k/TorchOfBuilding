@@ -996,6 +996,11 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     // each Reap dealt" lengthen every reap by how many there were.
     std::vector<std::pair<const Mod*, double>> sources;   // source, reaps a second
     std::vector<ReapStream> streams;                       // their timing, for Blur gained on Reaping
+    // "When Reaping, +10% chance to Reap 2 times" (Sage's Ingredient): 1.1 reaps each time on average; Elixir Skill
+    // Effect scales the chance (owner, 2026-12-25). ASSUMED: the chances
+    // of two Elixirs add up, the second reap is as big as the first and counts as a recent one, and gains no Blur of its own.
+    const double reapsEach = 1.0 + std::clamp(base("ReapTwiceChance") / 100.0, 0.0, 1.0);
+    if (reapsEach > 1.0) r.breakdown.add("Reaping", std::format("{:.1f}% chance to Reap 2 times", (reapsEach - 1.0) * 100.0));
     for (const Mod& m : db.mods()) {
         if (m.stat != "ReapSource" || !db.applies(m, ctx)) continue;
         const std::string trigger = m.group.substr(0, m.group.find('|'));
@@ -1039,7 +1044,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                               .value_or(spendsChannel ? r.castsPerSecond / channelRounds : 0.0);
         const double rate = std::max(std::min(triggerRate, cooldownRate), burstRate);
         if (!std::isfinite(rate) || rate <= 0.0) continue;
-        sources.emplace_back(&m, rate);
+        sources.emplace_back(&m, rate * reapsEach);
         streams.push_back(rate == burstRate ? burst : ReapStream{rate});
     }
     // Reaps of the last 4 s, from every source (issue #11: Fire Swordsman's "+4% Reaping Duration for each recent

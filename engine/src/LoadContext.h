@@ -36,6 +36,11 @@ constexpr int kBaseSkillLevel = 20;
 // Canvas (Noble/Magnificent) supports: separate additional damage by star level 1..5 (confirmed).
 constexpr double kCanvasStarDamage[] = {0.0, 0.0, 4.0, 8.0, 14.0, 20.0};
 
+// Each Origin and the summon skill that gives it; while you have it the Config flag kOriginFlag + its name is on.
+inline constexpr std::pair<const char*, const char*> kOriginSummons[] = {{"thunder", "Summon Thunder Magus"},
+    {"fire", "Summon Fire Magus"}, {"ice", "Summon Frost Magus"}, {"rock", "Summon Rock Magus"}, {"erosion", "Summon Erosion Magus"}};
+inline constexpr const char* kOriginFlag = "affected by origin of ";
+
 struct LineOptions {
     std::string scope;          // skill the mods are limited to (empty = global)
     double multiplier = 1.0;    // talent points

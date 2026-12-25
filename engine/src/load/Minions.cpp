@@ -698,12 +698,19 @@ void LoadContext::magiOnTheMap() {
         }
 }
 
+// "Origin of Thunder gains an additional effect: ... for you and your Minions" names both already: not a basic Origin effect.
+static bool namedOriginLine(const Mod& m) {
+    return std::ranges::any_of(m.conditions, [](const Condition& c) {
+        return c.flag.starts_with(kOriginFlag) && c.flag != "affected by origin of spirit magus";
+    });
+}
+
 // Merging Stream (Vigilant Breeze, owner 2026-11-07): the basic Origin effects go to every Spirit Magus and not to Iris, at
 // the Magus' Origin Effect (its "for every 2 Growth" line too). The main skill's own card lines ("Skill: ") are not its Origin.
 void LoadContext::mergingStream() {
     if (std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "MergingStream"; }))
         for (Mod& m : b.mods.mutableMods())
-            if (m.effectStat == "OriginEffect" && !m.source.starts_with("Skill: ")) m.requiredTags |= bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+            if (m.effectStat == "OriginEffect" && !m.source.starts_with("Skill: ") && !namedOriginLine(m)) m.requiredTags |= bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
 
     if (!(b.main.tags & bit(SkillTag::SpiritMagus))) magiOnTheMap();
     if ((b.main.tags & bit(SkillTag::SpiritMagus)) && (b.main.tags & bit(SkillTag::Summon)) && data.minions.is_object())

@@ -1388,3 +1388,39 @@ TEST_CASE("Other slotted skills: Bleak Grass' Erosion taken reaches yours, your 
     CHECK(text(false).empty());
     CHECK_FALSE(text(true).empty());
 }
+
+TEST_CASE("Origin of Thunder gains an additional effect: yours and your Minions', while you have that Origin (2026-12-25)") {
+    const char* line = "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions";
+    // Chain Lightning with a Magus in a passive slot; `extra` on the gloves.
+    auto run = [](const char* main, const char* magus, std::vector<std::string> extra, nlohmann::json supports = nlohmann::json::array()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"] = {{{"name", main}, {"level", 20}, {"supports", nlohmann::json::array()}}};
+        if (*magus) build["skills"]["passive"] = {{{"name", magus}, {"level", 20}, {"supports", supports}}};
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", extra}});
+        const BuildState b = loadBuild(gameData(), build);
+        for (const LineReport& l : b.lines)
+            if (l.line.starts_with("Origin of")) CHECK(l.ok);
+        return calculateMainSkillDps(b);
+    };
+    const char* bolt = "Chain Lightning";
+    const double base = run(bolt, "Summon Thunder Magus", {}).hitDps;
+    REQUIRE(base > 0.0);
+    CHECK(run(bolt, "Summon Thunder Magus", {line}).hitDps == Approx(base * 1.12));
+    // Without Origin of Thunder it does nothing.
+    CHECK(run(bolt, "", {line}).hitDps == Approx(run(bolt, "", {}).hitDps));
+    CHECK(run(bolt, "Summon Fire Magus", {line}).hitDps == Approx(run(bolt, "Summon Fire Magus", {}).hitDps));
+    // Other damage types are not raised.
+    CHECK(run(bolt, "Summon Fire Magus", {"Origin of Fire gains an additional effect: +12% additional Fire Damage for you and your Minions"}).hitDps ==
+          Approx(run(bolt, "Summon Fire Magus", {}).hitDps));
+    // Scaled as the Origin is: by all Origin Effect, and by the summon's own supports.
+    const char* effect = "+100% Origin of Spirit Magus Effect";
+    CHECK(run(bolt, "Summon Thunder Magus", {line, effect}).hitDps == Approx(run(bolt, "Summon Thunder Magus", {effect}).hitDps * 1.24));
+    const nlohmann::json superpower = {{{"name", "Precise: Superpower"}, {"level", 20}, {"lines", {"+50% Origin of Spirit Magus effect for the supported skill"}}}};
+    const double with = run(bolt, "Summon Thunder Magus", {line}, superpower).hitDps / run(bolt, "Summon Thunder Magus", {}, superpower).hitDps;
+    CHECK(with > 1.12);
+    // The Magus' own Lightning hits take it too, once.
+    const double magus = run("Summon Thunder Magus", "", {}).dps;
+    REQUIRE(magus > 0.0);
+    CHECK(run("Summon Thunder Magus", "Summon Thunder Magus", {line}).dps == Approx(run("Summon Thunder Magus", "Summon Thunder Magus", {}).dps * 1.12));
+}

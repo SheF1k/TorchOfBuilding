@@ -78,7 +78,7 @@ bool isModelledStat(std::string_view stat) {
         "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "AilmentDuration",
         "AfflictionPerSecond", "AfflictionEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
         "ReapSource", "ReapingDuration", "ReapingRecoverySpeed", "ReapingRecoveryFixed", "ReapingDurationPerAilmentType",
-        "CannotReap",
+        "CannotReap", "ReapTwiceChance",
         "DeteriorationChance", "DeteriorationExtraStacks", "DeteriorationDamage", "DeteriorationDuration", "FissureLasts", "FissureTick", "CollapseDamage", "CollapseInterval", "ProfaneSource", "HasProfane", "ProfaneEffect", "IllWillSource", "RepentanceSource", "MaxRepentanceStacks", "EmberExplosionDamage",
         "MaxSpellBurst", "SpellBurstChargeSpeed",
         "MultistrikeChance", "MultistrikeIncrement", "MultistrikeAttackSpeed",

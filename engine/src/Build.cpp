@@ -57,6 +57,10 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
             // A support's line for "Origin of Spirit Magus provided by the supported skill" is part of that skill's Origin
             // (owner, 2026-12-07), so what scales only that Origin (Friend of Spirit Magi) scales it too (owner, 2026-12-10).
             if (m.effectStat == "OriginEffect" && m.effectScope.empty()) m.effectScope = o.scope;
+            // "Origin of Thunder gains an additional effect": part of Summon Thunder Magus' Origin, wherever the line is.
+            for (const Condition& c : m.conditions)
+                for (const auto& [origin, summon] : kOriginSummons)
+                    if (c.flag == std::string(kOriginFlag) + origin) m.effectScope = summon;
         } else if (!o.effectStat.empty()) {
             m.effectStat = o.effectStat;
             m.effectScope = o.effectScope;

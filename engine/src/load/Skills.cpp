@@ -735,6 +735,14 @@ void loadFocus(BuildState& b, const nlohmann::json& card, int level, const std::
     b.config.flags.try_emplace("affected by focus", true);
 }
 
+// The Config flag of a summon card's own Origin ("Summon Frost Magus" -> "affected by origin of ice"), for "Origin of Ice
+// gains an additional effect: ..." lines; empty for any other card.
+std::string originFlag(const std::string& card) {
+    for (const auto& [origin, summon] : kOriginSummons)
+        if (card == summon) return std::string(kOriginFlag) + origin;
+    return {};
+}
+
 // A Spirit Magus summon's Origin: the lines under "Origin of Spirit Magus:" up to the next heading (the parser scales them
 // by Origin of Spirit Magus Effect when worded "Gains Origin of ..."; the others get it here).
 void loadOrigin(BuildState& b, const nlohmann::json& card, int level, const std::string& source) {
@@ -751,6 +759,7 @@ void loadOrigin(BuildState& b, const nlohmann::json& card, int level, const std:
     }
     addLines(b, origin, source, {.effectStat = "OriginEffect", .effectScope = card.value("name", "")});
     b.config.flags.try_emplace("affected by origin of spirit magus", true);
+    if (const std::string flag = originFlag(card.value("name", "")); !flag.empty()) b.config.flags.try_emplace(flag, true);
 }
 
 // How a Focus skill gains and spends its Focus Pts, from its card (owner, 2026-11-03, from the cards):
@@ -1695,6 +1704,7 @@ void LoadContext::passiveSkills() {
         }
         if (card && arr(*card, "tags").dump().find("Spirit Magus") != std::string::npos) {
             b.config.flags.try_emplace("affected by origin of spirit magus", true);
+            if (const std::string flag = originFlag(card->value("name", name)); !flag.empty()) b.config.flags.try_emplace(flag, true);
             // Worked out for its damage (Full DPS), its supports come with it as the skill's.
             if (card->value("name", name) == b.main.name) continue;
         }

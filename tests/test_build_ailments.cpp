@@ -203,6 +203,11 @@ TEST_CASE("Reaping when inflicting an ailment, typed reaps and Trauma Reaping Du
     CHECK(reap({typed, "+100% Reaping Recovery Speed", "Reaping Recovery Speed is fixed at 375% of the default value"}) ==
           Approx(0.16 * t * 3.75));
     CHECK(reap({onWilt, typed, "Cannot inflict Reap"}) == 0.0);
+    // Sage's Ingredient (2026-12-25): each reap has a chance of a second one; two sources add up, at most always.
+    const char* twice = "When Reaping, +10% chance to Reap 2 times";
+    CHECK(reap({onWilt, twice}) == Approx(0.2 * (w + t) * 1.1));
+    CHECK(reap({onWilt, twice, "When Reaping, +14% chance to Reap 2 times"}) == Approx(0.2 * (w + t) * 1.24));
+    CHECK(reap({onWilt, "When Reaping, +150% chance to Reap 2 times"}) == Approx(0.2 * (w + t) * 2.0));
 }
 
 TEST_CASE("Recent Reapings and Critical Strikes dealt recently are counted from the rates (issue #11)") {

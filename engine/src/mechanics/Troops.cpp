@@ -62,8 +62,9 @@ void CalcContext::troopMods() {
         cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
     }
     for (const Mod& m : db.mods())
-        if (m.effectStat == "OriginEffect" && (m.requiredTags & bit(SkillTag::SpiritMagus))) {
-            // An Origin line for the Magi (Wicked's), scaled by your Origin of Spirit Magus Effect as the Origin is.
+        if (m.effectStat == "OriginEffect" && (m.requiredTags & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Minion)))) {
+            // An Origin line for the Magi (Wicked's) or all your Minions ("Origin of Thunder gains ..."), scaled
+            // by your Origin of Spirit Magus Effect as the Origin is.
             Mod probe = m;
             probe.per.reset();
             Mod own = m;

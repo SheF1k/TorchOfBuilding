@@ -4280,3 +4280,19 @@ TEST_CASE("Hammer of Ash: Quickfire: Ignite works faster on the burning Terra, 3
     CHECK(gain > 1.4);
     CHECK(gain <= 1.5 + 1e-9);
 }
+
+TEST_CASE("Howling Gale's card leaves no line unread") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Howling Gale";
+    build["skills"]["active"] = {{{"name", "Howling Gale"}, {"level", 20}, {"supports", nlohmann::json::array()}}};
+    const BuildState b = loadBuild(gameData(), build);
+    int seen = 0;
+    for (const LineReport& l : b.lines)
+        if (l.source == "Skill: Howling Gale") {
+            INFO(l.line << " -> " << l.error);
+            CHECK(l.ok);
+            ++seen;
+        }
+    CHECK(seen >= 8);
+    CHECK(calculateMainSkillDps(b).dps > 0.0);
+}

@@ -151,6 +151,10 @@ const std::vector<Re>& inertPatterns() {
            // Ring of Blades' card: blades stay out, each hits at most every 0.25 s (Channelling.cpp channelledSpell).
            R"(^after channeling, projectiles will remain for [\d.]+ ?s\.?$|)"
            R"(^for the same enemy, projectiles can deal damage once every [\d.]+ ?s at the fastest\.?$|)"
+           // Howling Gale's card: its rate, 1.5 x Cast Speed bonuses, is worked out in Channelling.cpp (channelledSpell); the
+           // Gale never runs out while channelling.
+           R"(^base attack frequency: 1\.5$|^bonuses and additional bonuses for cast speed are also applied to gale's attack frequency\.?$|)"
+           R"(^each channeled stack \+?[\d.]+ ?s duration for gale\.?$|)"
            // Groundshaker: the fissure's damage is modelled (Attacks.cpp); its spreading speed only moves when it lands.
            R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
@@ -495,6 +499,15 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         mod.source = source;
         result.mods.push_back(std::move(mod));
         result.effectStat = "OriginEffect";
+        result.ok = true;
+        return true;
+    }
+    // Sage's Ingredient: "When Reaping, +10% chance to Reap 2 times" (Ailments.cpp, Reaping).
+    static const Re kReapTwice = re(R"(^when reaping, \+?([\d.]+)% chance to reap 2 times$)");
+    if (std::smatch m; rxMatch(s, m, kReapTwice)) {
+        Mod mod = make("ReapTwiceChance", ModType::Base, std::stod(m[1].str()));
+        mod.source = source;
+        result.mods.push_back(std::move(mod));
         result.ok = true;
         return true;
     }
