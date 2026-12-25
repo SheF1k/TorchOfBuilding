@@ -45,13 +45,14 @@ protected:
 private:
     struct Line {
         QString text;
-        QString from;   // "Map", or the Compass' or Probe's name
+        QString from;   // "Map", or the Compass' or Probe's name ("Compass" when several have the line)
     };
     void fillPicker();
     void addPicked();
     void changed(bool byHand);   // the map changed: kept, and worked out again soon
     int level() const;
     void takeGameMap();
+    QString itemWith(const QString& line) const;   // the Compass or Probe a line of the log is from; empty for the map's own
     void learn(const QString& text);
     void showLines();
     void showReport();

@@ -128,3 +128,38 @@ TEST_CASE("Netherrealm: every pinned build keeps its defences and its uncapped D
         CHECK(r.town.defences.ehpPool == Approx(calculateMainSkillDps(loadBuild(gameData(), build)).defences.ehpPool));
     }
 }
+
+TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game log, 2026-12-25)") {
+    auto lines = [](const char* text) { return readMapLine(text).lines; };
+    using Lines = std::vector<std::string>;
+    CHECK(lines("+30% Monster Fire Resistance") == Lines{"+30% Monster Fire Resistance"});
+    CHECK(lines("-26% additional player Armor") == Lines{"-26% additional Armor"});
+    CHECK(lines("-25% Block Chance for you for 5 s when you block") == Lines{"-25% Attack and Spell Block Chance"});
+    CHECK(lines("Upon receiving damage beyond 20% Max Energy Shield recently, you have -12% additional Max Energy Shield. (Can be triggered up to 3 times.)") ==
+          Lines{"-36% additional Max Energy Shield"});
+    CHECK(lines("When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain by -2% for 5 s, up to 5 stacks.") ==
+          Lines{"-10% Life Regain and Energy Shield Regain"});
+    // Not in the calculation: each said.
+    for (const char* text : {"You lose 4 stacks of Blessing every 2 s",
+                             "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)",
+                             "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently",
+                             "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.",
+                             "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50",
+                             "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.",
+                             "Some wording no map has shown yet"}) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::NotCounted);
+    }
+    CHECK(readMapLine("").kind == Kind::Unreadable);
+}
+
+TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
+    const GameData& data = gameData();
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    const nlohmann::json build = nlohmann::json::parse(file);
+    const MapReport fire = netherrealmReport(data, build, {0, {"+30% Monster Fire Resistance"}});
+    const MapReport erosion = netherrealmReport(data, build, {0, {"+30% Monster Erosion Resistance"}});
+    CHECK(fire.rows[0].damage < -0.05);
+    CHECK(erosion.rows[0].damage == Approx(0.0));
+    CHECK(fire.map.uncappedDps < fire.town.uncappedDps);
+}

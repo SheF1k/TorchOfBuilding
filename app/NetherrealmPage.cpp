@@ -288,13 +288,22 @@ void NetherrealmPage::mapEntered(const gamelog::MapEntry& map, bool still) {
     showStatus();
 }
 
+QString NetherrealmPage::itemWith(const QString& line) const {
+    QString name, kind;
+    for (const json& item : listIn(maps_, "items"))
+        for (const json& l : listIn(item, "lines"))
+            if (line == QString::fromStdString(l.get<std::string>())) {
+                name = name.isEmpty() ? text(item, "name") : QString("several");
+                kind = text(item, "kind");
+            }
+    return name == "several" ? kind : name;
+}
+
 // A map modifier the list lacks is kept for picking later. A Compass' or Probe's line is on its item already.
 void NetherrealmPage::learn(const QString& line) {
     const Kind kind = tob::readMapLine(line.toStdString()).kind;
     if (kind == Kind::NoEffect || kind == Kind::Unreadable || known_.contains(line)) return;
-    for (const json& item : listIn(maps_, "items"))
-        for (const json& l : listIn(item, "lines"))
-            if (line == QString::fromStdString(l.get<std::string>())) return;
+    if (!itemWith(line).isEmpty()) return;
     known_ << line;
     QStringList learned = QSettings().value(kLearned).toStringList();
     learned << line;
@@ -309,7 +318,10 @@ void NetherrealmPage::takeGameMap() {
     map_->setCurrentIndex(0);   // the log names the plane, not the map
     lines_.clear();
     for (const std::string& m : game_->modifiers)
-        if (tob::readMapLine(m).kind != Kind::NoEffect) lines_.push_back({QString::fromStdString(m), "Game"});
+        if (tob::readMapLine(m).kind != Kind::NoEffect) {
+            const QString line = QString::fromStdString(m), item = itemWith(line);
+            lines_.push_back({line, item.isEmpty() ? QString("Map") : item});
+        }
     filling_ = false;
     changed(false);
 }
@@ -373,7 +385,7 @@ void NetherrealmPage::showLines() {
         auto* item = cell(QString("%1 more that the app cannot read").arg(unreadable));
         item->setForeground(theme::current().muted);
         modifiers_->setItem(r, 0, item);
-        modifiers_->setItem(r, 1, cell("Game"));
+        modifiers_->setItem(r, 1, cell("Map"));
     }
 }
 
@@ -446,6 +458,10 @@ void NetherrealmPage::showReport() {
     points("Cold Resistance", a.cold.effective, b.cold.effective);
     points("Lightning Resistance", a.lightning.effective, b.lightning.effective);
     points("Erosion Resistance", a.erosion.effective, b.erosion.effective);
+    points("Attack Block Chance", a.attackBlock, b.attackBlock);
+    points("Spell Block Chance", a.spellBlock, b.spellBlock);
+    points("Life Regain", a.lifeRegain, b.lifeRegain);
+    points("Energy Shield Regain", a.shieldRegain, b.shieldRegain);
     amount("Life Regeneration per second", a.lifeRegenPerSecond, b.lifeRegenPerSecond);
     int missing = 0;
     for (const auto& r : report_.rows) missing += r.line.kind == Kind::NotCounted || r.line.kind == Kind::Unreadable;

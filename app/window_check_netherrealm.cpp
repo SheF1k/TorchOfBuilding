@@ -11,6 +11,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
@@ -92,6 +93,18 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     tab.timemark->setCurrentText("TM7");
     check(!tab.follow->isChecked() && tab.page->statusText() == "Map set by hand" && tab.page->lines().size() == 6,
           "Netherrealm: a change by hand stops following");
+    // A Profound TM8 map with a Compass and a Probe (the owner's, netherrealm_compass.log).
+    QFile second(QFileInfo(fixture).dir().filePath("netherrealm_compass.log"));
+    check(second.open(QIODevice::ReadOnly), "Netherrealm: the Compass fixture is found");
+    write(second.readAll());
+    tab.follow->setChecked(true);
+    tab.page->calculate();
+    const QString all = tab.page->lines().join("; ").replace('\n', ' ');
+    lines << "     Netherrealm, Compass and Probe: " + tab.page->statusText() + "; " + all;
+    check(tab.page->statusText() == "On the map: Glacial Abyss, Profound TM8" && all.contains("Sinful Plunder Compass | -30.0%") &&
+              all.contains("Flourishing Profound Probe | -25.0%") && all.contains("Fervor Rating"),
+          "Netherrealm: the Compass and Probe used on a map are named, with their share");
+    tab.timemark->setCurrentText("TM7");
     log.close();
     settings.setValue("gameLogDir", folderBefore);
     w.gameLogWatcher()->poll();

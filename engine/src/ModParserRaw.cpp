@@ -384,6 +384,19 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"", true, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
         return single(std::move(mod));
     }
+    // A Netherrealm map's "+30% Monster Fire Resistance" (the owner's game log, 2026-12-25): all its monsters.
+    static const Re kMonsterResistance = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance$)");
+    if (rxMatch(whole, nm, kMonsterResistance)) {
+        const std::string type = nm[2].str();
+        Mod mod = make("Penetration", ModType::Base, -std::stod(nm[1].str()));
+        mod.damageTypes = type == "fire"        ? bit(DamageType::Fire)
+                          : type == "cold"      ? bit(DamageType::Cold)
+                          : type == "lightning" ? bit(DamageType::Lightning)
+                          : type == "erosion"   ? bit(DamageType::Erosion)
+                                                : bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
+        mod.group = kEnemyDebuffGroup;
+        return single(std::move(mod));
+    }
     // Warden's Breastpin: X% of your totals on top of the minions' own; a restriction removes what it names.
     static const Re kCritShare = re(R"(^([\d.]+)% of critical strike rating and critical strike damage are also applied to minions$)");
     if (rxMatch(whole, nm, kCritShare)) return single(make("MinionCritShare", ModType::Base, std::stod(nm[1].str())));
