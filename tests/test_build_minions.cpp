@@ -1487,10 +1487,10 @@ TEST_CASE("Minions' own Life and defences") {
     CHECK(yours.maxEnergyShield == 0.0);
     CHECK(yours.fireEhp.maxHit == Approx(calculateDefences(load({guard})).fireEhp.maxHit));
 
-    // Command: -2% additional damage taken a point; Bond: -50% a stack.
+    // Command: -2% additional damage taken a point; Bond: -50% a stack; each multiplies (owner, 2026-12-25).
     const nlohmann::json command = {{"vars", {{"command", 30}}}};
-    CHECK(of(load({guard}, {}, command)).types[Physical].maxHit == Approx(plain.types[Physical].maxHit / 0.4));
-    CHECK(of(load({guard}, {}, {{"vars", {{"stack of bond", 1}}}, {"flags", {"having bond"}}})).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 2));
+    CHECK(of(load({guard}, {}, command)).types[Physical].maxHit == Approx(plain.types[Physical].maxHit / std::pow(0.98, 30)));
+    CHECK(of(load({guard}, {}, {{"vars", {{"stack of bond", 3}}}, {"flags", {"having bond"}}})).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 8));
 
     // Supports, for their own skill's Minions only, on a skill that is not the main one too.
     const BuildState two = load({guard, summon("Summon Spider Tank", 20, {"Defense Form"})});

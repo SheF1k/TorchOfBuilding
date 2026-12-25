@@ -5,9 +5,8 @@
 // - Max Life = base x increased x additional, as any Life (owner, 2026-11-03).
 // - Armor, resistances and damage-taken lines work as yours. ASSUMED; the table bears it out for Armor: its highest value is
 //   exactly the 80% cap against a level 90 enemy, and Lv. 20's exactly 60%.
-// - Command: -2% additional damage taken a point (tlidb), one multiplier as its damage is (owner, 2026-11-03), at its average.
-// - Bond: -50% additional damage taken a stack (tlidb /cn/). ASSUMED: one source's stacks add (owner's rule for Fortitude,
-//   2026-12-25), so two stacks take no damage.
+// - Command: -2% additional damage taken a point, Bond: -50% a stack (tlidb /cn/). Each point and stack multiplies (owner,
+//   2026-12-25), unlike Command's damage, which is one multiplier: 50 Command takes 36%, 3 Bond 12.5%. Command at its average.
 // - A Merged Magus' own Life regeneration, 4% (owner, 2026-11-07), is every Magus'. ASSUMED.
 //
 // Not counted: Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
@@ -108,8 +107,8 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
     d.erosion = resistance("Erosion");
 
     double states = 1.0;
-    if (!s.magus) states *= 1.0 - std::clamp(build.config.varOr("command", 0.0) * kCommandTakenLess / 100.0, 0.0, 1.0);
-    if (build.config.flag("having bond")) states *= 1.0 - std::clamp(build.config.varOr("stack of bond", 0.0) * kBondTakenLess / 100.0, 0.0, 1.0);
+    if (!s.magus) states *= std::pow(1.0 - kCommandTakenLess / 100.0, std::clamp(build.config.varOr("command", 0.0), 0.0, 100.0));
+    if (build.config.flag("having bond")) states *= std::pow(1.0 - kBondTakenLess / 100.0, std::max(0.0, build.config.varOr("stack of bond", 0.0)));
     auto lines = [&](const char* specific, DamageType type) {
         EvalContext typed = ctx;
         typed.damageTypes = bit(type);
