@@ -50,7 +50,7 @@ bool isModelledStat(std::string_view stat) {
         stat == "AttackBlockToSpell")
         return true;
     static const std::set<std::string, std::less<>> kUsed = {
-        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "MinionLuckyOnCrit", "AilmentBaseMore",
+        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "ImmuneToFrosted", "MinionLuckyOnCrit", "AilmentBaseMore",
         "DemolisherRestoreFixed", "CurseCap", "DefensiveCastEffect", "ReapRemovesAffliction", "ElixirsToMinions", "MinionCritShare",
         "MinionOnlyDealDamage",
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).

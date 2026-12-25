@@ -200,6 +200,18 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
     CHECK(rows({"Seals 95% Max Mana"}) == std::vector<double>{-0.23, -0.2, 0.0, -0.1});  // always at Low Mana
 }
 
+// tob_coverage and its JSON call a line "not modelled" when no stat of it is on this list.
+TEST_CASE("Netherrealm: the immunities that keep Frosted off count as modelled") {
+    for (const char* line : {"Immune to Frostbite", "Immune to Elemental Ailments", "Immune to Ailments", "Immune to crowd control effects"}) {
+        INFO(line);
+        const ParseResult r = parseModLine(line);
+        REQUIRE(r.ok);
+        REQUIRE(r.mods.size() == 1);
+        CHECK(r.mods[0].stat == "ImmuneToFrosted");
+        CHECK(isModelledStat(r.mods[0].stat));
+    }
+}
+
 TEST_CASE("Netherrealm: Frosted is always up while clearing, unless the build is immune (owner, 2026-12-25)") {
     const GameData data = attackData();
     auto run = [&](const std::vector<std::string>& own) {
