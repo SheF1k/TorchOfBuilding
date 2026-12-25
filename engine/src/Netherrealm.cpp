@@ -589,6 +589,41 @@ std::optional<MapLine> knownGap(const MapLine& line) {
     return std::nullopt;
 }
 
+const char* const kDepends = "Depends on the monster";
+const char* const kNotRead = "The calculation does not read this wording";
+
+// Why a line none of the rules above count is left out, in place of the two notes above; no note: it is about drops or what appears.
+// Boss-only lines, enhanced Rares and Dark Surge Eruptions stay out by the owner's choice (2026-12-25).
+MapLine withReason(MapLine line) {
+    struct Reason {
+        std::regex wording;
+        const char* note;
+    };
+    static const char* const kActivity = "Only during this activity";
+    static const std::vector<Reason> kReasons = {
+        {std::regex(R"(\bplane anchor\b|\bbonus supply\b|\bcreation crystals will be recorded\b|\bto spawn \d+ additional (?:dazzling moonlight casket|statue)\b|^\+[\d.]+% additional drop quantity during trial of the gods\b|\bon the minimap\b)", kFlags), nullptr},
+        {std::regex(R"(\bhave a [\d.]+% chance to be enhanced\b)", kFlags), "Only some of the Rare monsters"},
+        {std::regex(R"(\bfor each dark surge eruption\b)", kFlags), "It builds up during the map"},
+        {std::regex(R"(\bdivine blessing\b)", kFlags), "Only during Trial of the Gods"},
+        {std::regex(R"(^(?:in netherrealm stages, )?bosses (?:take|have)\b|\bstage final bosses\b|\bsafari boss defeated\b)", kFlags), "Only against bosses"},
+        {std::regex(R"(\btrial: god of (?:might|machines|war)\b|\bstatue of machines\b|\btrial stacks\b|\bwraiths?\b|\bvorax-infected\b|\bcorroded by dark surge\b|\bdyed snow monsters?\b|\bcages of original sin\b)", kFlags), kActivity},
+        {std::regex(R"(\bstacks? of (?:fright|vengeful spirit)\b)", kFlags), "What a stack does is not known"},
+        {std::regex(R"(\bphantom flames\b|\bvoid rifts\b|\bsoul orbs\b|\bfetid swamp\b|\bcast frigid transmission\b)", kFlags), "How much damage it deals is not known"},
+        {std::regex(R"(\battack and cast speed are significantly increased\b)", kFlags), "They hit more often, not harder"},
+        {std::regex(R"(^\+[\d.]+% skill area for (?:magic and )?rare monsters\b)", kFlags), "They reach further, they do not hit harder"},
+        {std::regex(R"(^magic monsters reap\b)", kFlags), "Only when a monster hits you"},
+        {std::regex(R"(\blose [\d.]+ affliction for every\b)", kFlags), "Only for builds that inflict Affliction"},
+    };
+    if (line.kind != Kind::NotCounted || (line.note != kDepends && line.note != kNotRead)) return line;
+    for (const Reason& reason : kReasons) {
+        if (!has(line.text, reason.wording)) continue;
+        if (reason.note) line.note = reason.note;
+        else line = {.text = line.text};
+        break;
+    }
+    return line;
+}
+
 } // namespace
 
 static MapLine readLine(const std::string& given) {
@@ -617,7 +652,7 @@ static MapLine readLine(const std::string& given) {
     // target's Fervor Rating by 50").
     static const std::regex kLoot(
         R"(\bdrop\w*\b|\bappear\w*\b|\breplicat\w*\b|\bchests?\b|\brewards?\b|\bstage\b|\bgroups?\b|\bchance to have\b|\bcube of rapacity\b|\btrial\b|\bwandering around\b|\badditional rare monsters\b|\bdrones?\b|\bnexus\w*\b)", kFlags);
-    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? "Depends on the monster" : "The calculation does not read this wording");
+    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? kDepends : kNotRead);
     // "The stage has 1 more Rare monsters with Cold Blessing": who else is there, named after a combat word.
     static const std::regex kMore(R"(^the stage has \d+ more )", kFlags);
     if (has(given, kMore)) return line;
@@ -644,13 +679,13 @@ static MapLine readLine(const std::string& given) {
         while (!mod.empty() && mod.back() == ' ') mod.pop_back();
         return asMod(line, mod);
     }
-    return notCounted(line, has(text, kPlayers) ? "The calculation does not read this wording" : "Depends on the monster");
+    return notCounted(line, has(text, kPlayers) ? kNotRead : kDepends);
 }
 
 MapLine readMapLine(const std::string& given) {
     // What starts when one of them dies stays with you in every fight.
     static const std::regex kRare(R"(\brare monsters?\b|^elites take\b)", kFlags), kDefeated(R"(\b(?:are defeated|defeating)\b)", kFlags);
-    MapLine line = readLine(given);
+    MapLine line = withReason(readLine(given));
     line.elites = line.kind == Kind::Counted && has(given, kRare) && !has(given, kDefeated);
     return line;
 }

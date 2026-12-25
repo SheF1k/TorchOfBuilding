@@ -743,3 +743,38 @@ TEST_CASE("Netherrealm: shorter Damage Over Time on Rare monsters tells only whe
     REQUIRE(plain.dps > plain.hitDps);
     CHECK((shorter.dps - shorter.hitDps) == Approx((plain.dps - plain.hitDps) * 0.4));
 }
+
+TEST_CASE("Netherrealm: every line left out says why (owner, 2026-12-25)") {
+    auto left = [](const char* text, const char* note) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::NotCounted);
+        CHECK(readMapLine(text).note == note);
+    };
+    left("In Netherrealm stages, bosses take -50% additional damage", "Only against bosses");
+    left("+6.5% additional Drop Quantity for Stage Final Bosses' Hunting Rewards and +5% additional Max Life for every 1 Safari Boss defeated. Stacks up to 15 stack(s)", "Only against bosses");
+    left("Rare monsters have a 30% chance to be enhanced: +200% additional Drop Quantity, and -10% additional damage taken", "Only some of the Rare monsters");
+    left("-5% additional damage dealt for the player for each Dark Surge Eruption", "It builds up during the map");
+    left("In Netherrealm stages, -20% additional damage taken by Vorax-infected monsters", "Only during this activity");
+    left("Upon taking Damage Over Time for the first time, Rare monsters gain Life Restoration per Second equal to +20% Max Life for 4 s", "Only for builds that deal Damage Over Time");
+    CHECK(readMapLine("In Netherrealm stages, there is a +4% chance for the battle to be skipped for a Plane Anchor").kind == Kind::NoEffect);
+    CHECK(readMapLine("In Netherrealm stages, monsters take -50% additional damage").damageFactor == Approx(0.5));
+
+    // No line of a Compass, a Probe or a known affix falls through to a note that says nothing.
+    auto told = [](const nlohmann::json& node, const auto& self) -> void {
+        if (node.is_string()) {
+            const std::string note = readMapLine(node.get<std::string>()).note;
+            INFO(node.get<std::string>());
+            CHECK(note != "Depends on the monster");
+            CHECK(note != "The calculation does not read this wording");
+        } else if (node.is_array()) {
+            for (const auto& child : node) self(child, self);
+        }
+    };
+    auto stored = [](const char* name) {
+        std::ifstream file(std::string(TOB_DATA_DIR) + "/json/" + name);
+        return nlohmann::json::parse(file);
+    };
+    const nlohmann::json items = stored("netherrealm.json"), affixes = stored("map_modifiers_owner.json");
+    for (const auto& item : items.at("items")) told(item.at("lines"), told);
+    for (const auto& affix : affixes.at("modifiers")) told(affix.at("text"), told);
+}
