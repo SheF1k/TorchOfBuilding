@@ -14,10 +14,14 @@
 //   |         +3+value [9]
 //   |         | +KeyType [SpAreaLevel]       the Timemark, from 0 (netherrealm.json "timemarks")
 //   [...]TLLua: Display: [Game] AffixInfos
-//   +Id [5112005]                            one block a modifier (the tree dump before them stops at 30)
+//   +Id [5112005]                            one block a modifier (the tree dump before them stops at 30), and
+//                                            another "[...]" line after each
 //   +DangerNumbers                           "+DangerNumbers+1 [4301]" ... on one the game shows in amber or red
 //   +Description [<p>-30</p>% additional Cold Damage for you]
 //   [...]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()
+//
+// The fields of a block, and value and KeyType of a "+2", stand in another order each time the game is started (twenty logs
+// another player shared with the owner, 2026-12-25), so they are paired once their block ends.
 namespace gamelog {
 
 struct MapEntry {
@@ -44,10 +48,12 @@ public:
     void reset() { *this = {}; }
 
 private:
+    void endBlock();
     bool entering_ = false, modifiers_ = false;
     MapEntry entry_;
-    std::string value_;   // the last "value [...]" of the tree
+    std::optional<std::string> key_, value_;   // of the tree's list item being read
     MapEntry::Modifier modifier_;   // the block being read
+    bool hasId_ = false, hasText_ = false;
 };
 
 std::string withoutMarkup(std::string_view text);   // "<p>-30</p>% additional" -> "-30% additional"
