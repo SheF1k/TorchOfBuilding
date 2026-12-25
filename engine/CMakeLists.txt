@@ -97,4 +97,6 @@ target_precompile_headers(tob_engine_objects PRIVATE
 
 # What everything else links: the files above and their settings, passed on through the libraries that use it.
 add_library(tob_engine INTERFACE)
-target_link_libraries(tob_engine INTERFACE tob_engine_objects $<TARGET_OBJECTS:tob_engine_objects>)
+# With GCC the precompiled header (.gch) is listed among the objects too, and the linker can't read it.
+target_link_libraries(tob_engine INTERFACE tob_engine_objects
+    "$<FILTER:$<TARGET_OBJECTS:tob_engine_objects>,EXCLUDE,\\.gch$>")
