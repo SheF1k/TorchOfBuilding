@@ -25,7 +25,7 @@ constexpr int kNameRole = Qt::UserRole;
 QColor panelLoss() { return theme::current().loss.lightnessF() < 0.52f ? QColor("#e46a6a") : theme::current().loss; }
 QColor panelGain() { return theme::current().gain.lightnessF() < 0.52f ? QColor("#6cc56c") : theme::current().gain; }
 
-AffixRow::AffixRow(const QString& text, bool danger, QWidget* parent) : QWidget(parent), danger_(danger) {
+AffixRow::AffixRow(const QString& text, int danger, QWidget* parent) : QWidget(parent), danger_(danger) {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(22, 3, 0, 3);
     row->setSpacing(theme::kSpace);
@@ -55,12 +55,16 @@ AffixRow::AffixRow(const QString& text, bool danger, QWidget* parent) : QWidget(
     theme::onChange(this, [this] { setEffect(effect_->text(), faded_, toolTip()); });
 }
 
+QColor AffixRow::colour(const QColor& plain) const {
+    return danger_ == 2 ? panelLoss() : danger_ == 1 ? QColor("#d3a546") : plain;   // the game's amber: the panel is always dark
+}
+
 void AffixRow::setEffect(const QString& effect, bool faded, const QString& tip) {
     faded_ = faded;
     effect_->setText(effect);
     setToolTip(tip);
     const theme::Tokens& t = theme::current();
-    text_->setStyleSheet("color: " + theme::css(danger_ ? panelLoss() : t.cardText) + "; background: transparent;");
+    text_->setStyleSheet("color: " + theme::css(colour(t.cardText)) + "; background: transparent;");
     effect_->setStyleSheet("color: " + theme::css(t.cardMuted) + "; background: transparent;");
     remove_->setStyleSheet("QToolButton { color: " + theme::css(t.cardMuted) + "; background: transparent; border: none; }"
                            "QToolButton:hover { color: " + theme::css(t.cardText) + "; }");
@@ -77,7 +81,7 @@ void AffixRow::paintEvent(QPaintEvent*) {
     diamond.lineTo(x, y + half);
     diamond.lineTo(x - half, y);
     diamond.closeSubpath();
-    p.fillPath(diamond, danger_ ? panelLoss() : theme::current().cardMuted);
+    p.fillPath(diamond, colour(theme::current().cardMuted));
 }
 
 void AffixRow::enterEvent(QEnterEvent*) { remove_->show(); }

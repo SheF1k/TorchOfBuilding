@@ -31,7 +31,7 @@ namespace {
 
 constexpr const char* kSetting = "netherrealm/map";
 constexpr const char* kLearned = "netherrealm/modifiers";
-constexpr const char* kLearnedDanger = "netherrealm/dangerous";
+constexpr const char* kLearnedDanger = "netherrealm/dangers";
 constexpr const char* kFollow = "netherrealm/follow";
 constexpr int kDefaultTimemark = 9;   // TM8
 constexpr double kNoticeable = 0.005;  // a smaller change is left out of the short list
@@ -86,10 +86,10 @@ NetherrealmPage::NetherrealmPage(const tob::GameData& data, const QString& dataD
     const QDir dir(QDir(dataDir).filePath("json"));
     maps_ = readFile(dir.filePath("netherrealm.json"));
     const json kept = readFile(dir.filePath("map_modifiers_owner.json"));
-    for (const json& m : listIn(kept, "modifiers")) known_.push_back({text(m, "text"), m.value("danger", false)});
+    for (const json& m : listIn(kept, "modifiers")) known_.push_back({text(m, "text"), m.value("danger", 0)});
     const QStringList dangerous = QSettings().value(kLearnedDanger).toStringList();
     for (const QString& t : QSettings().value(kLearned).toStringList())
-        if (std::ranges::none_of(known_, [&](const Affix& a) { return a.text == t; })) known_.push_back({t, dangerous.contains(t)});
+        if (std::ranges::none_of(known_, [&](const Affix& a) { return a.text == t; })) known_.push_back({t, dangerous.contains("2|" + t) ? 2 : dangerous.contains("1|" + t) ? 1 : 0});
 
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -363,12 +363,12 @@ void NetherrealmPage::learn(const gamelog::MapEntry& map) {
     for (const auto& m : map.modifiers) {
         const Kind kind = tob::readMapLine(m.text).kind;
         const QString line = QString::fromStdString(m.text);
-        if (m.id / 1000000 != 5 || kind == Kind::NoEffect || kind == Kind::Unreadable ||
+        if (!m.base() || kind == Kind::NoEffect || kind == Kind::Unreadable ||
             std::ranges::any_of(known_, [&](const Affix& a) { return a.text == line; }))
             continue;
         known_.push_back({line, m.danger});
         learned << line;
-        if (m.danger) dangerous << line;
+        if (m.danger) dangerous << QString("%1|%2").arg(m.danger).arg(line);
     }
     if (learned.size() == before) return;
     settings.setValue(kLearned, learned);
@@ -387,10 +387,11 @@ void NetherrealmPage::takeGameMap() {
     std::vector<gamelog::MapEntry::Modifier> others;
     for (const auto& m : game_->modifiers) {
         const Kind kind = tob::readMapLine(m.text).kind;
-        if (m.id / 1000000 != 5) others.push_back(m);
+        if (!m.base()) others.push_back(m);
         else if (kind == Kind::Unreadable) affixes_.push_back({"An affix the app cannot read", m.danger});
         else affixes_.push_back({QString::fromStdString(m.text), m.danger});   // drops too, as the game lists them
     }
+    std::ranges::reverse(affixes_);   // the game lists them from the last (owner's screenshot)
     std::vector<const json*> items;
     for (const json& i : listIn(maps_, "items"))
         if (i.value("kind", "") != "Season Compass" && !fightLines(i).empty()) items.push_back(&i);
@@ -642,7 +643,7 @@ void NetherrealmPage::restore() {
     try {
         if (const int t = kept.value("timemark", -1); t >= 0 && t < timemark_->count()) timemark_->setCurrentIndex(t);
         map_->setCurrentIndex(std::max(0, map_->findText(text(kept, "map"))));
-        for (const json& a : listIn(kept, "affixes")) affixes_.push_back({text(a, "text"), a.value("danger", false)});
+        for (const json& a : listIn(kept, "affixes")) affixes_.push_back({text(a, "text"), a.value("danger", 0)});
         const json& items = listIn(kept, "slots");
         for (std::size_t s = 0; s < slots_.size() && s < items.size(); ++s)
             if (const QString name = QString::fromStdString(items[s].get<std::string>()); item(name)) slots_[s] = name;
@@ -656,7 +657,7 @@ QStringList NetherrealmPage::affixes() const {
     QStringList out;
     for (std::size_t i = 0; i < affixes_.size(); ++i) {
         const auto labels = affixRows_[i]->findChildren<QLabel*>();
-        out << (affixes_[i].danger ? "!" : "") + affixes_[i].text + " | " + (labels.size() > 1 ? labels[1]->text().remove(QRegularExpression("<[^>]*>")) : QString());
+        out << QString(affixes_[i].danger, '!') + affixes_[i].text + " | " + (labels.size() > 1 ? labels[1]->text().remove(QRegularExpression("<[^>]*>")) : QString());
     }
     return out;
 }

@@ -51,7 +51,11 @@ std::optional<MapLine> triggeredLine(const MapLine& line) {
     static const std::regex kShield(R"(^upon receiving damage beyond [\d.]+% max energy shield recently, you have ([+-][\d.]+)% additional max energy shield\. \(can be triggered up to (\d+) times?)", kFlags);
     static const std::regex kRegain(R"(increase the target's energy shield and life regain by ([+-][\d.]+)% for [\d.]+ s, up to (\d+) stacks?)", kFlags);
     static const std::regex kArmor(R"(^([+-][\d.]+)% additional player (armor|evasion|max life|max energy shield)\.?$)", kFlags);
+    static const std::regex kFullLife(R"(^upon leaving the full life status, you (deal|take) ([+-][\d.]+)% additional damage for ([\d.]+) s\.)", kFlags);
     std::smatch m;
+    if (std::regex_search(line.text, m, kFullLife))
+        return asMod(line, m[2].str() + (m[1] == "deal" ? "% additional damage" : "% additional damage taken"),
+                     "For " + m[3].str() + " s after leaving Full Life");
     if (std::regex_search(line.text, m, kBlock))
         return asMod(line, m[1].str() + "% Attack and Spell Block Chance", "After you block");
     if (std::regex_search(line.text, m, kShield))
@@ -84,6 +88,8 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
     static const std::regex kTake(R"(^monsters take ([+-][\d.]+)% additional damage\.?$)", kFlags);
     static const std::regex kLife(R"(^monsters in the stage ([+-][\d.]+)% additional max life\.?$)", kFlags);
     static const std::regex kDeal(R"(^monsters (?:in the stage )?(?:deal )?([+-][\d.]+)% additional ((?:[a-z]+ )*)damage\.?$)", kFlags);
+    static const std::regex kDealFor(R"(^([+-][\d.]+)% additional ((?:[a-z]+ )*)damage for monsters\.?$)", kFlags);
+    static const std::regex kPenetration(R"(^\+?([\d.]+)% (fire|cold|lightning|erosion|elemental) resistance penetration for ((?:magic and )?rare )?monsters\.?$)", kFlags);
     static const std::regex kResistance(R"(^[+-][\d.]+% monster (?:fire|cold|lightning|erosion|elemental) resistance\.?$)", kFlags);
     static const std::regex kAffliction(R"(^rare monsters inflict [\d.]+ affliction inflicted per second\.?$)", kFlags);
     std::smatch m;
@@ -99,6 +105,9 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
         return line;
     }
     if (std::regex_search(text, m, kDeal)) return asMod(line, m[1].str() + "% additional " + m[2].str() + "damage taken");
+    if (std::regex_search(text, m, kDealFor)) return asMod(line, m[1].str() + "% additional " + m[2].str() + "damage taken");
+    if (std::regex_search(text, m, kPenetration))
+        return asMod(line, "+" + m[1].str() + "% monster " + m[2].str() + " resistance penetration", m[3].matched ? "Against Rare monsters" : "");
     if (has(text, kResistance)) return asMod(line, text);
     // tlidb Affliction: 1% additional Damage Over Time taken for each point, at most 100. ASSUMED: it has built up.
     if (has(text, kAffliction)) return asMod(line, "+100% additional Damage Over Time taken", "At 100 Affliction, near Rare monsters");

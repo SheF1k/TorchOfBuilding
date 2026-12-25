@@ -1,21 +1,27 @@
 {
-  "_comment": "Hand-kept: Netherrealm map modifiers as the owner's game log wrote them on entering a map (two TM8 maps and a Profound TM8 one, 2026-12-25). No list of them was found on tlidb; the Netherrealm tab adds the ones it reads from the player's own log on that PC. \"danger\": the game shows it in red.",
+  "_comment": "Hand-kept: Netherrealm map modifiers as the owner's game log wrote them on entering a map (two TM8 maps and two Profound TM8 ones, 2026-12-25). No list of them was found on tlidb; the Netherrealm tab adds the ones it reads from the player's own log on that PC. \"danger\": the colour the game gives it, 1 amber, 2 red.",
   "modifiers": [
+    {"id": 3500302, "text": "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s", "danger": 2},
     {"id": 5111002, "text": "-26% additional player Armor"},
     {"id": 5112005, "text": "-30% additional Cold Damage for you"},
+    {"id": 5121003, "text": "+30% additional Fire Damage for monsters"},
     {"id": 5122003, "text": "+30% Monster Fire Resistance"},
+    {"id": 5212003, "text": "Upon leaving the Full Life status, you deal -23% additional damage for 3 s. This effect persists even when you enter the Full Life status again.", "danger": 1},
     {"id": 5212005, "text": "At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times."},
     {"id": 5212012, "text": "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently"},
-    {"id": 5212019, "text": "You lose 4 stacks of Blessing every 2 s", "danger": true},
+    {"id": 5212019, "text": "You lose 4 stacks of Blessing every 2 s", "danger": 1},
+    {"id": 5311001, "text": "Upon leaving the Full Life status, you take +25% additional damage for 5 s. This effect persists even when you enter the Full Life status again.", "danger": 1},
     {"id": 5311004, "text": "Upon receiving damage beyond 20% Max Energy Shield recently, you have -12% additional Max Energy Shield. (Can be triggered up to 3 times.)"},
-    {"id": 5311006, "text": "-50% additional Mana Regeneration Speed for you", "danger": true},
+    {"id": 5311006, "text": "-50% additional Mana Regeneration Speed for you", "danger": 1},
     {"id": 5311014, "text": "-25% Block Chance for you for 5 s when you block"},
     {"id": 5422011, "text": "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)"},
-    {"id": 5422015, "text": "Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.", "danger": true},
-    {"id": 5422035, "text": "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.", "danger": true},
+    {"id": 5422015, "text": "Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.", "danger": 1},
+    {"id": 5422019, "text": "Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s", "danger": 1},
+    {"id": 5422035, "text": "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.", "danger": 2},
+    {"id": 5521018, "text": "+25% Erosion Resistance Penetration for Rare monsters"},
     {"id": 5521026, "text": "Rare monsters inflict 3 Affliction inflicted per second"},
     {"id": 5521033, "text": "When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain by -2% for 5 s, up to 5 stacks."},
     {"id": 5521037, "text": "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50"},
-    {"id": 5634006, "text": "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.", "danger": true}
+    {"id": 5634006, "text": "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.", "danger": 2}
   ]
 }

@@ -67,7 +67,8 @@ std::optional<MapEntry> MapReader::feed(std::string_view line) {
             modifier_ = {};
             if (const auto id = field(line, "+Id [")) std::from_chars(id->data(), id->data() + id->size(), modifier_.id);
         } else if (line.starts_with("+DangerNumbers+")) {
-            modifier_.danger = true;
+            if (line.find("[4301]") != std::string::npos) modifier_.danger = 2;
+            else if (line.find("[4302]") != std::string::npos) modifier_.danger = 1;
         } else if (line.starts_with("+Description [")) {
             if (const auto text = field(line, "+Description [")) {
                 modifier_.text = withoutMarkup(*text);

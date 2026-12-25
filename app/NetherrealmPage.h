@@ -46,7 +46,7 @@ public:
 
     // For the window check.
     const tob::MapReport& report() const { return report_; }
-    QStringList affixes() const;         // "text | effect", a "!" before a dangerous one
+    QStringList affixes() const;         // "text | effect", a "!" before an amber one, "!!" before a red one
     QStringList slotNames() const;       // the filled ones
     QStringList rows(bool all) const;    // the comparison, "name | town | map | change"; all: the unchanged ones too
     QString statusText() const;
@@ -54,7 +54,7 @@ public:
 private:
     struct Affix {
         QString text;
-        bool danger = false;   // red in game
+        int danger = 0;   // in game: 1 amber, 2 red
     };
     QWidget* mapPanel();
     void changed(bool byHand);   // the map changed: kept, and worked out again soon

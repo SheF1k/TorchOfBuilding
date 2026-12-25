@@ -115,7 +115,7 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     tab.page->calculate();
     lines << "     Netherrealm, in game: " + tab.page->statusText() + "; " + tab.page->affixes().join("; ");
     check(tab.page->statusText() == "On the map: Glacial Abyss" && tab.timemark->currentText() == "TM8" &&
-              tab.page->affixes().size() == 5 && tab.page->slotNames().isEmpty() && tab.page->affixes().first().startsWith("-30% additional Cold Damage for you | -30% damage"),
+              tab.page->affixes().size() == 5 && tab.page->slotNames().isEmpty() && tab.page->affixes().last().startsWith("-30% additional Cold Damage for you | -30% damage"),
           "Netherrealm: entering a map in game shows its Timemark and modifiers");
     check(tab.page->report().map.defences.fireEhp.dotEhp < tab.page->report().town.defences.fireEhp.dotEhp * 0.51,
           "Netherrealm: the map's Affliction halves the damage over time survived");
@@ -133,8 +133,20 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     tab.page->calculate();
     lines << "     Netherrealm, Compass and Probe: " + tab.page->slotNames().join(", ") + "; " + tab.page->affixes().join("; ");
     check(tab.timemark->currentText() == "Profound TM8" && tab.page->slotNames() == QStringList{"Flourishing Profound Probe", "Sinful Plunder Compass"} &&
-              tab.page->affixes().size() == 6 && tab.page->affixes().filter(QRegularExpression("^!")).size() == 2,
+              tab.page->affixes().size() == 6 && tab.page->affixes().filter(QRegularExpression("^!!")).size() == 2,
           "Netherrealm: the Compass and Probe used on a map are in their slots, and two of its six affixes red, as in game");
+    // The owner's second one, with a screenshot of the game's own list (netherrealm_profound.log): its order and colours.
+    QFile third(QFileInfo(fixture).dir().filePath("netherrealm_profound.log"));
+    check(third.open(QIODevice::ReadOnly), "Netherrealm: the second Profound fixture is found");
+    write(third.readAll());
+    tab.page->calculate();
+    lines << "     Netherrealm, second Profound map: " + tab.page->affixes().join("; ");
+    const char* const inGame[] = {"!!When Magic and Rare monsters are defeated", "+25% Erosion Resistance Penetration", "!Upon being hit for the first time",
+                                  "!Upon leaving the Full Life status, you take +25%", "!Upon leaving the Full Life status, you deal -23%", "+30% additional Fire Damage for monsters"};
+    const QStringList listed = tab.page->affixes();
+    bool same = listed.size() == 6;
+    for (int i = 0; same && i < 6; ++i) same = listed[i].startsWith(inGame[i]);
+    check(same, "Netherrealm: the affixes stand in the game's order, with its amber and red");
     // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
     if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
         windowcheck::wait(200);

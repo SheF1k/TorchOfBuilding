@@ -15,7 +15,7 @@
 //   |         | +KeyType [SpAreaLevel]       the Timemark, from 0 (netherrealm.json "timemarks")
 //   [...]TLLua: Display: [Game] AffixInfos
 //   +Id [5112005]                            one block a modifier (the tree dump before them stops at 30)
-//   +DangerNumbers                           "+DangerNumbers+1 [4301]" ... on one the game shows in red
+//   +DangerNumbers                           "+DangerNumbers+1 [4301]" ... on one the game shows in amber or red
 //   +Description [<p>-30</p>% additional Cold Damage for you]
 //   [...]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()
 namespace gamelog {
@@ -26,9 +26,11 @@ struct MapEntry {
     int timemark = -1;        // SpAreaLevel, -1 when not written
     int level = 0;            // the monsters' level
     struct Modifier {
-        long long id = 0;     // 5xxxxxx: a base affix
+        long long id = 0;
         std::string text;     // without its markup; empty or a key when the log has none
-        bool danger = false;  // the game shows it in red (it has DangerNumbers; the owner's screenshot, 2026-12-25)
+        int danger = 0;       // its colour in game: 1 amber (DangerNumbers 4302), 2 red (4301); the owner's screenshots, 2026-12-25
+        // One of the game's Base Affix list: 5xxxxxx, or 3xxxxxx on Profound maps (the Frosted one).
+        bool base() const { return id / 1000000 == 5 || id / 1000000 == 3; }
     };
     std::vector<Modifier> modifiers;
 };

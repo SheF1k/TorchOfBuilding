@@ -17,14 +17,15 @@ QColor panelLoss();
 QColor panelGain();
 
 // The pieces of the Netherrealm tab's map panel, laid out as the game's (owner's screenshot, 2026-12-25): the Base Affix
-// list with a diamond a line, dangerous ones red, and the Probe and Compass slots down its side.
+// list with a diamond a line, dangerous ones amber or red, and the Probe and Compass slots down its side.
 
 // One affix: its diamond, its text, what it alone does ("-30% damage"), and a cross to take it off while hovered.
 class AffixRow : public QWidget {
     Q_OBJECT
 
 public:
-    AffixRow(const QString& text, bool danger, QWidget* parent = nullptr);
+    // `danger`: 1 amber, 2 red.
+    AffixRow(const QString& text, int danger, QWidget* parent = nullptr);
     // `effect`: rich text at the right; `faded`: it is not in the numbers.
     void setEffect(const QString& effect, bool faded, const QString& tip);
 
@@ -37,7 +38,9 @@ protected:
     void leaveEvent(QEvent* event) override;
 
 private:
-    bool danger_;
+    QColor colour(const QColor& plain) const;
+
+    int danger_;
     bool faded_ = false;
     QLabel* text_;
     QLabel* effect_;

@@ -153,6 +153,27 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
     CHECK(readMapLine("").kind == Kind::Unreadable);
 }
 
+TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)") {
+    const std::string stays = " This effect persists even when you enter the Full Life status again.";
+    CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage"});
+    CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken"});
+    // Rare monsters' own healing and Frosted are not in the calculation.
+    CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").kind == Kind::NotCounted);
+    CHECK(readMapLine("When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s").kind == Kind::NotCounted);
+    nlohmann::json build = attackBuild(false, false);
+    build["extra_lines"].push_back("+20% Erosion Resistance");
+    const GameData data = attackData();
+    const MapReport r = netherrealmReport(data, build, {0, {"+25% Erosion Resistance Penetration for Rare monsters", "+30% additional Fire Damage for monsters"}});
+    const Defences &a = r.town.defences, &b = r.map.defences;
+    // 25 points off the resistance as it stands, for hits and damage over time; the resistance itself stays.
+    const double left = 1.0 - a.erosion.effective / 100.0;
+    CHECK(b.erosion.effective == Approx(a.erosion.effective));
+    CHECK(b.erosionEhp.maxHit / a.erosionEhp.maxHit == Approx(left / (left + 0.25)));
+    CHECK(b.erosionEhp.dotEhp / a.erosionEhp.dotEhp == Approx(left / (left + 0.25)));
+    CHECK(b.fireEhp.maxHit / a.fireEhp.maxHit == Approx(1.0 / 1.3));
+    CHECK(b.coldEhp.maxHit == Approx(a.coldEhp.maxHit));
+}
+
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
     const GameData& data = gameData();
     std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
