@@ -503,6 +503,76 @@ TEST_CASE("No Loose Ends fixes Max Energy Shield at 0") {
     CHECK(with.config.flag("no energy shield"));
 }
 
+TEST_CASE("Recovery residual: missing Life and Shield restored on block", "[recovery-residual]") {
+    const auto plain = withLines({"+1000 Max Energy Shield"});
+    const auto slate = withLines({"+1000 Max Energy Shield", "+5% Block Ratio",
+                                  "Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)"});
+    CHECK_FALSE(sheetRow(plain, "Missing Life and Energy Shield restored on block"));
+    CHECK(slate.defences.physicalEhp.attackEhp == Approx(plain.defences.physicalEhp.attackEhp));
+    const auto* restoration = sheetRow(slate, "Missing Life and Energy Shield restored on block");
+    REQUIRE(restoration);
+    CHECK(restoration->value == "1%");
+}
+
+TEST_CASE("Defences: restore the two missing pools at a Block event") {
+    const auto plain = withLines({"+1000 Max Energy Shield"}).defences;
+    const auto slate = withLines({"+1000 Max Energy Shield", "Restores 1% Missing Life and Energy Shield when Blocking"}).defences;
+    CHECK(plain.restorationOnBlock(400.0, 800.0).first == 0.0);
+    const auto [life, shield] = slate.restorationOnBlock(400.0, 800.0);
+    CHECK(life == Approx(4.0));
+    CHECK(shield == Approx(8.0));
+    CHECK(slate.restorationOnBlock(0.0, 0.0).second == 0.0);
+}
+
+TEST_CASE("Recovery residual: Energy Shield charge speed and interval modifiers", "[recovery-residual]") {
+    const auto result = withLines({"+1000 Max Energy Shield", "3.75% Energy Shield Charge Speed",
+                                   "+50% Energy Shield Charge Speed", "-15% additional Energy Shield Charge Interval"});
+    const auto* speed = sheetRow(result, "Energy Shield Charge Speed Multiplier");
+    const auto* interval = sheetRow(result, "Energy Shield Charge Interval Multiplier");
+    REQUIRE(speed);
+    REQUIRE(interval);
+    CHECK(speed->value == "153.75%");
+    CHECK(interval->value == "85%");
+}
+
+TEST_CASE("Defences: additional charge speed scales with current Energy Shield") {
+    const auto result = skillWith("Test Strike", {"+1000 Max Energy Shield", "+50% Energy Shield Charge Speed",
+                                                "-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned",
+                                                "-20% additional Energy Shield Charge Interval"},
+                                   {{"energy shield currently", 25.0}});
+    CHECK(result.defences.energyShieldChargeSpeedMultiplier == Approx(1.5 * 0.70));
+    CHECK(result.defences.energyShieldChargeIntervalMultiplier == Approx(0.80));
+
+    nlohmann::json build = attackBuild(false, false);
+    build["follower"] = {{"player_lines", {{{"text", "+15% Energy Shield Charge Speed for this unit and nearby allies for 3s when this skill is used"},
+                                            {"uptime", 0.25}}}}};
+    CHECK(calculateDefences(loadBuild(attackData(), build)).energyShieldChargeSpeedMultiplier == Approx(1.0375));
+}
+
+TEST_CASE("Recovery residual: Kitty Express loses Life and Shield on cast", "[recovery-residual]") {
+    nlohmann::json build = attackBuild(false, false);
+    build["pactspirits"] = {{{"name", "Kitty Express"},
+                              {"lines", {"When casting a skill, lose 5% of current Life and Energy Shield"}}}};
+    const auto result = calculateMainSkillDps(loadBuild(attackData(), build));
+    const auto* loss = sheetRow(result, "Current Life and Energy Shield lost per cast");
+    REQUIRE(loss);
+    CHECK(loss->value == "5%");
+    CHECK(result.lifeCostPerCast == 0.0);
+}
+
+TEST_CASE("Defences: God's Fall takes a share of what's left at each cast") {
+    const auto plain = withLines({"+1000 Max Energy Shield"}).defences;
+    const auto kitty = withLines({"+1000 Max Energy Shield",
+                                  "When casting a skill, lose 5% of current Life and Energy Shield"}).defences;
+    CHECK(plain.poolLossOnCast(800.0, 400.0).first == 0.0);
+    const auto [firstLife, firstShield] = kitty.poolLossOnCast(800.0, 400.0);
+    CHECK(firstLife == Approx(40.0));
+    CHECK(firstShield == Approx(20.0));
+    const auto [secondLife, secondShield] = kitty.poolLossOnCast(800.0 - firstLife, 400.0 - firstShield);
+    CHECK(secondLife == Approx(38.0));
+    CHECK(secondShield == Approx(19.0));
+}
+
 TEST_CASE("Sheet: the Defense rows a line in use reads (2026-12-06)") {
     // None without a line that reads them.
     const SkillDpsResult plain = skillWith("Test Spark", {"+40% Lightning Resistance", "+1000 Evasion", "+100 Max Mana"});
@@ -568,6 +638,19 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     const Defences plain = calculateMainSkillDps(loadBuild(gameData(), shield)).defences;
     CHECK(withShield.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up) * (1.0 - 0.05 * up)));
     CHECK(withShield.coldEhp.taken == Approx(plain.coldEhp.taken * (1.0 - 0.05 * up)));
+}
+
+TEST_CASE("Resurgence grants Life and Shield Regain while Frost Shield lasts") {
+    nlohmann::json build = {{"skills", {{"main", "Frost Spike"},
+                                       {"active", {{{"name", "Frost Spike"}}, {{"name", "Frost Shield"}}}}}}};
+    auto defences = [&] { return calculateMainSkillDps(loadBuild(gameData(), build)).defences; };
+    CHECK(defences().lifeRegain == 0.0);
+    CHECK(defences().shieldRegain == 0.0);
+
+    build["skills"]["active"][1]["supports"] = {{{"name", "Resurgence"}, {"level", 27}}};
+    const Defences supported = defences();
+    CHECK(supported.lifeRegain == Approx(4.17 * 5.0 / 6.0));
+    CHECK(supported.shieldRegain == Approx(4.17 * 5.0 / 6.0));
 }
 
 TEST_CASE("God of Might's Dirge and Silent Avowal: Max Life and Defense, Block Ratio and its limit") {
@@ -763,4 +846,188 @@ TEST_CASE("Erosion Magus Origin reduces damage over time and scales up to 50 per
     CHECK(run({"+1000% Origin of Spirit Magus Effect"}).dotEhp == Approx(400));
     CHECK(run({"+1000% Aura Effect"}).dotEhp == Approx(200 / (1 - 0.0915)));
     CHECK(run({"+1000% Origin of Spirit Magus Effect"}).maxHit == Approx(200));
+}
+
+TEST_CASE("Block Ratio from gear applies below the stated Life threshold") {
+    auto with = [](std::initializer_list<const char*> lines, nlohmann::json vars) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", lines}});
+        build["config"]["vars"] = std::move(vars);
+        return calculateDefences(loadBuild(attackData(), build)).blockRatio;
+    };
+    const char* line = "+10% Block Ratio when Life is lower than 75%";
+    CHECK(with({line}, {}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 24.99}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.0}}) == Approx(30.0));
+    CHECK(with({line}, {{"life lost", 25.01}}) == Approx(40.0));
+    CHECK(with({"+15% Block Ratio when Life is lower than 75%"}, {{"life lost", 26.0}}) == Approx(45.0));
+    CHECK(with({line, "+25% Block Ratio"}, {{"life lost", 26.0}}) == Approx(60.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {}) == Approx(40.0));
+    CHECK(with({line, "Seals 26% Max Life"}, {{"life lost", 25.0}}) == Approx(30.0));
+}
+
+TEST_CASE("Regain and its interval respect the one-ring condition") {
+    auto with = [](const char* slot, bool second, const char* regain, const char* interval) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", slot}, {"name", "Test Item"}, {"lines", {regain, interval}}});
+        if (second)
+            build["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* regain = "If only 1 Ring is equipped, +16% Life Regain";
+    const char* interval = "If only 1 Ring is equipped, -20% additional Regain Interval";
+    for (const char* slot : {"Ring 1", "Ring 2"}) {
+        const Defences one = with(slot, false, regain, interval);
+        CHECK(one.lifeRegain == Approx(16.0));
+        CHECK(one.shieldRegain == 0.0);
+        CHECK(one.lifeRegainInterval == Approx(0.4));
+        CHECK(one.shieldRegainInterval == Approx(0.4));
+    }
+    for (const Defences& other : {with("Ring 1", true, regain, interval), with("Gloves", false, regain, interval)}) {
+        CHECK(other.lifeRegain == 0.0);
+        CHECK(other.lifeRegainInterval == Approx(0.5));
+        CHECK(other.shieldRegainInterval == Approx(0.5));
+    }
+    const Defences corroded = with("Ring 1", false, "If only 1 Ring is equipped, +20% Life Regain",
+                                   "If only 1 Ring is equipped, -30% additional Regain Interval");
+    CHECK(corroded.lifeRegain == Approx(20.0));
+    CHECK(corroded.lifeRegainInterval == Approx(0.35));
+    CHECK(corroded.shieldRegainInterval == Approx(0.35));
+}
+
+TEST_CASE("Conditional resistances use the stated minimum Armor") {
+    auto with = [](const char* armor, const char* resistance) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {armor}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+10% Fire Resistance", resistance}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const char* line = "+15% Elemental and Erosion Resistance when Armor is no lower than 100000";
+    const Defences below = with("+99999 Gear Armor", line);
+    CHECK(below.fire.total == Approx(10.0));
+    CHECK(below.erosion.total == 0.0);
+    const Defences exact = with("+100000 Gear Armor", line);
+    CHECK(exact.fire.total == Approx(25.0));
+    CHECK(exact.cold.total == Approx(15.0));
+    CHECK(exact.lightning.total == Approx(15.0));
+    CHECK(exact.erosion.total == Approx(15.0));
+
+    const char* corroded = "+20% Elemental and Erosion Resistance when Armor is no lower than 80000";
+    CHECK(with("+79999 Gear Armor", corroded).erosion.total == 0.0);
+    CHECK(with("+80000 Gear Armor", corroded).erosion.total == Approx(20.0));
+}
+
+TEST_CASE("Defense from all Armor scales the four armor pieces") {
+    auto with = [](const char* bonus) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Helmet"}, {"name", "Test Helmet"}, {"lines", {"+100 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", {"+300 gear Armor"}}});
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", {"+100 gear Armor"}}});
+        build["items"].push_back({{"slot", "Boots"}, {"name", "Test Boots"}, {"lines", {"+200 gear Evasion"}}});
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+50 gear Energy Shield"}}});
+        build["items"].push_back({{"slot", "Amulet"}, {"name", "Test Amulet"}, {"lines", {"+500 Armor", "+100 Max Energy Shield", bonus}}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences plain = with("+0% Defense from all Armor");
+    REQUIRE(plain.armor == Approx(900.0));
+    REQUIRE(plain.maxEnergyShield == Approx(250.0));
+    const Defences boosted = with("+25% Defense from all Armor");
+    CHECK(boosted.armor == Approx(1000.0));
+    CHECK(boosted.evasion == Approx(plain.evasion + 50.0));
+    CHECK(boosted.maxEnergyShield == Approx(275.0));
+    CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0));
+}
+
+TEST_CASE("Fixed Fire Resistance replaces the summed resistance") {
+    auto with = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", lines}});
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const Defences off = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance"});
+    REQUIRE(off.fire.total == Approx(80.0));
+    const Defences normal = with({"+80% Fire Resistance", "+35% Cold Resistance", "+5% Max Fire Resistance",
+                                  "Fire Resistance is fixed at 20%"});
+    CHECK(normal.fire.total == Approx(20.0));
+    CHECK(normal.fire.effective == Approx(20.0));
+    CHECK(normal.fire.max == Approx(off.fire.max));
+    CHECK(normal.cold.total == Approx(off.cold.total));
+    CHECK(normal.fireEhp.maxHit == Approx(with({"+20% Fire Resistance"}).fireEhp.maxHit));
+
+    const Defences corroded = with({"-10% Fire Resistance", "Fire Resistance is fixed at 30%"});
+    CHECK(corroded.fire.total == Approx(30.0));
+    CHECK(corroded.fire.effective == Approx(30.0));
+}
+
+namespace {
+double manaRow(const SkillDpsResult& r, const char* name) {
+    const SheetStat* row = sheetRow(r, name);
+    return row ? std::stod(row->value) : 0.0;
+}
+} // namespace
+
+TEST_CASE("Mana regen adds flat shield and belt sources") {
+    const auto plain = withLines({});
+    const auto geared = withLines({"Regenerates 205 Mana per second", "Regenerates 6 Mana per second"});
+    REQUIRE(geared.dps > 0.0);
+    CHECK(geared.dps == Approx(plain.dps));
+    // The rows show only when a line in use changes them.
+    CHECK_FALSE(sheetRow(plain, "Flat Mana Regeneration per Second"));
+    CHECK_FALSE(sheetRow(plain, "Mana Regeneration % per Second"));
+    CHECK_FALSE(sheetRow(geared, "Mana Regeneration % per Second"));
+    CHECK(manaRow(geared, "Flat Mana Regeneration per Second") == Approx(218.0));
+}
+
+TEST_CASE("Mana restoration caps each on-hit and on-use source at its interval") {
+    const auto run = [](const char* skill, double hits, double uses) {
+        return skillWith(skill, {"Restores 6 Mana on hit. Interval: 0.1s",
+                                 "Restores 12 Mana when using skills. Interval: 0.2 s",
+                                 "Restores 2% Mana when casting a Spell Skill. Interval: 0.2 s"},
+                         {{"eligible mana restoration hits per second", hits},
+                          {"eligible mana restoration uses per second", uses}});
+    };
+    CHECK(manaRow(run("Test Bolt", 18, 8), "Potential Mana Restoration per Second") == Approx(120.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration per Second") == Approx(24.0));
+    CHECK(manaRow(run("Test Bolt", 2, 1), "Potential Mana Restoration % per Second") == Approx(2.0));
+    CHECK(manaRow(run("Test Bolt", 0, 0), "Potential Mana Restoration per Second") == 0.0);
+    CHECK(manaRow(run("Test Strike", 12, 6), "Potential Mana Restoration % per Second") == 0.0);
+}
+
+TEST_CASE("Focus Blessing enables its Mana percentage regeneration") {
+    const auto run = [](double stacks) {
+        return skillWith("Test Bolt",
+                         {"Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)"},
+                         {{"focus blessing", stacks}});
+    };
+    CHECK_FALSE(sheetRow(run(0), "Mana Regeneration % per Second"));
+    CHECK(manaRow(run(1), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK(manaRow(run(3), "Mana Regeneration % per Second") == Approx(2.15));
+    CHECK_FALSE(sheetRow(run(3), "Flat Mana Regeneration per Second"));
+}
+
+TEST_CASE("Mana regeneration speed adds its bonuses and scales both regen rates") {
+    const auto r = skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                          "+20% Mana Regeneration Speed",
+                                          "Restores 6 Mana on hit. Interval: 0.1s"},
+                             {{"eligible mana restoration hits per second", 1}});
+    CHECK(manaRow(r, "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(r, "Mana Regeneration % per Second") == Approx(2.975));
+    CHECK(manaRow(r, "Potential Mana Restoration per Second") == Approx(6.0));
+}
+
+TEST_CASE("Compensatory Life scales Mana regen with the last four seconds of spend up to its cap") {
+    const auto run = [](double spend) {
+        return skillWith("Test Bolt", {"Regenerates 205 Mana per second", "+50% Mana Regeneration Speed",
+                                      "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                         {{"mana consumed recently", spend}});
+    };
+    CHECK(run(500).manaConsumedPerSecond == Approx(125.0));
+    CHECK(manaRow(run(0), "Flat Mana Regeneration per Second") == Approx(318.0));
+    CHECK(manaRow(run(500), "Flat Mana Regeneration per Second") == Approx(360.4));
+    CHECK(manaRow(run(10000), "Flat Mana Regeneration per Second") == Approx(1081.2));
+    const auto cast = skillWith("Test Bolt", {"The skill cost is fixed at 25",
+                                             "+4% Mana Regeneration Speed for every 100 Mana consumed recently, up to 360%"},
+                                {{"useRate per second", 2}});
+    CHECK(cast.manaConsumedPerSecond == Approx(50.0));
+    CHECK(manaRow(cast, "Flat Mana Regeneration per Second") == Approx(7.56));
 }

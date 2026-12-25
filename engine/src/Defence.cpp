@@ -248,7 +248,9 @@ Defences calculateDefences(const BuildState& build) {
     const EvalContext resistCtx{0, 0, &withDefences, "", nullptr};
     auto resistance = [&](const char* kind) {
         Defences::Resistance r;
-        r.total = db.sum(ModType::Base, {std::string(kind) + "Resistance"}, resistCtx);
+        const std::string stat = std::string(kind) + "Resistance";
+        const Mod* fixed = db.findOverride(stat, resistCtx);
+        r.total = fixed ? fixed->value : db.sum(ModType::Base, {stat}, resistCtx);
         r.max = std::min(kMaxResistanceCap, kBaseMaxResistance + db.sum(ModType::Base, {"Max" + std::string(kind) + "Resistance"}, ctx));
         r.effective = std::min(r.total, r.max);
         return r;
@@ -288,7 +290,9 @@ Defences calculateDefences(const BuildState& build) {
     d.attackBlockLucky = d.blockLucky || (higherLucky && d.attackBlock > d.spellBlock);
     d.spellBlockLucky = d.blockLucky || (higherLucky && d.spellBlock > d.attackBlock);
     const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
-    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, ctx) +
+    withDefences.vars.try_emplace("life lost", d.sealedLifePercent);
+    const EvalContext blockCtx{0, 0, &withDefences, "", &resolver};
+    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, blockCtx) +
                                   (equalBlock ? db.sum(ModType::Base, {"BlockRatioWhenEqual"}, ctx) : 0.0),
                               0.0, maxRatio);
     if (const Mod* set = db.findOverride("BlockRatio", ctx)) d.blockRatio = std::clamp(set->value, 0.0, maxRatio);   // Last Stand
@@ -317,6 +321,13 @@ Defences calculateDefences(const BuildState& build) {
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
+
+    d.missingPoolsRestoreOnBlock = std::clamp(db.sum(ModType::Base, {"MissingPoolsRestoreOnBlock"}, ectx), 0.0, 100.0);
+
+    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
+    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+
+    d.currentPoolsLossOnCast = std::clamp(db.sum(ModType::Base, {"CurrentPoolsLossOnCast"}, ectx), 0.0, 100.0);
 
     enum Type { Physical, Fire, Cold, Lightning, Erosion, kTypes };
     static constexpr const char* kNames[kTypes] = {"physical", "fire", "cold", "lightning", "erosion"};
@@ -397,6 +408,18 @@ Defences calculateDefences(const BuildState& build) {
     d.lightningEhp = ehp(Lightning);
     d.erosionEhp = ehp(Erosion);
     return d;
+}
+
+std::pair<double, double> Defences::restorationOnBlock(double lifeHeadroom, double shieldHeadroom) const {
+    const double share = missingPoolsRestoreOnBlock / 100.0;
+    return {std::clamp(lifeHeadroom, 0.0, std::max(0.0, unsealedLife)) * share,
+            std::clamp(shieldHeadroom, 0.0, std::max(0.0, maxEnergyShield)) * share};
+}
+
+std::pair<double, double> Defences::poolLossOnCast(double currentLife, double currentShield) const {
+    const double share = currentPoolsLossOnCast / 100.0;
+    return {std::clamp(currentLife, 0.0, std::max(0.0, unsealedLife)) * share,
+            std::clamp(currentShield, 0.0, std::max(0.0, maxEnergyShield)) * share};
 }
 
 } // namespace tob

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <regex>
 #include <set>
@@ -19,7 +20,32 @@
 namespace tob::parser {
 
 void addDefenceRules(std::vector<Rule>& r) {
+    // Sentinel's missing-pool restoration applies to the pools left by a resolved block.
+    r.push_back(Rule{re(std::string("^restores ") + kNum + "% missing life and energy shield when blocking$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MissingPoolsRestoreOnBlock", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    for (ModType t : {ModType::Increased, ModType::Additional}) {
+        r.push_back(qualifiedRule("energy shield charge speed", "EnergyShieldChargeSpeed", t));
+        r.push_back(qualifiedRule("energy shield charge interval", "EnergyShieldChargeInterval", t));
+    }
+    r.push_back(Rule{re(std::string("^when casting a skill, lose ") + kNum + "% of current life and energy shield$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CurrentPoolsLossOnCast", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // --- Defences ------------------------------------------------------------------------------
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% mana regeneration speed$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenSpeed", ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(?:regenerates |\+)\(?(?:[\d.]+–)?([\d.]+)\)? (?:mana per second|mana regeneration per second)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenFlat", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // A gear slot's Defense (Dual Kismet: Heartless, Headless): "+30% additional Helmet, Glove, and Boot Defense",
     // "-50% Helmet Defense", "+100% Chest Armor Defense". One mod for each slot named (LoadContext::gearSlotDefence).
     r.push_back(Rule{re(std::string("^") + kNum +
@@ -52,6 +78,14 @@ void addDefenceRules(std::vector<Rule>& r) {
                                                                     : "GearDefenseFor:";
                          out.push_back(make(std::string(stat) + slot, m[2].matched ? ModType::Additional : ModType::Increased,
                                             std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Master Defender Pendant. ASSUMED: "all Armor" is Helmet, Chest, Gloves and Boots, not the shield.
+    r.push_back(Rule{re(std::string("^") + kNum + "% defense from all armor$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double value = std::stod(m[1].str());
+                         for (const char* slot : {"Helmet", "Chest", "Gloves", "Boots"})
+                             out.push_back(make(std::string("GearDefenseFor:") + slot, ModType::Increased, value));
                          return true;
                      }});
     // "+5% Max Life and Max Energy Shield", "+3% Max Life, Max Mana, and Max Energy Shield".
@@ -97,6 +131,12 @@ void addDefenceRules(std::vector<Rule>& r) {
                          const bool life = m[2].str().starts_with("max life");
                          out.push_back(make(life ? "MaxLife" : "Armor", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(life ? "MaxEnergyShield" : "Evasion", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Devouring Tide. ASSUMED: "fixed" replaces everything else that gives Fire Resistance.
+    r.push_back(Rule{re(std::string("^fire resistance is fixed at ") + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FireResistance", ModType::Override, std::stod(m[1].str())));
                          return true;
                      }});
     // Resistances (tlidb Resistance): "+12% Fire Resistance", "+8% Elemental and Erosion Resistance", "+5% Fire and
@@ -272,6 +312,16 @@ void addDefenceRules(std::vector<Rule>& r) {
                              out.push_back(make("BlockRatio", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(m[2].matched ? "MaxBlockRatio" : "BlockRatio", ModType::Base,
                                             std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Last Stand's shield bonus is strict: at exactly the given Life percentage it is still off.
+    r.push_back(Rule{re(std::string("^") + kNum + "% block ratio when life is lower than " + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlockRatio", ModType::Base, std::stod(m[1].str()));
+                         const double lost = 100.0 - std::stod(m[2].str());
+                         mod.conditions.push_back({.var = "life lost",
+                                                   .atLeast = std::nextafter(lost, std::numeric_limits<double>::infinity())});
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // Last Stand: "Block Ratio is set to 0%" replaces the ratio whatever adds to it.
