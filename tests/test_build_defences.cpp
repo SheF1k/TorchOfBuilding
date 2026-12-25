@@ -1930,3 +1930,104 @@ TEST_CASE("Emergency Aid: a Severe Injury charges a Tonic") {
     CHECK_FALSE(timeOfDeath(d, hit, 4.0, 600.0));
     CHECK(timeOfDeath(d, 0.45 * d.ehpPool, 1.0, 600.0).has_value());   // no Severe Injury
 }
+
+namespace {
+// Chain Lightning with these lines and Config vars.
+SkillDpsResult spellWith(const std::vector<std::string>& lines, const nlohmann::json& vars = nlohmann::json::object(), nlohmann::json second = nullptr,
+                         const nlohmann::json& flags = nlohmann::json::array()) {
+    nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                            {"config", {{"vars", vars}, {"flags", flags}}}};
+    if (!second.is_null()) build["skills"]["active"].push_back(std::move(second));
+    SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+    REQUIRE(r.uncappedDps > 0.0);
+    return r;
+}
+double lossEvery(const Defences& d, const std::string& need) {
+    for (const Defences::Loss& l : d.losses)
+        if (l.need == need) return l.every;
+    return -1.0;
+}
+}
+
+TEST_CASE("Witch's Cauldron: Energy Shield gone at full, for Mana and Spell Damage") {
+    const std::string shield = "+1000 Max Energy Shield",
+                      line = "When at full Energy Shield, removes all Energy Shields, +20% additional Max Mana, and +10% additional Spell Damage for 4s";
+    const SkillDpsResult plain = spellWith({shield}), with = spellWith({shield, line}), fast = spellWith({shield, line, "+100% Energy Shield Charge Speed"});
+    CHECK(with.defences.shieldFullEvery == Approx(5.0));   // 20% a second
+    CHECK(with.defences.maxMana == Approx(plain.defences.maxMana * 1.16));
+    CHECK(with.uncappedDps == Approx(plain.uncappedDps * 1.08));
+    CHECK(fast.uncappedDps == Approx(plain.uncappedDps * 1.10));   // back in 2.5 s
+    CHECK(with.defences.physicalEhp.maxHit < plain.defences.physicalEhp.maxHit);   // no Energy Shield to count on
+    CHECK(spellWith({line}).uncappedDps == Approx(spellWith({}).uncappedDps));   // none to fill
+}
+
+TEST_CASE("Elixir of Immortality: damage for the Temporary Life held") {
+    const std::string life = "Every 3 recent excess Life Restoration is converted to 2 Temporary Life, up to 20% of Base Max Life",
+                      damage = "For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +1% additional damage, up to +5%";
+    const SkillDpsResult plain = spellWith({}), some = spellWith({life, damage, "Restores 3% Max Life per second"}), most = spellWith({life, damage, "Restores 30% Max Life per second"});
+    CHECK(some.uncappedDps == Approx(plain.uncappedDps * 1.016));   // 8% of Max Life held
+    CHECK(most.uncappedDps == Approx(plain.uncappedDps * 1.04));    // 20%, the most
+    CHECK(spellWith({damage}).uncappedDps == Approx(plain.uncappedDps));
+}
+
+TEST_CASE("Ice Pulse: part of the Mana Cost is Life") {
+    const double all = spellWith({"Converts 100% of Mana Cost to Life Cost"}).lifeCostPerCast;
+    REQUIRE(all > 0.0);
+    const SkillDpsResult half = spellWith({"Converts 50% of Mana Cost to Life Cost"});
+    CHECK(half.lifeCostPerCast == Approx(all / 2.0));
+    CHECK(half.manaConsumedPerSecond == Approx(spellWith({}).manaConsumedPerSecond / 2.0));
+    CHECK(spellWith({"Converts Spell Skills' Mana Cost to Life Cost"}).lifeCostPerCast == Approx(all));
+}
+
+TEST_CASE("Preparation: Max Energy Shield for the Mana consumed recently") {
+    const SkillDpsResult r = spellWith({"Adds 1 Max Energy Shield for every 50 Mana consumed recently"}, {{"mana consumed recently", 1020.0}});
+    CHECK(r.defences.maxEnergyShield == Approx(20.0));
+    const SkillDpsResult own = spellWith({"Adds 1 Max Energy Shield for every 2 Mana consumed recently"});
+    CHECK(own.defences.maxEnergyShield == Approx(std::floor(own.manaConsumedPerSecond * 4.0 / 2.0 + 1e-9)));
+    CHECK(own.defences.maxEnergyShield > 0.0);
+}
+
+TEST_CASE("Ghost Slaughter: Fervor Rating becomes Life at Low Life") {
+    const std::string line = "Consumes all Fervor Rating when at Low Life. Restores 0.5% Life for every Fervor Rating consumed. Interval: 4s.";
+    const auto restore = [](const SkillDpsResult& r) { return r.defences.restores.empty() ? Defences::Restore{} : r.defences.restores[0]; };
+    const SkillDpsResult healthy = spellWith({"Have Fervor", line}), low = spellWith({"Have Fervor", line}, nlohmann::json::object(), nullptr, {"low life"});
+    CHECK(restore(healthy).need == "Low");
+    CHECK(restore(healthy).amount == Approx(50.0));
+    CHECK(healthy.uncappedDps == Approx(spellWith({"Have Fervor"}).uncappedDps));   // only hits bring it there
+    CHECK(restore(low).need == "Time");
+    CHECK(restore(low).interval == Approx(4.0));
+    CHECK(spellWith({line}).defences.restores.empty());   // no Fervor
+    // Gained 4 a hit, it is still filling when it is taken: less Critical Strike Rating.
+    const std::string gain = "Gains 4 Fervor Rating when this skill hits an enemy";
+    CHECK(spellWith({"Have Fervor", gain, line}, nlohmann::json::object(), nullptr, {"low life"}).critChance <
+                                     spellWith({"Have Fervor", gain}, nlohmann::json::object(), nullptr, {"low life"}).critChance);
+}
+
+TEST_CASE("Obscure and Lich: Blur from casting, avoiding and the Energy Shield Charge") {
+    const nlohmann::json obscure = {{"name", "Obscure"}, {"level", 20}};
+    // Has Blur alone: 100 to 0 over 10 s, 50 on average. Obscure gives 15.25 every 6 s.
+    CHECK(spellWith({"Has Blur"}).blurRating == Approx(50.0));
+    CHECK(spellWith({"Has Blur"}, nlohmann::json::object(), obscure).blurCycle == Approx(100.0 / (10.0 - 15.25 / 6.0)));
+    CHECK(spellWith({}, nlohmann::json::object(), obscure).blurRating == 0.0);   // nothing gives Blur itself
+    // A hit a second, always avoided at most 60%: 3 Rating a second more.
+    const double cycle = spellWith({"Has Blur", "+60% chance to avoid damage"}, {{"seconds between enemy hits", 1.0}}, obscure).blurCycle;
+    CHECK(cycle == Approx(100.0 / (10.0 - 15.25 / 6.0 - 5.0 * 0.6)).epsilon(0.02));
+    // The charge starts each time Magister's Dirge takes 40%, every 2 s: Blur is back at once when it ends.
+    const std::string shield = "+1000 Max Energy Shield", lich = "Gains Blur when Energy Shield starts to Charge", lost = "At Full Energy Shield, loses 40% of Max Energy Shield";
+    CHECK(spellWith({shield, lich}).blurRating == 0.0);   // full: it never starts
+    CHECK(spellWith({shield, lich, lost}).blurRating == Approx(50.0));
+    CHECK(spellWith({shield, lich}, {{"seconds between enemy hits", 4.0}}).blurCycle == Approx(12.0));   // a hit every 4 s: the third after 10 s
+}
+
+TEST_CASE("Interlocking Soul: Life for Summon Skills and Minions' attacks") {
+    nlohmann::json build = {{"skills", {{"main", "Summon Spider Tank"}, {"active", {{{"name", "Summon Spider Tank"}, {"level", 20}}}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {"Consumes 5% of Max Life when Minions attack", "Consumes 5% of Max Life when you use Summon Skills"}}}}}};
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(gameData(), build));
+    REQUIRE(r.minionAttacksPerSecond > 0.0);
+    CHECK(lossEvery(r.defences, "MinionAttack") == Approx(1.0 / r.minionAttacksPerSecond));
+    CHECK(lossEvery(r.defences, "Summon") == 0.0);   // summoned once
+    CHECK(r.defences.lifeLoss(1.0) == Approx(0.05 * r.defences.maxLife * r.minionAttacksPerSecond));
+    build["config"]["vars"]["troop skill casts per second"] = 0.5;
+    CHECK(lossEvery(calculateMainSkillDps(loadBuild(gameData(), build)).defences, "Summon") == Approx(2.0));
+}

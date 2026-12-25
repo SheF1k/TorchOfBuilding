@@ -1971,6 +1971,11 @@ void LoadContext::empowerUptime() {
         // would only slow it down); no cast time and no Empower Effect.
         if (buff.defensive) {
             addLines(b, buff.lines, "Defensive: " + buff.name, {.multiplier = uptime});
+            for (Mod& m : b.mods.mutableMods())   // Obscure: its Blur Rating at each cast, as Rating a second
+                if (m.stat == "BlurRatingOnCast" && m.source == "Defensive: " + buff.name) {
+                    m.stat = "BlurRatingPerSecond";
+                    m.value = uptime > 0.0 && cycle > 0.0 ? m.value / uptime / cycle : 0.0;
+                }
             ownCastEffects(buff, uptime, cycle);
             if (uptime > 0.0 && cycle > 0.0) shortest(empowerOrDefensiveCycle, cycle);
             continue;

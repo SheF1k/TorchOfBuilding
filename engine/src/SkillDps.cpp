@@ -91,7 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
+        "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
         "ShieldPerFullLoss", "SevereChargingProgress", "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
@@ -216,6 +216,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     blessingCounts();   // Blessings.cpp
     blessingEffects();   // Blessings.cpp
     defenceStates();   // DefenceStates.cpp
+    defenceDamage();   // DefenceStates.cpp
     repentanceAndProfane();   // Buffs.cpp
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
@@ -965,7 +966,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
-                     (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" ||
+                     (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||
                      m.stat == "StabInTheBack" ||
                      m.stat == "BlurSourceReaping" ||   // Blur gained at the first pass's reaps a second   // its share of casts with Blur needs casts per second

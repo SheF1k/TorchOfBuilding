@@ -2599,9 +2599,8 @@ TEST_CASE("Profane, Repentance, Hammer of Ash: Upheaval and the pummel line pars
 }
 
 TEST_CASE("Damage lines no rule reads are reported, not passed over for a word in them") {
-    for (const char* line : {"For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional "
-                             "damage, up to +25%"})
-        CHECK_FALSE(parseModLine(line, "test").ok);
+    // Elixir of Immortality's is read since 2026-12-25 (test_build_defences.cpp); one like it that no rule knows still is not.
+    CHECK_FALSE(parseModLine("For every Temporary Life equal to 5% of Base Max Life, +3% additional damage for allies, up to +25%", "test").ok);
     // Thunder Slash: Blade Cluster's extra Steep Strikes never hit the same enemy (owner, 2026-12-10).
     CHECK(parseModLine("Generates 2 additional Steep Strikes when the supported skill launches a Steep Strike", "test").inert);
     // What enemies deal and what you take stays without effect on damage.

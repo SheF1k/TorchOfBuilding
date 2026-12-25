@@ -2656,7 +2656,7 @@
 {"in":"Consumes 20% of current Life when you use Attack Skills","mods":[{"requiredTags":1,"stat":"LifeConsumedPerCast","type":"Base","value":20.0}],"ok":true}
 {"in":"Consumes 30% of current Life and Energy Shield per second","mods":[{"group":"shield|current|Time|1","stat":"PoolLoss","type":"Base","value":30.0},{"stat":"LifeConsumedPerSecond","type":"Base","value":30.0}],"ok":true}
 {"in":"Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s","mods":[{"group":"0.03","stat":"ManaConsumedPerCast","type":"Base","value":4.0}],"ok":true}
-{"in":"Consumes 5% of Max Life when you use Summon Skills","inert":true,"ok":true}
+{"in":"Consumes 5% of Max Life when you use Summon Skills","mods":[{"group":"life|max|Summon|0","stat":"PoolLoss","type":"Base","value":5.0}],"ok":true}
 {"in":"Consumes 5% of current Life on skill use","mods":[{"stat":"LifeConsumedPerCast","type":"Base","value":5.0}],"ok":true}
 {"in":"Consumes all Agility Blessing every 8s. For each stack consumed, +5% additional damage in the next 8s","mods":[{"group":"Agility|8","stat":"BlessingPeriodicConsume","type":"Base","value":5.0}],"ok":true}
 {"in":"Consumes half of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed","inert":true,"ok":true}
@@ -3034,7 +3034,7 @@
 {"in":"Gains Blazing Sun","mods":[{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"requiredTags":137438953472,"stat":"SkillArea","type":"Increased","value":1.0},{"per":{"exact":true,"multiplies":false,"per":6.0,"var":"steep strike chance"},"stat":"SteepStrikeDamage","type":"Additional","value":1.0}],"ok":true}
 {"in":"Gains Blur for 1 s after losing Blur","mods":[{"stat":"BlurRegainAfterLoss","type":"Base","value":1.0}],"ok":true}
 {"in":"Gains Blur per 5 stacks of Wilt inflicted","mods":[{"conditions":[{"atLeast":5.0,"flag":"","negate":false,"var":"wilt stacks recently"}],"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains Blur when Energy Shield starts to Charge","inert":true,"ok":true}
+{"in":"Gains Blur when Energy Shield starts to Charge","mods":[{"stat":"BlurOnShieldCharge","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Blur when the supported skill deals Damage Over Time","mods":[{"stat":"BlurSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Demolisher Charge when using Sentry Skills. Interval: 0.25s","mods":[{"stat":"SentryDemolisherInterval","type":"Base","value":0.25}],"ok":true}
 {"in":"Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance","mods":[{"stat":"PenFromMinElementalResistance","type":"Flag","value":1.0}],"ok":true}

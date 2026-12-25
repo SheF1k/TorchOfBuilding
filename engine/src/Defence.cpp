@@ -270,16 +270,15 @@ double shieldFromMana(double maxMana, const Mod& line, double percent) {
     return line.group.empty() ? share : std::min(share, std::stod(line.group));
 }
 
-// Magister's Dirge: each time Energy Shield is full it loses 40%, and each loss is a stack for the 4 s of "recently". The stacks held
-// on average, at the Charge Speed near full. ASSUMED: your damage keeps it charging, and no hit takes more.
-static double fullShieldStacks(const ModDB& db, const EvalContext& ctx, double most) {
+// Magister's Dirge loses 40% of Energy Shield each time it is full, Witch's Cauldron all of it: the seconds until it is full again,
+// at the Charge Speed on the way (0: nothing takes it). ASSUMED: it goes on charging, and no hit takes more.
+static double fullShieldEvery(const ModDB& db, const EvalContext& ctx) {
     double lost = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "PoolLoss" && m.group.starts_with("shield|max|Full") && db.applies(m, ctx)) lost = std::max(lost, m.value / 100.0);
     Defences d;
     setShieldCharge(d, db, ctx);
-    const double each = lost > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
-    return each > 0.0 ? std::min(most, constants::kRecentlySeconds / each) : 0.0;
+    return lost > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
 }
 
 // The ailments kept off you, for the Main tab: no ailment on you is worked out.
@@ -400,6 +399,8 @@ Defences calculateDefences(const BuildState& build) {
         config.flags.try_emplace("barrier is active", db.flag("BarrierSource", plain));
     // Lone Walker's "+2% Aura Effect per +3% Sealed Mana Compensation" is asked as each aura (its effect scope): that
     // aura's own compensation, as the DPS reads it (Context.cpp). Without it the line scaled no aura's defences.
+    if (const auto spent = config.var("mana consumed per second"); spent && !config.var("mana consumed recently"))   // the first pass's
+        config.vars["mana consumed recently"] = *spent * constants::kRecentlySeconds;
     const VarResolver resolver = [&](const std::string& name, const EvalContext& c) -> std::optional<double> {
         if (name != "sealed mana compensation") return std::nullopt;
         for (const BuildState::SealedSkill& sealed : build.sealedSkills)
@@ -420,6 +421,12 @@ Defences calculateDefences(const BuildState& build) {
     d.maxLife = scaled(db, "MaxLife", kBaseLife + kLifePerLevel * levels, ctx);
     if (const Mod* set = db.findOverride("MaxLife", ctx)) d.maxLife = set->value;   // Shell, Unwavering Fortress
     d.maxMana = scaled(db, "MaxMana", kBaseMana + kManaPerLevel * levels, ctx);
+    const bool shielded = !db.flag("EnergyShieldFixedZero", ctx) && (scaled(db, "MaxEnergyShield", 0.0, ctx) > 0.0 ||
+                          db.sum(ModType::Base, {"LifeToEnergyShield", "ManaToEnergyShield", "SealedManaToEnergyShield", "SealedLifeToEnergyShield"}, ctx) > 0.0);
+    d.shieldFullEvery = shielded ? fullShieldEvery(db, ctx) : 0.0;
+    for (const Mod& m : db.mods())   // Witch's Cauldron, for its share of the time
+        if (m.stat == "FullShieldMana" && d.shieldFullEvery > 0.0 && db.applies(m, ctx))
+            d.maxMana *= 1.0 + m.value / 100.0 * std::min(1.0, std::stod(m.group) / d.shieldFullEvery);
     // Off The Beaten Track: every support's Mana Multiplier is this % instead of its card's.
     const double fixedMultiplier = db.sum(ModType::Base, {"FixedSupportManaMultiplier"}, ctx);
 
@@ -463,7 +470,8 @@ Defences calculateDefences(const BuildState& build) {
     // the final values, added after Energy Shield's own scaling (ASSUMED for Ward).
     double lossStacks = 1.0;
     for (const Mod& m : db.mods())
-        if (m.stat == "ShieldPerFullLoss" && db.applies(m, ctx)) lossStacks *= std::pow(1.0 + m.value / 100.0, fullShieldStacks(db, ctx, std::stod(m.group)));
+        if (m.stat == "ShieldPerFullLoss" && d.shieldFullEvery > 0.0 && db.applies(m, ctx))   // a stack for the 4 s of "recently"
+            lossStacks *= std::pow(1.0 + m.value / 100.0, std::min(std::stod(m.group), constants::kRecentlySeconds / d.shieldFullEvery));
     d.maxEnergyShield = scaled(db, "MaxEnergyShield", 0.0, ctx) * lossStacks +
                         d.maxLife * db.sum(ModType::Base, {"LifeToEnergyShield"}, ctx) / 100.0 +
                         d.sealedMana * db.sum(ModType::Base, {"SealedManaToEnergyShield"}, ctx) / 100.0 +

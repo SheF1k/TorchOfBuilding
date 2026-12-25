@@ -58,6 +58,26 @@ void CalcContext::fervorDistance(bool fervorOn) {
     for (Mod& d : add) db.add(std::move(d));
 }
 
+// Ghost Slaughter's corroded line: at Low Life all Fervor Rating becomes Life, once an interval. A build that is always at Low Life
+// (Config's or sealed) does it all fight long and holds what comes back in between; another only when hits bring it there
+// (HitSurvival.cpp), which leaves the DPS alone. Returns the Rating held on average. ASSUMED: "% Life" is of Max Life.
+double CalcContext::fervorToLife(double rating, double perSecond) {
+    std::vector<Mod> given;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "FervorToLife" || rating <= 0.0 || !db.applies(m, ctx)) continue;
+        double taken = rating;
+        const bool low = cfg.flag("low life");
+        if (low) taken = takeEvery(std::stod(m.group), perSecond > 0.0 ? perSecond : 1e9, cfg.var("fervor rating").has_value(), rating, base("FervorGainWait"));
+        given.push_back(builtin("Restore", ModType::Base, m.value * taken, m.source));
+        given.back().group = std::format("life|max|{}|{}", low ? "Time" : "Low", m.group);
+    }
+    if (given.empty()) return rating;
+    defenceMods.insert(defenceMods.end(), given.begin(), given.end());
+    db.add(given);
+    laterDefences();   // Context.cpp
+    return rating;
+}
+
 // Fervor (owner, confirmed): +2% Critical Strike Rating per point of Fervor Rating, max 100 and no decay
 // by default, so a dummy sits at max. Fervor Effect scales this and every "Fervor gains an additional
 // base effect" line, but not lines that only count Fervor Rating.
@@ -81,6 +101,7 @@ void CalcContext::fervor() {
             if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
         const double gained = perHit * cfg.varOr("hits per second", 0.0);
         rating = devourFervor(rating, gained, fixedFervor.has_value());   // NewGod.cpp
+        if (!fixedFervor) rating = fervorToLife(rating, gained);
         cfg.vars["fervor rating"] = rating;
         cfg.flags["fervor"] = rating > 0;
         // Cold Start (owner, 2026-11-09): Fervor builds up from 0 in combat to the rating held, at "Gains N Fervor Rating
@@ -130,6 +151,18 @@ double randomBlurAverage(double gains, double lockout, double lasts, double deca
 
 } // namespace
 
+// Obscure: Blur Rating a second from the enemy hits you evade or avoid (Config "seconds between enemy hits"; none by default), at
+// most one an interval. ASSUMED: against the lower of the Attack and Spell chances, and while Blur is up, as other Rating gains.
+double CalcContext::blurFromAvoiding() {
+    const Defences& d = r.defences;
+    if (d.enemyHitEvery <= 0.0) return 0.0;
+    const double missed = std::min(1.0 - (1.0 - d.evadeChance) * (1.0 - d.avoidChance), 1.0 - (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance));
+    double rating = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "BlurRatingOnAvoid" && db.applies(m, ctx)) rating += m.value / 100.0 * kMaxBlurRating * std::min(missed / d.enemyHitEvery, 1.0 / std::stod(m.group));
+    return rating;
+}
+
 // Blur (tlidb manual): gaining it gives 100 Blur Rating, which drops 10 a second, and Blur ends at 0. Gaining Blur
 // again while it is active does nothing; only Valerie's Night Stroll's "Refreshes Blur upon gaining Blur" sets it
 // back to 100 (owner). The rating counts at its time average:
@@ -143,8 +176,8 @@ double randomBlurAverage(double gains, double lockout, double lasts, double deca
 // is defensive; Blur Effect scales "Blur gains an additional effect" lines only (confirmed).
 void CalcContext::blur() {
     // "+50% chance to gain Blur when Reaping" is a source while the build reaps (owner, 2026-11-03).
-    const bool steady = flagSet("BlurSource");
-    const bool source = steady || (flagSet("BlurSourceReaping") && hasReaping);
+    bool steady = flagSet("BlurSource");
+    bool source = steady || (flagSet("BlurSourceReaping") && hasReaping);
     double regainAfter = std::numeric_limits<double>::infinity();
     for (const Mod& m : db.mods())
         if (m.stat == "BlurRegainAfterLoss" && db.applies(m, ctx)) regainAfter = std::min(regainAfter, m.value);
@@ -152,11 +185,20 @@ void CalcContext::blur() {
     for (const Mod& m : db.mods())
         if (m.stat == "BlurRefreshInterval" && db.applies(m, ctx)) refresh = std::min(refresh, m.value);
     // Rating gained every second offsets the decay; at the decay rate or more Blur never ends (owner, 2026-11-01).
-    const double decay = std::max(0.0, kBlurDecayPerSecond - base("BlurRatingPerSecond"));
+    const double decay = std::max(0.0, kBlurDecayPerSecond - base("BlurRatingPerSecond") - blurFromAvoiding());
     double lasts = decay > 0.0 ? kMaxBlurRating / decay : std::numeric_limits<double>::infinity();
     // The New God devours Blur every 4 s (NewGod.cpp), a loss like its end: a source that keeps firing gives it back at once.
     const double devoured = steady || !cfg.var("reaps per second") ? devourPeriod() : 0.0;
     if (devoured > 0.0) lasts = std::min(lasts, devoured);
+    // "Gains Blur when Energy Shield starts to Charge": at each start (DefenceStates.cpp), the first one after Blur has run out, or
+    // each one with Valerie's refresh. ASSUMED: the starts come evenly.
+    if (const double starts = flagSet("BlurOnShieldCharge") && !source ? shieldChargeStartsEvery() : 0.0; starts > 0.0) {
+        if (!std::isfinite(lasts) || std::max(refresh, starts) < lasts) {
+            source = steady = true;
+            if (std::isfinite(refresh)) refresh = std::max(refresh, starts);
+        }
+        if (!source) regainAfter = std::min(regainAfter, starts * std::ceil(lasts / starts - 1e-9) - lasts);
+    }
     double average = 0.0, cycle = 0.0;   // cycle: seconds between Blur ending (or being refreshed)
     bool refreshed = false;
     if (source && !std::isfinite(lasts)) {

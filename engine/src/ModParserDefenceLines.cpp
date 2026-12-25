@@ -373,6 +373,74 @@ void addCastEffects(std::vector<Rule>& r) {
                      }});
 }
 
+// Defences that also give damage, or cost what gives it (owner, 2026-12-25: count them in the DPS too).
+void addDefenceDamageLines(std::vector<Rule>& r) {
+    // Witch's Cauldron: every time Energy Shield fills up it is gone, and for the seconds after it these are up (Defence.cpp
+    // fullShieldEvery).
+    r.push_back(Rule{re(kStart + "when at full energy shield, removes all energy shields, \\+" + kValue + "% additional max mana, and \\+" + kValue +
+                        "% additional spell damage for ([\\d.]+) ?s" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod lost = make("PoolLoss", ModType::Base, 100.0);
+                         lost.group = "shield|max|Full|0";
+                         out.push_back(std::move(lost));
+                         out.push_back(make("FullShieldMana", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = m[3].str();
+                         out.push_back(make("FullShieldSpellDamage", ModType::Base, std::stod(m[2].str())));
+                         out.back().group = m[3].str();
+                         return true;
+                     }});
+    // Elixir of Immortality. ASSUMED: the Temporary Mana part is not counted (what fills it is not worked out).
+    r.push_back(Rule{re(kStart + "for every temporary life equal to " + kValue + "% of base max life or temporary mana equal to (?:[\\d.]+% of )?base max mana, \\+?" + kValue +
+                        "% additional damage, up to \\+?" + kValue + "%" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("DamagePerTemporaryLife", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str() + "|" + m[3].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Interlocking Soul (owner, 2026-12-25: every Minion's attack costs you).
+    r.push_back(Rule{re(kStart + "consumes " + kValue + "% of max life when (you use summon skills|minions attack)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("PoolLoss", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = m[2].str() == "minions attack" ? "life|max|MinionAttack|0" : "life|max|Summon|0";
+                         return true;
+                     }});
+    // Ghost Slaughter, corroded: the Rating is gone too (Buffs.cpp fervor).
+    r.push_back(Rule{re(kStart + "consumes all fervor rating when at low life\\. restores " + kValue + "% life for every fervor rating consumed\\. interval: ?([\\d.]+) ?s" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FervorToLife", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = m[2].str();
+                         return true;
+                     }});
+    // Ice Pulse, and its corroded line for Spell Skills only.
+    r.push_back(Rule{re(kStart + "converts (?:" + kValue + "% of|(spell) skills') mana cost to life cost" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         if (m[1].matched && std::stod(m[1].str()) >= 100.0) {
+                             out.push_back(make("ManaCostToLife", ModType::Flag, 1.0));
+                             return true;
+                         }
+                         out.push_back(make("ManaCostToLifeShare", ModType::Base, m[1].matched ? std::stod(m[1].str()) : 100.0));
+                         if (m[2].matched) out.back().requiredTags = bit(SkillTag::Spell);
+                         return true;
+                     }});
+    // Preparation (core talent).
+    r.push_back(Rule{re(kStart + "adds " + kValue + " max energy shield for every ([\\d.]+) mana consumed recently" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxEnergyShield", ModType::Base, std::stod(m[1].str())));
+                         out.back().per = PerStat{.var = "mana consumed recently", .per = std::stod(m[2].str())};
+                         return true;
+                     }});
+    // Obscure (tlidb /cn/: "when the skill is cast, 15.25% of max Blur Rating as Blur Rating").
+    r.push_back(valueRule("^\\+?" + kValue + "% blur rating above its max stack when casting skills", "BlurRatingOnCast"));
+    r.push_back(Rule{re("^blur rating \\+" + kValue + "% of max blur rating every time you evade or avoid damage(?: while the skill lasts)?\\. interval: ?([\\d.]+) ?s" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BlurRatingOnAvoid", ModType::Base, std::stod(m[1].str())));
+                         out.back().group = m[2].str();
+                         return true;
+                     }});
+    r.push_back(flagRule("^gains blur when energy shield starts to charge", {"BlurOnShieldCharge"}));   // Lich
+}
+
 // Block, avoidance and resistance lines that change how a hit is mitigated.
 void addMitigationLines(std::vector<Rule>& r) {
     // Castling. tlidb's Chinese page: Block Chance is the Block Ratio, and against each damage form the ratio is that form's
@@ -433,6 +501,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addNearbyLines(r);
     addTakenLines(r);
     addMitigationLines(r);
+    addDefenceDamageLines(r);
     addTemporaryLines(r);
     addFatalLines(r);
     addCastEffects(r);

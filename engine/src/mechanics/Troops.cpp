@@ -1060,6 +1060,10 @@ void CalcContext::troopSheet() {
         });
     }
     r.castsPerSecond = 0.0;
+    // Interlocking Soul (DefenceStates.cpp). ASSUMED: a Minion attacks with its skills that have the Attack tag.
+    for (std::size_t i = 0; i < n; ++i)
+        if (!s.minions.skills[i].empower && (s.minions.skills[i].tags & bit(SkillTag::Attack))) r.minionAttacksPerSecond += s.minions.troops * alive * perSecond[i];
+    r.summonUsesPerSecond = recasts;
     r.breakdown.add("DPS", std::format("{:.3g} troops x {:.4g} = {:.4g} DPS", s.minions.troops * alive, perTroop, r.dps));
 }
 

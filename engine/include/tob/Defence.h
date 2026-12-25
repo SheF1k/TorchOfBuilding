@@ -38,6 +38,7 @@ struct Defences {
     double maxLife = 0.0;
     double maxMana = 0.0;
     double maxEnergyShield = 0.0;
+    double shieldFullEvery = 0.0;   // s between two times it is full and a line takes it; 0: none does
     struct Seal {
         std::string skill;
         double percent = 0.0;   // of Max Mana, or of Max Life when it seals Life

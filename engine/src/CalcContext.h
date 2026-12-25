@@ -100,6 +100,8 @@ struct CalcContext {
     bool chargeKnown = false;   // the Energy Shield Charge is worked out with what the build does (shieldCharge)
     void defenceStates();
     void overShield();
+    void defenceDamage();
+    double shieldChargeStartsEvery();
     void fortitude();
     void shieldCharge();
 
@@ -403,6 +405,8 @@ struct CalcContext {
     double terraCastRate = 0.0;
     void warcry();
     void fervor();
+    double fervorToLife(double rating, double perSecond);
+    double blurFromAvoiding();
     void tranquility();
     void fervorDistance(bool fervorOn);
     void blur();
@@ -620,6 +624,7 @@ struct CalcContext {
     // --- Rosa.cpp -------------------------------------------------------------------------------------------
     void unsulliedBlade();
     void mysticMercury();
+    double lifeCostShare();
     double skillCost();          // Context.cpp: the main skill's cost a cast (Mana, or Life with ManaCostToLife)
     double manaSpentPerSecond(double useRate);
     double skillCostPerCast();   // Context.cpp: the main skill's Mana Cost a cast (0 when it costs Life)

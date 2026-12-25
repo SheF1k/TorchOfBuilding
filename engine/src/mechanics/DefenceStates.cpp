@@ -54,6 +54,40 @@ void CalcContext::defenceStates() {
     else laterDefences();   // Context.cpp
 }
 
+// Damage from the defences (owner, 2026-12-25): Witch's Cauldron's for its share of the time, and Elixir of Immortality's for the
+// Temporary Life held. "Per X%" steps count fractions (owner, 2026-10-31).
+void CalcContext::defenceDamage() {
+    const Defences& d = r.defences;
+    std::vector<Mod> added;   // db.add may move the mods the loop reads
+    for (const Mod& m : db.mods()) {
+        if ((m.stat != "FullShieldSpellDamage" && m.stat != "DamagePerTemporaryLife") || !db.applies(m, ctx)) continue;
+        if (m.stat == "FullShieldSpellDamage" && d.shieldFullEvery > 0.0) {
+            const double up = std::min(1.0, std::stod(m.group) / d.shieldFullEvery);
+            added.push_back(builtin("Damage", ModType::Additional, m.value * up, m.source));
+            added.back().requiredTags = bit(SkillTag::Spell);
+            r.breakdown.add("Buffs", std::format("Energy Shield full every {:.2f} s, then gone: its buff is up {:.0f}% of the time", d.shieldFullEvery, up * 100.0));
+        }
+        if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife > 0.0 && d.maxLife > 0.0) {
+            const auto bar = m.group.find('|');
+            const double steps = d.temporaryLife / d.maxLife * 100.0 / std::stod(m.group.substr(0, bar));
+            added.push_back(builtin("Damage", ModType::Additional, std::min(std::stod(m.group.substr(bar + 1)), m.value * steps), m.source));
+        }
+    }
+    db.add(added);
+}
+
+// The seconds between two starts of the Energy Shield Charge; 0: it never starts (full, with nothing to take it). It starts after
+// each time a line takes it at full, and after each enemy hit (Config "seconds between enemy hits") that leaves it time to.
+double CalcContext::shieldChargeStartsEvery() {
+    const Defences& d = r.defences;
+    if (d.maxEnergyShield <= 0.0) return 0.0;
+    double every = d.shieldFullEvery;
+    constexpr double kDelay = 2.0;   // tlidb Shield, as HitSurvival.cpp plays it
+    if (d.enemyHitEvery > 0.0 && (d.shieldCharge.startEvery > 0.0 || d.enemyHitEvery > kDelay * d.energyShieldChargeIntervalMultiplier))
+        every = every > 0.0 ? std::min(every, d.enemyHitEvery) : d.enemyHitEvery;
+    return every;
+}
+
 // Over-Shield Module: "-50% additional damage taken when casting Ingenuity Overload for 1s", for its share of the time.
 void CalcContext::overShield() {
     const double casts = overloadsPerSecond;
@@ -97,6 +131,8 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
     setFightRates(r.defences, [&](std::string_view need) {
         if (need == "Hit") return hits;
         if (need == "Cast") return r.castsPerSecond;
+        if (need == "MinionAttack") return r.minionAttacksPerSecond;
+        if (need == "Summon") return r.summonUsesPerSecond;
         if (need == "Whimsy") return r.whimsyExplosionsPerSecond;
         if (need == "Wilt") return std::ranges::find(r.enemyAilments, "Wilt") != r.enemyAilments.end() ? hits : 0.0;
         if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;

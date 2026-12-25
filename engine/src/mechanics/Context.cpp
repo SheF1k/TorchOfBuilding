@@ -388,7 +388,12 @@ double CalcContext::skillCost() {
 }
 
 double CalcContext::skillCostPerCast() {
-    return flagSet("ManaCostToLife") ? 0.0 : skillCost();
+    return skillCost() * (1.0 - lifeCostShare());
+}
+
+// The share (0-1) of the cost paid with Life: Arcane all of it, Ice Pulse half (its corroded line all of a Spell Skill's).
+double CalcContext::lifeCostShare() {
+    return flagSet("ManaCostToLife") ? 1.0 : std::clamp(base("ManaCostToLifeShare") / 100.0, 0.0, 1.0);
 }
 
 // The Mana the skill spends a second at `useRate` uses a second: its cost, and
@@ -408,7 +413,7 @@ double CalcContext::manaSpentPerSecond(double useRate) {
 
 void CalcContext::skillCosts() {
     const double skillCost = this->skillCost();
-    const bool costsLife = flagSet("ManaCostToLife");
+    const double lifeCost = skillCost * lifeCostShare();
     if (!cfg.var("mana consumed recently"))
         cfg.vars["mana consumed recently"] =
             (rosaManaPerSecond >= 0.0 ? rosaManaPerSecond : manaSpentPerSecond(cfg.varOr("useRate per second", r.castsPerSecond))) * kRecentlySeconds;
@@ -419,12 +424,12 @@ void CalcContext::skillCosts() {
         if (m.stat == "LifeConsumedPerCast") consumedPerCast += m.value;
         else if (m.stat == "LifeConsumedPerSecond") lifePerSecond += m.value;
     }
-    r.lifeCostPerCast = costsLife ? skillCost : 0.0;
+    r.lifeCostPerCast = lifeCost;
     r.lifeConsumedPerCast = consumedPerCast;
     r.lifeConsumedPerSecond = lifePerSecond;
     if (!cfg.var("life consumed recently")) {
         double perCast = consumedPerCast;
-        if (const double maxLife = cfg.varOr("max life", 0.0); costsLife && maxLife > 0.0) perCast += skillCost / maxLife * 100.0;
+        if (const double maxLife = cfg.varOr("max life", 0.0); maxLife > 0.0) perCast += lifeCost / maxLife * 100.0;
         // Casts from the first pass (an attack's rate is worked out later in this one).
         const double casts = cfg.varOr("casts per second", r.castsPerSecond);
         cfg.vars["life consumed recently"] = kRecentlySeconds * (perCast * casts + lifePerSecond);

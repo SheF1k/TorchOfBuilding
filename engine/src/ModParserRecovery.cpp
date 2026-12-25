@@ -41,6 +41,7 @@ constexpr Trigger kTriggers[] = {
     {"and knocks back nearby enemies when at low life", "Low"},
     {"when suffer a severe injury", "Severe"},
     {"when suffering a severe injury", "Severe"},
+    {"when summon skills are used", "Summon"},
     {"when taking a severe injury", "Severe"},   // Resilient
 };
 

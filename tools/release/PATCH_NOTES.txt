@@ -44,6 +44,9 @@ Defences and recovery
 - Blur's own effect counts: 0.25% chance to avoid damage for each point of Blur Rating.
 - Castling, Gargoyle Horn's Block Chance, Reactive Rainbow, Origin Tartarus: Frost Shield, Revealed Truth's Blur and
   Magister's Dirge's Max Energy Shield stacks count.
+- Defences that also change DPS count: Witch's Cauldron, Elixir of Immortality's damage, Preparation's Max Energy Shield, Ice
+  Pulse's Life cost, Obscure's Blur Rating, Blur from the Energy Shield Charge, and Ghost Slaughter's Fervor for Life.
+- Interlocking Soul's Life for each Minion attack counts in what you spend.
 - Life and Energy Shield your own skills and gear take count in the hits over time, and the Main tab shows them a second.
 - With Magister's Dirge, max hit counts the 60% of Energy Shield that is always there. Strange Snow's Life likewise.
 - Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The

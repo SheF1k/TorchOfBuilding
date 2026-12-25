@@ -206,6 +206,8 @@ struct SkillDpsResult {
     // The main skill's Life costs (skillCosts): a flat Life cost per cast (Life points), and "consumes X% of current Life"
     // per cast and per second (%). Seething Silhouette's Life swing reads them (owner, 2026-11-09).
     double lifeCostPerCast = 0.0, lifeConsumedPerCast = 0.0, lifeConsumedPerSecond = 0.0;
+    double minionAttacksPerSecond = 0.0;       // every Minion of the skill's together
+    double summonUsesPerSecond = 0.0;          // the Summon Skill itself, in a settled fight
     double whimsyExplosionsPerSecond = 0.0;    // Escapist's (SpellBurst.cpp)
     double manaConsumedPerSecond = 0.0;        // the main skill's Mana costs a second ("for every 10% Mana consumed")
     std::vector<std::string> enemyAilments;     // the ailments on the enemy ("Ignite", "Numbed", ...), for the next pass
