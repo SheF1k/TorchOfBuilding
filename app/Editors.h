@@ -59,6 +59,7 @@ public:
     SkillsEditor(const nlohmann::json& skillData, const nlohmann::json& traitData, QWidget* parent = nullptr);
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
     void setBuild(nlohmann::json* build, bool keepView = false);
+    const nlohmann::json& skillData() const { return skillData_; }
     // Synthetic Troop Module affixes (module_affixes.json), offered for a selected Module skill.
     void setModuleAffixes(const nlohmann::json& affixes);
     // What the Upgrades tab may put in place of the support in slot `slot` of skill `index`: ready entries at that support's
@@ -172,6 +173,7 @@ private:
     void storeCanvasLines(nlohmann::json& sup);
     void showMedium();
     void mediumEdited();
+    void makeMagiBox();   // the Spirit Magi in the map, with who Iris is Merged with
     void showModuleAffixes();
     void rankSupports(int slot);
     void openSkillPicker(const std::string& kind, int index);

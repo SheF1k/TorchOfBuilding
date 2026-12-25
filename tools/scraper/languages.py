@@ -9,15 +9,20 @@ tlidb serves every page in each of the game's languages under the same slug, and
          lang::key in app/Lang.cpp must agree). A number the text says that English does not stays as it is.
          Some lines hold only for some of their numbers (template()): "fixed", line -> [[number or null, ...], text].
   names  items, gear types and categories by their English name, matched by the page they link to; body parts; core talents;
-         what a legendary's random lines are called.
+         what a legendary's random lines are called; skills, their tags and stats.
+  skills the skill names, tags and stats that differ from "names" ("Sentry" is also an item).
 
-A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the Crafter and the New item window so far: gear types,
-Vorax limbs, legendaries and the Craft page.
+Skills carry no modifier ids, so theirs are matched by place: the same block, level and line of the same page, against the
+English text in skills.json. Synthetic Troop Module affixes are matched by their hover card's id.
+
+A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
+Crafter, the New item window and the Skills tab so far: gear types, Vorax limbs, legendaries, the Craft page and skills.
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import json
 import re
 import sys
@@ -34,6 +39,7 @@ NUMBER = r"\d+(?:\.\d+)?"
 TOKEN = re.compile(rf"{NUMBER}{RANGE}|{RANGE}|{NUMBER}")   # "52(43–60)", "(43–60)" or "52"
 
 
+NUMBERS = re.compile(rf"(?<!\{{){NUMBER}(?!\}})")   # not a "{0}"
 BRACKETS = re.compile(r"\[([^\]]+)\]")
 
 
@@ -114,6 +120,105 @@ def groups(soup: BeautifulSoup) -> list[str]:
     return [" ".join(GROUP.match(t).group(1).split()) for t in soup.find_all(string=GROUP)]
 
 
+TIERS_START = "<th  >Tier</th>"   # a "Progression" table's first heading, English on every page
+
+
+SAID = {"1": "", "2": r"twice|two|second|double", "3": r"three|third|triple", "4": r"four", "5": r"five|fifth"}
+
+
+def other_numbers(english: str, made: str) -> list[str]:
+    """The numbers of the other line that English neither writes nor says ("twice"; "for every stack" is one)."""
+    return [n for n in dict.fromkeys(NUMBERS.findall(made)) if n not in NUMBERS.findall(english)
+            and not (n in SAID and re.search(SAID[n], english, re.IGNORECASE))]
+
+
+def skill_pairs(slug: str, skill: dict, html: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    """A skill page's (English, other) names and lines, and what did not pair up."""
+    other = tlidb.parse_skill(slug, html)
+    named = [(skill["name"], other["name"])]
+    lines: list[tuple[str, str]] = []
+    left: list[str] = []
+
+    def pair(what: str, ours: list[str], theirs: list[str], into: list[tuple[str, str]]) -> None:
+        if len(ours) == len(theirs):
+            into.extend(zip(ours, theirs))
+        else:
+            left.append(f"{slug}: {what}")
+
+    pair("tags", skill["tags"], other["tags"], named)
+    stats = [(label.rstrip("："), value) for label, value in other["stats"].items()]
+    pair("stats", list(skill["stats"]), [label for label, _ in stats], named)
+    if len(stats) == len(skill["stats"]):
+        for ours, (_, theirs) in zip(skill["stats"].values(), stats):
+            if not re.search(r"\d", ours):   # "Strength, Intelligence", "Instant"
+                named.append((ours, theirs))
+            elif re.search(r"[A-Za-z]{2}", ours):   # "1.5 s" stays as it is
+                lines.append((ours, theirs))
+    if skill.get("restriction"):
+        named.append((skill["restriction"], other.get("restriction", "")))
+    pair("blocks", skill["description"], other["description"], blocks := [])
+    for ours, theirs in blocks:
+        pair("description", ours, theirs, lines)
+    levels = {level["level"]: level["text"] for level in other["levels"]}
+    for level in skill["levels"]:
+        pair(f"level {level['level']}", level["text"], levels.get(level["level"], []), lines)
+    tiers = tlidb.parse_medium_tiers(html, TIERS_START)
+    if skill.get("tiers"):
+        pair("tiers", [t["lines"] for t in skill["tiers"]], [t["lines"] for t in tiers], rows := [])
+        for ours, theirs in rows:
+            pair("tier", ours, theirs, lines)
+    return named, list(dict.fromkeys(lines)), left
+
+
+def read_skill(job: tuple[str, dict, Path, str]) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    slug, skill, folder, tlidb.LANG = job
+    return skill_pairs(slug, skill, (folder / f"{slug}.html").read_text(encoding="utf-8"))
+
+
+def module_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    """The Synthetic Troop Module affixes ("Haste Protocol") and their lines, by the id cmd_modules() keeps."""
+    ours = {a["id"]: (name, a["lines"]) for name, a in
+            json.loads((tlidb.JSON_DIR / "module_affixes.json").read_text(encoding="utf-8")).items() if "id" in a}
+    named, lines, left = [], [], []
+    page = fetcher.get("Module_Ratlin_Stormer_Captain")
+    for link in dict.fromkeys(re.findall(r'data-hover="([^"]*Hyperlink[^"]+)"', page)):
+        hover = BeautifulSoup(fetcher.get(link), "html.parser")
+        title, card = hover.select_one(".card-title[data-id]"), hover.select_one(".card-text")
+        if not title or not card or (found := ours.pop(772000000 + int(title["data-id"]) - 2000, None)) is None:
+            continue
+        named.append((found[0], title.get_text(" ", strip=True)))
+        text = tlidb.text_lines(card)
+        if len(text) == len(found[1]):
+            lines += zip(found[1], text)
+        else:
+            left.append(f"Module affix {found[0]}")
+    return named, lines, left + [f"Module affix {name}" for name, _ in ours.values()]
+
+
+# skills_owner.json's skills have no page of their own: tlidb shows the item or trait that gives one, linking its hover
+# card. Which card it is: the first with this number in its text.
+KEPT_BY_HAND = {"True Flame Immolation": "233", "Burst": "340", "Cold Pulse": "4"}
+
+
+def kept_pairs(fetcher: tlidb.Fetcher) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    skills = json.loads((tlidb.JSON_DIR / "skills_owner.json").read_text(encoding="utf-8"))
+    named, lines, left = [], [], []
+    for name, number in KEPT_BY_HAND.items():
+        page = BeautifulSoup(fetcher.get(skills[name]["slug"]), "html.parser").select_one(".popupItem")
+        for link in dict.fromkeys(a["data-hover"] for a in page.select("[data-hover*=Hyperlink]")):
+            hover = BeautifulSoup(fetcher.get(link), "html.parser")
+            title, card = hover.select_one(".card-title"), hover.select_one(".card-text")
+            if title and card and number in NUMBERS.findall(card.get_text(" ")):
+                named.append((name, title.get_text(" ", strip=True)))
+                ours, theirs = skills[name]["description"][0], tlidb.text_lines(card)
+                if len(ours) == len(theirs):
+                    lines += zip(ours, theirs)
+                break
+        else:
+            left.append(name)
+    return named, lines, left
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("code", choices=CODES)
@@ -172,6 +277,44 @@ def main() -> int:
             for en, word in zip(ours, theirs_words):
                 if en and word and not re.search(r"\d", en):
                     named.setdefault(en, collections.Counter())[word] += 1
+    skills = json.loads((tlidb.JSON_DIR / "skills.json").read_text(encoding="utf-8"))
+    for i, skill in enumerate(skills.values(), 1):
+        try:
+            fetcher.get(skill["slug"])
+        except RuntimeError as e:
+            missing.append(f"{skill['slug']}: {e}")
+        if args.fetch_only and i % 25 == 0:
+            print(f"[{i}/{len(skills)}] {skill['slug']}", flush=True)
+    changed = []
+    skill_lines: dict[tuple, collections.Counter] = {}
+    of_skills: dict[str, collections.Counter] = {}
+    if not args.fetch_only:
+        jobs = [(s["slug"], s, tlidb.RAW_DIR, tlidb.LANG) for s in skills.values() if (tlidb.RAW_DIR / f"{s['slug']}.html").exists()]
+        with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
+            read = list(pool.map(read_skill, jobs, chunksize=20))
+        split: list[tuple[str, str]] = []
+        for pairs, texts, left in [*read, module_pairs(fetcher), kept_pairs(fetcher)]:
+            unmatched += left
+            for en, name in pairs:
+                if en and name:
+                    of_skills.setdefault(en, collections.Counter())[name] += 1
+            for en, line in texts:
+                # One roll of two lines ("a | b"): the app looks each up.
+                if " | " in en and en.count(" | ") == line.count(" | "):
+                    split += zip(en.split(" | "), line.split(" | "))
+                else:
+                    split.append((en, line))
+        for en, line in split:
+            made = template(en, line)
+            # A number English does not have: the page was changed since skills.json, and would show a wrong one.
+            if made and (new := other_numbers(en, made[1])):
+                changed.append(f"{new}: {en} -> {line}")
+            elif made is None:
+                unmatched.append(en)
+            else:
+                skill_lines.setdefault((key(en), made[0]), collections.Counter())[made[1]] += 1
+    # A line gear has too keeps the words matched by its id.
+    lines = skill_lines | lines
     if missing:
         print("not fetched:", *missing, sep="\n  ")
     if args.fetch_only:
@@ -185,13 +328,17 @@ def main() -> int:
     for (line, holds), text in sorted(best.items(), key=lambda e: (e[0][0], [h or "" for h in e[0][1]])):
         if any(holds):
             fixed.setdefault(line, []).append([list(holds), text])
+    # tlidb's own menu links the gear types in English on every page: a name left as it is counts for nothing.
+    usual = lambda found: {k: min(o, key=lambda t: (-o[t], t)) for k, c in sorted(found.items()) if (o := {t: n for t, n in c.items() if t != k})}
+    all_names, skill_names = usual(named), usual(of_skills)
     out = {
         "_comment": f"The game's {args.code} text, from tlidb's /{tlidb.LANG}/ pages (tools/scraper/languages.py), matched by the "
                     "game's modifier ids and by page. Do not edit by hand.",
         "lines": {line: text for (line, holds), text in sorted(best.items(), key=lambda e: e[0][0]) if not any(holds)},
         "fixed": fixed,
-        # tlidb's own menu links the gear types in English on every page: a name left as it is counts for nothing.
-        "names": {k: min(o, key=lambda t: (-o[t], t)) for k, c in sorted(named.items()) if (o := {t: n for t, n in c.items() if t != k})},
+        "names": dict(sorted((skill_names | all_names).items())),
+        # Skills, tags and stats the game calls something else than the item or talent of that English name.
+        "skills": {k: t for k, t in skill_names.items() if all_names.get(k, t) != t},
     }
     path = tlidb.JSON_DIR / "lang" / f"{args.code}.json"
     path.parent.mkdir(exist_ok=True)
@@ -200,6 +347,8 @@ def main() -> int:
     print(f"{len(out['lines'])} lines, {len(fixed)} fixed ones, {len(out['names'])} names; {len(left)} lines not matched")
     for k in left:
         print("  not matched:", k)
+    for c in changed:
+        print("  other numbers", c)
     for (line, _), c in sorted(unsure.items(), key=lambda e: e[0][0]):
         print("  two orders:", line, dict(c))
     return 0

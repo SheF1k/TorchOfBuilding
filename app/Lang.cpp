@@ -30,8 +30,9 @@ struct Text {
     };
     QHash<QString, std::vector<Fixed>> fixed;
     QHash<QString, QString> names;
+    QHash<QString, QString> skills;   // skill names, tags and stats that differ from `names`
 };
-Text& text() {
+Text& words() {
     static Text t;
     return t;
 }
@@ -43,13 +44,13 @@ bool offered(const QString& code) {
 
 // The line for these numbers, before they are put in; empty when the language has none.
 QString lineFor(const QString& plain, const QStringList& numbers) {
-    if (const auto fixed = text().fixed.constFind(plain); fixed != text().fixed.constEnd())
+    if (const auto fixed = words().fixed.constFind(plain); fixed != words().fixed.constEnd())
         for (const Text::Fixed& f : *fixed) {
             bool holds = f.numbers.size() == numbers.size();
             for (qsizetype i = 0; holds && i < numbers.size(); ++i) holds = f.numbers[i].isEmpty() || f.numbers[i] == numbers[i];
             if (holds) return f.text;
         }
-    return text().lines.value(plain);
+    return words().lines.value(plain);
 }
 
 // Empty when the language has no such line.
@@ -113,7 +114,7 @@ void start() {
 }
 
 void loadGameText(const QString& dataDir) {
-    text() = {};
+    words() = {};
     if (english()) return;
     QFile file(QDir(dataDir).filePath("json/lang/" + g_running + ".json"));
     if (!file.open(QIODevice::ReadOnly)) return;
@@ -125,14 +126,15 @@ void loadGameText(const QString& dataDir) {
         for (const auto& [english, other] : found->items())
             into.insert(QString::fromStdString(english), QString::fromStdString(other.get<std::string>()));
     };
-    read("lines", text().lines);
-    read("names", text().names);
+    read("lines", words().lines);
+    read("names", words().names);
+    read("skills", words().skills);
     if (const auto fixed = json.find("fixed"); fixed != json.end())
         for (const auto& [english, lines] : fixed->items())
             for (const auto& entry : lines) {
                 Text::Fixed f{{}, QString::fromStdString(entry[1].get<std::string>())};
                 for (const auto& n : entry[0]) f.numbers << (n.is_null() ? QString() : QString::fromStdString(n.get<std::string>()));
-                text().fixed[QString::fromStdString(english)].push_back(std::move(f));
+                words().fixed[QString::fromStdString(english)].push_back(std::move(f));
             }
 }
 
@@ -152,7 +154,7 @@ QString key(const QString& line, QStringList* numbers) {
 }
 
 QString line(const QString& english) {
-    if (text().lines.isEmpty()) return english;
+    if (words().lines.isEmpty()) return english;
     QStringList out;
     for (const QString& one : english.split('\n')) {
         const QString other = translated(one);
@@ -161,6 +163,22 @@ QString line(const QString& english) {
     return out.join('\n');
 }
 
-QString name(const QString& english) { return text().names.value(english, english); }
+QString text(const QString& english) {
+    if (lang::english()) return english;
+    QStringList lines = english.split('\n');
+    for (QString& one : lines) {
+        QStringList parts = one.split(" | ");
+        for (QString& part : parts) {
+            const QString other = line(part);
+            part = other == part ? name(part) : other;
+        }
+        one = parts.join(" | ");
+    }
+    return lines.join('\n');
+}
+
+QString name(const QString& english) { return words().names.value(english, english); }
+
+QString skill(const QString& english) { return words().skills.value(english, name(english)); }
 
 }  // namespace lang

@@ -1,8 +1,8 @@
 # The app in other languages
 
-A pilot (2026-12-25): the Settings window, the Gear tab, the Crafter and the New item window in Simplified Chinese (`zh_CN`),
-chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
-other tabs use too (the inventory picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
+So far (2026-12-25): the Settings window, the Gear tab, the Crafter, the New item window and the Skills tab in Simplified
+Chinese (`zh_CN`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
+other tabs use too (the inventory picker, the skill picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 
 **English stays the working language.** Builds, the engine, the parser, share codes and every key hold the game's English
 text. A text is translated where it is drawn and nowhere else, so a build and its DPS are the same in every language.
@@ -11,10 +11,12 @@ Two kinds of text (`app/Lang.h`):
 
 | | The app's own words | The game's text |
 |---|---|---|
-| In the code | `tr("...")` | `lang::line(...)`, `lang::name(...)` |
+| In the code | `tr("...")` | `lang::line(...)`, `lang::name(...)`, `lang::skill(...)` for skills, their tags and stats |
 | Kept in | `app/lang/<code>.ts` (Qt Linguist) | `data/json/lang/<code>.json` |
-| Comes from | translators | tlidb's pages in that language, matched by the game's modifier ids (`tools/scraper/languages.py`) |
+| Comes from | translators | tlidb's pages in that language, matched by the game's modifier ids, skills by their page and level (`tools/scraper/languages.py`) |
 | If missing | English | English |
+
+A skill's hover card is translated only where its tab is (`SkillCard::showFor(..., translated)`).
 
 Never write a translation of a game line by hand or by guess: a line tlidb does not have stays in English.
 
@@ -22,7 +24,9 @@ Never write a translation of a game line by hand or by guess: a line tlidb does 
 1. Write it as `tr("...")`, whole sentences with `%1` for what is put in; never glue parts together, word order differs.
 2. `cmake --build --preset msvc-release --target tob_lupdate` puts it in every `.ts`.
 3. Translate it there. A text marked `unfinished` is a draft no native speaker has confirmed: it is shown, and Qt Linguist
-   lists it. Marking it done in Linguist is the review.
+   lists it. Marking it done in Linguist is the review. A game term in it (a corrosion, a tab of the crafting screen) is the
+   game's own word: look at tlidb's live page in both languages (tlidb.com/en/Corrosion, /cn/Corrosion), not only at the
+   pages kept in `data/raw`.
 
 ## Corrections from players
 No native speaker has gone through the Chinese yet, so the language is marked as a draft (`Language::draft` in `app/Lang.cpp`;
@@ -39,10 +43,8 @@ the English text as their data, and its rows keep `text()` in English beside wha
 `tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
 
 ## Adding a language
-A name tlidb has no Chinese for stays in English (the Vorax corrosions: Festered, Hyperplastic, ...).
-
 tlidb has `cn`, `tw`, `ko`, `ja` and `ru`. Add the code to `CODES` in `languages.py`, `TOB_LANGUAGES` in
-`app/CMakeLists.txt` and `lang::all()`; run `python tools/scraper/languages.py <code>` (about 15 minutes the first time, the
+`app/CMakeLists.txt` and `lang::all()`; run `python tools/scraper/languages.py <code>` (about 50 minutes the first time, the
 pages are then kept in `data/raw/`), and `tob_lupdate`. `lang::start` names the font for Chinese; another script may need its own.
 
 `TOB_LANG=<code>` starts the app in a language without changing the setting; `TOB_LANGUAGE_SHOT=<folder>` makes the

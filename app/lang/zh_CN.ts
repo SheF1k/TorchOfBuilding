@@ -177,23 +177,23 @@
     </message>
     <message>
         <source>Festered (corroded only)</source>
-        <translation type="unfinished">Festered（仅变为已侵蚀）</translation>
+        <translation type="unfinished">溃烂（仅变为已侵蚀）</translation>
     </message>
     <message>
         <source>Hyperplastic (1 affix +1-2 tiers)</source>
-        <translation type="unfinished">Hyperplastic（1 条词缀提升 1-2 阶）</translation>
+        <translation type="unfinished">增生（1 条词缀提升 1-2 阶）</translation>
     </message>
     <message>
         <source>Limb-Stitched (2 affixes +1-2 tiers)</source>
-        <translation type="unfinished">Limb-Stitched（2 条词缀提升 1-2 阶）</translation>
+        <translation type="unfinished">接肢（2 条词缀提升 1-2 阶）</translation>
     </message>
     <message>
         <source>Metamorphosized (all prefixes +1-2 tiers)</source>
-        <translation type="unfinished">Metamorphosized（所有前缀提升 1-2 阶）</translation>
+        <translation type="unfinished">蜕化（所有前缀提升 1-2 阶）</translation>
     </message>
     <message>
         <source>Derived (all suffixes +1-2 tiers)</source>
-        <translation type="unfinished">Derived（所有后缀提升 1-2 阶）</translation>
+        <translation type="unfinished">衍化（所有后缀提升 1-2 阶）</translation>
     </message>
     <message>
         <source>Void or Chaos (corroded, values only)</source>
@@ -683,6 +683,17 @@
     <message>
         <source>Worn now: %1</source>
         <translation type="unfinished">当前穿戴：%1</translation>
+    </message>
+</context>
+<context>
+    <name>HexButton</name>
+    <message>
+        <source>Locked</source>
+        <translation type="unfinished">未解锁</translation>
+    </message>
+    <message>
+        <source>Select skill</source>
+        <translation type="unfinished">选择技能</translation>
     </message>
 </context>
 <context>
@@ -1400,8 +1411,426 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only Settings, the Gear tab, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前仅翻译了“设置”、装备标签页、打造器和“新建装备”窗口，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only Settings, the Gear tab, the Crafter, the New item window and the Skills tab are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前仅翻译了“设置”、装备标签页、打造器、“新建装备”窗口和技能标签页，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
+    </message>
+</context>
+<context>
+    <name>SkillBoard</name>
+    <message>
+        <source>Energy</source>
+        <translation type="unfinished">能量</translation>
+    </message>
+</context>
+<context>
+    <name>SkillCard</name>
+    <message>
+        <source>Support Skill</source>
+        <translation type="unfinished">辅助技能</translation>
+    </message>
+    <message>
+        <source>Passive Skill</source>
+        <translation type="unfinished">被动技能</translation>
+    </message>
+    <message>
+        <source>Active Skill</source>
+        <translation type="unfinished">主动技能</translation>
+    </message>
+    <message>
+        <source>%1  ·  Lv. %2</source>
+        <translation type="unfinished">%1  ·  等级 %2</translation>
+    </message>
+    <message>
+        <source>%1 of 5 stars</source>
+        <translation type="unfinished">%1 / 5 星</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation type="unfinished">标签</translation>
+    </message>
+</context>
+<context>
+    <name>SkillPicker</name>
+    <message>
+        <source>Held by a trait</source>
+        <translation type="unfinished">由特性占用</translation>
+    </message>
+    <message>
+        <source>Picks go in this slot; click to fill the free slots instead</source>
+        <translation type="unfinished">所选技能会放入此栏位；点击可改为填入空栏位</translation>
+    </message>
+    <message>
+        <source>Click to change this slot&apos;s support</source>
+        <translation type="unfinished">点击可更换此栏位的辅助技能</translation>
+    </message>
+    <message>
+        <source>Slot %1</source>
+        <translation type="unfinished">栏位 %1</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">空</translation>
+    </message>
+    <message>
+        <source>Trait</source>
+        <translation type="unfinished">特性</translation>
+    </message>
+    <message>
+        <source>+%1 Energy</source>
+        <translation type="unfinished">+%1 能量</translation>
+    </message>
+    <message>
+        <source>No Energy</source>
+        <translation type="unfinished">不占用能量</translation>
+    </message>
+    <message>
+        <source>For %1</source>
+        <translation type="unfinished">用于 %1</translation>
+    </message>
+    <message>
+        <source>Equipped</source>
+        <translation type="unfinished">已装备</translation>
+    </message>
+    <message>
+        <source>Search names and card text</source>
+        <translation type="unfinished">按名称或卡片文字搜索（中英文均可）</translation>
+    </message>
+    <message>
+        <source>Tag Filter</source>
+        <translation type="unfinished">标签筛选</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">全部</translation>
+    </message>
+    <message>
+        <source>Show every skill</source>
+        <translation type="unfinished">显示全部技能</translation>
+    </message>
+    <message>
+        <source>Show only skills with the %1 tag (with other picked tags: skills with all of them)</source>
+        <translation type="unfinished">只显示带有“%1”标签的技能（同时选择多个标签时，只显示全部具备的技能）</translation>
+    </message>
+    <message>
+        <source>Remove from slot</source>
+        <translation type="unfinished">从栏位移除</translation>
+    </message>
+    <message>
+        <source>Gem level </source>
+        <translation type="unfinished">技能等级 </translation>
+    </message>
+    <message>
+        <source>The gem level of the skill picked, before &quot;+X Skill Level&quot; modifiers</source>
+        <translation type="unfinished">所选技能的等级，不含“+X 技能等级”词缀</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation type="unfinished">装配</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 goes in slot %2, which a trait holds.</source>
+        <translation type="unfinished">%1 应放入栏位 %2，但该栏位已被特性占用。</translation>
+    </message>
+    <message>
+        <source>%1 only goes in slot %2.</source>
+        <translation type="unfinished">%1 只能放入栏位 %2。</translation>
+    </message>
+    <message>
+        <source>%1 goes in slot %2, which is in use: click that slot below to change it.</source>
+        <translation type="unfinished">%1 应放入栏位 %2，但该栏位已在使用中：点击下方的该栏位即可更换。</translation>
+    </message>
+    <message>
+        <source>No free slot: click a slot below to change its support.</source>
+        <translation type="unfinished">没有空栏位：点击下方的栏位可更换其辅助技能。</translation>
+    </message>
+    <message>
+        <source>%1 cannot go on with %2 (slot %3): change that slot instead.</source>
+        <translation type="unfinished">%1 不能与 %2（栏位 %3）同时使用：请更换该栏位。</translation>
+    </message>
+    <message>
+        <source>Slot %1 is empty: slots fill in order, so fill it first.</source>
+        <translation type="unfinished">栏位 %1 为空：栏位须按顺序填入，请先填入该栏位。</translation>
+    </message>
+    <message>
+        <source>Picks go in slot %1. Click it again to fill the free slots instead.</source>
+        <translation type="unfinished">所选技能会放入栏位 %1。再次点击可改为填入空栏位。</translation>
+    </message>
+    <message>
+        <source>Picks fill the free slots in order. Click a slot to change only its support.</source>
+        <translation type="unfinished">所选技能会按顺序填入空栏位。点击某个栏位可只更换其辅助技能。</translation>
+    </message>
+    <message>
+        <source>Energy: &lt;b&gt;+%1&lt;/b&gt; of %2 left</source>
+        <translation type="unfinished">能量：&lt;b&gt;+%1&lt;/b&gt;（剩余 %2）</translation>
+    </message>
+    <message>
+        <source>Energy: &lt;b&gt;+%1&lt;/b&gt;</source>
+        <translation type="unfinished">能量：&lt;b&gt;+%1&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>(not enough)</source>
+        <translation type="unfinished">（不足）</translation>
+    </message>
+    <message>
+        <source>Equip %1</source>
+        <translation type="unfinished">装配 %1</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation type="unfinished">移除 %1</translation>
+    </message>
+</context>
+<context>
+    <name>SkillsEditor</name>
+    <message>
+        <source>Lv </source>
+        <translation type="unfinished">Lv </translation>
+    </message>
+    <message>
+        <source>Gem level, before &quot;+X Skill Level&quot; modifiers</source>
+        <translation type="unfinished">技能等级，不含“+X 技能等级”词缀</translation>
+    </message>
+    <message>
+        <source>The level with every &quot;+X Skill Level&quot; modifier (what the DPS uses)</source>
+        <translation type="unfinished">计入全部“+X 技能等级”词缀后的等级（DPS 计算所用）</translation>
+    </message>
+    <message>
+        <source>Full DPS</source>
+        <translation type="unfinished">总 DPS</translation>
+    </message>
+    <message>
+        <source>The main skill is always in the full DPS.</source>
+        <translation type="unfinished">主技能始终计入总 DPS。</translation>
+    </message>
+    <message>
+        <source>Include this skill&apos;s damage in the full DPS (worked out as if it were the main skill).</source>
+        <translation type="unfinished">将此技能的伤害计入总 DPS（按主技能的方式计算）。</translation>
+    </message>
+    <message>
+        <source>Hand Cast</source>
+        <translation type="unfinished">手动释放</translation>
+    </message>
+    <message>
+        <source>You cast this skill yourself. Off: only an Activation Medium, Preparation or a trigger casts it, so a
+hand-cast buff stays off; for the main skill, with a Mobility skill cast by hand, you cast that one all
+the time and its triggers cast the main skill.</source>
+        <translation type="unfinished">由你亲自释放此技能。关闭后，仅由触媒、预备或触发效果释放，因此
+需要手动释放的增益不会生效；对于主技能，若有手动释放的位移技能，则视为你持续释放
+该位移技能，并由其触发效果释放主技能。</translation>
+    </message>
+    <message>
+        <source>Rotation: </source>
+        <translation type="unfinished">循环：</translation>
+    </message>
+    <message>
+        <source>Casts of this skill in one round of your rotation, e.g. 3 Frost Spikes then 1 Thunder Spike.
+The Full DPS skills you cast by hand with a number here share your time by it; each one&apos;s DPS is
+scaled by its share. &quot;-&quot;: not in a rotation, counted at its full rate.</source>
+        <translation type="unfinished">一轮循环中此技能的释放次数，例如先释放 3 次碎冰刺击，再释放 1 次雷光刺击。
+在此填写次数的手动释放技能（已计入总 DPS）按次数分配你的时间，各自的 DPS 按其
+占比折算。“-”：不参与循环，按完整频率计算。</translation>
+    </message>
+    <message>
+        <source>Slot %1: (empty), double-click to pick a support</source>
+        <translation type="unfinished">栏位 %1：（空），双击选择辅助技能</translation>
+    </message>
+    <message>
+        <source>Slot %1: %2</source>
+        <translation type="unfinished">栏位 %1：%2</translation>
+    </message>
+    <message>
+        <source>Special Ammo slot %1</source>
+        <translation type="unfinished">特殊弹药槽位 %1</translation>
+    </message>
+    <message>
+        <source>Active skills (the first is the main skill)</source>
+        <translation type="unfinished">主动技能（第一个为主技能）</translation>
+    </message>
+    <message>
+        <source>Merged with:</source>
+        <translation type="unfinished">融合对象：</translation>
+    </message>
+    <message>
+        <source>Vigilant: the Spirit Magus you control. It gets Breeze and the Merged effects; the others are plain Magi unless Happiest Reunion merges them all.</source>
+        <translation type="unfinished">守望：你所操控的魔灵。它会获得暖风和融合效果；其他魔灵为普通魔灵，除非“最喜悦的重逢”将它们全部融合。</translation>
+    </message>
+    <message>
+        <source>Spirit Magi in map</source>
+        <translation type="unfinished">场上的魔灵数量</translation>
+    </message>
+    <message>
+        <source>At most 2 across all summon skills, +1 for each &quot;Max Spirit Magi In Map&quot; line. &quot;Auto&quot;: as many as the skill can summon, in Skill Slot order, until the map is full.</source>
+        <translation type="unfinished">所有召唤技能合计最多 2 个，每条“+1 魔灵最大数量上限”词缀 +1。“自动”：按技能栏顺序，每个技能召唤其可召唤的最大数量，直到达到场上上限。</translation>
+    </message>
+    <message>
+        <source>Module affixes</source>
+        <translation type="unfinished">模组词缀</translation>
+    </message>
+    <message>
+        <source>Normal (2 affixes)</source>
+        <translation type="unfinished">普通（2 条词缀）</translation>
+    </message>
+    <message>
+        <source>Ultimate (3 affixes, Aura Overwrite and Source Code too)</source>
+        <translation type="unfinished">至臻（3 条词缀，可含光环覆写与源码）</translation>
+    </message>
+    <message>
+        <source>Single-affix (1 affix)</source>
+        <translation type="unfinished">单词缀（1 条词缀）</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation type="unfinished">变体</translation>
+    </message>
+    <message>
+        <source>Passive skills</source>
+        <translation type="unfinished">被动技能</translation>
+    </message>
+    <message>
+        <source>Enabled</source>
+        <translation type="unfinished">启用</translation>
+    </message>
+    <message>
+        <source>Include this Spirit Magus&apos; damage in the full DPS.</source>
+        <translation type="unfinished">将此魔灵的伤害计入总 DPS。</translation>
+    </message>
+    <message>
+        <source>Special Ammo</source>
+        <translation type="unfinished">特殊弹药</translation>
+    </message>
+    <message>
+        <source>The Special Ammo slots of the Ranger of Glory traits (also on the Hero tab). A special ammo
+gives the shot that consumes it its support.</source>
+        <translation type="unfinished">“荣耀游侠”特性的特殊弹药槽位（Hero 标签页中也有）。消耗特殊弹药的那次射击
+会获得该弹药的辅助效果。</translation>
+    </message>
+    <message>
+        <source>Magnificent / Noble</source>
+        <translation type="unfinished">华贵 / 崇高</translation>
+    </message>
+    <message>
+        <source>Change skill...</source>
+        <translation type="unfinished">更换技能...</translation>
+    </message>
+    <message>
+        <source>Select skill...</source>
+        <translation type="unfinished">选择技能...</translation>
+    </message>
+    <message>
+        <source>Remove skill</source>
+        <translation type="unfinished">移除技能</translation>
+    </message>
+    <message>
+        <source>Change support...</source>
+        <translation type="unfinished">更换辅助技能...</translation>
+    </message>
+    <message>
+        <source>Remove support</source>
+        <translation type="unfinished">移除辅助技能</translation>
+    </message>
+    <message>
+        <source>Activation Medium</source>
+        <translation type="unfinished">触媒</translation>
+    </message>
+    <message>
+        <source>Cooldown Recovery Speed</source>
+        <translation type="unfinished">冷却回复速度</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished">持续时间</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation type="unfinished">加成</translation>
+    </message>
+    <message>
+        <source>Canvas support</source>
+        <translation type="unfinished">专属辅助技能</translation>
+    </message>
+    <message>
+        <source>Tier</source>
+        <translation type="unfinished">阶级</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation type="unfinished">星级</translation>
+    </message>
+    <message>
+        <source>Placed by the hero trait: it replaces this slot&apos;s skill, at a fixed level %1.</source>
+        <translation type="unfinished">由英雄特性放置：替换此栏位的技能，等级固定为 %1。</translation>
+    </message>
+    <message>
+        <source>Granted by %1: it replaces the main skill.</source>
+        <translation type="unfinished">由%1赋予：替换主技能。</translation>
+    </message>
+    <message>
+        <source>Select skill</source>
+        <translation type="unfinished">选择技能</translation>
+    </message>
+    <message>
+        <source>Click to choose this slot&apos;s skill</source>
+        <translation type="unfinished">点击选择此栏位的技能</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation type="unfinished">自动</translation>
+    </message>
+    <message>
+        <source>How many of this skill&apos;s Spirit Magi are out (kept to what it can summon and to the map&apos;s cap)</source>
+        <translation type="unfinished">此技能召唤的魔灵在场数量（不超过其可召唤数量和场上上限）</translation>
+    </message>
+    <message>
+        <source>(None)</source>
+        <translation type="unfinished">（无）</translation>
+    </message>
+    <message>
+        <source>First in slot order (%1)</source>
+        <translation type="unfinished">按栏位顺序的第一个（%1）</translation>
+    </message>
+    <message>
+        <source>Affix %1</source>
+        <translation type="unfinished">词缀 %1</translation>
+    </message>
+    <message>
+        <source>Module affixes (%1)</source>
+        <translation type="unfinished">模组词缀（%1）</translation>
+    </message>
+    <message>
+        <source>Passive Skill</source>
+        <translation type="unfinished">被动技能</translation>
+    </message>
+    <message>
+        <source>Active Skill</source>
+        <translation type="unfinished">主动技能</translation>
+    </message>
+    <message>
+        <source>(not on this tier)</source>
+        <translation type="unfinished">（此阶级没有）</translation>
+    </message>
+    <message>
+        <source>Bonus tier</source>
+        <translation type="unfinished">加成阶级</translation>
+    </message>
+    <message>
+        <source>Active skill %1</source>
+        <translation type="unfinished">主动技能 %1</translation>
+    </message>
+    <message>
+        <source>Passive skill %1</source>
+        <translation type="unfinished">被动技能 %1</translation>
+    </message>
+    <message>
+        <source>Supports for %1</source>
+        <translation type="unfinished">%1 的辅助技能</translation>
     </message>
 </context>
 <context>

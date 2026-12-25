@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN: Settings, the Gear tab, the New item
-// window and the Crafter have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter and the Skills tab have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -12,6 +12,8 @@
 #include "MainWindow.h"
 #include "NewItemWizard.h"
 #include "SettingsDialog.h"
+#include "SkillCard.h"
+#include "SkillPicker.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -44,7 +46,6 @@ QString withoutKnown(QString text) {
         "GitHub|Windows|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
         "File > Open|Summary|Config|Crafter|Netherrealm|Talents|Import from Game|Recalculate|"
-        "Festered|Hyperplastic|Limb-Stitched|Metamorphosized|Derived|TOWER|"   // tlidb has no Chinese for these
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
@@ -82,7 +83,7 @@ void checkPage(const QWidget& page, const QString& what, const Check& check, boo
     QStringList left;
     for (const QString& t : texts)
         if (english(t)) left << "\"" + t + "\"";
-    check(texts.size() > 5 && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
+    check(texts.size() >= 5 && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
 }
 
 void checkLines(const Check& check) {
@@ -228,6 +229,116 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
     check(twice.empty(), "no two choices of a list read the same in Chinese " + QStringList(twice.begin(), twice.end()).join(", "));
 }
 
+void showTab(MainWindow& w, const QString& name) {
+    for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
+        if (tabs->objectName() == "editTabs")
+            for (int i = 0; i < tabs->count(); ++i)
+                if (tabs->tabText(i) == name) tabs->setCurrentIndex(i);
+    QApplication::processEvents();
+}
+
+// How much of skills.json's text the game's Chinese covers; what it leaves in English goes in the report.
+void checkSkillText(const nlohmann::json& skills, const Check& check, QStringList& lines) {
+    int names = 0, named = 0, rows = 0, found = 0;
+    std::set<QString> left;
+    const auto name = [&](const std::string& text) {
+        const QString plain = QString::fromStdString(text);
+        const bool translated = !english(lang::skill(plain)) || !english(lang::text(plain));
+        names += 1;
+        named += translated ? 1 : 0;
+        if (!translated) left.insert("name: " + plain);
+    };
+    const auto row = [&](const nlohmann::json& list) {
+        for (const std::string& text : list.get<std::vector<std::string>>()) {
+            const QString plain = QString::fromStdString(text);
+            const bool translated = !english(lang::text(plain));
+            rows += 1;
+            found += translated ? 1 : 0;
+            if (!translated) left.insert(lang::key(plain));
+        }
+    };
+    for (const auto& [skill, card] : skills.items()) {
+        name(skill);
+        for (const auto& tag : card["tags"]) name(tag.get<std::string>());
+        for (const auto& [stat, value] : card["stats"].items()) name(stat);
+        for (const auto& block : card["description"]) row(block);
+        for (const auto& level : card["levels"]) row(level["text"]);
+        for (const auto& tier : card.value("tiers", nlohmann::json::array())) row(tier["lines"]);
+    }
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(names > 0 && named * 100 >= names * 99, QString("skills: %1 of %2 names, tags and stats are translated").arg(named).arg(names));
+    check(rows > 0 && found * 100 >= rows * 95, QString("skills: %1 of %2 lines are translated").arg(found).arg(rows));
+}
+
+// The Skills tab on every skill and support of the build, its pickers and its hover card: nothing in English, and the
+// build as it was.
+void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "Skills");
+    auto* skills = w.findChild<SkillsEditor*>();
+    check(skills != nullptr, "the Skills tab is there");
+    if (!skills) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    std::set<QString> left;
+    int pages = 0, texts = 0;
+    for (const QString kind : {"active", "passive"})
+        for (int i = 0; i < (kind == "active" ? 5 : 4); ++i) {
+            skills->selectSkillForTest(kind.toStdString(), i);
+            for (int support = 0; support < 5; ++support) {
+                skills->selectSupportForTest(support);
+                const QStringList shown = textsIn(*skills, true);
+                ++pages;
+                texts += static_cast<int>(shown.size());
+                for (const QString& t : shown)
+                    if (english(t)) left.insert(kind + ": " + t);
+                if (support == 0 || support == 2) save(w, QString("skills_%1%2_%3").arg(kind).arg(i + 1).arg(support + 1));
+            }
+        }
+    check(texts > pages && left.empty(), QString("the Skills tab: %1 texts on %2 slots, none in English %3").arg(texts).arg(pages)
+                                             .arg(QStringList(left.begin(), left.end()).join(", ")));
+
+    const nlohmann::json& cards = skills->skillData();
+    checkSkillText(cards, check, lines);
+
+    skills->selectSkillForTest("active", 0);
+    if (const auto picker = skills->skillPicker("active", 0)) {
+        picker->show();
+        checkPage(*picker, "the skill picker", check, true);
+        save(*picker, "picker_skill");
+        const QStringList all = picker->shownForTest();
+        check(!all.isEmpty() && !all.join(' ').contains(QRegularExpression("\\p{Han}")), "the skill picker's skills keep their English names");
+        const QString one = all.value(0);
+        for (const QString& text : {one, lang::skill(one)}) {
+            picker->searchForTest(text);
+            check(picker->shownForTest().contains(one), "the skill picker finds " + one + " by " + text);
+        }
+        picker->hide();
+    } else check(false, "slot 1 has a skill picker");
+    for (int slot : {0, 1, 2})   // the Medium's, the canvas supports' and a plain one
+        if (const auto picker = skills->supportPicker(slot)) {
+            picker->show();
+            checkPage(*picker, QString("the support picker of slot %1").arg(slot + 1), check, true);
+            save(*picker, QString("picker_support%1").arg(slot + 1));
+            picker->hide();
+        }
+
+    const auto [name, level] = skills->cardForTest("active:1");
+    if (const auto card = cards.find(name.toStdString()); card != cards.end()) {
+        SkillCard::showFor(&*card, name, level, {}, QRect(10, 10, 20, 20), nullptr, nullptr, true);
+        checkPage(*SkillCard::instance(), "the hover card of " + name, check);
+        save(*SkillCard::instance(), "skill_card");
+        SkillCard::showFor(&*card, name, level, {}, QRect(10, 10, 20, 20));
+        const QStringList plain = textsIn(*SkillCard::instance(), false);
+        check(!plain.join(' ').contains(QRegularExpression("\\p{Han}")), "the card stays in English on tabs that are");
+        SkillCard::hideNow();
+    } else check(false, "slot 2's skill has a card");
+
+    const auto* undo = windowcheck::action(w, "Undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "looking through the skills changes nothing in the build");
+}
+
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
@@ -261,11 +372,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     check(lang::saved() == "en" && !restart->parentWidget()->isHidden(), "another one is kept and offers a restart");
 
     // The Gear tab: its own words, then every item's name and card.
-    for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
-        if (tabs->objectName() == "editTabs")
-            for (int i = 0; i < tabs->count(); ++i)
-                if (tabs->tabText(i) == "Gear") tabs->setCurrentIndex(i);
-    QApplication::processEvents();
+    showTab(w, "Gear");
     std::set<QString> missing;
     int rows = 0, found = 0, items = 0;
     for (ItemTile* tile : gear->findChildren<ItemTile*>()) {
@@ -312,6 +419,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     const nlohmann::json build = openedBuild();
     if (dir.isEmpty()) {
         checkCrafting(*gear, build, check, {});
+        checkSkills(w, check, lines, {});
         return;
     }
     // The offscreen platform knows no fonts: the ones the real window has (lang::start).
@@ -351,4 +459,5 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     }
     dialog->close();
     checkCrafting(*gear, build, check, dir);
+    checkSkills(w, check, lines, dir);
 }

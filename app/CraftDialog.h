@@ -97,6 +97,7 @@ public:
         refreshPreview();
     }
     void refreshPreview();
+    void showInLanguage();   // the line under the sliders in the app's language (Lang.h); text() and resolved() stay English
     // What its mod's DPS adds, beside the line (ModDps); none until set, and none while it has no text.
     void setDps(const ModDpsValue& value);
     // `text` with each range at values' roll, or its top when there is none.

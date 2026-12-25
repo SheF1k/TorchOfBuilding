@@ -1,11 +1,13 @@
 #include "SkillCard.h"
 #include "Keywords.h"
 #include "HoverStyle.h"
+#include "Lang.h"
 #include "Theme.h"
 
 #include "GearView.h"
 #include "SkillBoard.h"
 
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHash>
@@ -112,8 +114,9 @@ TagBubbles::TagBubbles(QWidget* parent) : QWidget(parent) {
     setAttribute(Qt::WA_TranslucentBackground);
 }
 
-void TagBubbles::setTags(const QStringList& tags) {
+void TagBubbles::setTags(const QStringList& tags, const QStringList& shown) {
     tags_ = tags;
+    shown_ = shown.isEmpty() ? tags : shown;
     updateGeometry();
     update();
 }
@@ -123,7 +126,7 @@ std::vector<QRectF> TagBubbles::place(int width) const {
     const double h = fm.height() + 6.0;
     std::vector<QRectF> out;
     double x = 0, y = 0;
-    for (const QString& t : tags_) {
+    for (const QString& t : shown_) {
         const double w = fm.horizontalAdvance(t) + 2 * kBubblePadX;
         if (x > 0 && x + w > width) {
             x = 0;
@@ -156,7 +159,7 @@ void TagBubbles::paintEvent(QPaintEvent*) {
         p.setPen(QPen(c, 1.2));
         p.drawRoundedRect(r, theme::pill(static_cast<int>(r.height())), theme::pill(static_cast<int>(r.height())));
         p.setPen(c.lighter(135));
-        p.drawText(r, Qt::AlignCenter, tags_[static_cast<int>(i)]);
+        p.drawText(r, Qt::AlignCenter, shown_[static_cast<int>(i)]);
     }
 }
 
@@ -205,7 +208,12 @@ QStringList SkillCard::linesAt(const nlohmann::json& card, int level) {
     return out;
 }
 
-void SkillCard::fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll) {
+void SkillCard::fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll,
+                     bool translated) {
+    const auto word = [translated](const char* english) {
+        return translated ? QCoreApplication::translate("SkillCard", english) : QString(english);
+    };
+    const auto game = [translated](const QString& english) { return translated ? lang::text(english) : english; };
     // The last card's rows, nested layouts and all.
     const std::function<void(QLayout*)> clear = [&clear](QLayout* l) {
         while (QLayoutItem* item = l->takeAt(0)) {
@@ -239,17 +247,16 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
     }
     auto* titles = new QVBoxLayout;
     titles->setSpacing(1);
-    auto* title = text(name.toHtmlEscaped(), QString("color: %1; font-weight: bold;").arg(accent.lighter(140).name()));
+    auto* title = text((translated ? lang::skill(name) : name).toHtmlEscaped(), QString("color: %1; font-weight: bold;").arg(accent.lighter(140).name()));
     static_cast<keywords::Label*>(title)->setName();
     QFont big = title->font();
     big.setPointSizeF(big.pointSizeF() * 1.25);
     title->setFont(big);
     titles->addWidget(title);
-    const QString kind = !card ? QString("Support Skill")
-                         : support ? QString("Support Skill")
-                         : card->value("category", "") == "passive" ? QString("Passive Skill")
-                                                                   : QString("Active Skill");
-    titles->addWidget(text(kind + (level > 0 ? QString("  ·  Lv. %1").arg(level) : QString()),
+    const QString kind = !card || support ? word(QT_TRANSLATE_NOOP("SkillCard", "Support Skill"))
+                         : card->value("category", "") == "passive" ? word(QT_TRANSLATE_NOOP("SkillCard", "Passive Skill"))
+                                                                   : word(QT_TRANSLATE_NOOP("SkillCard", "Active Skill"));
+    titles->addWidget(text(level > 0 ? word(QT_TRANSLATE_NOOP("SkillCard", "%1  ·  Lv. %2")).arg(kind).arg(level) : kind,
                            QString("color: %1;").arg(t.cardMuted.name())));
     // A Noble or Magnificent support's stars and the damage they give.
     if (roll && roll->stars > 0) {
@@ -258,10 +265,10 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
         auto* row = new QLabel;
         row->setPixmap(starRow(roll->stars));
         row->setStyleSheet("background: transparent;");
-        row->setToolTip(QString("%1 of 5 stars").arg(roll->stars));
+        row->setToolTip(word(QT_TRANSLATE_NOOP("SkillCard", "%1 of 5 stars")).arg(roll->stars));
         stars->addWidget(row, 0, Qt::AlignVCenter);
         if (roll->starBonus > 0)
-            stars->addWidget(text(QString("+%1% additional damage").arg(roll->starBonus), "color: #f5cf6a;"), 1);
+            stars->addWidget(text(game(QString("+%1% additional damage").arg(roll->starBonus)), "color: #f5cf6a;"), 1);
         else
             stars->addStretch(1);
         titles->addLayout(stars);
@@ -271,20 +278,28 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
 
     if (!tags.isEmpty()) {
         layout_->addWidget(
-            text("Tags", QString("color: %1; font-size: 8pt; font-weight: bold; letter-spacing: 1px;").arg(t.cardMuted.name())));
+            text(word(QT_TRANSLATE_NOOP("SkillCard", "Tags")), QString("color: %1; font-size: 8pt; font-weight: bold; letter-spacing: 1px;").arg(t.cardMuted.name())));
         auto* bubbles = new TagBubbles;
-        bubbles->setTags(tags);
+        QStringList shownTags;
+        for (const QString& tag : tags) shownTags << (translated ? lang::skill(tag) : tag);
+        bubbles->setTags(tags, shownTags);
         bubbles->setFixedSize(kCardWidth - 28, bubbles->heightForWidth(kCardWidth - 28));
         layout_->addWidget(bubbles);
     }
 
     if (card) {
+        const auto stat = [&](const QString& english) {
+            const QString other = translated ? lang::skill(english) : english;
+            return other == english ? game(english) : other;
+        };
         QStringList stats;
         const nlohmann::json statList = card->value("stats", nlohmann::json::object());
-        for (const auto& [key, value] : statList.items())
+        for (const auto& [key, value] : statList.items()) {
+            QStringList words = (value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())).split(", ");
+            for (QString& one : words) one = stat(one);   // "Strength, Intelligence"
             stats << QString("%1: <span style='color:%2;'>%3</span>")
-                         .arg(qs(key).toHtmlEscaped(), t.cardText.name(),
-                              (value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())).toHtmlEscaped());
+                         .arg(stat(qs(key)).toHtmlEscaped(), t.cardText.name(), words.join(", ").toHtmlEscaped());
+        }
         if (!stats.isEmpty()) {
             auto* s = text(stats.join("<br>"), QString("color: %1;").arg(t.cardMuted.name()));
             s->setTextFormat(Qt::RichText);
@@ -300,8 +315,8 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
         if (!lines.isEmpty()) {
             QStringList html;
             for (const QString& l : lines)
-                html << (l.endsWith(':') ? QString("<b style='color:%1;'>%2</b>").arg(t.cardHeading.name(), l.toHtmlEscaped())
-                                         : keywords::html(l));
+                html << (l.endsWith(':') ? QString("<b style='color:%1;'>%2</b>").arg(t.cardHeading.name(), game(l).toHtmlEscaped())
+                                         : keywords::html(game(l)));
             auto* body = text(html.join("<br>"), QString("color: %1;").arg(t.cardText.name()));
             body->setTextFormat(Qt::RichText);
             layout_->addWidget(body);
@@ -317,7 +332,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
                     box->setStyleSheet("background: transparent;");
                     row->addWidget(box, 0, Qt::AlignTop);
                 }
-                auto* rolled = text(keywords::html(line), "color: #8fe0f2;");
+                auto* rolled = text(keywords::html(game(line)), "color: #8fe0f2;");
                 rolled->setTextFormat(Qt::RichText);
                 row->addWidget(rolled, 1);
                 layout_->addLayout(row);
@@ -332,14 +347,15 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
 }
 
 void SkillCard::showFor(const nlohmann::json* card, const QString& name, int level, const QString& note, const QRect& anchor,
-                        const Roll* roll, QScreen* screen) {
+                        const Roll* roll, QScreen* screen, bool translated) {
+    translated = translated && !lang::english();
     if (name.isEmpty()) {
         hideCard();
         return;
     }
     SkillCard* c = instance();
     c->hideTimer_.stop();
-    QStringList key = {name, QString::number(level), note};
+    QStringList key = {name, QString::number(level), note, translated ? "translated" : ""};
     if (roll) {
         key << QString::number(roll->stars) << roll->fixed;
         for (const auto& [line, tier] : roll->rolled) key << line + "|" + QString::number(tier);
@@ -360,7 +376,7 @@ void SkillCard::showFor(const nlohmann::json* card, const QString& name, int lev
     const bool first = !c->isVisible();
     if (first) c->setWindowOpacity(0.0);   // a new window shows black until painted
     c->setUpdatesEnabled(false);
-    c->fill(card, name, level, note, roll);
+    c->fill(card, name, level, note, roll, translated);
     c->shown_ = shown;
     for (QWidget* child : c->findChildren<QWidget*>()) child->setVisible(true);
     c->layout_->invalidate();

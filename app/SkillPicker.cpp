@@ -1,6 +1,7 @@
 #include "SkillPicker.h"
 
 #include "CheckColour.h"
+#include "Lang.h"
 #include "SkillBoard.h"
 #include "SkillCard.h"
 #include "Theme.h"
@@ -101,6 +102,7 @@ public:
             for (const auto& block : card->value("description", nlohmann::json::array()))
                 for (const auto& l : block)
                     if (l.is_string()) haystack_ += "\n" + qs(l.get<std::string>());
+        if (!lang::english()) haystack_ += "\n" + lang::skill(name) + "\n" + lang::text(haystack_);   // either language finds it
     }
     QString name() const { return name_; }
     const nlohmann::json* card() const { return card_; }
@@ -154,7 +156,7 @@ protected:
         p.setPen(t.text);
         const QRectF text(6, 84, width() - 12, height() - 88);
         const QFontMetrics fm(f);
-        QString shown = name_;
+        QString shown = lang::skill(name_);
         if (fm.boundingRect(text.toRect(), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, shown).height() > text.height())
             shown = fm.elidedText(shown, Qt::ElideRight, static_cast<int>(text.width() * 1.9));
         p.drawText(text, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, shown);
@@ -209,9 +211,9 @@ public:
         colour_ = shown.isEmpty() ? QColor() : skillColor(card);
         setFixedSize(124, 150);
         setCursor(now.locked ? Qt::ForbiddenCursor : Qt::PointingHandCursor);
-        setToolTip(now.locked ? QString("Held by a trait")
-                   : target  ? QString("Picks go in this slot; click to fill the free slots instead")
-                             : QString("Click to change this slot's support"));
+        setToolTip(now.locked ? SkillPicker::tr("Held by a trait")
+                   : target  ? SkillPicker::tr("Picks go in this slot; click to fill the free slots instead")
+                             : SkillPicker::tr("Click to change this slot's support"));
     }
     std::function<void()> onUndo;
 
@@ -239,7 +241,7 @@ protected:
         f.setPointSizeF(f.pointSizeF() * 0.9);
         p.setFont(f);
         p.setPen(t.muted);
-        p.drawText(QRectF(0, 3, width(), 16), Qt::AlignHCenter, QString("Slot %1").arg(slot_ + 1));
+        p.drawText(QRectF(0, 3, width(), 16), Qt::AlignHCenter, SkillPicker::tr("Slot %1").arg(slot_ + 1));
         const QPointF c(width() / 2.0, 52);
         const QString shown = pending_.isEmpty() ? now_.name : pending_;
         if (shown.isEmpty()) {   // empty: a dashed hexagon
@@ -257,24 +259,24 @@ protected:
         }
         p.setPen(t.text);
         p.drawText(QRectF(3, 90, width() - 6, 18), Qt::AlignHCenter,
-                   shown.isEmpty() ? QString("Empty") : QFontMetrics(f).elidedText(shown, Qt::ElideRight, width() - 8));
+                   shown.isEmpty() ? SkillPicker::tr("Empty") : QFontMetrics(f).elidedText(lang::skill(shown), Qt::ElideRight, width() - 8));
         QString line;
         QColor colour = t.muted;
-        if (now_.locked) line = "Trait";
+        if (now_.locked) line = SkillPicker::tr("Trait");
         else if (!pending_.isEmpty()) {
             QFont bold = f;
             bold.setBold(true);
             p.setFont(bold);
-            line = energy_ > 0 ? QString("+%1 Energy").arg(energy_) : QString("No Energy");
+            line = energy_ > 0 ? SkillPicker::tr("+%1 Energy").arg(energy_) : SkillPicker::tr("No Energy");
             colour = over_ ? t.error : energy_ > 0 ? t.link : t.muted;
             if (!now_.name.isEmpty()) {   // what it replaces, above
                 p.setFont(f);
                 p.setPen(t.muted);
                 p.drawText(QRectF(3, 108, width() - 6, 18), Qt::AlignHCenter,
-                           QFontMetrics(f).elidedText("For " + now_.name, Qt::ElideRight, width() - 8));
+                           QFontMetrics(f).elidedText(SkillPicker::tr("For %1").arg(lang::skill(now_.name)), Qt::ElideRight, width() - 8));
                 p.setFont(bold);
             }
-        } else if (!now_.name.isEmpty()) line = "Equipped";
+        } else if (!now_.name.isEmpty()) line = SkillPicker::tr("Equipped");
         p.setPen(colour);
         p.drawText(QRectF(3, now_.name.isEmpty() || pending_.isEmpty() ? 108 : 126, width() - 6, 18), Qt::AlignHCenter, line);
         if (!pending_.isEmpty()) {   // undo cross
@@ -317,7 +319,7 @@ protected:
         f.setBold(true);
         p.setFont(f);
         p.setPen(theme::current().textStrong);
-        p.drawText(QRectF(0, 112, width(), 22), Qt::AlignHCenter, QFontMetrics(f).elidedText(name_, Qt::ElideRight, width()));
+        p.drawText(QRectF(0, 112, width(), 22), Qt::AlignHCenter, QFontMetrics(f).elidedText(lang::skill(name_), Qt::ElideRight, width()));
     }
 
 private:
@@ -409,7 +411,7 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     head->addWidget(count_);
     shop->addLayout(head);
     search_ = new QLineEdit;
-    search_->setPlaceholderText("Search names and card text");
+    search_->setPlaceholderText(tr("Search names and card text"));
     search_->setClearButtonEnabled(true);
     connect(search_, &QLineEdit::textChanged, this, [this] { filter(); });
     shop->addWidget(search_);
@@ -436,7 +438,7 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
             int level = levelOf ? levelOf(t->name()) : 0;
             if (level <= 0) level = this->level() > 0 ? this->level() : 20;
             SkillCard::showFor(t->card(), t->name(), level, QString(), QRect(t->mapToGlobal(QPoint(0, 0)), t->size()), nullptr,
-                               t->screen());
+                               t->screen(), true);
         };
         tile->onLeave = [] { SkillCard::hideCard(); };
         connect(tile, &QAbstractButton::clicked, this, [this, tile] { tileClicked(tile->name()); });
@@ -446,14 +448,14 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     // Tag filter: "All" at the start; picked tags show only the skills that have every one of them.
     auto* side = new QVBoxLayout;
     side->setSpacing(6);
-    auto* tagHead = new QLabel("Tag Filter");
+    auto* tagHead = new QLabel(tr("Tag Filter"));
     tagHead->setObjectName("section");
     side->addWidget(tagHead);
-    allTags_ = new QPushButton("All");
+    allTags_ = new QPushButton(tr("All"));
     allTags_->setObjectName("all");
     allTags_->setCheckable(true);
     allTags_->setChecked(true);
-    allTags_->setToolTip("Show every skill");
+    allTags_->setToolTip(tr("Show every skill"));
     connect(allTags_, &QPushButton::clicked, this, [this] {
         for (auto& [tag, button] : tagButtons_) {
             const QSignalBlocker block(button);
@@ -469,11 +471,11 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     tagLayout->setContentsMargins(0, 0, 0, 0);
     tagLayout->setSpacing(4);
     for (const auto& [tag, n] : tags) {
-        auto* b = new QPushButton(QString("%1  (%2)").arg(tag).arg(n));
+        auto* b = new QPushButton(QString("%1  (%2)").arg(lang::skill(tag)).arg(n));
         b->setCheckable(true);
         const QColor c = tagColor(tag);
         theme::onChange(b, [b, c] { b->setStyleSheet(tagButtonStyle(c)); });
-        b->setToolTip(QString("Show only skills with the %1 tag (with other picked tags: skills with all of them)").arg(tag));
+        b->setToolTip(tr("Show only skills with the %1 tag (with other picked tags: skills with all of them)").arg(lang::skill(tag)));
         connect(b, &QPushButton::toggled, this, [this] { filter(); });
         tagButtons_[tag] = b;
         tagLayout->addWidget(b);
@@ -496,7 +498,7 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     strip_->hide();
     outer->addWidget(strip_);
     auto* buttons = new QHBoxLayout;
-    remove_btn_ = new QPushButton("Remove from slot");
+    remove_btn_ = new QPushButton(tr("Remove from slot"));
     remove_btn_->setObjectName("danger");
     remove_btn_->hide();
     connect(remove_btn_, &QPushButton::clicked, this, [this] {
@@ -510,16 +512,16 @@ SkillPicker::SkillPicker(const nlohmann::json& skillData, const QString& title, 
     level_->setObjectName("gemLevel");
     level_->setRange(1, 21);   // skills go up to 21 in game (owner, 2026-11-01)
     level_->setValue(20);
-    level_->setPrefix("Gem level ");
-    level_->setToolTip("The gem level of the skill picked, before \"+X Skill Level\" modifiers");
+    level_->setPrefix(tr("Gem level "));
+    level_->setToolTip(tr("The gem level of the skill picked, before \"+X Skill Level\" modifiers"));
     level_->hide();
     buttons->addWidget(level_);
     energyLabel_ = new QLabel;
     buttons->addWidget(energyLabel_);
-    auto* cancel = new QPushButton("Cancel");
+    auto* cancel = new QPushButton(tr("Cancel"));
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     buttons->addWidget(cancel);
-    equip_ = new QPushButton("Equip");
+    equip_ = new QPushButton(tr("Equip"));
     equip_->setObjectName("gold");
     equip_->hide();
     connect(equip_, &QPushButton::clicked, this, [this] {
@@ -584,7 +586,7 @@ void SkillPicker::filter() {
         t->setProperty("tobShown", visible);
         shown += visible;
     }
-    count_->setText(QString("%1 of %2").arg(shown).arg(tiles_.size()));
+    count_->setText(tr("%1 of %2").arg(shown).arg(tiles_.size()));
     bool anyTag = false;
     for (const auto& [tag, b] : tagButtons_) anyTag |= b->isChecked();
     allTags_->setChecked(!anyTag);
@@ -632,17 +634,17 @@ void SkillPicker::tileClicked(const QString& name) {
     int k = -1;
     if (want > 0) {   // a support with its own slot goes there only
         const int own = want - 1;
-        if (setup_.current[own].locked) note_ = QString("%1 goes in slot %2, which a trait holds.").arg(name).arg(want);
-        else if (target >= 0 && target != own) note_ = QString("%1 only goes in slot %2.").arg(name).arg(want);
+        if (setup_.current[own].locked) note_ = tr("%1 goes in slot %2, which a trait holds.").arg(lang::skill(name)).arg(want);
+        else if (target >= 0 && target != own) note_ = tr("%1 only goes in slot %2.").arg(lang::skill(name)).arg(want);
         else if (target < 0 && (!setup_.current[own].name.isEmpty() || !pending_[own].isEmpty()))
-            note_ = QString("%1 goes in slot %2, which is in use: click that slot below to change it.").arg(name).arg(want);
+            note_ = tr("%1 goes in slot %2, which is in use: click that slot below to change it.").arg(lang::skill(name)).arg(want);
         else k = own;
     } else if (target >= 0) {
         k = target;
     } else {
         for (int i = 0; i < 5 && k < 0; ++i)
             if (!setup_.current[i].locked && setup_.current[i].name.isEmpty() && pending_[i].isEmpty()) k = i;
-        if (k < 0) note_ = "No free slot: click a slot below to change its support.";
+        if (k < 0) note_ = tr("No free slot: click a slot below to change its support.");
     }
     // A support and its Precise or plain version cannot be on together (owner, 2026-11-22): not next to one in another slot,
     // on the skill or picked.
@@ -652,7 +654,7 @@ void SkillPicker::tileClicked(const QString& name) {
             if (i == k) continue;
             const QString there = !pending_[i].isEmpty() ? pending_[i] : setup_.current[i].name;
             if (!there.isEmpty() && tob::skillFamily(skillData_, there.toStdString()) == family) {
-                note_ = QString("%1 cannot go on with %2 (slot %3): change that slot instead.").arg(name, there).arg(i + 1);
+                note_ = tr("%1 cannot go on with %2 (slot %3): change that slot instead.").arg(lang::skill(name), lang::skill(there)).arg(i + 1);
                 k = -1;
             }
         }
@@ -733,11 +735,11 @@ void SkillPicker::showSlots() {
         if (!after[k]) firstEmpty = k;
 
     QString hint = note_;
-    if (hint.isEmpty() && gap) hint = QString("Slot %1 is empty: slots fill in order, so fill it first.").arg(firstEmpty + 1);
+    if (hint.isEmpty() && gap) hint = tr("Slot %1 is empty: slots fill in order, so fill it first.").arg(firstEmpty + 1);
     if (hint.isEmpty())
         hint = setup_.target >= 0
-                   ? QString("Picks go in slot %1. Click it again to fill the free slots instead.").arg(setup_.target + 1)
-                   : QString("Picks fill the free slots in order. Click a slot to change only its support.");
+                   ? tr("Picks go in slot %1. Click it again to fill the free slots instead.").arg(setup_.target + 1)
+                   : tr("Picks fill the free slots in order. Click a slot to change only its support.");
     auto* label = new QLabel(hint);
     label->setWordWrap(true);
     label->setMinimumWidth(160);
@@ -747,19 +749,16 @@ void SkillPicker::showSlots() {
     for (SkillTile* t : tiles_) t->setQueued(std::find(pending_.begin(), pending_.end(), t->name()) != pending_.end());
     filter();   // the slot the next pick goes in decides which own-slot supports show
     rerank();
-    QString text = QString("Energy: <b>+%1</b>").arg(total);
-    if (setup_.energyLeft >= 0)
-        text += QString(" of %1 left").arg(setup_.energyLeft) +
-                (total > setup_.energyLeft
-                     ? QString(" <span style='color:%1'>(not enough)</span>").arg(theme::current().error.name())
-                     : QString());
+    QString text = setup_.energyLeft >= 0 ? tr("Energy: <b>+%1</b> of %2 left").arg(total).arg(setup_.energyLeft) : tr("Energy: <b>+%1</b>").arg(total);
+    if (setup_.energyLeft >= 0 && total > setup_.energyLeft)
+        text += QString(" <span style='color:%1'>%2</span>").arg(theme::current().error.name(), tr("(not enough)"));
     energyLabel_->setText(text);
     equip_->setEnabled(!places.empty() && !gap);
-    equip_->setText(places.size() > 1 ? QString("Equip %1").arg(places.size()) : QString("Equip"));
+    equip_->setText(places.size() > 1 ? tr("Equip %1").arg(places.size()) : tr("Equip"));
     const int t = setup_.target;
     const bool removable = t >= 0 && !setup_.current[t].name.isEmpty() && setup_.current[t].removable;
     remove_btn_->setVisible(removable);
-    if (removable) remove_btn_->setText(QString("Remove %1").arg(setup_.current[t].name));
+    if (removable) remove_btn_->setText(tr("Remove %1").arg(lang::skill(setup_.current[t].name)));
 }
 
 void SkillPicker::setRanker(Ranker ranker, int openedSlot) {

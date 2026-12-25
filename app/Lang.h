@@ -1,5 +1,6 @@
 #pragma once
-// The app in other languages (owner, 2026-12-25; a pilot: Settings, the Gear tab, the Crafter and the New item window in Simplified Chinese).
+// The app in other languages (owner, 2026-12-25; so far Settings, the Gear tab, the Crafter, the New item window and
+// the Skills tab in Simplified Chinese).
 //
 // English stays the language builds, the engine, share codes and every key are written in: a text is translated where it is
 // shown and nowhere else, so a build and its DPS are the same in every language. Two kinds of text:
@@ -34,7 +35,9 @@ void loadGameText(const QString& dataDir);
 // A game line as it stands in a build or on a card, rolled ("+52 Max Life"), with its range ("+52(43-60) Max Life") or
 // several of them under each other.
 QString line(const QString& english);
+QString text(const QString& english);   // lines or names, of several parts too ("a | b", or under each other)
 QString name(const QString& english);   // an item, gear type, talent or body part
+QString skill(const QString& english);  // a skill, its tag or stat: some share their English name with an item
 
 // A line without its numbers ("+# Max Life"), and those numbers; languages.py's key() makes the same.
 QString key(const QString& line, QStringList* numbers = nullptr);

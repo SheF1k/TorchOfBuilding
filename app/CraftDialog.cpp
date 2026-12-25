@@ -67,8 +67,7 @@ QString shownText(const QString& english) {
     for (QString& line : lines) {
         QStringList parts = line.split(" | ");
         for (QString& part : parts) {
-            QString other = lang::line(part);
-            if (other == part) other = lang::name(part);
+            const QString other = lang::text(part);
             part = other == part ? CraftDialog::tr(part.toUtf8()) : other;
         }
         line = parts.join(" | ");
@@ -92,11 +91,10 @@ QString shownSequence(const QString& sequence) {
     return sequence;
 }
 
-// A modifier's roll, its line shown in the app's language (the other tabs' are not translated yet).
+// A modifier's roll, its line shown in the app's language (not every tab's is translated yet).
 RollEditor* lineRoll() {
     auto* roll = new RollEditor;
-    if (!lang::english())
-        roll->setPreviewFormat([](const QString& text, const std::vector<double>& values) { return shownText(RollEditor::resolve(text, values)); });
+    roll->showInLanguage();
     return roll;
 }
 
@@ -431,6 +429,11 @@ void RollEditor::setText(const QString& text, const std::vector<double>& values)
         ++row;
     }
     refreshPreview();
+}
+
+void RollEditor::showInLanguage() {
+    if (!lang::english())
+        setPreviewFormat([](const QString& text, const std::vector<double>& values) { return lang::text(resolve(text, values)); });
 }
 
 void RollEditor::refreshPreview() {
