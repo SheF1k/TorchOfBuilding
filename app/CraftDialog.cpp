@@ -1856,7 +1856,18 @@ void CraftDialog::refreshBoard() {
     // The chosen line's corrosion upgrade and roll.
     slotDetail_->setCurrentIndex(boardSlot_ >= 8 ? 8 + baseSlot : graft >= 0 ? 10 + graft : boardSlot_);
     detailBox_->setVisible(slotFilled);
+    settlePicks();
     refreshModDps();
+}
+
+// Lays the picker's new rows out now. Qt shows a row added to a visible list only with the next events, and the scroll area
+// takes the list's new height another round later: until then the rows are squeezed into the view, their text cut off.
+void CraftDialog::settlePicks() {
+    for (int i = 0; i < pickLayout_->count(); ++i)
+        if (QWidget* row = pickLayout_->itemAt(i)->widget()) row->show();
+    pickLayout_->activate();
+    QEvent laidOut(QEvent::LayoutRequest);
+    QCoreApplication::sendEvent(pickArea_, &laidOut);
 }
 
 void CraftDialog::addBaseAffix(const QString& text, const std::vector<double>& values) {

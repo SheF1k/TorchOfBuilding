@@ -2,6 +2,7 @@
 // Gear: the Crafter's lines, the inventory, item cards and tooltips.
 #include "craft_selftest.h"
 
+#include "CraftBoard.h"
 #include "Effects.h"
 #include "FollowerEditor.h"
 #include "GameImages.h"
@@ -1024,6 +1025,49 @@ void checkTabsOnOpen(const CraftData& data, const nlohmann::json& mia) {
         }
 }
 
+// The list of affixes to pick shows every line of each row, and scrolls when they do not fit. Right after a change of tab
+// it was laid out as if empty, its rows squeezed into the view until later events (a Vorax Limb's three-line Infiltration
+// suffixes, 2026-12-25): so the rows are measured with no events run, after one round and once settled.
+void checkPickRowHeights(const CraftData& data) {
+    CraftDialog dialog(data, "Chest", {{"slot", "Chest"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}}}});
+    dialog.resize(1280, 860);
+    dialog.show();
+    QApplication::processEvents();
+    dialog.selectSlot(3);
+    dialog.setPickerTab(0);
+    // With an affix in the slot, its roll takes room from the list.
+    for (const QString& line : dialog.pickerLines()) {
+        dialog.pickLine(line);
+        if (dialog.slotText(3) != "Empty affix") break;
+    }
+    int threeLines = 0;
+    auto whole = [&](const char* when) {
+        int rows = 0, wrong = 0;
+        threeLines = 0;
+        for (const PickRow* row : dialog.findChildren<PickRow*>()) {
+            if (!row->isVisible()) continue;
+            ++rows;
+            threeLines += row->text().count('\n') >= 2;
+            if (row->height() == row->heightForWidth(row->width())) continue;
+            ++wrong;
+            std::printf("    %s: %d px high for %d: %s\n", when, row->height(), row->heightForWidth(row->width()),
+                        row->text().section('\n', 0, 0).toUtf8().constData());
+        }
+        return rows > 0 && wrong == 0;
+    };
+    dialog.setPickerTab(1);
+    const bool atOnce = whole("at once");
+    QApplication::processEvents();
+    const bool soon = whole("after one round");
+    if (const char* shot = env("TOB_PICKROW_SHOT")) dialog.grab().save(shot);   // dev: the list as first painted
+    for (int i = 0; i < 5; ++i) QApplication::processEvents();
+    const bool settled = whole("settled");
+    const PickRow* row = dialog.findChild<PickRow*>();
+    const QWidget* list = row ? row->parentWidget() : nullptr;
+    check(atOnce && soon && settled && threeLines >= 3, "the affixes to pick show all their lines as soon as the list changes");
+    check(list && list->height() > list->parentWidget()->height(), "a list of affixes too long for its room scrolls");
+}
+
 } // namespace
 
 void selftestGear(const Selftest& self) {
@@ -1038,6 +1082,7 @@ void selftestGear(const Selftest& self) {
     checkDefaultRoll(self.data);
     checkItemLevelBrackets(self.data);
     checkAffixTiers(self.data);
+    checkPickRowHeights(self.data);
     checkTabsOnOpen(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
     checkGearBatchDelete(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
 }
