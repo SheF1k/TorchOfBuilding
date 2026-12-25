@@ -29,6 +29,7 @@ QPixmap followerImage(const std::string& type);     // the type's head icon: "Wi
 QPixmap followerSkillImage(const std::string& name);   // a Tartarus skill: "Origin Tartarus: Ice Shot III"
 QPixmap heroImage(const std::string& treeSlug);        // the hero's portrait for a trait tree: "The_Ultimate_One"
 QPixmap heroTraitImage(const std::string& treeSlug, const std::string& name);   // a trait's icon in its tree
+QPixmap mapItemImage(const std::string& file);        // a Compass or Probe, by its "image" in netherrealm.json
 QPixmap memoryImage(const std::string& name);          // "Memory of Origin"
 // A Scent Bottle Ingredient ("Razor Leaf"): icons/ingredients/<name>.png, cut from the owner's game screenshots (tlidb
 // has none).

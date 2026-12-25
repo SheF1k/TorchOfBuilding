@@ -42,6 +42,7 @@ add_executable(tob_tests
     test_build_buffs.cpp
     test_build_damage.cpp
     test_build_defences.cpp
+    test_build_netherrealm.cpp
     test_build_heroes.cpp
     test_build_minions.cpp
     test_build_legendaries.cpp
@@ -50,9 +51,12 @@ add_executable(tob_tests
     test_upgrades.cpp
     test_upgrade_sets.cpp
     test_loadouts.cpp
+    test_coverage_json.cpp
+    ${CMAKE_SOURCE_DIR}/tools/coverage/json_report.cpp
     no_dialogs.cpp
 )
 target_link_libraries(tob_tests PRIVATE tob_engine tob_catch2)
+target_include_directories(tob_tests PRIVATE ${CMAKE_SOURCE_DIR}/tools/coverage)
 target_compile_definitions(tob_tests PRIVATE TOB_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 # The test files all include the same big headers: those are compiled once, into a precompiled header, instead of in
 # every file (a test file then compiles in ~2 s instead of ~4.5 s). Not the engine's own headers: they change often,

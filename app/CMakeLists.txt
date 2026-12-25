@@ -69,6 +69,8 @@ add_library(tob_app_ui STATIC
     GameLog.cpp
     PriceCheck.h
     PriceCheck.cpp
+    MapLog.h
+    MapLog.cpp
     GameLogWatcher.h
     GameLogWatcher.cpp
     GameItemsDialog.h
@@ -97,6 +99,10 @@ add_library(tob_app_ui STATIC
     UpgradeCard.cpp
     UpgradeRules.h
     UpgradeRules.cpp
+    NetherrealmPanel.h
+    NetherrealmPanel.cpp
+    NetherrealmPage.h
+    NetherrealmPage.cpp
     UpgradesPage.h
     UpgradesPage.cpp
     ShareCode.h
@@ -162,6 +168,7 @@ add_library(tob_app_main OBJECT
     window_check_dummy.cpp
     window_check_import.cpp
     window_check_loadouts.cpp
+    window_check_netherrealm.cpp
     window_check_notes.cpp
     window_check_reload.cpp
     window_check_autodps.cpp

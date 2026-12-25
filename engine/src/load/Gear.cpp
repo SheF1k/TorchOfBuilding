@@ -3,6 +3,8 @@
 
 #include "LoadContext.h"
 
+#include <format>
+
 namespace tob::load {
 
 namespace {

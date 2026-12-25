@@ -1,6 +1,31 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.12.15-alpha
+-------------
+Settings
+- One Settings window replaces the View and Settings menus. Theme, App style and the animations are there now.
+- Default roll: how far up its range a newly picked affix starts, 100% as before. It covers gear, Hero Memories,
+  Activation Mediums, canvas supports, Fates and prisms, and the DPS shown beside affixes. Saved items keep their rolls.
+- Interface size makes text, pictures and buttons bigger. It is applied by a restart that keeps your build.
+- Open the app on a new build or on the last one, choose the builds folder and how often to autosave, and set what a
+  dummy run starts with.
+- Reset to defaults.
+
+Saving
+- Saving over a build keeps the version it replaces as a backup. Settings opens their folder and sets how many to keep.
+- A crash or a full disk while saving no longer damages the build file, and a save that fails says so.
+
+Interface
+- The window opens maximized the first time, then as you left it.
+- The Main tab keeps half its height for the Defences, however many skills count in Full DPS.
+- Hover cards of slates, items, the Hero and the Follower no longer run off the screen.
+- Labels, buttons and messages all start with a capital, and the sources in the Sheet and Calcs are no longer cut short.
+
+Calculation
+- An untempered Inverse Image keeps the reflected talents that have no number, such as "Inflicts Lightning Infiltration
+  on Critical Strike".
+
 0.12.14-alpha
 -------------
 Skills and supports

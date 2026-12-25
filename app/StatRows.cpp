@@ -126,6 +126,10 @@ void StatRows::addNote(const QString& html) {
     QLabel* label = richLabel(html, Qt::AlignLeft);
     label->setContentsMargins(3, 2, 3, 2);
     label->setOpenExternalLinks(false);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::LinksAccessibleByMouse);
+    QObject::connect(label, &QLabel::linkActivated, this, [this](const QString& href) {
+        if (onLink) onLink(href);
+    });
     put(label, {html}, "note");
 }
 

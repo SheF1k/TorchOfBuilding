@@ -6,6 +6,7 @@
 #include "tob/Talents.h"
 
 #include <algorithm>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <mutex>

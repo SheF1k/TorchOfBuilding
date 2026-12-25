@@ -55,6 +55,7 @@ void dummy(Run& run);
 void loadouts(Run& run);
 void notes(Run& run);
 void gameImport(Run& run);   // "import" (a keyword in C++20)
+void netherrealm(Run& run);
 void themes(Run& run);
 void config(Run& run);
 void results(Run& run);

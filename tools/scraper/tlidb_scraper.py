@@ -1432,6 +1432,89 @@ def cmd_minions(f: Fetcher) -> None:
     write_json("minions.json", {"synthetic_troop": stats, "spirit_magus": magi[0][1], "troops": troops, "skills": minion_skills})
 
 
+NETHERREALM_PLANES = [("Glacial_Abyss", 1000), ("Blistering_Lava_Sea", 1100), ("Steel_Forge", 1200),
+                      ("Thunder_Wastes", 1300), ("Voidlands", 1400), ("Deep_Space", 2000)]
+NETHERREALM_TIMEMARKS = ["TM1", "TM2", "TM3", "TM4", "TM5", "TM6", "TM7", "TM7-1", "TM7-2", "TM8", "TM8-1", "TM8-2",
+                         "Profound TM8", "Deep Space"]
+
+
+def _map_levels(f: Fetcher, slug: str) -> list[int]:
+    """A map's monster level at each Timemark (NETHERREALM_TIMEMARKS), 0 where it does not appear; [] when the page is no
+    Netherrealm map's. A page lists a map's levels from its first Timemark up to 88 or 89, then the later Timemarks
+    again and other modes' stages. Every map has 84-90 at TM7-1 to Deep Space, so the run is lined up by its 88."""
+    for table in parse_tables(f.get(slug)):
+        if "base_level" not in table["columns"]:
+            continue
+        levels = [int("".join(row["base_level"]["text"]) or 0) for row in table["rows"]]
+        if levels and set(levels) == {90}:   # Deep Space's own maps
+            return [0] * 13 + [90]
+        run = levels[:1]
+        for level in levels[1:]:
+            if level <= run[-1] or level > 88:
+                break
+            run.append(level)
+        if run and run[-1] == 88:
+            return [0] * (12 - len(run)) + run + [89, 90]
+    return []
+
+
+def _netherrealm_pictures(f: Fetcher, pictures: dict[str, str]) -> None:
+    """The Compasses' and Probes' pictures (file under data/icons -> url; the game's art, kept out of git)."""
+    from io import BytesIO
+    from PIL import Image
+
+    todo = {file: url for file, url in pictures.items() if f.refresh or not (ICON_DIR / file).exists()}
+    print(f"  {len(pictures)} pictures, {len(todo)} to download (about {len(todo) * IMAGE_DELAY / 60:.0f} min)", flush=True)
+    for file, url in todo.items():
+        time.sleep(IMAGE_DELAY)
+        resp = f._session.get(url, timeout=30)
+        if resp.status_code != 200:   # run again later: what is saved is skipped
+            print(f"  {resp.status_code} for {url}, stopping", file=sys.stderr)
+            return
+        (ICON_DIR / file).parent.mkdir(parents=True, exist_ok=True)
+        Image.open(BytesIO(resp.content)).convert("RGBA").save(ICON_DIR / file)
+
+
+def cmd_netherrealm(f: Fetcher) -> None:
+    """netherrealm.json: planes with their maps' monster levels per Timemark, and what each Compass and Probe does.
+    The plane ids 1000 and 2000 are from the owner's game log (SpAreaId); 1100-1400 are in its list too, ASSUMED to be in
+    tlidb's order."""
+    planes, pictures = [], {}
+    for slug, game_id in NETHERREALM_PLANES:
+        maps = []
+        for table in parse_tables(f.get(slug)):
+            if table["columns"] != ["level_id"]:
+                continue
+            for row in table["rows"]:
+                name = " ".join(row["level_id"]["text"])
+                if name.startswith("Supreme Showdown") or ": Plane " in name:
+                    continue
+                levels = _map_levels(f, name.replace(" ", "_").replace("'", ""))
+                if levels and name not in [m["name"] for m in maps]:
+                    maps.append({"name": name, "levels": levels})
+        planes.append({"name": slug.replace("_", " "), "game_id": game_id, "maps": maps})
+
+    items = []
+    for page, kind in (("Compass", "Compass"), ("Season_Compass", "Season Compass"), ("Probe", "Probe")):
+        soup = BeautifulSoup(f.get(page), "html.parser")
+        for mod in soup.select('[data-src="map_modifier"]'):
+            card = mod.find_parent(class_="flex-grow-1")
+            name = card.find("a").get_text(" ", strip=True)
+            lines = [ln for div in mod.find_all("div", recursive=False) for ln in text_lines(div)]
+            item = {"name": name, "kind": kind, "lines": lines or text_lines(mod)}
+            img = card.parent.select_one("img[src]")
+            if img:
+                item["image"] = "netherrealm/" + re.sub(r"\.\w+$", "", img["src"].rsplit("/", 1)[-1]) + ".png"
+                pictures[item["image"]] = img["src"]
+            if item not in items:
+                items.append(item)
+    write_json("netherrealm.json", {
+        "_comment": "tlidb: Netherrealm maps' monster levels by Timemark (0: not there), Compasses and Probes "
+                    "(scraper: netherrealm)",
+        "timemarks": NETHERREALM_TIMEMARKS, "planes": planes, "items": items})
+    _netherrealm_pictures(f, pictures)
+
+
 def cmd_skilltypes(f: Fetcher) -> None:
     """Marks each skill in skills.json "active" or "passive" from tlidb's Active Skill and Passive Skill index
     pages (each row's own link; links inside a row, such as a Spirit Magus's minion skills, are not rows)."""
@@ -1689,6 +1772,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("skilltypes")
     sub.add_parser("modules")
     sub.add_parser("minions")
+    sub.add_parser("netherrealm")
     sub.add_parser("images")
     ic = sub.add_parser("icons"); ic.add_argument("--size", type=int, default=96, help="icon size in px (default 96)")
     args = ap.parse_args(argv)
@@ -1728,6 +1812,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_modules(f)
     elif args.cmd == "minions":
         cmd_minions(f)
+    elif args.cmd == "netherrealm":
+        cmd_netherrealm(f)
     elif args.cmd == "slates":
         cmd_slates(f)
     elif args.cmd == "prisms":

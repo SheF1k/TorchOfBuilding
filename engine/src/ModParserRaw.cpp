@@ -303,6 +303,15 @@ TOB_NOINLINE std::optional<ParseResult> rawHeroLines(const std::string& whole, s
     return std::nullopt;
 }
 
+// The damage types a resistance named "fire" or "elemental" is about.
+DamageTypeMask resistanceTypes(const std::string& type) {
+    return type == "fire"        ? bit(DamageType::Fire)
+           : type == "cold"      ? bit(DamageType::Cold)
+           : type == "lightning" ? bit(DamageType::Lightning)
+           : type == "erosion"   ? bit(DamageType::Erosion)
+                                 : bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
+}
+
 // The rulings of 2026-11-06, Beam Length to Banishment: Provision.
 TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole, std::smatch& nm, const std::string& source, ParseResult& result) {
     // Rulings of 2026-11-06 (owner), each line by its card; SkillDps and Build.cpp work out the ones with a stat of their own.
@@ -382,6 +391,22 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
         mod.group = kEnemyDebuffGroup;
         mod.conditions.push_back({"", true, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
+        return single(std::move(mod));
+    }
+    // A Netherrealm map's "+25% Erosion Resistance Penetration for Rare monsters", as readMapLine writes it: off your
+    // capped resistance when they damage you. ASSUMED: like yours, it can take a resistance below 0.
+    static const Re kMonsterPenetration = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance penetration$)");
+    if (rxMatch(whole, nm, kMonsterPenetration)) {
+        Mod mod = make("MonsterPenetration", ModType::Base, std::stod(nm[1].str()));
+        mod.damageTypes = resistanceTypes(nm[2].str());
+        return single(std::move(mod));
+    }
+    // A Netherrealm map's "+30% Monster Fire Resistance" (the owner's game log, 2026-12-25): all its monsters.
+    static const Re kMonsterResistance = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance$)");
+    if (rxMatch(whole, nm, kMonsterResistance)) {
+        Mod mod = make("Penetration", ModType::Base, -std::stod(nm[1].str()));
+        mod.damageTypes = resistanceTypes(nm[2].str());
+        mod.group = kEnemyDebuffGroup;
         return single(std::move(mod));
     }
     // Warden's Breastpin: X% of your totals on top of the minions' own; a restriction removes what it names.

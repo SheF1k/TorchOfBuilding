@@ -68,6 +68,7 @@ constexpr Area kAreas[] = {
     {"feedback", [](Run& run) { checkFeedback(run.w, run.check, run.lines); }},
     {"updates", [](Run& run) { checkUpdates(run.w, run.check, run.lines); }},
     {"import", gameImport},
+    {"netherrealm", netherrealm},
     {"themes", themes},
     {"config", config},
     {"results", results},

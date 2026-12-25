@@ -1,0 +1,87 @@
+#include "MapLog.h"
+
+#include <charconv>
+
+namespace gamelog {
+
+namespace {
+
+// The text between "key [" and the line's last "]"; nothing when the line has no such key.
+std::optional<std::string_view> field(std::string_view line, std::string_view key) {
+    const std::size_t at = line.find(key);
+    if (at == std::string_view::npos) return std::nullopt;
+    const std::size_t from = at + key.size(), to = line.rfind(']');
+    if (to == std::string_view::npos || to < from) return std::nullopt;
+    return line.substr(from, to - from);
+}
+
+int number(std::string_view text, int otherwise) {
+    while (!text.empty() && text.front() == ' ') text.remove_prefix(1);
+    int value = otherwise;
+    std::from_chars(text.data(), text.data() + text.size(), value);
+    return value;
+}
+
+}  // namespace
+
+std::string withoutMarkup(std::string_view text) {
+    std::string out;
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        // A tag: "<p>", "</p>", "<e id=507>". A lone "<" stays.
+        const bool tag = text[i] == '<' && i + 1 < text.size() && (text[i + 1] == '/' || (text[i + 1] >= 'a' && text[i + 1] <= 'z'));
+        const std::size_t end = tag ? text.find('>', i) : std::string_view::npos;
+        if (end == std::string_view::npos) out += text[i];
+        else i = end;
+    }
+    return out;
+}
+
+std::optional<MapEntry> MapReader::feed(std::string_view line) {
+    constexpr std::string_view kLevel = "LevelMgr@ LevelUid, LevelType, LevelId =";
+    if (const std::size_t at = line.find(kLevel); at != std::string_view::npos) {
+        reset();
+        std::string_view rest = line.substr(at + kLevel.size());
+        while (!rest.empty() && rest.front() == ' ') rest.remove_prefix(1);
+        const std::size_t space = rest.find(' ');
+        if (space == std::string_view::npos) return std::nullopt;
+        if (number(rest.substr(space + 1), -1) == 0) {
+            entry_.town = true;
+            return entry_;
+        }
+        entering_ = true;
+        return std::nullopt;
+    }
+    if (!entering_) return std::nullopt;
+    constexpr std::string_view kSceneLevel = "AttrUtils:SetSceneLv =";
+    if (const std::size_t at = line.find(kSceneLevel); at != std::string_view::npos) {
+        entry_.level = number(line.substr(at + kSceneLevel.size()), 0);
+    } else if (line.find("NetGameMgr:OnEnterAreaEnd") != std::string_view::npos) {
+        const MapEntry read = entry_;
+        reset();
+        if (read.plane > 0) return read;   // another kind of area has no plane
+    } else if (line.ends_with("AffixInfos")) {
+        modifiers_ = true;
+    } else if (modifiers_) {
+        // Only the blocks of their own: the tree dump's lines start with "|".
+        if (line.starts_with("+Id [")) {
+            modifier_ = {};
+            if (const auto id = field(line, "+Id [")) std::from_chars(id->data(), id->data() + id->size(), modifier_.id);
+        } else if (line.starts_with("+DangerNumbers+")) {
+            if (line.find("[4301]") != std::string::npos) modifier_.danger = 2;
+            else if (line.find("[4302]") != std::string::npos) modifier_.danger = 1;
+        } else if (line.starts_with("+Description [")) {
+            if (const auto text = field(line, "+Description [")) {
+                modifier_.text = withoutMarkup(*text);
+                entry_.modifiers.push_back(modifier_);
+            }
+        }
+    } else if (const auto key = field(line, "+KeyType [")) {
+        if (*key == "SpAreaId") entry_.plane = number(value_, 0);
+        else if (*key == "SpAreaLevel") entry_.timemark = number(value_, -1);
+    } else if (const auto value = field(line, "+value [")) {
+        value_ = *value;
+    }
+    return std::nullopt;
+}
+
+}  // namespace gamelog

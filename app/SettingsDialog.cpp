@@ -198,9 +198,9 @@ void SettingsDialog::addGeneral() {
     pane->addLayout(folderRow);
     theme::onChange(gameFolder_, [this] { showGameFolder(); });
     addNote(pane, "Import from game reads the game's log there.");
-    addCheck(pane, "Watch the game log for price checks",
-             "While the app is open, read the items you price-check in game, for Import from Game. Off, the log is read only "
-             "when you import your character.",
+    addCheck(pane, "Watch the game log for price checks and maps",
+             "While the app is open, read the items you price-check in game, for Import from Game, and "
+             "the Netherrealm map you enter, for the Netherrealm tab. Off, the log is read only when you import your character.",
              "settingWatchLog", prefs::watchGameLog, [this](bool on) {
                  prefs::setWatchGameLog(on);
                  window_.watchChanged();

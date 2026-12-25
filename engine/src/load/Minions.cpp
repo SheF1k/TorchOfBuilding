@@ -5,6 +5,8 @@
 #include "LoadContext.h"
 #include "tob/Constants.h"
 
+#include <format>
+
 namespace tob::load {
 
 namespace {

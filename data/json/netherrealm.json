@@ -1,0 +1,2466 @@
+{
+ "_comment": "tlidb: Netherrealm maps' monster levels by Timemark (0: not there), Compasses and Probes (scraper: netherrealm)",
+ "timemarks": [
+  "TM1",
+  "TM2",
+  "TM3",
+  "TM4",
+  "TM5",
+  "TM6",
+  "TM7",
+  "TM7-1",
+  "TM7-2",
+  "TM8",
+  "TM8-1",
+  "TM8-2",
+  "Profound TM8",
+  "Deep Space"
+ ],
+ "planes": [
+  {
+   "name": "Glacial Abyss",
+   "game_id": 1000,
+   "maps": [
+    {
+     "name": "Deserted District",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Singing Sand",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Demiman Village",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Abandoned Mines",
+     "levels": [
+      60,
+      65,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Swirling Mines",
+     "levels": [
+      61,
+      66,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Wall of the Last Breath",
+     "levels": [
+      62,
+      67,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Throne of Winter",
+     "levels": [
+      62,
+      67,
+      71,
+      75,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "High Court Maze",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Grimwind Woods",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shadow Outpost",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Rainforest of Divine Legacy",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Defiled Side Chamber",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Blustery Canyon",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Blistering Lava Sea",
+   "game_id": 1100,
+   "maps": [
+    {
+     "name": "Elemental Mine",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Savage Grasslands",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Heart of the Mountains",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Dragonrest Canyon",
+     "levels": [
+      60,
+      65,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Smelting Plant",
+     "levels": [
+      61,
+      66,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Twisted Valley",
+     "levels": [
+      62,
+      67,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Hellfire Chasm",
+     "levels": [
+      62,
+      67,
+      71,
+      75,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Confession Chapel",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Sunset Dome Bottom",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      78,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Court of Darkness",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shimmering Hall",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Path of Sacrifice",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Where Lies Confession",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Steel Forge",
+   "game_id": 1200,
+   "maps": [
+    {
+     "name": "Beast Plains",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Thorny Filth",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Cloud Walls",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Alleys of the Lost",
+     "levels": [
+      60,
+      65,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Wall of The Pure",
+     "levels": [
+      61,
+      66,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Corona Shrine",
+     "levels": [
+      62,
+      67,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Imaginary Monument",
+     "levels": [
+      62,
+      67,
+      71,
+      75,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Sun Temple",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Windbreath Cliff",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      78,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shrine of Despair",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Weeping Mines",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "City of Eternal Fire",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shrine of Punishment",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Thunder Wastes",
+   "game_id": 1300,
+   "maps": [
+    {
+     "name": "Ascetic Gallery",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Desolate Village",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Defiled Oasis",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "King's Hub",
+     "levels": [
+      60,
+      65,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Rainmist Jungle",
+     "levels": [
+      61,
+      66,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Place of Repentance",
+     "levels": [
+      62,
+      67,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Summit of Thunder",
+     "levels": [
+      62,
+      67,
+      71,
+      75,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Ascension Testing Ground",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Wall of Sorrows",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      78,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Hall in the Mirror",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Thirsty Mines",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Alleys of Pilgrims",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Chamber of Confusion",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Voidlands",
+   "game_id": 1400,
+   "maps": [
+    {
+     "name": "Filthy Forest",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Dreamless Thicket",
+     "levels": [
+      58,
+      63,
+      68,
+      72,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shrine of Agony",
+     "levels": [
+      59,
+      64,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Shimmering Swamp",
+     "levels": [
+      60,
+      65,
+      69,
+      73,
+      76,
+      79,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Jungle of the Brood",
+     "levels": [
+      61,
+      66,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Gallery of Stars",
+     "levels": [
+      62,
+      67,
+      70,
+      74,
+      77,
+      80,
+      82,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Dreamless Abyss",
+     "levels": [
+      62,
+      67,
+      71,
+      75,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Corridor of Disorder",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      77,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Road of Purgation",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      78,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Luminescent Throne",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Mundane Palace",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      78,
+      81,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Grim Alleys",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Yesterday Chamber",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    },
+    {
+     "name": "Sunset Dome Bottom",
+     "levels": [
+      0,
+      0,
+      71,
+      75,
+      78,
+      80,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Deep Space",
+   "game_id": 2000,
+   "maps": [
+    {
+     "name": "Desert Pasture",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "name": "Vast Wasteland",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "name": "Boundless Hunting Ground",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "name": "Core Mine",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "name": "Barren Wilderness",
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      90
+     ]
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "name": "Sinful Plunder Compass",
+   "kind": "Compass",
+   "lines": [
+    "+40% Drop Quantity",
+    "In Netherrealm stages, monsters take -30% additional damage"
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_2_2_Icon_128.png"
+  },
+  {
+   "name": "Sinful Plunder Compass (Artifact)",
+   "kind": "Compass",
+   "lines": [
+    "+80% Drop Quantity",
+    "In Netherrealm stages, monsters take -50% additional damage"
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_3_2_Icon_128.png"
+  },
+  {
+   "name": "Transgression Plunder Compass",
+   "kind": "Compass",
+   "lines": [
+    "When defeating Rare monsters, +3% additional Drop Quantity for Normal monsters and -2% additional damage dealt by you. Stacks up to 30 time(s)"
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_3_1_Icon_128.png"
+  },
+  {
+   "name": "Novel Compass",
+   "kind": "Compass",
+   "lines": [
+    "+30% drop Rarity",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_IIR_1_1_Icon_128.png"
+  },
+  {
+   "name": "Lavish Novel Compass",
+   "kind": "Compass",
+   "lines": [
+    "+100% drop Rarity",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_IIR_2_2_Icon_128.png"
+  },
+  {
+   "name": "Conquering Novel Compass",
+   "kind": "Compass",
+   "lines": [
+    "+75% Drop Rarity for every Rare monster defeated recently. Stacks up to 4 time(s)",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_IIR_3_2_Icon_128.png"
+  },
+  {
+   "name": "Soldier Compass",
+   "kind": "Compass",
+   "lines": [
+    "10 additional groups of Normal monster(s)",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterNormal_1_1_Icon_128.png"
+  },
+  {
+   "name": "Strength in Numbers Soldier Compass",
+   "kind": "Compass",
+   "lines": [
+    "10 additional groups of Normal monster(s)",
+    "+20% additional Drop Quantity for Normal monsters",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterNormal_2_2_Icon_128.png"
+  },
+  {
+   "name": "Veteran Compass",
+   "kind": "Compass",
+   "lines": [
+    "5 additional groups of Magic monster(s)",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterMagic_1_1_Icon_128.png"
+  },
+  {
+   "name": "Unrivaled Veteran Compass",
+   "kind": "Compass",
+   "lines": [
+    "5 additional groups of Magic monster(s)",
+    "Magic monsters have a 1% chance to drop 1 additional Beacon(s)",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterMagic_2_2_Icon_128.png"
+  },
+  {
+   "name": "Elite Compass",
+   "kind": "Compass",
+   "lines": [
+    "2 additional Rare monsters",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_1_1_Icon_128.png"
+  },
+  {
+   "name": "Generous Elite Compass",
+   "kind": "Compass",
+   "lines": [
+    "+15% additional Drop Quantity from Rare monsters",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_2_2_Icon_128.png"
+  },
+  {
+   "name": "Bountiful Elite Compass",
+   "kind": "Compass",
+   "lines": [
+    "Rare monsters have a 30% chance to be enhanced: +200% additional Drop Quantity, and -10% additional damage taken",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_3_2_Icon_128.png"
+  },
+  {
+   "name": "Boss Compass",
+   "kind": "Compass",
+   "lines": [
+    "100% chance for 2 additional random boss(es) to appear in the stage",
+    "Bosses have a 100% chance to gain blessings",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MonsterLegend_2_2_Icon_128.png"
+  },
+  {
+   "name": "Beacon Compass",
+   "kind": "Compass",
+   "lines": [
+    "Beacons dropped have a 10% chance to be replicated once",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Beacon_1_1_Icon_128.png"
+  },
+  {
+   "name": "Progressing Beacon Compass",
+   "kind": "Compass",
+   "lines": [
+    "Beacons dropped have a 10% chance to be upgraded",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Beacon_2_2_Icon_128.png"
+  },
+  {
+   "name": "Renown Edge Compass",
+   "kind": "Compass",
+   "lines": [
+    "The chance for Matchless or above Legendary gear to drop is increased by 30%",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Legend_3_2_Icon_128.png"
+  },
+  {
+   "name": "Militant Compass",
+   "kind": "Compass",
+   "lines": [
+    "The chance for non-Legendary gear dropped to be Priceless is increased by 50%",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Gear_2_2_Icon_128.png"
+  },
+  {
+   "name": "Priceless Militant Compass",
+   "kind": "Compass",
+   "lines": [
+    "The chance for non-Legendary gear dropped to be Priceless is increased by 100%",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Gear_3_1_Icon_128.png"
+  },
+  {
+   "name": "Trinket Militant Compass",
+   "kind": "Compass",
+   "lines": [
+    "+30% chance for non-Legendary Trinkets to drop",
+    "In Netherrealm stages, non-Legendary gear dropped has a 20% chance to be replicated once",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Gear_3_2_Icon_128.png"
+  },
+  {
+   "name": "Ember Compass",
+   "kind": "Compass",
+   "lines": [
+    "+30% additional Ember Drop Quantity",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Ember_1_1_Icon_128.png"
+  },
+  {
+   "name": "Bounty Ember Compass",
+   "kind": "Compass",
+   "lines": [
+    "+50% additional Ember Drop Quantity",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Ember_2_2_Icon_128.png"
+  },
+  {
+   "name": "Reserve Ember Compass",
+   "kind": "Compass",
+   "lines": [
+    "Ultimate Embers dropped have a 100% chance to be replicated once",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_Ember_3_2_Icon_128.png"
+  },
+  {
+   "name": "Fluorescent Compass",
+   "kind": "Compass",
+   "lines": [
+    "Fluorescent Memories dropped have a 10% chance to be replicated once",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_1_1_Icon_128.png"
+  },
+  {
+   "name": "Colorful Fluorescent Compass",
+   "kind": "Compass",
+   "lines": [
+    "Fluorescent Memories dropped have a 20% chance to be replicated once",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_2_2_Icon_128.png"
+  },
+  {
+   "name": "Focus Fluorescent Compass",
+   "kind": "Compass",
+   "lines": [
+    "Increases the chance for Exclusive Fluorescent Memories to drop by 50%",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_3_1_Icon_128.png"
+  },
+  {
+   "name": "Colorful Fluorescent Compass (Artifact)",
+   "kind": "Compass",
+   "lines": [
+    "Fluorescent Memories dropped have a 50% chance to be replicated once",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_3_2_Icon_128.png"
+  },
+  {
+   "name": "Mystery Treasure Gods Compass",
+   "kind": "Compass",
+   "lines": [
+    "In Netherrealm stages, spawns 1 additional Gods Chest in the Boss area when Divine Rite reaches 3 stacks",
+    "Gains a stack of Divine Rite when Trial: God of War reaches floor 5",
+    "Gains a stack of Divine Rite when Trial: God of Might reaches level 7",
+    "Gains a stack of Divine Rite when completing Trial: Goddess of Hunting",
+    "Gains a stack of Divine Rite when completing attack round 2 during Trial: God of Machines",
+    "-100% additional Drop Quantity for Gods Gameplay",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplaySixGod_2_2_Icon_128.png"
+  },
+  {
+   "name": "Flourishing Gods Compass",
+   "kind": "Compass",
+   "lines": [
+    "+25% additional Drop Quantity during Trial of the Gods for each stack of Divine Blessing",
+    "Gains a stack of Divine Blessing when Trial: God of War reaches floor 5",
+    "Gains a stack of Divine Blessing when Trial: God of Might reaches level 10",
+    "Gains a stack of Divine Blessing when completing Trial: Goddess of Hunting",
+    "Gains a stack of Divine Blessing when completing attack round 2 during Trial: God of Machines",
+    "The stage has Trial: God of War",
+    "The stage has Trial: God of Might",
+    "The stage has Trial: Goddess of Hunting",
+    "The stage has Trial: God of Machines",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplaySixGod_3_2_Icon_128.png"
+  },
+  {
+   "name": "War Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of War",
+    "+30% God of War Trial Duration",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoW_1_1_Icon_128.png"
+  },
+  {
+   "name": "Wild War Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of War",
+    "+2.8% additional Beacon drop chance during the settlement of Trial: God of War (Berserk) for each Trial stack",
+    "The higher the Trial stacks, the stronger the monsters.",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoW_3_2_Icon_128.png"
+  },
+  {
+   "name": "Might Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Might",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_1_1_Icon_128.png"
+  },
+  {
+   "name": "Flourishing Might Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Might",
+    "+75% additional Drop Quantity during Trial: God of Might",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_2_1_Icon_128.png"
+  },
+  {
+   "name": "Onslaught Might Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Might",
+    "In Trial: God of Might, Statues of Might are replaced by Onslaught Automatons, drastically increasing the trial's rewards",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_1_Icon_128.png"
+  },
+  {
+   "name": "Mecha Might Compass (Artifact)",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Might",
+    "There's a 100% chance for monsters spawned by Trial: God of Might to be replaced with Dwarven Automatons",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_2_Icon_128.png"
+  },
+  {
+   "name": "Mechanical Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Machines",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_1_1_Icon_128.png"
+  },
+  {
+   "name": "Brilliant Mechanical Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Machines",
+    "+100% additional Drop Quantity during Trial: God of Machines",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_2_1_Icon_128.png"
+  },
+  {
+   "name": "Divide Mechanical Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Machines",
+    "In Trial: God of Machines, Statues of Machines will split into multiple Lesser Statues of Machines",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_1_Icon_128.png"
+  },
+  {
+   "name": "Cruising Mechanical Compass (Artifact)",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: God of Machines",
+    "In Netherrealm stages, Drones spawned by the Trial: God of Machines are converted into Airship Base Stations",
+    "In Netherrealm stages, +100% additional Drop Quantity for Drones during Trial: God of Machines",
+    "-100% additional Drop Quantity during Trial: God of Machines",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_2_Icon_128.png"
+  },
+  {
+   "name": "Dark Surge Compass",
+   "kind": "Compass",
+   "lines": [
+    "This stage has been completely flooded by the Dark Surge",
+    "In Netherrealm stages, Corrosion Energy granted by monsters Corroded by Dark Surge +10%",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_1_1_Icon_128.png"
+  },
+  {
+   "name": "Bandit Dark Surge Compass",
+   "kind": "Compass",
+   "lines": [
+    "This stage has been completely flooded by the Dark Surge",
+    "The chance of getting boss rewards from Dark Surge Eruption is significantly increased",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_2_2_Icon_128.png"
+  },
+  {
+   "name": "Divine Warrior Dark Surge Compass",
+   "kind": "Compass",
+   "lines": [
+    "This stage has been completely flooded by the Dark Surge",
+    "The chance of getting Legendary gear rewards from Dark Surge Eruption is significantly increased",
+    "-5% additional damage dealt for the player for each Dark Surge Eruption",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_3_2_Icon_128.png"
+  },
+  {
+   "name": "Blacksail Compass",
+   "kind": "Compass",
+   "lines": [
+    "This stage has been marked by a Plane Anchor",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_1_1_Icon_128.png"
+  },
+  {
+   "name": "Returning Blacksail Compass",
+   "kind": "Compass",
+   "lines": [
+    "This stage has been marked by a Plane Anchor",
+    "+100% chance for the stage's Plane Anchor to be activated 1 additional time",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_2_2_Icon_128.png"
+  },
+  {
+   "name": "Cube Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage is generating greed",
+    "In Netherrealm stages, +20% additional Drop Quantity for Malice Incarnations",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_1_1_Icon_128.png"
+  },
+  {
+   "name": "Cube Compass: Two Extremes",
+   "kind": "Compass",
+   "lines": [
+    "The stage is generating greed",
+    "2 additional Desire Incarnation(s) will appear when Malice is accumulating in a stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_2_2_Icon_128.png"
+  },
+  {
+   "name": "Fortuitous Cube Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage is generating greed",
+    "Multiple Mini Cubes of Rapacity appear in the stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_3_2_Icon_128.png"
+  },
+  {
+   "name": "Aeterna Compass",
+   "kind": "Compass",
+   "lines": [
+    "Kins of Aeterna are wandering around on this map",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayEternal_1_1_Icon_128.png"
+  },
+  {
+   "name": "Familial Aeterna Compass",
+   "kind": "Compass",
+   "lines": [
+    "Kins of Aeterna are wandering around on this map",
+    "+100% chance for an additional Blade of Aeternal's Obsession to appear in the stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayEternal_2_2_Icon_128.png"
+  },
+  {
+   "name": "Nightmare Compass",
+   "kind": "Compass",
+   "lines": [
+    "Dream Lotus grows in this stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTwinightmare_1_1_Icon_128.png"
+  },
+  {
+   "name": "Folklore Compass",
+   "kind": "Compass",
+   "lines": [
+    "1 Mistville Resident appears in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayMist_1_1_Icon_128.png"
+  },
+  {
+   "name": "Uncanny Folklore Compass",
+   "kind": "Compass",
+   "lines": [
+    "1 Mistville Resident appears in the stage",
+    "+100% chance for 1 additional Mistville Resident(s) to appear with Mistville Residents in stages",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayMist_2_2_Icon_128.png"
+  },
+  {
+   "name": "Frozen Canvas Compass",
+   "kind": "Compass",
+   "lines": [
+    "1 Dyed Snow Monster will appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_1_1_Icon_128.png"
+  },
+  {
+   "name": "Frozen Canvas Compass: Abundance",
+   "kind": "Compass",
+   "lines": [
+    "1 Dyed Snow Monster will appear in the stage",
+    "1 additional Dyed Snow Monster(s) appear in the stage",
+    "Dyed Snow Monsters drop 5 additional set(s) of Snowpaper Fragments",
+    "Dyed Snow Monsters gain Giantism",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_2_2_Icon_128.png"
+  },
+  {
+   "name": "Arcana Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are tarot cards that can be revealed in this stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_1_1_Icon_128.png"
+  },
+  {
+   "name": "Trump Card Arcana Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are tarot cards that can be revealed in this stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_2_2_Icon_128.png"
+  },
+  {
+   "name": "The Fated Arcana Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are tarot cards that can be revealed in this stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_3_2_Icon_128.png"
+  },
+  {
+   "name": "Sandlord Compass",
+   "kind": "Compass",
+   "lines": [
+    "Sand Pirates appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTycoon_1_1_Icon_128.png"
+  },
+  {
+   "name": "Outlaw Compass",
+   "kind": "Compass",
+   "lines": [
+    "A TOWER Transport Vehicle is parked in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_1_1_Icon_128.png"
+  },
+  {
+   "name": "Bounty Outlaw Compass",
+   "kind": "Compass",
+   "lines": [
+    "A TOWER Transport Vehicle is parked in the stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_2_Icon_128.png"
+  },
+  {
+   "name": "Alert Outlaw Compass",
+   "kind": "Compass",
+   "lines": [
+    "A TOWER Transport Vehicle is parked in the stage",
+    "In Netherrealm stages, 3 TOWER Relay Nexuses will appear during a Carjack",
+    "For each TOWER Relay Nexus destroyed, +150% additional Drop Quantity for all Security personnel",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_3_2_Icon_128.png"
+  },
+  {
+   "name": "Full Load Outlaw Compass",
+   "kind": "Compass",
+   "lines": [
+    "A TOWER Transport Vehicle is parked in the stage",
+    "+100% additional Drop Quantity for the Outlaw gameplay",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_1_Icon_128.png"
+  },
+  {
+   "name": "Overrealm Compass",
+   "kind": "Compass",
+   "lines": [
+    "Doors that have a chance to lead into the Overrealm appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_1_1_Icon_128.png"
+  },
+  {
+   "name": "Shadow Overrealm Compass",
+   "kind": "Compass",
+   "lines": [
+    "Doors that have a chance to lead into the Overrealm appear in the stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_2_2_Icon_128.png"
+  },
+  {
+   "name": "Containment Overrealm Compass",
+   "kind": "Compass",
+   "lines": [
+    "Doors that have a chance to lead into the Overrealm appear in the stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_3_2_Icon_128.png"
+  },
+  {
+   "name": "Vorax Compass",
+   "kind": "Compass",
+   "lines": [
+    "Groups of Vorax-infected monsters will appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_1_1_Icon_128.png"
+  },
+  {
+   "name": "Scavenger Vorax Compass",
+   "kind": "Compass",
+   "lines": [
+    "Groups of Vorax-infected monsters will appear in the stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_2_2_Icon_128.png"
+  },
+  {
+   "name": "Consultation Vorax Compass",
+   "kind": "Compass",
+   "lines": [
+    "Groups of Vorax-infected monsters will appear in the stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_3_2_Icon_128.png"
+  },
+  {
+   "name": "Lunaria Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has a lot of Lunar Stone Statues",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_1_1_Icon_128.png"
+  },
+  {
+   "name": "Moonlit Casket Lunaria Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has a lot of Lunar Stone Statues",
+    "During the Lunaria gameplay, when Combo reaches 11 or above (Deep Space +3), there's a 100% chance to spawn 1 additional Dazzling Moonlight Casket. Can be triggered up to 2 time(s)",
+    "During the Lunaria gameplay, there's a 10% chance to spawn 1 additional statue for every 1 statue activated",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_1_Icon_128.png"
+  },
+  {
+   "name": "Lunar Stele Lunaria Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has a lot of Lunar Stone Statues",
+    "Remembrance Moon Steles appear during the Lunaria gameplay",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_3_1_Icon_128.png"
+  },
+  {
+   "name": "Pristine Lunaria Compass",
+   "kind": "Compass",
+   "lines": [
+    "The stage has a lot of Lunar Stone Statues",
+    "+100% additional Drop Quantity for Lunari monsters",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_2_Icon_128.png"
+  },
+  {
+   "name": "Creation Compass",
+   "kind": "Compass",
+   "lines": [
+    "Creation Engines will appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_1_1_Icon_128.png"
+  },
+  {
+   "name": "Derivative Creation Compass",
+   "kind": "Compass",
+   "lines": [
+    "Creation Engines will appear in the stage",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_2_2_Icon_128.png"
+  },
+  {
+   "name": "Record Creation Compass",
+   "kind": "Compass",
+   "lines": [
+    "Creation Engines will appear in the stage",
+    "Activated Creation Crystals will be recorded",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_3_2_Icon_128.png"
+  },
+  {
+   "name": "Afterlight Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are Coffins awaiting escort in this stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_1_1_Icon_128.png"
+  },
+  {
+   "name": "Phantom Afterlight Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are Coffins awaiting escort in this stage",
+    "Phantoms will appear during the Vigil",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_2_Icon_128.png"
+  },
+  {
+   "name": "All-Evil Afterlight Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are Coffins awaiting escort in this stage",
+    "When the Vigil begins, a special Wraith monster, Manifestation of All-Evils, will appear on the Vigil Procession's route",
+    "Gains 1 stack of Fright for each Manifestation of All-Evils defeated, up to 3 stack(s)",
+    "+100% additional Drop Quantity in Vigil gameplay for each stack of Fright",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_3_2_Icon_128.png"
+  },
+  {
+   "name": "Evernight Afterlight Compass",
+   "kind": "Compass",
+   "lines": [
+    "There are Coffins awaiting escort in this stage",
+    "+100% additional Drop Quantity for the Vigil",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_1_Icon_128.png"
+  },
+  {
+   "name": "Ecliptic Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "+15% additional Compass Drop Quantity",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_1_1_Icon_128.png"
+  },
+  {
+   "name": "Vast Ecliptic Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "+30% additional Compass Drop Quantity",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_2_1_Icon_128.png"
+  },
+  {
+   "name": "Ascendant Ecliptic Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "+30% additional Compass Drop Quantity",
+    "Compasses dropped have a 10% chance to become a more valuable type of Compass",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_3_1_Icon_128.png"
+  },
+  {
+   "name": "Hunting Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: Goddess of Hunting",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_1_1_Icon_128.png"
+  },
+  {
+   "name": "Siege Hunting Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: Goddess of Hunting",
+    "2 Safari Boss(es) will appear in the stage after starting Trial: Goddess of Hunting (Safari)",
+    "+80% additional Drop Quantity for the Stage Final Boss's Hunting Rewards",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_2_Icon_128.png"
+  },
+  {
+   "name": "General Hunting Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: Goddess of Hunting",
+    "After Trial: Goddess of Hunting begins, there is a 100% chance to replicate the Stage Final Boss",
+    "Monsters in the stage +30% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_1_Icon_128.png"
+  },
+  {
+   "name": "Revelation Hunting Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "The stage has Trial: Goddess of Hunting",
+    "4 Safari Boss(es) will appear in the stage after starting Trial: Goddess of Hunting (Safari)",
+    "+6.5% additional Drop Quantity for Stage Final Bosses' Hunting Rewards and +5% additional Max Life for every 1 Safari Boss defeated. Stacks up to 15 stack(s)",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_3_1_Icon_128.png"
+  },
+  {
+   "name": "Doll Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "Clockwork Ballet Games will appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_1_1_Icon_128.png"
+  },
+  {
+   "name": "Collection Doll Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "Clockwork Ballet Games will appear in the stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_2_1_Icon_128.png"
+  },
+  {
+   "name": "Collection Doll Astrolabe (Artifact)",
+   "kind": "Compass",
+   "lines": [
+    "Clockwork Ballet Games will appear in the stage",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_3_1_Icon_128.png"
+  },
+  {
+   "name": "Cage Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "Cages of Original Sin appear in the stage",
+    "Monsters in the stage +10% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_1_1_Icon_128.png"
+  },
+  {
+   "name": "Golden Cage Astrolabe",
+   "kind": "Compass",
+   "lines": [
+    "Cages of Original Sin appear in the stage",
+    "Cages of Original Sin are enhanced: Each time they release monsters, they summon an additional Cage of Original Sin",
+    "Cages of Original Sin and the monsters they release are significantly enhanced",
+    "The Drop Quantity of Cages of Original Sin and the monsters they release is significantly increased",
+    "Monsters in the stage +70% additional Max Life"
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_3_1_Icon_128.png"
+  },
+  {
+   "name": "Darkiron Shackles",
+   "kind": "Season Compass",
+   "lines": [
+    "+10% additional Drop Quantity for all Warden's Caches in Tartarus in Riot"
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_1_Icon.png"
+  },
+  {
+   "name": "Mercury Shackles",
+   "kind": "Season Compass",
+   "lines": [
+    "+30% additional Drop Quantity for all Warden's Caches in Tartarus in Riot",
+    "Monsters take -45% additional damage in Tartarus in Riot"
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_2_Icon.png"
+  },
+  {
+   "name": "Redgold Shackles",
+   "kind": "Season Compass",
+   "lines": [
+    "+80% additional Drop Quantity for all Warden's Caches in Tartarus in Riot",
+    "Monsters take -70% additional damage in Tartarus in Riot"
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_3_Icon.png"
+  },
+  {
+   "name": "Flourishing Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "+20% Drop Quantity",
+    "There is a 7% chance for 1 Extra Drop Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -25% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_IIQ_1_Icon_128.png"
+  },
+  {
+   "name": "Flourishing Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+40% Drop Quantity",
+    "There is a 7% chance for 2 Extra Drop Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_IIQ_2_Icon_128.png"
+  },
+  {
+   "name": "Gear Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "+20% additional Gear Drop Quantity",
+    "There is a 7% chance for 1 Legendary Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Gear_1_Icon_128.png"
+  },
+  {
+   "name": "Gear Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+40% additional Gear Drop Quantity",
+    "There is a 7% chance for 2 Legendary Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -65% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Gear_2_Icon_128.png"
+  },
+  {
+   "name": "Ember Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "+20% additional Ember Drop Quantity",
+    "There is a 7% chance for 1 Ember Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Ember_1_Icon_128.png"
+  },
+  {
+   "name": "Ember Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+40% additional Ember Drop Quantity",
+    "There is a 7% chance for 2 Ember Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -65% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Ember_2_Icon_128.png"
+  },
+  {
+   "name": "Fluorescent Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "Fluorescent Memories dropped have a 20% chance to be replicated once",
+    "There is a 7% chance for 1 Fluorescent Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_MemoryFragment_1_Icon_128.png"
+  },
+  {
+   "name": "Fluorescent Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "Fluorescent Memories dropped have a 40% chance to be replicated once",
+    "There is a 7% chance for 2 Fluorescent Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -65% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_MemoryFragment_2_Icon_128.png"
+  },
+  {
+   "name": "Compass Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "+20% additional Compass Drop Quantity",
+    "There is a 7% chance for 1 Compass Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Compass_1_Icon_128.png"
+  },
+  {
+   "name": "Compass Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+40% additional Compass Drop Quantity",
+    "There is a 7% chance for 2 Compass Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -65% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Compass_2_Icon_128.png"
+  },
+  {
+   "name": "Beacon Profound Probe",
+   "kind": "Probe",
+   "lines": [
+    "Beacons dropped have a 20% chance to be replicated once",
+    "There is a 7% chance for 1 Beacon Goblin(s) to appear in the stage",
+    "In Netherrealm stages, monsters take -40% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_Beacon_1_Icon_128.png"
+  },
+  {
+   "name": "Might Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+30% additional Drop Quantity during Trial: God of Might",
+    "Dwarven Automatons +30% additional Drop Quantity during Trial: God of Might",
+    "There is a 15% chance for 1 Might Goblin to appear nearby when completing Trial: God of Might",
+    "In Netherrealm stages, monsters take -75% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_GameplayGoS_2_Icon_128.png"
+  },
+  {
+   "name": "Machine Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+30% chance to have 1 additional attack round during Trial: God of Machines",
+    "There is a 15% chance for 1 Machine Goblin to appear nearby when completing Trial: God of Machines",
+    "In Netherrealm stages, monsters take -75% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_GameplayGoM_2_Icon_128.png"
+  },
+  {
+   "name": "Doll Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+30% additional Drop Quantity for Clockwork Ballet Games' final reward",
+    "In Clockwork Ballet Games, there is a 3% chance for 1 Doll Goblin to appear nearby when completing Operation Cogwheel",
+    "In Netherrealm stages, monsters take -75% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_GameplayDoll_2_Icon_128.png"
+  },
+  {
+   "name": "Outlaw Deep Space Probe",
+   "kind": "Probe",
+   "lines": [
+    "+30% additional Drop Quantity for all Security personnel",
+    "In Netherrealm stages, when a Bonus Supply is triggered during a Carjack, it has a 20% chance to be triggered 2 additional times.",
+    "In Netherrealm stages, monsters take -75% additional damage"
+   ],
+   "image": "netherrealm/UI_Probe_GameplayOutlaw_2_Icon_128.png"
+  }
+ ]
+}

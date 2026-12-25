@@ -18,6 +18,7 @@
 #include "ShareCode.h"
 #include "ShareIds.h"
 #include "DummyPage.h"
+#include "NetherrealmPage.h"
 #include "UpgradesPage.h"
 #include "LoadoutBar.h"
 #include "NotesPage.h"
@@ -809,28 +810,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     editTabs->setObjectName("editTabs");   // an update reopens on the same tabs (MainWindowUpdate.cpp)
     editTabs->setMinimumWidth(420);
 
-    // Right: results and line report.
+    // The results.
     output_ = new StatRows;
-    auto* linesPage = new QWidget;
-    auto* linesLayout = new QVBoxLayout(linesPage);
-    lineFilter_ = new QComboBox;
-    lineFilter_->addItems({"Unsupported", "All", "Used", "No DPS effect"});
-    lineSearch_ = new QLineEdit;
-    lineSearch_->setPlaceholderText("Search affixes, sources and reasons");
-    lineSearch_->setClearButtonEnabled(true);
-    auto* lineBar = new QHBoxLayout;
-    lineBar->addWidget(lineFilter_);
-    lineBar->addWidget(lineSearch_, 1);
-    linesLayout->addLayout(lineBar);
-    lines_ = new QTableWidget(0, 4);
-    lines_->setHorizontalHeaderLabels({"Status", "Source", "Affix", "Reason"});
-    lines_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    lines_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    lines_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    lines_->setWordWrap(true);
-    linesLayout->addWidget(lines_);
-    connect(lineFilter_, &QComboBox::currentIndexChanged, this, &MainWindow::showLines);
-    connect(lineSearch_, &QLineEdit::textChanged, this, &MainWindow::showLines);
+    output_->onLink = [this](const QString&) { showUnsupported(); };
     sheet_ = makeSheetTree();
     calcs_ = makeSheetTree();
     auto* resultTabs = resultTabs_ = new QTabWidget;
@@ -917,9 +899,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             }
             showSkillDetails();
         });
-    resultTabs->addTab(linesPage, "Affixes");
     addAnalysisTabs(resultTabs);
-    // The Sheet, Calcs and Affixes are slow to fill, so each is filled only while it is open.
+    // The Sheet and Calcs are slow to fill, so each is filled only while it is open.
     connect(resultTabs, &QTabWidget::currentChanged, this, &MainWindow::showOpenResults);
 
     // Like Path of Building: results in a narrow panel on the left, the editors take the rest. The
@@ -2015,6 +1996,9 @@ void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
     dummy_->setObjectName("dummyPage");
     dummy_->beforeRun = [this] { ensureResults(); };
     tabs->addTab(dummy_, "Dummy");
+    netherrealm_ = new NetherrealmPage(data_, dataDir_);
+    netherrealm_->setObjectName("netherrealmPage");
+    tabs->addTab(netherrealm_, "Netherrealm");
 }
 
 // The Advanced Dummy (owner, 2026-11-09): the Dummy tab's page with the start (Pre-buffed or Cold Start) and the timeline,
@@ -2204,7 +2188,6 @@ void MainWindow::calculateBuild() {
         shownDefences_.reset();
         defenceStats_->clear();
         clearDetails();
-        linesStale_ = true;
         showOpenResults();
         return;
     }
@@ -2275,8 +2258,10 @@ void MainWindow::calculateBuild() {
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(r.dps), muted));
     }
     if (unsupported > 0)
-        output_->addNote(QString("<span style='color:" + theme::css(theme::current().error) + "'>%1 affixes are not supported yet and were left "
-                                 "out; see the <i>Affixes</i> tab.</span>").arg(unsupported));
+        output_->addNote(QString("<span style='color:%1'>%2 not supported yet and left out of the DPS.</span> "
+                                 "<a href='unsupported' style='color:%3'>%4</a>")
+                             .arg(theme::css(theme::current().error), unsupported == 1 ? QString("1 affix is") : QString("%1 affixes are").arg(unsupported),
+                                  theme::css(theme::current().link), unsupported == 1 ? "Show it" : "Show them"));
     output_->end();
     dpsParts_->begin();
     if (withOthers)
@@ -2297,6 +2282,7 @@ void MainWindow::calculateBuild() {
         if (full.parts.empty()) skills.push_back(r);
         for (const FullDpsPart& part : full.parts) skills.push_back(part.result);
         dummy_->setBuild(&data_, build_);
+        netherrealm_->setBuild(build_);
         if (advancedDummy_) {
             advancedDummy_->setBuild(&data_, build_);
             advancedDummy_->setResults(skills);
@@ -2322,7 +2308,6 @@ void MainWindow::calculateBuild() {
             picker->setVisible(detailResults_.size() > 1);
         }
     }
-    linesStale_ = true;
     showSkillDetails();
 }
 
@@ -2412,6 +2397,7 @@ void MainWindow::clearDetails() {
     calcs_->clear();
     sheetStale_ = calcsStale_ = false;
     dummy_->setResults({});
+    netherrealm_->setBuild(build_);
 }
 
 // Fills the open results tab when a calculation (or another skill picked) came since it was last filled.
@@ -2420,7 +2406,6 @@ void MainWindow::showOpenResults() {
     if (!open) return;   // the window is closing
     if (sheetStale_ && open->isAncestorOf(sheet_)) showSheet();
     if (calcsStale_ && open->isAncestorOf(calcs_)) showCalcs();
-    if (linesStale_ && open->isAncestorOf(lines_)) showLines();
 }
 
 void MainWindow::showCalcs() {
@@ -2473,26 +2458,33 @@ void MainWindow::showSheet() {
     filterTree(sheet_);
 }
 
-void MainWindow::showLines() {
-    linesStale_ = false;
-    const int filter = lineFilter_->currentIndex();   // Unsupported, All, Used, No DPS effect
-    const QString search = lineSearch_->text().trimmed();
-    lines_->setRowCount(0);
+// The affixes the calculation left out, each with its source and the reason, opened from Main's note (owner, 2026-12-25:
+// in place of the Affixes tab, which was empty for nearly every build).
+void MainWindow::showUnsupported() {
+    auto* dialog = new QDialog(this);
+    dialog->setObjectName("unsupportedAffixes");
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle("Unsupported affixes");
+    auto* layout = new QVBoxLayout(dialog);
+    auto* table = new QTableWidget(0, 3);
+    table->setHorizontalHeaderLabels({"Affix", "Source", "Reason"});
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table->verticalHeader()->hide();
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setWordWrap(true);
     for (const LineReport& l : state_.lines) {
-        const QString status = !l.ok ? "Unsupported" : l.inert ? "No DPS effect" : "Used";
-        if (filter != 1 && status != lineFilter_->currentText()) continue;
-        if (!search.isEmpty() && !QString::fromStdString(l.line).contains(search, Qt::CaseInsensitive) &&
-            !QString::fromStdString(l.source).contains(search, Qt::CaseInsensitive) &&
-            !QString::fromStdString(l.error).contains(search, Qt::CaseInsensitive))
-            continue;
-        const int row = lines_->rowCount();
-        lines_->insertRow(row);
-        auto* statusItem = new QTableWidgetItem(status);
-        if (!l.ok) statusItem->setForeground(theme::current().error);
-        lines_->setItem(row, 0, statusItem);
-        lines_->setItem(row, 1, new QTableWidgetItem(wording::source(data_, QString::fromStdString(l.source))));
-        lines_->setItem(row, 2, new QTableWidgetItem(QString::fromStdString(l.line)));
-        lines_->setItem(row, 3, new QTableWidgetItem(wording::capital(QString::fromStdString(l.error))));
+        if (l.ok) continue;
+        const int row = table->rowCount();
+        table->insertRow(row);
+        table->setItem(row, 0, new QTableWidgetItem(QString::fromStdString(l.line)));
+        table->setItem(row, 1, new QTableWidgetItem(wording::source(data_, QString::fromStdString(l.source))));
+        table->setItem(row, 2, new QTableWidgetItem(wording::capital(QString::fromStdString(l.error))));
     }
-    lines_->resizeRowsToContents();
+    layout->addWidget(table);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog->resize(820, 360);
+    dialog->open();
+    table->resizeRowsToContents();   // once the columns have their widths
 }
