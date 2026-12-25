@@ -7,6 +7,7 @@
 #include "FollowerEditor.h"
 #include "GameImages.h"
 #include "HeroEditor.h"
+#include "KeywordNames.h"
 #include "Keywords.h"
 #include "PactEditor.h"
 #include "SkillBoard.h"
@@ -189,10 +190,11 @@ int main(int argc, char* argv[]) {
     const QString iconDir = loadPictures(QString::fromStdString(dataDir.string()));
     if (resolve) return resolveBuild(data, json, argv[3]);
     setSkillIconDir(iconDir);
-    keywords::load(QString::fromStdString(dataDir.string()));
     HeroEditor::setBaseStatTable(data.crafting["memory_base_stats"]);
     Selftest self{dataDir, json, dataDir / ".." / "tests" / "gamelog" / "price_checks.log", std::move(data),
                tob::GameData::load(dataDir.string()), iconDir};
+    const QString folder = QString::fromStdString(dataDir.string());
+    keywords::load(folder, gameNames(self.game, self.data, folder));
     self.yougaDps = tob::calculateMainSkillDps(tob::loadBuild(self.game, readJson(dataDir / "builds" / "youga_ultimate_one.json"))).dps;
 
     for (const Area& a : areas) {

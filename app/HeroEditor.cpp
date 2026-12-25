@@ -1608,6 +1608,13 @@ QLabel* cardText(const QString& text, const QString& style, double size = 1.0) {
     return l;
 }
 
+// A trait's or memory's name: no word of it is a keyword.
+QLabel* cardName(const QString& text, const QString& style, double size) {
+    QLabel* l = cardText(text, style, size);
+    static_cast<keywords::Label*>(l)->setName();
+    return l;
+}
+
 QFrame* cardRule() {
     auto* line = new QFrame;
     line->setFixedHeight(1);
@@ -2251,7 +2258,7 @@ void HeroEditor::fillMemoryCard(const MemoryView& v, int slot) {
     auto* head = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     static const char* kTitle[] = {"#e2e2e2", "#9fe4ee", "#cdb6f4", "#f6dc6a", "#ff8a78"};
-    titles->addWidget(cardText(v.name, QString("color: %1;").arg(v.rarity >= 0 ? kTitle[v.rarity] : "#e2e2e2"), 1.5));
+    titles->addWidget(cardName(v.name, QString("color: %1;").arg(v.rarity >= 0 ? kTitle[v.rarity] : "#e2e2e2"), 1.5));
     titles->addWidget(cardText(v.rarity >= 0 ? QString("%1  |  Hero Memories").arg(kRarities[v.rarity]) : "Hero Memories (custom affixes)",
                                "color: #b8aea6;"));
     if (!v.revival.isEmpty())
@@ -2298,7 +2305,7 @@ void HeroEditor::fillMemoryCard(const MemoryView& v, int slot) {
     }
     if (!v.revival.isEmpty()) {
         QString name = v.revivalName.isEmpty() ? QString("Memory Revival") : v.revivalName;
-        layout->addWidget(cardText(name, "color: #ff6a5a; text-decoration: underline;", 1.05));
+        layout->addWidget(cardName(name, "color: #ff6a5a; text-decoration: underline;", 1.05));
         for (const QString& l : v.revival) layout->addWidget(cardText(l, "color: #d8c8c0;"));
         layout->addWidget(cardRule());
     }
@@ -2357,7 +2364,7 @@ void HeroEditor::showTraitCard(QString name) {
     icon->setAlignment(Qt::AlignCenter);
     icon->setStyleSheet("background: transparent;");
     layout->addWidget(icon);
-    auto* title = cardText(name, "color: #f2eef8; font-weight: bold;", 1.45);
+    auto* title = cardName(name, "color: #f2eef8; font-weight: bold;", 1.45);
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
     const bool off = (base || level > 0) && baseTraitOff();
@@ -3205,7 +3212,7 @@ void HeroEditor::boardHovered(int index) {
         clearCard();
         card_->setStyleSheet(QString("#heroCard { border-radius: " + QString::number(theme::radius()) + "px; border: 1px solid %1; background: #1e2130; }").arg(accent_.name()));
         card_->layout()->addWidget(cardText("Choose one of", "color: #a8a6b8;"));
-        for (const QString& name : n.name.split(" / ")) card_->layout()->addWidget(cardText(name, "color: #ecebf2;", 1.1));
+        for (const QString& name : n.name.split(" / ")) card_->layout()->addWidget(cardName(name, "color: #ecebf2;", 1.1));
         card_->layout()->addWidget(cardText("Click to open them.", "color: #8a88a0;"));
         showCardAt(anchor_);
         return;
@@ -3240,7 +3247,7 @@ void HeroEditor::refreshEnhancing(int i) {
     icon->setStyleSheet("background: transparent;");
     headRow->addWidget(icon);
     auto* titles = new QVBoxLayout;
-    titles->addWidget(cardText(v.name, "color: #ffffff; font-weight: bold;", 1.4));
+    titles->addWidget(cardName(v.name, "color: #ffffff; font-weight: bold;", 1.4));
     titles->addWidget(cardText(QString("Trait Level: %1").arg(v.traitLevel), "color: #f0e8e0;", 1.05));
     headRow->addLayout(titles, 1);
     layout->addWidget(header);

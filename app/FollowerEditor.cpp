@@ -528,6 +528,13 @@ QLabel* styled(const QString& text, const QString& style, double scale = 1.0) {
     return l;
 }
 
+// A follower's or skill's name: no word of it is a keyword.
+QLabel* named(const QString& text, const QString& style, double scale) {
+    QLabel* l = styled(text, style, scale);
+    static_cast<keywords::Label*>(l)->setName();
+    return l;
+}
+
 } // namespace
 
 // The Follower tab as the game's follower page (owner's screenshots, 2026-10-31): the follower's picture on the left;
@@ -561,7 +568,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     panel->setFixedWidth(540);
     auto* panelLayout = new QVBoxLayout(panel);
     auto* titleRow = new QHBoxLayout;
-    panelTitle_ = styled({}, "color: #ece5dc;", 1.3);
+    panelTitle_ = named({}, "color: #ece5dc;", 1.3);
     titleRow->addWidget(panelTitle_, 1);
     auto* fromGame = new QPushButton("Import from game...");
     fromGame->setToolTip("Equip a Tartarus skill you price-checked in game while the app is open, with its supports");
@@ -686,7 +693,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     auto* plateLayout = new QVBoxLayout(plate);
     plateLayout->setSpacing(0);
     plateLayout->addWidget(styled("Follower", "color: #cfc6b8; background: transparent;", 1.4));
-    name_ = styled({}, {}, 1.6);
+    name_ = named({}, {}, 1.6);
     plateLayout->addWidget(name_);
     info->addWidget(plate);
     // Rarity and type; no level, which changes nothing here (owner, 2026-10-31).
@@ -1408,7 +1415,7 @@ void FollowerEditor::showSkillCardFor(const nlohmann::json& entry, const QString
     if (!card_->isVisible()) return;
     if (follower) {
         const nlohmann::json letter = entry["letter"];
-        auto* head = styled(QString("%1 (%2), Initial Skill:").arg(qs(letter.value("title", "")), qs(letter.value("rarity", ""))),
+        auto* head = named(QString("%1 (%2), Initial Skill:").arg(qs(letter.value("title", "")), qs(letter.value("rarity", ""))),
                             "color: #f0a050; background: transparent;", 1.1);
         static_cast<QVBoxLayout*>(card_->layout())->insertWidget(0, head);
     }
@@ -1441,7 +1448,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
                              .arg(origin ? "#a8403a" : "#a87038", origin ? "#5e2420" : "#5e3a1e"));
     auto* v = static_cast<QVBoxLayout*>(layout);
     auto* head = new QHBoxLayout;
-    auto* title = styled(qs(name), QString("color: %1; background: transparent;").arg(origin ? "#ff6a5a" : "#f0a050"), 1.3);
+    auto* title = named(qs(name), QString("color: %1; background: transparent;").arg(origin ? "#ff6a5a" : "#f0a050"), 1.3);
     title->setWordWrap(true);
     head->addWidget(title, 1);
     auto* icon = new QLabel;

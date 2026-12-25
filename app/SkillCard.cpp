@@ -240,6 +240,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
     auto* titles = new QVBoxLayout;
     titles->setSpacing(1);
     auto* title = text(name.toHtmlEscaped(), QString("color: %1; font-weight: bold;").arg(accent.lighter(140).name()));
+    static_cast<keywords::Label*>(title)->setName();
     QFont big = title->font();
     big.setPointSizeF(big.pointSizeF() * 1.25);
     title->setFont(big);
