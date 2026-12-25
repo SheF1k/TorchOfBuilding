@@ -99,6 +99,7 @@ struct LoadContext {
         bool handCast = false;
         double cardCastSpeed = 0.0;
         std::string medium;   // the Activation Medium in its first support slot, if any (SkillDps renews event Media)
+        double restoresLife = 0.0, restoresWithin = 0.0, restoresBelow = 100.0;   // Resurrection Warcry's "Restores 1160 Life within 4s"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
     };
 
@@ -171,6 +172,7 @@ struct LoadContext {
     void elixirSkills();
     void passiveSkills();
     void auraCount();
+    Mod warcryHeal(const EmpowerBuff& buff, double cycle, const EvalContext& ctx) const;
     void empowerUptime();
     // CastEffects.cpp: what a cast gives for a few seconds, averaged; called by empowerUptime with each buff's cycle.
     void ownCastEffects(const EmpowerBuff& buff, double uptime, double cycle);

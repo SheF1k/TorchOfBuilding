@@ -1656,3 +1656,74 @@ TEST_CASE("Indomitable and The Brave's Dirge over many hits; Anthem's additional
     CHECK(timeOfDeath(with, big, 2.0, 60.0).value_or(1e9) > 2.0);
     CHECK(defencesWith({"+14% additional Life"}).maxLife == Approx(1.14 * plain.maxLife));
 }
+
+TEST_CASE("Restoration Skills: a Tonic's heal, its charges and its supports") {
+    using Skill = Defences::RestorationSkill;
+    const auto with = [](nlohmann::json tonic, const std::vector<std::string>& lines = {}) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}, std::move(tonic)}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const auto life = [&](const std::vector<std::string>& supports, const std::vector<std::string>& lines = {}) {
+        nlohmann::json tonic = {{"name", "Life Tonic"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) tonic["supports"].push_back({{"name", s}, {"level", 20}});
+        const Defences d = with(tonic, lines);
+        REQUIRE(d.restorationSkills.size() == 1);
+        return std::pair{d.restorationSkills[0], d.maxLife};
+    };
+    const auto [plain, maxLife] = life({});
+    CHECK(plain.life == Approx(0.6 * maxLife));
+    CHECK(plain.seconds == Approx(2.0));
+    CHECK(plain.every == 0.0);   // charged by enemies defeated only: once against a Boss
+    CHECK(plain.charges == 1.0);
+    CHECK(plain.below == 35.0);
+    // Charging Progress: 15 a charge.
+    CHECK(life({}, {"Elixir Skills gain 1.5 Charging Progress every second"}).first.every == Approx(10.0));
+    CHECK(life({}, {"+2 Max Restoration Skill Charges"}).first.charges == 3.0);
+    // Restoration and Elixir Skill Effect add up; both durations lengthen it.
+    CHECK(life({}, {"Restoration Skills: +(30–40)% Restoration Effect", "+20% Elixir Skill Effect"}).first.life == Approx(0.96 * maxLife));
+    CHECK(life({}, {"Restoration Skills: (-20–-15)% Restoration Duration"}).first.seconds == Approx(1.7));
+    CHECK(life({}, {"-40% Restoration Duration for Restoration Skills"}).first.seconds == Approx(1.2));
+    const Skill emergency = life({"Emergency restoration"}).first, instant = life({"Instant restoration"}).first, fragile = life({"Fragile Resurrection"}).first;
+    CHECK(emergency.atLowLife == Approx(1.55));
+    CHECK(instant.seconds == 0.0);
+    CHECK(instant.life == Approx(0.6 * 0.895 * maxLife));
+    CHECK(fragile.life == Approx(0.6 * 1.29 * maxLife));
+    CHECK(fragile.seconds == Approx(2.0 * 0.702));
+    CHECK(fragile.moreTaken == Approx(10.0));
+    CHECK(life({"Residues"}).first.sticky);
+    CHECK(life({}, {"The Restoration Effect from Elixir Skills cannot be removed"}).first.sticky);
+    CHECK(with({{"name", "Life Tonic"}}, {"Unable to use Restoration Skills"}).restorationSkills.empty());
+    // Its Medium says when; Resurrection Warcry heals at each cast.
+    CHECK(with({{"name", "Life Tonic"}, {"supports", {{{"name", "Activation Medium: Life"}, {"values", {16.0, 76.0}}}}}}).restorationSkills.at(0).below == 76.0);
+    CHECK(with({{"name", "Life Tonic"}, {"supports", {{{"name", "Activation Medium: Rejuvenation"}}}}}).restorationSkills.at(0).below == 50.0);
+    const Defences warcry = with({{"name", "Resurrection Warcry"}, {"level", 20}});
+    REQUIRE(warcry.restorationSkills.size() == 1);
+    CHECK(warcry.restorationSkills[0].life == Approx(1160.0));
+    CHECK(warcry.restorationSkills[0].seconds == Approx(4.0));
+    CHECK(warcry.restorationSkills[0].every == Approx(8.0));
+    // Enamor.
+    const std::string enamor = "When a Restoration Skill is equipped in the second slot, restores (1–4)% Max Life and Max Energy Shield per second";
+    CHECK(with({{"name", "Life Tonic"}}, {enamor}).lifeRecovery(0.5) == Approx(0.04 * maxLife));
+    CHECK(with({{"name", "Frost Shield"}}, {enamor}).lifeRecovery(0.5) == 0.0);
+}
+
+TEST_CASE("Restoration Skills over many hits: used at their Life, charged again, never against one hit") {
+    const Defences plain = defencesWith({});
+    const double hit = 0.7 * plain.ehpPool;
+    const auto tonic = [&](double seconds, double every, double charges, double below = 35.0, double low = 1.0) {
+        Defences d = plain;
+        d.restorationSkills.push_back({"Life Tonic", 0.6 * d.maxLife, seconds, every, charges, below, low, false, 0.0});
+        return d;
+    };
+    CHECK(timeOfDeath(plain, hit, 4.0, 600.0) == 4.0);
+    CHECK(timeOfDeath(tonic(2.0, 0.0, 1.0), hit, 4.0, 600.0) == 8.0);    // 30% left, 90% after it, 20% at 4 s
+    CHECK(timeOfDeath(tonic(2.0, 0.0, 2.0), hit, 4.0, 600.0) == 12.0);   // 80% at 8 s
+    CHECK(timeOfDeath(tonic(2.0, 0.0, 1.0, 25.0), hit, 4.0, 600.0) == 4.0);   // never under 25%
+    CHECK(timeOfDeath(tonic(8.0, 0.0, 1.0), hit, 4.0, 600.0) == 4.0);    // half of it came in time
+    CHECK_FALSE(timeOfDeath(tonic(2.0, 4.0, 1.0, 35.0, 2.0), hit, 4.0, 600.0));   // full again each time
+    CHECK(hitSurvival(tonic(0.0, 1.0, 5.0)).full == Approx(hitSurvival(plain).full));
+    Defences none = tonic(2.0, 4.0, 1.0);
+    none.cannotRestoreLife = true;
+    CHECK(timeOfDeath(none, hit, 4.0, 600.0) == 4.0);
+}

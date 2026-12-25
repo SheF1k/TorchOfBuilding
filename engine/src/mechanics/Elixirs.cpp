@@ -3,6 +3,7 @@
 
 #include "CalcContext.h"
 #include "CastAverage.h"
+#include "Restoration.h"
 
 namespace tob::calc {
 
@@ -92,6 +93,22 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
         }
         const double scale = (1.0 + increased / 100.0) * more;
+        // A Tonic: "This skill's Restoration Effect and Duration are also affected by Elixir Effect and Duration" (tlidb).
+        // ASSUMED: the bonuses add up, one charge at most without lines for more, and it starts the fight with all of them.
+        if (e.restoresLife > 0.0 && !db.flag("NoRestorationSkills", ectx)) {
+            auto sum = [&](ModType type, const char* stat) { return db.sum(type, {stat}, ectx) / 100.0; };
+            const double effect = 1.0 + increased / 100.0 + sum(ModType::Increased, "RestorationEffect");
+            RestorationHeal heal{e.name, e.restoresLife * effect * more * db.more({"RestorationEffect"}, ectx)};
+            const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
+            heal.seconds = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
+            heal.every = casts[i] > 0.0 ? 1.0 / casts[i] : 0.0;
+            heal.charges = 1.0 + db.sum(ModType::Base, {"MaxRestorationCharges"}, ectx);
+            heal.below = e.restoresBelow;
+            heal.atLowLife = effect > 0.0 ? 1.0 + sum(ModType::Increased, "RestorationEffectAtLow") / effect : 1.0;
+            heal.sticky = db.flag("RestorationSticky", ectx);
+            heal.moreTaken = db.sum(ModType::Base, {"RestorationMoreTaken"}, ectx);
+            out.push_back(heal.mod());
+        }
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));

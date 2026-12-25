@@ -38,6 +38,8 @@ Defences and recovery
   Spacetime Inversion. The Main tab lists these, and Determined's chance.
 - Resilient Moss lowers the damage you take with a Minion out, 60% at most after Elixir Skill Effect. This can more than
   double a Sage's max hit.
+- Life Tonic, Compound Tonic and Resurrection Warcry's heal are listed on the Main tab with their charges, and hits over time
+  use them. Restoration Effect and Duration, their supports and Enamor's restore count.
 - Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The
   Brave's Dirge, and Ancestral Hate's extra damage taken lowers your max hit.
 - Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.

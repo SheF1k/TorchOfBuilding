@@ -156,6 +156,15 @@ struct Defences {
         double temporary = 0.0, lostOver = 0.0;   // Temporary Life, % of Max Life, and the seconds the same amount is lost over
     };
     std::vector<FatalSave> fatalSaves;
+    // Restoration Skills (Restoration.h): played over many hits, a charge each time Life falls under `below` %.
+    struct RestorationSkill {
+        std::string name;
+        double life = 0.0;        // points
+        double seconds = 0.0, every = 0.0, charges = 1.0, below = 100.0, atLowLife = 1.0;
+        bool sticky = false;
+        double moreTaken = 0.0;   // %
+    };
+    std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
     // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;

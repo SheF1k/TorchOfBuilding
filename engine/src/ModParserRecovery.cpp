@@ -3,7 +3,8 @@
 //
 // A restore is one "Restore" mod for each pool: its value is a % (or points), its group
 // "<life|shield|mana>|<max|missing|flat>|<need>|<interval>" (Defence.cpp setRestores). Left inert: what needs an enemy
-// defeated (the dummy and the hits worked out have none), Restoration Skills' own heals, and effects that fall off.
+// defeated (the dummy and the hits worked out have none), and effects that fall off. Restoration Skills' own heals are read
+// off their cards (load/Skills.cpp).
 
 #include "ModParserInternal.h"
 
@@ -121,6 +122,47 @@ void addRecoveryRules(std::vector<Rule>& r) {
     r.push_back(Rule{re("^regenerates " + kValue + "% mana per second" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("ManaRegenPct", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Restoration Skills (Restoration.h): theirs only, whether a line says "Restoration Skills: ..." or a support its skill.
+    const std::string own = "(?: (?:for|from) the supported skill| for restoration skills)?";
+    r.push_back(Rule{re("^(?:restoration skills: )?([+-]?)" + kValue + "% (additional )?restoration effect( at low life)?" + own + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(regeneration(m[4].matched ? "RestorationEffectAtLow" : "RestorationEffect", m[3].matched ? ModType::Additional : ModType::Increased,
+                                                    m[1].str(), m[2].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^(?:restoration skills: )?\\(?([+-]?)(?:[\\d.]+–-?)?([\\d.]+)\\)?% restoration duration" + own + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(regeneration("RestorationDuration", ModType::Increased, m[1].str(), m[2].str()));
+                         return true;
+                     }});
+    for (const auto& [pattern, stat] : {std::pair{"^the supported skill's restoration effect becomes instant", "RestorationInstant"},
+                                        {"^the restoration effect from (?:supported|elixir) skills cannot be removed", "RestorationSticky"},
+                                        {"^unable to use restoration skills", "NoRestorationSkills"}})
+        r.push_back(Rule{re(pattern + kEnd), [name = std::string(stat)](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                             out.push_back(make(name, ModType::Flag, 1.0));
+                             return true;
+                         }});
+    r.push_back(Rule{re("^\\+" + kValue + "% additional damage taken during the supported skill's restoration effect" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("RestorationMoreTaken", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^\\+" + kValue + " max restoration skill charges" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxRestorationCharges", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Enamor: the slots with a Restoration Skill are LoadContext::elixirSkills'.
+    r.push_back(Rule{re("^when a restoration skill is equipped in the (second|third|fourth|fifth) slot, restores " + kValue + "% max life and max energy shield per second" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "shield"}) {
+                             Mod mod = make("Restore", ModType::Base, std::stod(m[2].str()));
+                             mod.group = std::format("{}|max|Time|1", pool);
+                             mod.conditions.push_back({"restoration skill in the " + m[1].str() + " slot"});
+                             out.push_back(std::move(mod));
+                         }
                          return true;
                      }});
     // Regain.

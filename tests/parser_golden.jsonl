@@ -1093,7 +1093,7 @@
 {"in":"+3 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Main Skill Level","mods":[{"requiredTags":70368744177664,"stat":"SkillLevel","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Mobility Skill Charges","inert":true,"ok":true}
-{"in":"+3 Max Restoration Skill Charges","inert":true,"ok":true}
+{"in":"+3 Max Restoration Skill Charges","mods":[{"stat":"MaxRestorationCharges","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Spell Burst","mods":[{"stat":"MaxSpellBurst","type":"Base","value":3.0}],"ok":true}
 {"in":"+3 Max Warcry Skill Charges","inert":true,"ok":true}
 {"in":"+3 Minion Skill Level","mods":[{"requiredTags":35184372088832,"stat":"SkillLevel","type":"Base","value":3.0}],"ok":true}
@@ -3400,7 +3400,7 @@
 {"in":"Replaces the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/Goddess of Deception/God of Machines Advanced Talent Panel with Fiery Fantasy","inert":true,"ok":true}
 {"in":"Replaces the Main Skill with Lv. 20 True Flame Immolation","mods":[{"group":"true flame immolation","stat":"ReplaceMainSkill","type":"Base","value":20.0}],"ok":true}
 {"in":"Replaces the Main Skill with Lv. 23 True Flame Immolation","mods":[{"group":"true flame immolation","stat":"ReplaceMainSkill","type":"Base","value":23.0}],"ok":true}
-{"in":"Restoration Skills: +20% Restoration Effect","inert":true,"ok":true}
+{"in":"Restoration Skills: +20% Restoration Effect","mods":[{"stat":"RestorationEffect","type":"Increased","value":20.0}],"ok":true}
 {"in":"Restores 1% Missing Life and Energy Shield when Blocking(Max Active Divinity: 1)","mods":[{"stat":"MissingPoolsRestoreOnBlock","type":"Base","value":1.0}],"ok":true}
 {"in":"Restores 292 Mana in 2 s","inert":true,"ok":true}
 {"in":"Restores 3% of Life on defeat(Max Active Divinity: 1)","inert":true,"ok":true}
@@ -3538,7 +3538,7 @@
 {"in":"The Projectiles fired by this skill cannot return.","inert":true,"ok":true}
 {"in":"The Projectiles shot by the skill can hit the same enemy.","inert":true,"ok":true}
 {"in":"The Projectiles shot by this skill can hit the same enemy","inert":true,"ok":true}
-{"in":"The Restoration Effect from Elixir Skills cannot be removed","inert":true,"ok":true}
+{"in":"The Restoration Effect from Elixir Skills cannot be removed","mods":[{"stat":"RestorationSticky","type":"Flag","value":1.0}],"ok":true}
 {"in":"The Sentry lasts 8s.","inert":true,"ok":true}
 {"in":"The Shotgun Effect falloff coefficient of this skill is 50%","inert":true,"ok":true}
 {"in":"The Shotgun Effect falloff coefficient of this skill is 70%","inert":true,"ok":true}

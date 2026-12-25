@@ -38,7 +38,11 @@
 // those at Low Life (under 35%, tlidb) as you get there. Missing Life counts sealed Life (tlidb Life Regain). ASSUMED: a
 // Block's comes in the Block Chance's share at each hit, and "starts to Charge when Blocking" needs every hit blocked;
 // restores of a % are of Max Life, and Missing Life is the same for them as for Regain. Left out: Mana's restores (what
-// your skills spend is not played), your own Life costs, and Restoration Skills.
+// your skills spend is not played), and your own Life costs.
+//
+// Restoration Skills (Defences::restorationSkills), over many hits only: a charge is used when Life falls under its %, no two
+// heals at once (tlidb: Mediums are "disabled while any Restoration Skill is active"), and a heal ends at full Life (tlidb).
+// ASSUMED: by hand you drink a Tonic at Low Life, at once, and one charge fills at a time.
 #include "tob/HitSurvival.h"
 
 #include <algorithm>
@@ -90,7 +94,9 @@ public:
           shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
-          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0) {}
+          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0) {
+        for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges), 0});
+    }
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
@@ -105,6 +111,7 @@ public:
                 react("Low", step);
                 low_ = life_ < kLowLife * maxLife_;
             }
+            if (saves_) drink(step);
             if (step > 0 && step % lifeRegain == 0 && life_ < d_.lifeRegainBelow / 100.0 * maxLife_)
                 regain(life_, topLife_, missingLife() + (d_.lifeRegainFromShield ? missingShield() : 0.0), d_.lifeRegain,
                        d_.lifeRegainAsRestoration, restoringLife_, step);
@@ -124,6 +131,7 @@ private:
         };
         absorb(stoneskin_, d_.stoneskinAbsorption);
         absorb(barrier_, d_.barrierAbsorption);
+        if (healing_) hit *= 1.0 + healing_->moreTaken / 100.0;
         if (step < lessUntil_) hit *= less_;
         if (const double vault = hit * d_.held; vault > 0.0) {
             held_.push_back({vault * d_.heldTaken, 1, step + toSteps(d_.heldSeconds), 1});
@@ -184,6 +192,35 @@ private:
             return true;
         }
         return false;
+    }
+    // The Restoration Skills: charges coming back, the heal under way, and the next one.
+    void drink(int step) {
+        for (std::size_t i = 0; i < stock_.size(); ++i)
+            if (stock_[i].next > 0 && step >= stock_[i].next) {
+                ++stock_[i].charges;
+                stock_[i].next = stock_[i].charges < static_cast<int>(d_.restorationSkills[i].charges) ? step + toSteps(d_.restorationSkills[i].every) : 0;
+            }
+        if (healing_) {
+            life_ = std::min(topLife_, life_ + healEach_);
+            if (step >= healUntil_ || (life_ >= topLife_ && !healing_->sticky)) healing_ = nullptr;
+            return;
+        }
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < stock_.size(); ++i) {
+            const Defences::RestorationSkill& s = d_.restorationSkills[i];
+            if (stock_[i].charges <= 0 || life_ >= std::min(topLife_, s.below / 100.0 * maxLife_)) continue;
+            --stock_[i].charges;
+            if (stock_[i].next == 0 && s.every > 0.0) stock_[i].next = step + toSteps(s.every);
+            const double amount = s.life * (life_ < kLowLife * maxLife_ ? s.atLowLife : 1.0);
+            if (s.seconds <= 0.0) {
+                life_ = std::min(topLife_, life_ + amount);
+                return;
+            }
+            healing_ = &s;
+            healEach_ = amount / toSteps(s.seconds);
+            healUntil_ = step + toSteps(s.seconds);
+            return;
+        }
     }
     void takeLess(double percent, double seconds, int step) {
         const double less = 1.0 - percent / 100.0;
@@ -260,7 +297,7 @@ private:
     }
 
     const Defences& d_;
-    bool saves_;   // whether d_.fatalSaves work
+    bool saves_;   // many hits: whether d_.fatalSaves and the Restoration Skills work
     double topLife_, topShield_, life_, shield_, mana_;
     int chargeDelay_, chargeStarts_;   // steps: from the last hit, and between what starts it at once (0: nothing does)
     int lastHit_ = 0, chargeStart_ = 0;
@@ -271,6 +308,11 @@ private:
     std::vector<int> saveReady_;   // ... and each of d_.fatalSaves
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
     int lessUntil_ = 0;
+    struct Stock { int charges, next; };   // next: the step the next charge comes at, 0 when full or never
+    std::vector<Stock> stock_;
+    const Defences::RestorationSkill* healing_ = nullptr;   // the heal under way
+    double healEach_ = 0.0;
+    int healUntil_ = 0;
     bool low_ = false;             // at Low Life when last looked at
     double temporary_ = d_.temporaryLife;
     std::vector<Parts> losing_, held_, delayed_, restoringLife_, restoringShield_;

@@ -3,6 +3,7 @@
 // Steps of LoadContext::run (Build.cpp), in its order; LoadContext.h holds what they share.
 
 #include "LoadContext.h"
+#include "Restoration.h"
 #include "FullDps.h"
 
 #include "tob/Constants.h"
@@ -24,6 +25,20 @@ std::string mediumOf(const nlohmann::json& supports) {
     for (const auto& sup : supports)
         if (sup.is_object() && sup.value("name", "").starts_with("Activation Medium:")) return sup.value("name", "");
     return {};
+}
+
+// The Life, in %, under which a Restoration Skill is cast: its Activation Medium's ("when HP is lower than (20-95)%", its second
+// value; Rejuvenation's 50%), else `byHand`.
+double restoresBelow(const nlohmann::json& supports, double byHand) {
+    for (const auto& sup : supports) {
+        if (!sup.is_object()) continue;
+        const std::string name = sup.value("name", "");
+        if (name == "Activation Medium: Rejuvenation") return 50.0;
+        if (name != "Activation Medium: Life") continue;
+        const nlohmann::json& values = arr(sup, "values");
+        return values.size() > 1 && values.back().is_number() ? values.back().get<double>() : 50.0;
+    }
+    return byHand;
 }
 
 // Terrain of Malice: "The supported Curse Skill becomes an instant-cast skill" (owner, 2026-11-25: no cast time).
@@ -1350,6 +1365,14 @@ void LoadContext::activeSkillCards() {
             handCastOf(buff, *card, supports);
             static const Re kEach(R"(\b((?:for each|per) enemy affected)\b)", Re::NoCase);
             for (auto& l : buff.lines) l = rxReplace(l.get<std::string>(), kEach, "$1 by warcry");
+            static const Re kHeals(R"(gains restoration: restores ([\d.]+) life within ([\d.]+) ?s)", Re::NoCase);
+            std::smatch heal;
+            for (const auto& l : levelText(*card, level))
+                if (const std::string line = l.is_string() ? l.get<std::string>() : ""; rxSearch(line, heal, kHeals)) {
+                    buff.restoresLife = std::stod(heal[1].str());
+                    buff.restoresWithin = std::stod(heal[2].str());
+                    buff.restoresBelow = restoresBelow(supports, 100.0);
+                }
             if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
         } else if (defensiveCard(*card) && name != b.main.name && (byHand || otherwiseCast)) {
             if (EmpowerBuff buff = readDefensive(*card, level, name, tags, supports); !buff.lines.empty())
@@ -1549,6 +1572,9 @@ void LoadContext::elixirSkills() {
             if (!entry.is_object()) continue;
             const std::string name = entry.value("name", "");
             const nlohmann::json* card = data.skill(name);
+            static constexpr const char* kSlots[] = {"first", "second", "third", "fourth", "fifth"};
+            if (card && i < std::size(kSlots) && entry.value("enabled", true) && (cardTags(*card) & bit(SkillTag::Restoration)))   // Enamor
+                b.config.flags.try_emplace(std::string("restoration skill in the ") + kSlots[i] + " slot", true);
             if (!card || !(cardTags(*card) & bit(SkillTag::Elixir)) || effectsElsewhere(name)) continue;
             // Its slot's "Cast by hand" box off (owner, 2026-12-04): only a Medium casts it.
             if (!entry.value("hand_cast", true) && mediumOf(arr(entry, "supports")).empty()) continue;
@@ -1573,6 +1599,12 @@ void LoadContext::elixirSkills() {
             for (const auto& l : levelText(*card, skillLevel(b, e.tags, entry.value("level", kBaseSkillLevel)))) {
                 const std::string line = normalizeText(l.get<std::string>());
                 std::smatch m;
+                static const Re kHeals(R"(^restores ([\d.]+)% max life within ([\d.]+) ?s$)");
+                if (rxMatch(line, m, kHeals)) {
+                    e.restoresLife = std::stod(m[1].str());
+                    e.restoresWithin = std::stod(m[2].str());
+                    e.restoresBelow = restoresBelow(arr(entry, "supports"), 35.0);
+                }
                 if (line == "casts this skill and gains an elixir effect:") inEffect = true;
                 else if (rxMatch(line, m, kLasts)) {
                     e.duration = std::stod(m[1].str());
@@ -1845,6 +1877,18 @@ void LoadContext::miraculousGainSkills() {
     }
 }
 
+// Resurrection Warcry's heal at each cast. "Not affected by Warcry effects" (tlidb); Restoration Effect and Duration are.
+Mod LoadContext::warcryHeal(const EmpowerBuff& buff, double cycle, const EvalContext& ctx) const {
+    RestorationHeal heal{buff.name, buff.restoresLife, true, buff.restoresWithin, cycle, 1.0, buff.restoresBelow};
+    const double more = b.mods.more({"RestorationEffect"}, ctx), increased = 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffect"}, ctx) / 100.0;
+    heal.amount *= increased * more;
+    heal.atLowLife = increased > 0.0 ? 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffectAtLow"}, ctx) / 100.0 / increased : 1.0;
+    heal.seconds = b.mods.flag("RestorationInstant", ctx) ? 0.0 : heal.seconds * std::max(0.0, 1.0 + b.mods.sum(ModType::Increased, {"RestorationDuration"}, ctx) / 100.0);
+    heal.sticky = b.mods.flag("RestorationSticky", ctx);
+    heal.moreTaken = b.mods.sum(ModType::Base, {"RestorationMoreTaken"}, ctx);
+    return heal.mod();
+}
+
 // Empower buffs are up for duration / (cooldown / recovery) of the time, with the character's own Cooldown
 // Recovery Speed and Skill Effect Duration (owner), as the Follower tab works out follower skills. Each line
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
@@ -1915,6 +1959,7 @@ void LoadContext::empowerUptime() {
             shortest(empowerCycle, cycle);
             shortest(empowerOrDefensiveCycle, cycle);
         }
+        if (buff.restoresLife > 0.0 && uptime > 0.0 && !b.mods.flag("NoRestorationSkills", ctx)) b.mods.add(warcryHeal(buff, cycle, ctx));
         const bool handCast = buff.handCast && (buff.warcry || std::ranges::none_of(b.mods.mods(), [](const Mod& m) {
                                                     return m.stat == "PreparesSkill" && m.value > 0.0;
                                                 }));

@@ -828,8 +828,8 @@ TEST_CASE("Defence and utility lines have no DPS effect, unless they mention dam
     for (const char* line : {"Taunts Nearby enemies.",
                              "+15 Defensive Skill Level",
                              "You lose 1 stack(s) of Fortify when a skill is cast",
-                             "Reverse Knocks Back enemies every 0.3s", "+3 Max Restoration Skill Charges",
-                             "Restoration Skills: +20% Restoration Effect", "+10% Bond gaining speed",
+                             "Reverse Knocks Back enemies every 0.3s",
+                             "+10% Bond gaining speed",
                              "+10% Projectile Size", "+20% Projectile Range",
                              "+120 Fire Damage Reflection",
                              }) {

@@ -2180,6 +2180,14 @@ void MainWindow::showDefenceRows() {
         defRow("Life Regeneration", QString("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
                                         .arg(QString::number(d.lifeRegenPerSecond, 'f', 1), muted,
                                              pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
+    for (const Defences::RestorationSkill& s : d.restorationSkills) {
+        QString more = s.seconds > 0.0 ? QString(" over %1 s").arg(QString::number(s.seconds, 'g', 3)) : QString(" at once");
+        if (s.below < 100.0) more += QString(", under %1 Life").arg(pct(s.below, 0));
+        more += s.every > 0.0 ? QString(", every %1 s").arg(QString::number(s.every, 'f', 1)) : QString(", once a fight");
+        if (s.charges > 1.0) more += QString(", %1 charges").arg(s.charges);
+        const double low = s.below <= 35.0 ? s.atLowLife : 1.0;
+        defRow(QString::fromStdString(s.name), QString("%1 Life <span style='color:%2'>%3</span>").arg(QString::number(std::llround(s.life * low)), muted, more));
+    }
     // What comes back each second, with half of the pool missing (Regain and some restores give a share of that).
     auto recovery = [&](const QString& name, double perSecond, const QString& more) {
         if (perSecond >= 0.5)

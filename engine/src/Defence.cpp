@@ -276,14 +276,24 @@ static void setStoneskin(Defences& d, const ModDB& db, const EvalContext& ctx) {
         if (m.stat == "StoneskinAbsorption" && db.applies(m, ctx)) d.stoneskinAbsorption = std::clamp(std::stod(m.group) / 100.0, 0.0, 1.0);
 }
 
+static std::vector<double> numbers(const std::string& group) {   // "1|2.5|..."
+    std::vector<double> out;
+    std::istringstream in(group);
+    for (std::string part; std::getline(in, part, '|');) out.push_back(std::stod(part));
+    return out;
+}
+
+static void setRestorationSkills(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "RestorationHeal" || !db.applies(m, ctx)) continue;
+        const std::vector<double> part = numbers(m.group);
+        d.restorationSkills.push_back({m.source, part.at(0) > 0.0 ? m.value : m.value / 100.0 * d.maxLife, part.at(1), part.at(2), part.at(3), part.at(4),
+                                       part.at(5), part.at(6) > 0.0, part.at(7)});
+    }
+}
+
 // What HitSurvival.cpp plays hit by hit: Stasis Vault's delay, and what a hit that would kill you sets off.
 static void setFatalSaves(Defences& d, const ModDB& db, const EvalContext& ctx) {
-    auto numbers = [](const std::string& group) {
-        std::vector<double> out;
-        std::istringstream in(group);
-        for (std::string part; std::getline(in, part, '|');) out.push_back(std::stod(part));
-        return out;
-    };
     for (const Mod& m : db.mods()) {
         if (m.stat == "TakenLessLeavingLow" && db.applies(m, ctx)) {
             d.leaveLowLess = m.value;
@@ -541,6 +551,7 @@ Defences calculateDefences(const BuildState& build) {
     setBarrier(d, db, build.config, ectx);
     setStoneskin(d, db, ectx);
     setFatalSaves(d, db, ectx);
+    setRestorationSkills(d, db, ectx);
     // Transferred to a Minion: off everything you take, several lines adding up as "taken from Mana" ones do. ASSUMED: after
     // your mitigation, damage over time too, and there is always a Minion alive to take it.
     for (const Mod& m : db.mods()) {

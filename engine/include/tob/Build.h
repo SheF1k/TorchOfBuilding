@@ -337,6 +337,8 @@ struct BuildState {
         bool specialBottle = false;        // the Special Scent Bottle's skill (Licorice Tincture Blend's Ingredient)
         double duration = 3.0;             // "Lasts for 3s", before Skill Effect Duration
         double cooldown = 0.0;
+        // A Tonic: "Restores 60% Max Life within 2s" (0: none), cast once Life is under this %.
+        double restoresLife = 0.0, restoresWithin = 0.0, restoresBelow = 35.0;
         std::vector<Mod> effects;          // the Elixir Effect's lines and Ingredients' base effects, at full value
         std::vector<Mod> fixedEffects;     // Ingredients' effects "not affected by the effects of Elixir Skills"
         double huskProgress = 0.0, huskInterval = 0.0;                 // Husk: progress per Critical Strike
