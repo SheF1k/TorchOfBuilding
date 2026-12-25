@@ -1,4 +1,5 @@
 #include "GearView.h"
+#include "Keywords.h"
 #include "HoverStyle.h"
 #include "Theme.h"
 
@@ -563,6 +564,7 @@ void TileGrid::place() {
 ItemCardPopup::ItemCardPopup(QWidget* parent) : QFrame(parent, Qt::ToolTip | Qt::FramelessWindowHint) {
     setAttribute(Qt::WA_ShowWithoutActivating);
     roundHoverCard(this);
+    keywords::holdable(this);
     setFixedWidth(310);
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -570,8 +572,8 @@ ItemCardPopup::ItemCardPopup(QWidget* parent) : QFrame(parent, Qt::ToolTip | Qt:
 
 namespace {
 
-QLabel* label(const QString& text, const QColor& color, double scale = 1.0, bool bold = false) {
-    auto* l = new QLabel(text);
+keywords::Label* label(const QString& text, const QColor& color, double scale = 1.0, bool bold = false) {
+    auto* l = new keywords::Label(text);
     l->setWordWrap(true);
     l->setTextFormat(Qt::PlainText);
     QFont f = l->font();
@@ -698,11 +700,10 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
             mark->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
         }
         line->addWidget(mark, 0, Qt::AlignTop);
-        QLabel* body = label(shown, row.ritual ? QColor("#4fc8e0") : text);
+        keywords::Label* body = label(shown, row.ritual ? QColor("#4fc8e0") : text);
         if (row.ritual) {
-            QFont f = body->font();
-            f.setUnderline(true);
-            body->setFont(f);
+            // A core talent's name, or a plain ritual's own line.
+            if (const keywords::Word* talent = keywords::core(shown)) body->setWhole(talent);
         }
         line->addWidget(body, 1);
         v->addLayout(line);
@@ -733,7 +734,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     QPoint at(tileGlobal.right() + 8, tileGlobal.top());
     if (at.x() + width() > screen.right()) at.setX(tileGlobal.left() - 8 - width());
     at.setY(std::clamp(at.y(), screen.top(), std::max(screen.top(), screen.bottom() - height())));
-    move(at);
+    move(keywords::place(this, at, size()));
     show();
     raise();
 }

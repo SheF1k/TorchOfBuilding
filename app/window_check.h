@@ -62,6 +62,7 @@ void results(Run& run);
 void autodps(Run& run);
 void settings(Run& run);
 void wording(Run& run);
+void keywordCards(Run& run);   // "keywords" (the namespace's name)
 
 // The runs with a start of their own.
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);

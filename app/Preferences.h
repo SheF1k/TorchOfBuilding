@@ -41,6 +41,9 @@ void setAutosaveSeconds(int seconds);
 bool watchGameLog();   // read price checks from the game's log while the app is open
 void setWatchGameLog(bool on);
 
+bool keywordHint();   // the note under a hover card that Ctrl reaches its keywords; off once the player did it (Keywords.h)
+void setKeywordHint(bool on);
+
 // What the Dummy tab and the Advanced Dummy start with.
 struct Dummy {
     int seconds = 60;

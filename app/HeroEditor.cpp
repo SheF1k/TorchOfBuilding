@@ -1,4 +1,5 @@
 #include "HeroEditor.h"
+#include "Keywords.h"
 
 #include "CheckColour.h"
 #include "CraftUndo.h"
@@ -456,6 +457,7 @@ HeroEditor::HeroEditor(const nlohmann::json& traitData, const nlohmann::json& cr
     auto* cardFrame = new QFrame(this, Qt::ToolTip | Qt::FramelessWindowHint | Qt::WindowTransparentForInput);
     cardFrame->setObjectName("heroCard");
     roundHoverCard(cardFrame);
+    keywords::holdable(cardFrame);
     cardFrame->setFixedWidth(400);
     auto* cardLayout = new QVBoxLayout(cardFrame);
     cardLayout->setContentsMargins(14, 12, 14, 12);
@@ -1595,7 +1597,7 @@ QPixmap diamond(const QColor& c) {
 }
 
 QLabel* cardText(const QString& text, const QString& style, double size = 1.0) {
-    auto* l = new QLabel(text);
+    auto* l = new keywords::Label(text);
     l->setWordWrap(true);
     l->setStyleSheet(style + " background: transparent;");
     if (size != 1.0) {
@@ -2275,7 +2277,7 @@ void HeroEditor::fillMemoryCard(const MemoryView& v, int slot) {
     layout->addWidget(cardRule());
     auto addRow = [&](const QString& text, const QColor& mark, const QString& note) {
         auto* row = new QHBoxLayout;
-        QString html = text.toHtmlEscaped();
+        QString html = keywords::html(text);
         if (!note.isEmpty()) html += QString(" <span style='color:#5ec8e8;'><u>%1</u></span>").arg(note);
         auto* label = cardText(html, "color: #ece6de;", 1.05);
         label->setTextFormat(Qt::RichText);
@@ -2432,7 +2434,7 @@ void HeroEditor::showCardAt(const QRect& anchor) {
     QPoint at(anchor.right() + 12, anchor.top());
     if (at.x() + size.width() > screen.right()) at.setX(anchor.left() - 12 - size.width());
     at.setY(std::clamp(at.y(), screen.top(), std::max(screen.top(), screen.bottom() - size.height())));
-    card_->move(at);
+    card_->move(keywords::place(card_, at, size));
     card_->show();
     card_->raise();
 }

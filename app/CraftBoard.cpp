@@ -26,12 +26,20 @@ QPainterPath rowBox(const QRectF& r) {
     return path;
 }
 
+// The keyword under the pointer on a row, whose text is painted.
+void pointAt(QWidget* row, const keywords::Text& words, const QPointF& at) {
+    QRect where;
+    const keywords::Word* word = words.at(at, &where);
+    keywords::point(row, word, QRect(row->mapToGlobal(where.topLeft()), where.size()));
+}
+
 } // namespace
 
 // --- BoardSlot -------------------------------------------------------------------------------------
 
 BoardSlot::BoardSlot(QWidget* parent) : QWidget(parent) {
     setCursor(Qt::PointingHandCursor);
+    setMouseTracking(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 
@@ -113,8 +121,9 @@ void BoardSlot::paintEvent(QPaintEvent*) {
     }
     p.setFont(textFont());
     p.setPen(empty_ ? t.muted : textColour_.isValid() ? theme::readable(textColour_, t.base) : t.text);
-    p.drawText(QRectF(r.left() + kStrip + 4, r.top(), r.width() - kStrip - kRing - 8 - (hasDps_ ? kModDpsWidth : 0), r.height()),
-               Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap, text_);
+    const QRectF words(r.left() + kStrip + 4, r.top(), r.width() - kStrip - kRing - 8 - (hasDps_ ? kModDpsWidth : 0), r.height());
+    words_.set(text_, textFont(), words.width(), p.pen().color());
+    words_.draw(p, words, Qt::AlignVCenter);
     if (hasDps_) {
         p.setFont(scaled(font(), 1.05));
         paintModDps(p, QRectF(r.right() - kRing - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, t.base);
@@ -142,6 +151,8 @@ void BoardSlot::paintEvent(QPaintEvent*) {
     p.drawPath(rowBox(r));
 }
 
+void BoardSlot::mouseMoveEvent(QMouseEvent* e) { pointAt(this, words_, e->position()); }
+
 void BoardSlot::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton) emit clicked();
 }
@@ -159,6 +170,7 @@ void BoardSlot::leaveEvent(QEvent*) {
 // --- PickRow ---------------------------------------------------------------------------------------
 
 PickRow::PickRow(QWidget* parent) : QWidget(parent) {
+    setMouseTracking(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 
@@ -211,8 +223,9 @@ void PickRow::paintEvent(QPaintEvent*) {
     p.drawPath(rowBox(r));
     p.setFont(textFont());
     p.setPen(enabled_ ? t.textStrong : t.muted);
-    p.drawText(QRectF(r.left() + 12, r.top(), r.width() - 12 - 56 - (hasDps_ ? kModDpsWidth : 0), r.height()), Qt::AlignVCenter | Qt::AlignLeft | Qt::TextWordWrap,
-               shown());
+    const QRectF words(r.left() + 12, r.top(), r.width() - 12 - 56 - (hasDps_ ? kModDpsWidth : 0), r.height());
+    words_.set(shown(), textFont(), words.width(), p.pen().color());
+    words_.draw(p, words, Qt::AlignVCenter);
     if (hasDps_) {
         p.setFont(scaled(font(), 1.05));
         paintModDps(p, QRectF(r.right() - 56 - kModDpsWidth, r.top(), kModDpsWidth - 4, r.height()), dps_, ground);
@@ -226,6 +239,8 @@ void PickRow::paintEvent(QPaintEvent*) {
     p.setPen(QPen(selected_ ? t.textStrong : t.border, selected_ ? 2 : 1));
     p.drawPath(rowBox(r));
 }
+
+void PickRow::mouseMoveEvent(QMouseEvent* e) { pointAt(this, words_, e->position()); }
 
 void PickRow::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton && enabled_) emit clicked();

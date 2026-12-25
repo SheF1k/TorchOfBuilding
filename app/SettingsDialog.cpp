@@ -206,6 +206,12 @@ void SettingsDialog::addGeneral() {
                  window_.watchChanged();
              });
 
+    addHeading(pane, "Hover cards");
+    addCheck(pane, "Show how to reach a card's keywords",
+             "Hold Ctrl to keep a hover card open and point at or click its underlined words. The reminder under the card "
+             "goes once you have done it.",
+             "settingKeywordHint", prefs::keywordHint, prefs::setKeywordHint);
+
     addHeading(pane, "Updates and links");
     addCheck(pane, "Check for updates on start", "Once a day, look for a new version on GitHub when TorchOfBuilding starts.",
              "settingCheckUpdates", updater::checkOnStart, updater::setCheckOnStart);

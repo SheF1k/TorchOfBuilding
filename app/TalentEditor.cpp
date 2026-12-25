@@ -1,4 +1,5 @@
 #include "TalentEditor.h"
+#include "Keywords.h"
 #include "CheckColour.h"
 #include "GameImages.h"
 #include "GearView.h"
@@ -65,6 +66,7 @@ struct TalentCard {
     struct Block {
         QString label;   // "Next level", or empty
         QStringList lines;
+        bool names = false;   // the lines are core talents' names
         QStringList prism;   // what an Ethereal Prism's area adds, after the lines in the game's blue-violet
     };
     QString title, counter;
@@ -139,7 +141,7 @@ public:
         const int inner = std::clamp(want + 4, 190, 340);
         setFixedWidth(inner + 32);
         auto label = [&](const QString& text, const QString& style, int px, Qt::TextFormat format = Qt::PlainText) {
-            auto* l = new QLabel(text);
+            auto* l = new keywords::Label(text);
             l->setTextFormat(format);
             l->setWordWrap(true);
             l->setStyleSheet(style + QString(" font-size: %1px; background: transparent;").arg(px));
@@ -164,7 +166,11 @@ public:
         for (std::size_t i = 0; i < card.blocks.size(); ++i) {
             if (i > 0) v->addSpacing(4);
             if (!card.blocks[i].label.isEmpty()) v->addWidget(label(card.blocks[i].label, "color: #8c8d92;", 13));
-            for (const QString& l : card.blocks[i].lines) v->addWidget(label(l, "color: #ececec;", 14));
+            for (const QString& l : card.blocks[i].lines) {
+                keywords::Label* line = label(l, "color: #ececec;", 14);
+                if (card.blocks[i].names) line->setWhole(keywords::core(l));
+                v->addWidget(line);
+            }
             for (const QString& l : card.blocks[i].prism) v->addWidget(label(l, "color: #9ea8f4;", 14));
         }
         if (!card.notes.isEmpty()) {
@@ -190,7 +196,7 @@ public:
             at.moveLeft(std::max(at.left(), area.left()));
             at.moveTop(std::max(at.top(), area.top()));
         }
-        move(at.topLeft());
+        move(keywords::place(this, at.topLeft(), size()));
         setUpdatesEnabled(true);
         show();
         raise();
@@ -203,6 +209,7 @@ private:
         setObjectName("talentCard");
         setAttribute(Qt::WA_ShowWithoutActivating);
         roundHoverCard(this);
+        keywords::holdable(this);
         setStyleSheet("#talentCard { border-radius: " + QString::number(theme::radius()) + "px; border: 1px solid #44454b; background: qlineargradient(x1:0, y1:0, x2:0, "
                       "y2:1, stop:0 #232428, stop:1 #1c1d21); }");
         auto* outer = new QVBoxLayout(this);
@@ -1148,6 +1155,7 @@ public:
                 if (const nlohmann::json* bd = findBoard(boards, slug); bd && bd->contains("core_talents")) {
                     TalentCard::Block cores;
                     cores.label = "Core Talents";
+                    cores.names = true;
                     for (const auto& c : (*bd)["core_talents"]) cores.lines << QString::fromStdString(c.value("name", ""));
                     if (!cores.lines.isEmpty()) card.blocks.push_back(cores);
                 }
@@ -1342,7 +1350,7 @@ public:
             v->addWidget(rule);
             QStringList mods;
             for (const auto& m : option->value("mods", nlohmann::json::array())) mods << qs(m.get<std::string>());
-            auto* text = new QLabel(mods.join("\n"));
+            auto* text = new keywords::Label(mods.join("\n"));
             text->setWordWrap(true);
             text->setStyleSheet("QLabel { color: #c8ccd4; font-size: 14px; }");
             v->addWidget(text);

@@ -7,6 +7,7 @@
 #include "FollowerEditor.h"
 #include "GameImages.h"
 #include "HeroEditor.h"
+#include "Keywords.h"
 #include "PactEditor.h"
 #include "SkillBoard.h"
 
@@ -109,7 +110,8 @@ struct Area {
 constexpr Area kAreas[] = {{"gear", selftestGear},       {"mods", selftestMods},     {"moremods", selftestMoreMods},
                            {"undo", selftestUndo},       {"skills", selftestSkills}, {"hero", selftestHero},
                            {"talents", selftestTalents}, {"slates", selftestSlates}, {"pacts", selftestPacts},
-                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds}};
+                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds},
+                           {"keywords", selftestKeywords}};
 
 // The areas named after the data folder; after "--but", every area but those; none named, all of them. A name that is no
 // area is refused: it would check nothing.
@@ -186,6 +188,7 @@ int main(int argc, char* argv[]) {
     const QString iconDir = loadPictures(QString::fromStdString(dataDir.string()));
     if (resolve) return resolveBuild(data, json, argv[3]);
     setSkillIconDir(iconDir);
+    keywords::load(QString::fromStdString(dataDir.string()));
     HeroEditor::setBaseStatTable(data.crafting["memory_base_stats"]);
     Selftest self{dataDir, json, dataDir / ".." / "tests" / "gamelog" / "price_checks.log", std::move(data),
                tob::GameData::load(dataDir.string()), iconDir};

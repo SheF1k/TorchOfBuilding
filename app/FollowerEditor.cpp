@@ -1,4 +1,5 @@
 #include "FollowerEditor.h"
+#include "Keywords.h"
 #include "ModDps.h"
 #include "CheckColour.h"
 #include "HoverStyle.h"
@@ -517,7 +518,7 @@ void styleTartarus(QFrame* panel, QListWidget* categories, QPushButton* remove) 
 }
 
 QLabel* styled(const QString& text, const QString& style, double scale = 1.0) {
-    auto* l = new QLabel(text);
+    auto* l = new keywords::Label(text);
     l->setStyleSheet(style);
     if (scale != 1.0) {
         QFont f = l->font();
@@ -744,6 +745,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     card_ = cardFrame;
     cardFrame->setObjectName("followerCard");
     roundHoverCard(cardFrame);
+    keywords::holdable(cardFrame);
     cardFrame->setFixedWidth(360);
     new QVBoxLayout(cardFrame);
     cardFrame->hide();
@@ -1471,7 +1473,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
         row->addWidget(box, 0, Qt::AlignTop);
         QStringList text = {QString("<u>%1</u>").arg(qs(mod).toHtmlEscaped())};
         if (const nlohmann::json* m = poolMod(followers_, name, mod, isTempered ? "temper" : "drop"))
-            for (const auto& l : (*m)["lines"]) text << QString("<span style='color:#a39a8c;'>%1</span>").arg(qs(l.get<std::string>()).toHtmlEscaped());
+            for (const auto& l : (*m)["lines"]) text << QString("<span style='color:#a39a8c;'>%1</span>").arg(keywords::html(qs(l.get<std::string>())));
         auto* label = styled(text.join("<br>"), "color: #6fd0e8; background: transparent;");
         label->setTextFormat(Qt::RichText);
         label->setWordWrap(true);
@@ -1498,7 +1500,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
         if (at.x() + card_->width() > area.right()) at.setX(anchor.left() - card_->width() - 10);
         at.setY(std::clamp(at.y(), area.top(), std::max(area.top(), area.bottom() - card_->height())));
     }
-    card_->move(at);
+    card_->move(keywords::place(card_, at, card_->size()));
     card_->show();
     card_->raise();
 }
