@@ -485,10 +485,31 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
     return std::nullopt;
 }
 
+// Blessings, Fervor and Blur lost (owner, 2026-12-25; mechanics/StackLoss.cpp): the parser reads the game's own words, and how
+// fast the build gains them back says what is left.
+std::optional<MapLine> stackLossLine(const MapLine& line) {
+    static const std::regex kEvery(R"(^you lose \d+ stacks? of (?:[a-z]+ )?blessing every\b)", kFlags);
+    static const std::regex kGained(R"(^every \d+ stack\S* of .*\bblessing removes \d+\b)", kFlags);
+    static const std::regex kDuration(R"(^-[\d.]+% (?:[a-z]+ )?blessing duration for you\.?$)", kFlags);
+    static const std::regex kDrain(R"(^when having at least \d+ fervor rating, you lose\b)", kFlags);
+    static const std::regex kWait(R"(^unable to gain fervor for\b)", kFlags);
+    static const std::regex kBlur(R"(^you lose [\d.]+ blur rating every second\b)", kFlags);
+    if (has(line.text, kEvery)) return asMod(line, line.text, "By how fast this build gains them back");
+    if (has(line.text, kGained)) return asMod(line, line.text, "Lost as they are gained: only on a build that uses them up or loses them");
+    if (has(line.text, kDuration)) return asMod(line, line.text, "Only on a build whose gains come further apart than they last");
+    if (has(line.text, kDrain)) return asMod(line, line.text, "Only on a build that gains Fervor Rating slower than that; a fixed Rating stays");
+    if (has(line.text, kWait)) return asMod(line, line.text, "Only on a build whose Fervor is consumed");
+    if (has(line.text, kBlur)) return asMod(line, line.text, "On top of the 10 it loses by itself");
+    return std::nullopt;
+}
+
 // Read, but with a number or a state no source gives: said in its own words.
 std::optional<MapLine> knownGap(const MapLine& line) {
     static const std::regex kBurn(R"(\bchance to inflict (?:maim|rot) on you\b)", kFlags);
     static const std::regex kToLife(R"(^monsters deal [+-][\d.]+% additional damage to life\.?$)", kFlags);
+    // Owner, 2026-12-25: too conditional to count.
+    static const std::regex kOnHit(R"(\bmonsters (?:reduce the target's|capture \d+ stack\S* of) focus blessing\b|\breduce the target's fervor rating\b)", kFlags);
+    if (has(line.text, kOnHit)) return notCounted(line, "Only when a monster hits you");
     if (has(line.text, kBurn)) return notCounted(line, "Damage over time on you; how much is not known");
     if (has(line.text, kToLife)) return notCounted(line, "The calculation does not tell damage to Life from damage to Energy Shield");
     return std::nullopt;
@@ -534,6 +555,7 @@ static MapLine readLine(const std::string& given) {
     if (auto read = curseLine(line)) return *read;
     if (auto read = afterAilmentLine(line)) return *read;
     if (auto read = whileCursedLine(line)) return *read;
+    if (auto read = stackLossLine(line)) return *read;
     if (auto read = knownGap(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = plainLine(line)) return *read;

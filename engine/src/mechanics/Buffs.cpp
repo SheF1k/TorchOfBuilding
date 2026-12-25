@@ -80,6 +80,7 @@ void CalcContext::fervor() {
         for (const Mod& m : db.mods())
             if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
         const double gained = perHit * cfg.varOr("hits per second", 0.0);
+        rating = drainFervor(rating, gained, fixedFervor.has_value());    // StackLoss.cpp
         rating = devourFervor(rating, gained, fixedFervor.has_value());   // NewGod.cpp
         cfg.vars["fervor rating"] = rating;
         cfg.flags["fervor"] = rating > 0;
