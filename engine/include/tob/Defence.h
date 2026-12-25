@@ -99,6 +99,7 @@ struct Defences {
     double deflectionHeld = 0.0, deflectionMax = 0.0, deflectedHits = 1.0;
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
     double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
+    double igniteReceived = 1.0;              // of Ignite and Scorch on you (0: immune)
     std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...
     // Fire, Cold, Lightning, Erosion: the lines' total, the cap, and what applies (the lower of the two).
     struct Resistance {

@@ -374,6 +374,13 @@ TEST_CASE("Netherrealm: Scorch, Slow and constant Paralysis are always up, unles
     CHECK(bare.rows[1].damage == Approx(-0.18));
     CHECK(bare.rows[1].line.elites);
     CHECK(bare.map.defences.physicalEhp.maxHit == Approx(bare.town.defences.physicalEhp.maxHit / 1.15 / 1.5));
+    // Ignite Effect received weakens Scorch, an Ignite; at -100% there is none (owner, 2026-12-25).
+    for (const auto& [level, cut] : {std::pair{0, 20.0}, {90, 30.0}}) {
+        const MapReport weaker = run("-40% Ignite Effect received", level);
+        CHECK(weaker.town.defences.fire.effective - weaker.map.defences.fire.effective == Approx(cut * 0.6));
+    }
+    CHECK(run("-100% Ignite Effect received").rows[0].line.lines.empty());
+    CHECK(run("-100% Ignite Effect received").rows[2].line.lines == bare.rows[2].line.lines);
     struct Case { const char* line; bool scorch, slow, paralysed; };
     for (const Case& c : {Case{"Immune to Ignite", false, true, true}, Case{"Immune to Elemental Ailments", false, true, true}, Case{"Immune to Slow", true, false, true},
                           Case{"Immune to Paralysis", true, true, false}, Case{"Immune to Paralysis and Slow", true, false, false},

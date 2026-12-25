@@ -988,6 +988,15 @@ TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over ti
     const Defences boots = defencesWith({"You cannot deal Fire Damage unless you are Ignited", "+300% additional Ignite Damage taken"});
     REQUIRE(boots.ailmentEhp.size() == 1);
     CHECK(boots.ailmentEhp[0].ehp == Approx(boots.fireEhp.dotEhp / 4));
+    // Ignite Effect received: Ignite that much weaker, none at -100% (owner, 2026-12-25).
+    const Defences fate = defencesWith({"(-36–-30)% additional Ignite Damage taken", "(-36–-30)% Ignite Effect received"});
+    REQUIRE(fate.ailmentEhp.size() == 1);
+    CHECK(fate.ailmentEhp[0].ehp == Approx(fate.fireEhp.dotEhp / (0.7 * 0.7)));
+    CHECK(fate.immunities.empty());
+    const Defences none = defencesWith({"-100% Ignite Effect received"});
+    CHECK(none.immunities == std::vector<std::string>{"Ignite"});
+    REQUIRE(none.ailmentEhp.size() == 1);
+    CHECK(std::isinf(none.ailmentEhp[0].ehp));
     // What enemies take is not yours.
     CHECK(defencesWith({"When Ignite is inflicted, Ignite spreads and +(15–60)% additional Ignite Damage taken by Nearby enemies"}).ailmentEhp.empty());
 }

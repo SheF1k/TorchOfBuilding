@@ -48,6 +48,11 @@ void addImmunities(std::vector<Rule>& r) {
     r.push_back(flagRule("^immune to trauma damage", {"ImmuneToTraumaDamage"}));
     r.push_back(flagRule("^immune to wilt damage", {"ImmuneToWiltDamage"}));
     r.push_back(flagRule("^immune to ignite damage", {"ImmuneToIgniteDamage"}));
+    // Ignite and Scorch on you, that much weaker; none at -100% (owner, 2026-12-25).
+    r.push_back(Rule{re(kStart + "(?:\\(-[\\d.]+–)?([+-]?)" + kValue + "% ignite effect received" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("IgniteEffectReceived", ModType::Base, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
     r.push_back(flagRule("^immune to trauma, wilt, and ignite", {"ImmuneToTrauma", "ImmuneToWilt", "ImmuneToIgnite"}));
     r.push_back(Rule{re(kStart + "immune to freeze while having energy shield" + kEnd), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("ImmuneToFreeze", ModType::Flag, 1.0);

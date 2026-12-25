@@ -2057,7 +2057,7 @@
 {"in":"-10% current Cooldown for this skill upon defeating an enemy. Interval: 0.2s","inert":true,"interval":0.2,"ok":true,"selfScoped":true}
 {"in":"-10% interval for every 1 Sentry(ies) placed by this skill","inert":true,"ok":true}
 {"in":"-100% Gear Physical Damage","mods":[{"damageTypes":1,"stat":"WeaponDamage","type":"Increased","value":-100.0}],"ok":true}
-{"in":"-100% Ignite Effect received","inert":true,"ok":true}
+{"in":"-100% Ignite Effect received","mods":[{"stat":"IgniteEffectReceived","type":"Base","value":-100.0}],"ok":true}
 {"in":"-100% additional Chest Armor Defense","mods":[{"stat":"GearDefenseFor:Chest","type":"Additional","value":-100.0}],"ok":true}
 {"in":"-12% Sealed Mana Compensation for the supported skill","mods":[{"stat":"SealedManaCompensation","type":"Increased","value":-12.0}],"ok":true,"supportScoped":true}
 {"in":"-12% additional damage when this skill is triggered","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":-12.0}],"ok":true}
@@ -2100,7 +2100,7 @@
 {"in":"-30 to All Stats","mods":[{"stat":"Strength","type":"Base","value":-30.0},{"stat":"Dexterity","type":"Base","value":-30.0},{"stat":"Intelligence","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Erosion Resistance","mods":[{"stat":"ErosionResistance","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Holy Domain radius","mods":[{"stat":"HolyDomainRadius","type":"Increased","value":-30.0}],"ok":true}
-{"in":"-30% Ignite Effect received","inert":true,"ok":true}
+{"in":"-30% Ignite Effect received","mods":[{"stat":"IgniteEffectReceived","type":"Base","value":-30.0}],"ok":true}
 {"in":"-30% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":-30.0}],"ok":true}
 {"in":"-30% Movement Speed while channeling this skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"channeling this skill","negate":false,"var":""}],"stat":"MovementSpeed","type":"Increased","value":-30.0}],"ok":true}
 {"in":"-30% additional Elixir Skill Effect Duration","mods":[{"stat":"ElixirDuration","type":"Additional","value":-30.0}],"ok":true}

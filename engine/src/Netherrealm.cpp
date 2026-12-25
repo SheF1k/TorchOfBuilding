@@ -344,26 +344,37 @@ std::optional<MapLine> afterAilmentLine(const MapLine& line) {
     return read;
 }
 
-// Takes out the ailments a build is immune to, conditions included ("Immune to Frostbite when ...").
-void applyImmunities(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
-    if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.ailments.empty(); })) return;
-    const BuildState state = loadBuild(data, build);
-    const EvalContext character{0, 0, &state.config, "", nullptr};
-    for (MapReport::Row& row : rows) {
-        if (row.line.ailments.empty()) continue;
-        const std::size_t stopped = std::erase_if(row.line.ailments, [&](const MapLine::Ailment& a) {
-            return std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); });
-        });
-        linesOf(row.line);
-        if (row.line.ailments.empty()) row.line.note = "This build is immune to it";
-        else if (stopped > 0) row.line.note += ". This build is immune to one of the two";
-    }
-}
-
 // "-20% additional damage", 2.8 times as strong: "-56% additional damage". Nothing takes more than all of it.
 std::string scaledLine(const std::string& mod, double factor) {
     const std::size_t end = mod.find('%');
     return std::format("{:+g}", std::max(-100.0, std::stod(mod.substr(0, end)) * factor)) + mod.substr(end);
+}
+
+// Takes out the ailments a build is immune to, conditions included ("Immune to Frostbite when ..."), and weakens Scorch by
+// "-36% Ignite Effect received" (owner, 2026-12-25).
+void applyImmunities(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
+    if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.ailments.empty(); })) return;
+    const BuildState state = loadBuild(data, build);
+    const EvalContext character{0, 0, &state.config, "", nullptr};
+    const double ignite = std::max(0.0, 1.0 + state.mods.sum(ModType::Base, {"IgniteEffectReceived"}, character) / 100.0);
+    for (MapReport::Row& row : rows) {
+        if (row.line.ailments.empty()) continue;
+        const std::size_t stopped = std::erase_if(row.line.ailments, [&](const MapLine::Ailment& a) {
+            if (a.state == "Scorched" && ignite <= 0.0) return true;
+            return std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); });
+        });
+        bool weaker = false;
+        for (MapLine::Ailment& a : row.line.ailments) {
+            if (a.state != "Scorched" || ignite == 1.0) continue;
+            for (std::string& mod : a.lines) mod = scaledLine(mod, ignite);
+            a.strength *= ignite;
+            weaker = true;
+        }
+        linesOf(row.line);
+        if (weaker) row.line.note += std::format(". Your Ignite Effect received makes it {:g} times as strong", ignite);
+        if (row.line.ailments.empty()) row.line.note = "This build is immune to it";
+        else if (stopped > 0) row.line.note += ". This build is immune to one of the two";
+    }
 }
 
 // "+120% additional crowd control effects received" reaches the effects of every line (owner, 2026-12-25); its own line has it
@@ -818,13 +829,16 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     double damageFactor = 1.0, extraLife = 0.0;
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
+    if (setup.level >= kDeepSpaceLevel)
+        for (MapReport::Row& row : report.rows) {
+            for (MapLine::Ailment& a : row.line.ailments) std::ranges::replace(a.lines, std::string(kScorched), std::string(kScorchedDeepSpace));
+            if (!row.line.ailments.empty()) linesOf(row.line);
+        }
     applyImmunities(data, build, report.rows);
     applyDamageKind(data, build, report.rows);
     applyControl(report.rows);
     applyStrongest(report.rows);
     applyNeeds(report.rows);
-    if (setup.level >= kDeepSpaceLevel)
-        for (MapReport::Row& row : report.rows) std::ranges::replace(row.line.lines, std::string(kScorched), std::string(kScorchedDeepSpace));
     for (const MapReport::Row& row : report.rows) {
         if (!row.line.lines.empty()) mods.push_back(&row.line);
         damageFactor *= row.line.damageFactor;

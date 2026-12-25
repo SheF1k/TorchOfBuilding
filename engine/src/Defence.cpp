@@ -315,8 +315,11 @@ void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
         {"ImmuneToCrowdControl", "Crowd Control"}, {"ImmuneToWeaken", "Weaken"}, {"ImmuneToBlinding", "Blinding"},
         {"ImmuneToBlindingAndWeaken", "Blinding and Weaken"}, {"ImmuneToParalysis", "Paralysis"}, {"ImmuneToSlow", "Slow"},
         {"ImmuneToParalysisAndSlow", "Paralysis and Slow"}, {"ImmuneToTaunt", "Taunt"}, {"ImmuneToCurses", "Curses"}};
+    // "-36% Ignite Effect received": Ignite and Scorch are that much weaker on you, and at -100% you are immune to them (owner,
+    // 2026-12-25). ASSUMED: several lines add up.
+    d.igniteReceived = std::max(0.0, 1.0 + db.sum(ModType::Base, {"IgniteEffectReceived"}, ctx) / 100.0);
     for (const auto& [flag, name] : kImmunities)
-        if (db.flag(flag, ctx)) d.immunities.push_back(name);
+        if (db.flag(flag, ctx) || (d.igniteReceived <= 0.0 && std::string_view(name) == "Ignite")) d.immunities.push_back(name);
     // Precise: Harmony and Purify, for a while after each cast of their Restoration Skill.
     for (const Mod& m : db.mods()) {
         EvalContext own = ctx;
@@ -490,11 +493,11 @@ static Deflection deflectionOf(const ModDB& db, const EvalContext& ctx, double e
 }
 
 // "-36% Wilt Damage taken": what you live through of an ailment's own damage, as that type's over time. ASSUMED: "+/-X%" lines without
-// "additional" add up. "Ignite Effect received" is not counted.
+// "additional" add up.
 static void ailmentDamage(Defences& d, const ModDB& db, const EvalContext& ctx) {
     d.ailmentEhp.clear();
     for (const auto& [name, of] : {std::pair{"Ignite", &d.fireEhp}, {"Trauma", &d.physicalEhp}, {"Wilt", &d.erosionEhp}}) {
-        double plain = 1.0, more = 1.0;
+        double plain = 1.0, more = name == std::string_view("Ignite") ? d.igniteReceived : 1.0;
         for (const Mod& m : db.mods()) {
             if (m.stat != "AilmentDamageTaken" || m.group.front() != std::tolower(name[0]) || !db.applies(m, ctx)) continue;
             const double value = db.effectiveValue(m, ctx) / 100.0;
