@@ -270,8 +270,8 @@ std::optional<MapLine> ailmentLine(MapLine line) {
 
 // Curses on you: "You are constantly Cursed by Lv. 21 Timid and Entangled Pain and receive +80% additional Curse Effect",
 // "... Curses inflicted on you gain an additional effect: -20% Defense", and those Magic or Rare monsters put on you, always up
-// as their ailments are (ASSUMED). The curses' own numbers are tlidb's by level. ASSUMED: the Curse Effect is for the line's own
-// Curses, the additional effect counts once for each of them, and the same Curse from two lines counts once, the stronger.
+// as their ailments are (owner, 2026-12-25). The curses' own numbers are tlidb's by level. The additional effect counts once for
+// each Curse (owner, the same day). ASSUMED: the Curse Effect is for the line's own Curses, and the same Curse from two lines counts once, the stronger.
 std::optional<MapLine> curseLine(MapLine line) {
     static const std::regex kConstant(R"(^you are constantly cursed by lv\. (\d+) ([a-z ]+?) and ([a-z ]+?)(?: and receive ([+-][\d.]+)% additional curse effect)?\.?(?: curses inflicted on you gain an additional effect: ([+-][\d.]+% [a-z ]+)\.?)?$)", kFlags);
     static const std::regex kInflict(R"(^(?:magic|(?:magic and )?rare) monsters inflict lv\. (\d+) ([a-z ]+?) and ([a-z ]+?) curses? on (?:hit|targets within [\d.]+ ?m)\.?$)", kFlags);
