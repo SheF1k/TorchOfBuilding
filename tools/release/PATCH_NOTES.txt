@@ -52,6 +52,7 @@ Defences and recovery
   channeled stacks.
 - Enamor's Elemental Resistance for a Defensive Skill's slot, Webbed Arcane Headscarf's Barrier, Piece for the Crown's Lucky
   Evading, Ancestral Hate, Divine Ember and Iris's less damage taken in Vigilant count.
+- The follower's Breakthrough: Adaptive Armor counts, for each of its other skills' damage types.
 - The Brave's Dirge's damage after entering Low Life counts for as often as your own costs and recovery take your Life there.
 - The Main tab shows what your Synthetic Troops and Spirit Magi survive: their Life, Energy Shield, recovery and biggest hit
   of each type, with Command, Bond, their supports, your auras and the lines that name Minions.

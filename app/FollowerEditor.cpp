@@ -313,6 +313,8 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         for (std::size_t i = first; i < out.size(); ++i) {
             if (const QString held = stackedDebuff(out[i].text, cooldown); held != out[i].text)
                 out[i] = {out[i].source, held, reachesPlayer(held)};
+            // ASSUMED: Adaptive Armor's bonuses always hold; unlike Potent Resistance, its text does not say "while this skill lasts".
+            if (out[i].text.startsWith("For each ") && out[i].text.contains(" Skill, grants ")) continue;
             out[i].uptime = uptime;
             if (uptime < 1.0) out[i].duration = timing.duration, out[i].cooldown = timing.cooldown;
         }

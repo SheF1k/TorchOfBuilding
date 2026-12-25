@@ -2131,6 +2131,28 @@ TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enam
     const std::string ember = "You cannot restore Life or Mana if you have gained Agility Blessing recently";
     CHECK_FALSE(of({ember}).cannotRestoreLife);
     CHECK(of({ember, "Gains 1 stack of Agility Blessing on hit"}).cannotRestoreLife);
+    // Breakthrough: Adaptive Armor counts the follower's other skills, not its Frost Shield nor yours (owner, 2026-12-25).
+    auto adaptive = [&](std::vector<const char*> others) {
+        nlohmann::json lines = nlohmann::json::array(), skills = nlohmann::json::array({{{"name", "Origin Tartarus: Frost Shield III"}, {"tempered", "Breakthrough"}}});
+        for (const std::string type : {"Cold", "Fire", "Lightning", "Erosion"})
+            lines.push_back("For each " + type + " Skill, grants +10% Max " + type + " Resistance to you and causes you to take -5% additional " + type + " Damage");
+        for (std::size_t i = 1; i < others.size(); ++i) skills.push_back({{"name", others[i]}});
+        nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},
+                                {"follower", {{"name", "Test Follower"}, {"player_lines", lines}, {"skills", skills}}}};
+        if (!others.empty()) build["follower"]["innate"] = {{"name", others[0]}};
+        return calculateDefences(loadBuild(gameData(), build));
+    };
+    const Defences alone = adaptive({}), twoCold = adaptive({"Tartarus: Ice Lances III", "Tartarus: Frost Terra III"}),
+                   mixed = adaptive({"Tartarus: Ice Lances III", "Tartarus: Black Hole III"});
+    CHECK(alone.cold.max == 60.0);
+    CHECK(alone.lightning.max == 60.0);
+    CHECK(twoCold.cold.max == 80.0);
+    CHECK(twoCold.fire.max == 60.0);
+    CHECK(twoCold.coldEhp.taken == Approx(0.9 * alone.coldEhp.taken));
+    CHECK(twoCold.fireEhp.taken == Approx(alone.fireEhp.taken));
+    CHECK(mixed.cold.max == 70.0);
+    CHECK(mixed.erosion.max == 70.0);
+    CHECK(mixed.erosionEhp.taken == Approx(0.95 * alone.erosionEhp.taken));
     // Iris in Vigilant.
     auto vigilant = [&](bool in) {
         nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},

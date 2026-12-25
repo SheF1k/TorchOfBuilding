@@ -60,6 +60,14 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
                     "Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time "
                     "against the same target") != wl.end(),
           "a follower's Reaping Agony is written as the follower's own reap");
+    // Breakthrough: Adaptive Armor's lines are always up; Frost Shield's own are up 4 s of 6 s.
+    nlohmann::json lion = {{"follower", {{"letter", {{"title", "Leonora Golden-Mane Bastion"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                         {"innate", {{"name", "Tartarus: Ice Lances III"}}},
+                                         {"skills", {{{"name", "Origin Tartarus: Frost Shield III"}, {"tempered", "Breakthrough"}}}}}}};
+    FollowerEditor::writeLines(lion, followers, skills);
+    const auto& ll = lion["follower"]["player_lines"];
+    check(std::count_if(ll.begin(), ll.end(), [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("For each "); }) == 4,
+          "Adaptive Armor's four lines reach the player, always up");
     // GRosa2_Mana's Selene (owner, 2026-12-05): Tactical Synergy on both Charging Warcry (3 s of 4 s) and Shadow Dash
     // (3 s cooldown) is one buff, always up; Shadow Dash's debuff stacks refresh on each cast, so its 5 stacks hold.
     nlohmann::json selene = {

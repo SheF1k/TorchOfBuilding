@@ -107,6 +107,22 @@ void addEquippedLines(std::vector<Rule>& r) {
                          out.push_back(make("MaxErosionResistance", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Breakthrough: Adaptive Armor (owner's screenshot, 2026-12-25): the follower's other skills, counted by followerSkillTypes
+    // (load/Follower.cpp).
+    r.push_back(Rule{re("^for each (cold|fire|lightning|erosion) skill, grants \\+?" + kValue + "% max (cold|fire|lightning|erosion) resistance to you and causes you to take -" + kValue +
+                        "% additional (cold|fire|lightning|erosion) damage" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         auto type = [](const std::string& t) {
+                             return t == "cold" ? DamageType::Cold : t == "fire" ? DamageType::Fire : t == "lightning" ? DamageType::Lightning : DamageType::Erosion;
+                         };
+                         std::string kind = m[3].str();
+                         kind[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(kind[0])));
+                         out.push_back(make("Max" + kind + "Resistance", ModType::Base, std::stod(m[2].str())));
+                         out.push_back(make("IncomingDamage", ModType::Additional, -std::stod(m[4].str())));
+                         out.back().damageTypes = bit(type(m[5].str()));
+                         for (Mod& mod : out) mod.per = PerStat{.var = "other follower " + m[1].str() + " skills"};
+                         return true;
+                     }});
     r.push_back(Rule{re(kStart + "while in vigilant, iris -" + kValue + "% additional damage taken" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())));
                          out.back().conditions.push_back({"in vigilant"});
