@@ -270,7 +270,7 @@ struct CalcContext {
     void blessingEffects();
     double blessingEffect(const std::string& type);
     void blessingTriggers();
-    double generation(const std::string& t);
+    double generation(const std::string& t, double* gains = nullptr);   // stacks a second; `gains`: how often
     bool hasSource(const std::string& t);
     double blessingStacks(const std::string& t, double max, bool canGain, const std::string& alsoFrom = {});
     bool sourceWorks(std::string_view need);
@@ -535,7 +535,9 @@ struct CalcContext {
     void sweepingFury();
     void starfall();   // Projectiles.cpp: Fallen Star: Starfall's giant Comets
     double devourPeriod();   // NewGod.cpp: seconds between two devourings (0: none)
-    double takeEvery(double period, double rate, bool configured, double& held);   // NewGod.cpp
+    double takeEvery(double period, double rate, bool configured, double& held, double wait = 0.0);   // NewGod.cpp
+    double blessingGainKept(const std::string& t);   // StackLoss.cpp, a Netherrealm map's losses
+    void loseBlessings(const std::string& t, double rate, double gains, bool configured, double& regular);
     void devourBlessing(const std::string& t, double rate, bool configured, double& regular);   // NewGod.cpp
     double devourFervor(double rating, double perSecond, bool fixed);   // NewGod.cpp
     double miraculousGains();   // Blessings.cpp: Miraculous Gain's triggers a second

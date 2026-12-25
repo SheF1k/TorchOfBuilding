@@ -140,8 +140,7 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
     CHECK(lines("When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain by -2% for 5 s, up to 5 stacks.") ==
           Lines{"-10% Life Regain and Energy Shield Regain"});
     // Not in the calculation: each said.
-    for (const char* text : {"You lose 4 stacks of Blessing every 2 s",
-                             "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)",
+    for (const char* text : {"Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)",
                              "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.",
                              "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50",
                              "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.",
@@ -301,7 +300,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
     CHECK(readMapLine("+10% additional monster Life").lifeFactor == Approx(1.1));
     CHECK(readMapLine("The stage has 2 more Rare monsters with Cold Blessing").kind == Kind::NoEffect);
     // One monster's own state, your distance or an ailment on you is not guessed at.
-    for (const char* given : {"Magic and Rare monsters can fire +3 additional Projectiles", "You lose 5 Blur Rating every second"}) {
+    for (const char* given : {"Magic and Rare monsters can fire +3 additional Projectiles", "Magic and Rare monsters reduce the target's Focus Blessing, Agility Blessing, and Tenacity Blessing by 6 stack(s) on hit."}) {
         INFO(given);
         CHECK(readMapLine(given).kind == Kind::NotCounted);
     }
@@ -321,7 +320,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 107);
+    CHECK(counted >= 115);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -620,4 +619,26 @@ TEST_CASE("Netherrealm: more crowd control effects received reaches every one on
     CHECK(both.rows[1].line.lines == Lines{"-61.6% additional damage"});
     CHECK(both.rows[2].line.lines[0] == "-100% additional Attack and Cast Speed");
     CHECK(std::isfinite(both.map.dps));
+}
+
+TEST_CASE("Netherrealm: Blessings and Fervor lost by the clock count, those lost to a monster's hit do not (owner, 2026-12-25)") {
+    for (const char* text : {"You lose 4 stacks of Blessing every 2 s", "You lose 4 stacks of Tenacity Blessing every 2 s", "-58% Blessing Duration for you",
+                             "-60% Tenacity Blessing Duration for you", "Every 3 stack(s) of Tenacity Blessing removes 1 stack(s) of Tenacity Blessing.",
+                             "Every 3 stack(s) of Agility Blessing or Focus Blessing removes 2 stack(s) of this blessing.",
+                             "Unable to gain Fervor for 1.5 s after losing it",
+                             "You lose 12 Blur Rating every second"}) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::Counted);
+    }
+    for (const char* text : {"Rare monsters reduce the target's Focus Blessing, Agility Blessing, and Tenacity Blessing by 3 stack(s) for 5 s on hit",
+                             "Magic and Rare monsters capture 5 stack(s) of Focus Blessing, Agility Blessing, and Tenacity Blessing from the target on hit.",
+                             "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50"}) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::NotCounted);
+        CHECK(readMapLine(text).note == "Only when a monster hits you");
+    }
+    // You keep gaining Rating on a map (owner).
+    CHECK(readMapLine("When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second").kind == Kind::NotCounted);
+    const MapReport r = onDeepSpace({"You lose 4 stacks of Blessing every 2 s"}, "Gains a stack of Focus Blessing per 2 s while standing still");
+    CHECK(r.rows[0].damage == Approx(1.025 / 1.2 - 1.0));
 }

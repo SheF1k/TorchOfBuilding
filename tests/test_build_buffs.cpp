@@ -1374,6 +1374,43 @@ TEST_CASE("The New God devours the Six Gods' Blessings every 4 s (owner's hovers
     CHECK(skillWith("Test Bolt", {"Has Blur", devour}).blurRating == Approx(80.0));
 }
 
+TEST_CASE("What a Netherrealm map takes from Blessings, Fervor and Blur (owner, 2026-12-25)") {
+    const char* every2 = "Gains a stack of Focus Blessing per 2 s while standing still";
+    const char* every5 = "Gains a stack of Focus Blessing per 5 s while standing still";
+    const char* lose = "You lose 4 stacks of Blessing every 2 s";
+    auto held = [](double focus) { return Approx(skillWith("Test Bolt", {}, {{"focus blessing", focus}}).hitDps); };
+    REQUIRE(skillWith("Test Bolt", {every2}).hitDps == held(4.0));
+    // One stack comes in between two losses: half of it on average.
+    CHECK(skillWith("Test Bolt", {every2, lose}).hitDps == held(0.5));
+    CHECK(skillWith("Test Bolt", {every2, "You lose 4 stacks of Tenacity Blessing every 2 s"}).hitDps == held(4.0));
+    // One lost and back within the 2 s: 3 rising to 4.
+    CHECK(skillWith("Test Bolt", {every2, "You lose 1 stacks of Blessing every 2 s"}).hitDps == held(3.5));
+    // What the Config sets stays.
+    CHECK(skillWith("Test Bolt", {every2, lose}, {{"focus blessing", 3.0}}).hitDps == held(3.0));
+    // Two of every three gained are lost: nothing by itself, a third of the gains beside another loss.
+    const char* gained = "Every 3 stack(s) of Agility Blessing or Focus Blessing removes 2 stack(s) of this blessing.";
+    CHECK(skillWith("Test Bolt", {every2, gained}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every2, gained, lose}).hitDps == held(0.5 / 3.0));
+    CHECK(skillWith("Test Bolt", {every2, "Every 3 stack(s) of Tenacity Blessing removes 1 stack(s) of Tenacity Blessing.", lose}).hitDps == held(0.5));
+    // 4.2 s in place of 10: a gain every 2 s keeps them, one every 5 s does not.
+    const char* shorter = "-58% Blessing Duration for you";
+    CHECK(skillWith("Test Bolt", {every2, shorter}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every5, shorter}).hitDps == held(0.84));
+    CHECK(skillWith("Test Bolt", {every5, "-60% Tenacity Blessing Duration for you"}).hitDps == held(4.0));
+    CHECK(parseModLine("+20% Blessing Duration").inert);   // an item's
+    const SkillDpsResult plain = skillWith("Test Bolt", {"Have Fervor"});
+    // No Fervor for 1.5 s after it is consumed: here devoured every 4 s.
+    const char* wait = "Unable to gain Fervor for 1.5 s after losing it";
+    CHECK(skillWith("Test Bolt", {"Have Fervor", wait}).critChance == Approx(plain.critChance));
+    CHECK(skillWith("Test Bolt", {"Have Fervor", "The new god is devouring Six Gods' blessings", wait}).critChance ==
+          Approx(skillWith("Test Bolt", {"Have Fervor"}, {{"fervor rating", 62.5}}).critChance));
+    // Blur gone after 100 / 22 s and back at once: still 50 on average; with 1 s without it, less than before.
+    const char* blur = "You lose 12 Blur Rating every second";
+    CHECK(skillWith("Test Bolt", {"Has Blur", blur}).blurRating == Approx(50.0));
+    const double lasts = 100.0 / 22.0;
+    CHECK(skillWith("Test Bolt", {"Gains Blur for 1 s after losing Blur", blur}).blurRating == Approx(50.0 * lasts / (lasts + 1.0)));
+}
+
 TEST_CASE("The New God's core talents are found by name, without the Realms (owner, 2026-12-23)") {
     const GameData data = GameData::load(TOB_DATA_DIR);
     for (const char* name : {"Dying Dragon", "Falling Stars", "Broken Dream", "End of War", "Revealed Truth", "Ruined City"}) {
