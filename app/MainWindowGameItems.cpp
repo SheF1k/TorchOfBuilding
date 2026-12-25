@@ -1,6 +1,7 @@
 // "Import from Game" (owner, 2026-12-06): while the app is open it reads the game's log for price checks and keeps
 // each price-checked item for this run only (never in the build, gone when the app closes); "Import from game..." on the
 // Gear tab, a Hero Memory inventory and the Slates tab shows that tab's to add to its inventory.
+#include "Lang.h"
 #include "MainWindow.h"
 
 #include "CheckColour.h"
@@ -30,8 +31,8 @@ void MainWindow::setUpGameItems() {
     };
     connect(gameLog_, &GameLogWatcher::areaEntered, this, showMap);
     netherrealm_->logState = [this]() -> QString {
-        if (!prefs::watchGameLog()) return "Reading the game's log is off (Settings, General)";
-        return gameLogPath(false).isEmpty() ? "Game folder not set (Settings, General)" : QString();
+        if (!prefs::watchGameLog()) return tr("Reading the game's log is off (Settings, General)");
+        return gameLogPath(false).isEmpty() ? tr("Game folder not set (Settings, General)") : QString();
     };
     showMap();   // a map entered before the app opened
     connect(gearEditor_, &GearEditor::importFromGame, this, [this] { openGameItems(gamelog::CheckKind::Gear); });
@@ -95,9 +96,9 @@ void MainWindow::priceChecked(const gamelog::PriceCheck& check) {
         gameItems_->pop_back();
     gameItems_->push_back(std::move(entry));
     const PriceCheckedItem& added = gameItems_->back();
-    statusBar()->showMessage(added.item.is_null() ? "Price check read from the game's log, but the item could not be read"
-                                                  : "Price-checked in game: " + QString::fromStdString(added.item.value("name", "")) +
-                                                        " (" + tabOf(added.kind) + " tab, Import from Game)",
+    statusBar()->showMessage(added.item.is_null() ? tr("Price check read from the game's log, but the item could not be read")
+                                                  : tr("Price-checked in game: %1 (%2 tab, Import from Game)")
+                                                        .arg(lang::name(QString::fromStdString(added.item.value("name", ""))), tr(tabOf(added.kind).toUtf8())),
                              8000);
     if (gameItemsDialog_) gameItemsDialog_->refresh();
 }
@@ -105,27 +106,28 @@ void MainWindow::priceChecked(const gamelog::PriceCheck& check) {
 GameItemsShelf MainWindow::gameItemsShelf(gamelog::CheckKind kind) {
     GameItemsShelf shelf;
     shelf.kind = kind;
+    shelf.addText = tr("Add to inventory");
     switch (kind) {
     case gamelog::CheckKind::Gear:
-        shelf.what = "items";
+        shelf.what = tr("items");
         shelf.fillTile = [this](ItemTile* t, long long id, const nlohmann::json& item) { gearEditor_->fillTile(t, id, item); };
         shelf.card = [this](const nlohmann::json& item) { return gearEditor_->cardForItem(item); };
         break;
     case gamelog::CheckKind::Memory:
-        shelf.what = "Hero Memories";
+        shelf.what = tr("Hero Memories");
         shelf.fillTile = [this](ItemTile* t, long long id, const nlohmann::json& m) { heroEditor_->fillTile(t, id, m); };
         shelf.showCard = [this](const nlohmann::json& m, const QStringList& notes, const QRect& at) { heroEditor_->showCardFor(m, notes, at); };
         shelf.hideCard = [this] { heroEditor_->hideCard(); };
         break;
     case gamelog::CheckKind::Slate:
-        shelf.what = "slates";
+        shelf.what = tr("slates");
         shelf.fillTile = [this](ItemTile* t, long long id, const nlohmann::json& s) { slateEditor_->fillTile(t, id, s); };
         shelf.card = [this](const nlohmann::json& s) { return slateEditor_->cardFor(s); };
         break;
     case gamelog::CheckKind::Tartarus:
-        shelf.what = "followers and Tartarus skills";
+        shelf.what = tr("followers and Tartarus skills");
         shelf.single = true;
-        shelf.addText = "Equip";
+        shelf.addText = tr("Equip");
         shelf.fillTile = [this](ItemTile* t, long long id, const nlohmann::json& e) { followerEditor_->fillTile(t, id, e); };
         shelf.showCard = [this](const nlohmann::json& e, const QStringList& notes, const QRect& at) { followerEditor_->showSkillCardFor(e, notes, at); };
         shelf.hideCard = [this] { followerEditor_->hideSkillCard(); };
@@ -139,10 +141,10 @@ void MainWindow::openGameItems(gamelog::CheckKind kind) {
     gameLog_->poll();   // a check made just now
     auto logState = [this]() -> QString {
         if (!prefs::watchGameLog())
-            return "<span style='color:" + checkcolour::name() + "'>Reading price checks from the game's log is off (Settings, General).</span>";
+            return "<span style='color:" + checkcolour::name() + "'>" + tr("Reading price checks from the game's log is off (Settings, General).") + "</span>";
         const QString path = gameLogPath(false);
         if (path.isEmpty())
-            return "<span style='color:" + checkcolour::name() + "'>Game folder not set: set it so the app can read your price checks.</span>";
+            return "<span style='color:" + checkcolour::name() + "'>" + tr("Game folder not set: set it so the app can read your price checks.") + "</span>";
         return {};
     };
     GameItemsDialog dialog(*gameItems_, gameItemsShelf(kind), logState, [this] {
@@ -174,9 +176,9 @@ int MainWindow::addGameItems(const std::vector<int>& indexes) {
     if (items.contains(gamelog::CheckKind::Tartarus)) {   // a follower's skill: equipped in the open slot
         const QString why = followerEditor_->importSkill(items[gamelog::CheckKind::Tartarus].front());
         if (why.isEmpty()) ++added;
-        else if (!qEnvironmentVariableIsSet("TOB_UITEST")) QMessageBox::information(this, "Import from game", why);
+        else if (!qEnvironmentVariableIsSet("TOB_UITEST")) QMessageBox::information(this, tr("Import from game"), why);
         if (!why.isEmpty()) {
-            statusBar()->showMessage("Not equipped: " + why, 8000);
+            statusBar()->showMessage(tr("Not equipped: %1").arg(why), 8000);
             for (int i : indexes)
                 if (i >= 0 && i < static_cast<int>(gameItems_->size()) && (*gameItems_)[static_cast<std::size_t>(i)].kind == gamelog::CheckKind::Tartarus)
                     (*gameItems_)[static_cast<std::size_t>(i)].added = false;
@@ -190,6 +192,6 @@ int MainWindow::addGameItems(const std::vector<int>& indexes) {
     commitEdit();   // the added items are one step
     for (const auto& [kind, list] : checks)
         if (!list.isEmpty()) showImportChecks(tabOf(kind), list);
-    statusBar()->showMessage(QString("Added %1 item%2 to the inventory").arg(added).arg(added == 1 ? "" : "s"), 5000);
+    statusBar()->showMessage(added == 1 ? tr("Added 1 item to the inventory") : tr("Added %1 items to the inventory").arg(added), 5000);
     return added;
 }

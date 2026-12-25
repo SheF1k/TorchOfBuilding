@@ -1,6 +1,6 @@
 #pragma once
-// The app in other languages (owner, 2026-12-25; so far Settings, the Gear tab, the Crafter, the New item window and
-// the Skills tab in Simplified Chinese and Russian).
+// The app in other languages (owner, 2026-12-25; so far the menus and their windows, Settings, the Main panel, the Gear and
+// Skills tabs, the Crafter and the New item window in Simplified Chinese and Russian).
 //
 // English stays the language builds, the engine, share codes and every key are written in: a text is translated where it is
 // shown and nowhere else, so a build and its DPS are the same in every language. Two kinds of text:

@@ -53,7 +53,7 @@ int main(int argc, char* argv[]) {
                 if (auto* gear = w.findChild<GearEditor*>()) {
                     for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
                         for (int i = 0; i < tabs->count(); ++i)
-                            if (tabs->tabText(i) == "Gear") tabs->setCurrentIndex(i);
+                            if (tabs->tabBar()->tabData(i).toString() == "gear") tabs->setCurrentIndex(i);
                     for (ItemTile* tile : gear->findChildren<ItemTile*>()) {
                         emit tile->hovered();
                         QApplication::processEvents();
@@ -69,7 +69,7 @@ int main(int argc, char* argv[]) {
                 for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
                     if (tabs->objectName() == "editTabs")
                         for (int i = 0; i < tabs->count(); ++i)
-                            if (tabs->tabText(i) == edit) tabs->setCurrentIndex(i);
+                            if (tabs->tabBar()->tabData(i).toString() == edit.toLower()) tabs->setCurrentIndex(i);
             // On the Gear tab, also the hover cards of the first worn and the first inventory items.
             if (qEnvironmentVariable("TOB_SHOT_EDIT") == "Gear")
                 if (auto* gear = w.findChild<GearEditor*>()) {
@@ -175,12 +175,12 @@ int main(int argc, char* argv[]) {
                 }
             }
             for (QTabWidget* tabs : w.findChildren<QTabWidget*>()) {
-                if (tabs->count() == 0 || tabs->tabText(0) != "Main") continue;
+                if (tabs->objectName() != "resultTabs") continue;
                 for (int i = 0; i < tabs->count(); ++i) {
                     tabs->setCurrentIndex(i);
                     // TOB_SHOT_GROUP=<name> opens that Sheet group's stats instead and scrolls to it.
                     const QString group = qEnvironmentVariable("TOB_SHOT_GROUP");
-                    if (auto* tree = tabs->currentWidget()->findChild<QTreeWidget*>(); tree && tabs->tabText(i) == "Sheet")
+                    if (auto* tree = tabs->currentWidget()->findChild<QTreeWidget*>(); tree && i == 1)   // the Sheet
                         for (int g = group.isEmpty() ? 1 : 0; g < tree->topLevelItemCount() && (!group.isEmpty() || g < 2); ++g) {
                             QTreeWidgetItem* top = tree->topLevelItem(g);
                             if (!group.isEmpty() && top->text(0) != group) continue;

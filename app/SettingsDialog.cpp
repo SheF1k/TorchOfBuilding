@@ -322,7 +322,7 @@ void SettingsDialog::addLanguage(QVBoxLayout* pane) {
         lang::save(lang::all()[static_cast<std::size_t>(which)].code);
         showLanguage();
     });
-    addNote(pane, tr("A first try: only Settings, the Gear tab, the Crafter, the New item window and the Skills tab are translated so far, the rest stays in English. The wording is a "
+    addNote(pane, tr("A first try: only the menus, Settings, the Main panel, the Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a "
                      "draft players can correct. Builds are the same in every language. Applied when the app starts."));
     if (!lang::english() && feedback::enabled()) {
         auto* suggest = new QPushButton(tr("Suggest a better translation..."));

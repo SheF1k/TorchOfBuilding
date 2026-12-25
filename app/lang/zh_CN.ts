@@ -2,6 +2,117 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
+    <name>BuildLinks</name>
+    <message>
+        <source>There is no build at that link (removed by its author, or a wrong id)</source>
+        <translation type="unfinished">该链接没有对应的构筑（已被作者移除，或编号有误）</translation>
+    </message>
+    <message>
+        <source>Too many requests to TLI Companion; try again in a minute</source>
+        <translation type="unfinished">对 TLI Companion 的请求过多，请一分钟后再试</translation>
+    </message>
+    <message>
+        <source>TLI Companion&apos;s reply had no link</source>
+        <translation type="unfinished">TLI Companion 的回复中没有链接</translation>
+    </message>
+    <message>
+        <source>Import share code or link</source>
+        <translation type="unfinished">导入分享码或链接</translation>
+    </message>
+    <message>
+        <source>Paste a share code (it starts with TOB1:) or a TLI Companion build link (tlicompanion.com/b/...)</source>
+        <translation type="unfinished">粘贴分享码（以 TOB1: 开头）或 TLI Companion 构筑链接（tlicompanion.com/b/...）</translation>
+    </message>
+    <message>
+        <source>Paste a share code (it starts with TOB1:)</source>
+        <translation type="unfinished">粘贴分享码（以 TOB1: 开头）</translation>
+    </message>
+    <message>
+        <source>That is not a TorchOfBuilding share code or build link.</source>
+        <translation type="unfinished">这不是 TorchOfBuilding 的分享码或构筑链接。</translation>
+    </message>
+    <message>
+        <source>That is not a TorchOfBuilding share code.</source>
+        <translation type="unfinished">这不是 TorchOfBuilding 的分享码。</translation>
+    </message>
+    <message>
+        <source>Fetching the build from TLI Companion...</source>
+        <translation type="unfinished">正在从 TLI Companion 获取构筑...</translation>
+    </message>
+    <message>
+        <source>Could not open the link: %1</source>
+        <translation type="unfinished">无法打开链接：%1</translation>
+    </message>
+    <message>
+        <source>The link did not hold a TorchOfBuilding build this version can read.</source>
+        <translation type="unfinished">该链接中没有此版本可读取的 TorchOfBuilding 构筑。</translation>
+    </message>
+    <message>
+        <source>Share as link</source>
+        <translation type="unfinished">以链接分享</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;This uploads the build to &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), a site run by another developer, and gives you a short link to post. &lt;b&gt;Anyone with the link can see the build&lt;/b&gt;, on TLI Companion&apos;s viewer and in any tool that imports links.&lt;/p&gt;&lt;p&gt;The whole build file is uploaded, as in a share code (with your Config, notes and dummy runs, if any), plus the title and name below. Nothing else, and no API key or install id. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;此操作会将构筑上传到 &lt;b&gt;TLI Companion&lt;/b&gt;（tlicompanion.com，由其他开发者运营的网站），并生成一个可供发布的短链接。&lt;b&gt;任何拥有该链接的人都能看到此构筑&lt;/b&gt;，可在 TLI Companion 的查看页面或任何支持导入链接的工具中查看。&lt;/p&gt;&lt;p&gt;与分享码一样，会上传整个构筑文件（包括你的配置、笔记和假人测试记录，如果有的话），以及下方填写的标题和名字。不会上传其他内容，也不包含 API 密钥或安装编号。&lt;a href='%1'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Optional, shown with the build</source>
+        <translation type="unfinished">可选，会与构筑一起显示</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished">标题</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation type="unfinished">你的名字</translation>
+    </message>
+    <message>
+        <source>Create link</source>
+        <translation type="unfinished">生成链接</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <translation type="unfinished">复制链接</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation type="unfinished">在浏览器中打开</translation>
+    </message>
+    <message>
+        <source>Remove link</source>
+        <translation type="unfinished">移除链接</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>Uploading...</source>
+        <translation type="unfinished">正在上传...</translation>
+    </message>
+    <message>
+        <source>No link made: %1</source>
+        <translation type="unfinished">未能生成链接：%1</translation>
+    </message>
+    <message>
+        <source>Link made and copied.</source>
+        <translation type="unfinished">链接已生成并复制。</translation>
+    </message>
+    <message>
+        <source>This build was shared before: here is its link, copied.</source>
+        <translation type="unfinished">此构筑之前已分享过：这是它的链接，已复制。</translation>
+    </message>
+    <message>
+        <source>Not removed: %1</source>
+        <translation type="unfinished">未能移除：%1</translation>
+    </message>
+    <message>
+        <source>Link removed: it no longer opens anywhere.</source>
+        <translation type="unfinished">链接已移除，之后将无法再打开。</translation>
+    </message>
+</context>
+<context>
     <name>CraftDialog</name>
     <message>
         <source>Empty affix</source>
@@ -412,6 +523,45 @@
     </message>
 </context>
 <context>
+    <name>DefenceGlance</name>
+    <message>
+        <source>Life: %1/%2</source>
+        <translation type="unfinished">生命：%1/%2</translation>
+    </message>
+    <message>
+        <source>Energy Shield: %1/%1</source>
+        <translation type="unfinished">护盾：%1/%1</translation>
+    </message>
+    <message>
+        <source>Sealed Life: %1</source>
+        <translation type="unfinished">已封印生命：%1</translation>
+    </message>
+    <message>
+        <source>Mana: %1/%2</source>
+        <translation type="unfinished">魔力：%1/%2</translation>
+    </message>
+    <message>
+        <source>Sealed Mana: %1</source>
+        <translation type="unfinished">已封印魔力：%1</translation>
+    </message>
+    <message>
+        <source>%1% of Mana</source>
+        <translation type="unfinished">%1% 魔力</translation>
+    </message>
+    <message>
+        <source>%1% of Life</source>
+        <translation type="unfinished">%1% 生命</translation>
+    </message>
+    <message>
+        <source>The enabled passive skills seal %1: not all of them can be on in game. Their DPS effects still count.</source>
+        <translation type="unfinished">已启用的被动技能共封印 %1：在游戏中无法全部开启。它们对 DPS 的影响仍会计入。</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation type="unfinished">和</translation>
+    </message>
+</context>
+<context>
     <name>DpsStrip</name>
     <message>
         <source>Working out…</source>
@@ -420,6 +570,164 @@
     <message>
         <source>No change</source>
         <translation type="unfinished">无变化</translation>
+    </message>
+</context>
+<context>
+    <name>Feedback</name>
+    <message>
+        <source>Help improve TorchOfBuilding</source>
+        <translation type="unfinished">帮助改进 TorchOfBuilding</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;May TorchOfBuilding send your builds when you save them, to show which affixes players use that the calculator cannot read yet?&lt;/p&gt;&lt;p&gt;It sends the build file, its DPS, the affix lines it left out and, after &lt;i&gt;Import from game&lt;/i&gt;, the items it could not read and your in-game sheet&apos;s numbers. It never sends your game log, your name or your character&apos;s name; uploads carry only a random id made on this PC.&lt;/p&gt;&lt;p&gt;You can change this any time under &lt;i&gt;Settings&lt;/i&gt;. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;是否允许 TorchOfBuilding 在你保存构筑时将其发送给开发者，以便了解玩家使用了哪些计算器尚无法识别的词缀？&lt;/p&gt;&lt;p&gt;发送内容包括构筑文件、其 DPS、未计入的词缀，以及在&lt;i&gt;从游戏导入&lt;/i&gt;之后无法读取的物品和你在游戏内面板上的数值。绝不会发送你的游戏日志、你的名字或角色名；上传内容只带有在这台电脑上生成的随机编号。&lt;/p&gt;&lt;p&gt;你可以随时在&lt;i&gt;设置&lt;/i&gt;中更改。&lt;a href='%1'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Share builds</source>
+        <translation type="unfinished">分享构筑</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation type="unfinished">不用了</translation>
+    </message>
+    <message>
+        <source>Report a crash</source>
+        <translation type="unfinished">报告崩溃</translation>
+    </message>
+    <message>
+        <source>Report a bug</source>
+        <translation type="unfinished">报告错误</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;TorchOfBuilding closed unexpectedly last time. What were you doing when it happened?&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;TorchOfBuilding 上次意外关闭。当时你在进行什么操作？&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;This opens a &lt;b&gt;public&lt;/b&gt; issue on &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; with what you write below, the app&apos;s version and your Windows version. Leave out anything private. &lt;a href=&apos;%2&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;这会在 &lt;a href='%1'&gt;GitHub&lt;/a&gt; 上创建一个&lt;b&gt;公开&lt;/b&gt;的问题，包含你在下方填写的内容、本程序的版本和你的 Windows 版本。请不要填写任何私人信息。&lt;a href='%2'&gt;隐私说明&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Crashed when ...</source>
+        <translation type="unfinished">在……时崩溃</translation>
+    </message>
+    <message>
+        <source>E.g. Gale Slash DPS too high with Thunder Manipulator</source>
+        <translation type="unfinished">例如：搭配某件传奇装备时，某技能的 DPS 过高</translation>
+    </message>
+    <message>
+        <source>What happened, and how to make it happen again</source>
+        <translation type="unfinished">发生了什么，以及如何重现</translation>
+    </message>
+    <message>
+        <source>E.g. the in-game dummy read 6.1T, or the sheet&apos;s Crit Chance is 71%</source>
+        <translation type="unfinished">例如：游戏内假人显示 6.1T，或面板上的暴击率为 71%</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished">标题</translation>
+    </message>
+    <message>
+        <source>What happened</source>
+        <translation type="unfinished">发生了什么</translation>
+    </message>
+    <message>
+        <source>Expected</source>
+        <translation type="unfinished">预期结果</translation>
+    </message>
+    <message>
+        <source>Attach this build (it will be public)</source>
+        <translation type="unfinished">附上此构筑（将会公开）</translation>
+    </message>
+    <message>
+        <source>Attach a picture of the window</source>
+        <translation type="unfinished">附上窗口截图</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">发送</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation type="unfinished">正在发送...</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <translation type="unfinished">未能发送：%1</translation>
+    </message>
+    <message>
+        <source>Sent, thank you. &lt;a href=&apos;%1&apos;&gt;Follow it on GitHub&lt;/a&gt;</source>
+        <translation type="unfinished">已发送，谢谢。&lt;a href='%1'&gt;在 GitHub 上关注进展&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+</context>
+<context>
+    <name>GameItemsDialog</name>
+    <message>
+        <source>Import from game</source>
+        <translation type="unfinished">从游戏导入</translation>
+    </message>
+    <message>
+        <source>The %1 you price-checked in game while the app is open, newest first. In game, open its Price Check, tick every row (on each tab) and press Search. Tick the ones to add to the build. The list is kept until the app closes.</source>
+        <translation type="unfinished">本程序打开期间你在游戏中查过价的%1，最新的在前。在游戏中打开其查价界面，勾选每一行（每个标签页都要勾选），然后点击搜索。在此勾选要加入构筑的项目。列表会保留到本程序关闭为止。</translation>
+    </message>
+    <message>
+        <source>No %1 price-checked yet.</source>
+        <translation type="unfinished">还没有查过价的%1。</translation>
+    </message>
+    <message>
+        <source>Tick all</source>
+        <translation type="unfinished">全部勾选</translation>
+    </message>
+    <message>
+        <source>Clear list</source>
+        <translation type="unfinished">清空列表</translation>
+    </message>
+    <message>
+        <source>Forget the price-checked %1 (the build keeps the ones already added)</source>
+        <translation type="unfinished">清除查过价的%1（已加入构筑的会保留）</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>Forget the price-checked %1 in the list?</source>
+        <translation type="unfinished">要清除列表中查过价的%1吗？</translation>
+    </message>
+    <message>
+        <source>Game folder...</source>
+        <translation type="unfinished">游戏文件夹...</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation type="unfinished">开启</translation>
+    </message>
+    <message>
+        <source>Where Torchlight Infinite is installed (or its Saved\Logs folder, with UE_game.log)</source>
+        <translation type="unfinished">火炬之光：无限的安装位置（或其中含有 UE_game.log 的 Saved\Logs 文件夹）</translation>
+    </message>
+    <message>
+        <source>Read price checks from the game&apos;s log while the app is open</source>
+        <translation type="unfinished">在本程序打开期间，从游戏日志中读取查价记录</translation>
+    </message>
+    <message>
+        <source>  added</source>
+        <translation type="unfinished">  已加入</translation>
+    </message>
+    <message>
+        <source>Can&apos;t read this price check: %1</source>
+        <translation type="unfinished">无法读取此查价记录：%1</translation>
+    </message>
+    <message>
+        <source>Check: %1</source>
+        <translation type="unfinished">请核对：%1</translation>
+    </message>
+    <message>
+        <source>Add %1 to inventory</source>
+        <translation type="unfinished">将 %1 件加入背包</translation>
     </message>
 </context>
 <context>
@@ -530,7 +838,7 @@
     </message>
     <message>
         <source>This item has no crafter record (an older build file): type its affixes, one per row, as shown in game. Affixes that are not gear go in the Config tab&apos;s Custom modifiers.</source>
-        <translation type="unfinished">该装备没有打造记录（来自旧版构筑文件）：请按游戏英文版的写法输入词缀，每行一条。不属于装备的词缀请填入 Config 标签页的 Custom modifiers。</translation>
+        <translation type="unfinished">该装备没有打造记录（来自旧版构筑文件）：请按游戏英文版的写法输入词缀，每行一条。不属于装备的词缀请填入“配置”标签页的 Custom modifiers。</translation>
     </message>
     <message>
         <source>Wear</source>
@@ -833,6 +1141,1509 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>LoadoutBar</name>
+    <message>
+        <source>Build Loadouts</source>
+        <translation type="unfinished">构筑方案</translation>
+    </message>
+    <message>
+        <source>Variations of this build to compare: each wears and picks its own gear, slates, Pactspirits, talents, follower, hero, skills and Config, while the inventories stay shared, so a switch never deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)</source>
+        <translation type="unfinished">此构筑的不同方案，便于比较：每个方案都有各自的装备、石板、契灵、天赋、追随者、英雄、技能和配置，而背包是共用的，因此切换方案不会删除任何东西（Ctrl+Tab：下一个方案，Ctrl+1 到 Ctrl+9：对应的方案；撤销可取消切换）</translation>
+    </message>
+    <message>
+        <source>Edit Loadouts...</source>
+        <translation type="unfinished">编辑方案...</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">默认</translation>
+    </message>
+</context>
+<context>
+    <name>LoadoutDialog</name>
+    <message>
+        <source>gear</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>memory</source>
+        <translation type="unfinished">追忆</translation>
+    </message>
+    <message>
+        <source>memories</source>
+        <translation type="unfinished">追忆</translation>
+    </message>
+    <message>
+        <source>slate</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>slates</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>hero</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>traits</source>
+        <translation type="unfinished">特性</translation>
+    </message>
+    <message>
+        <source>talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>skills</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">配置</translation>
+    </message>
+    <message>
+        <source>Edit Loadouts</source>
+        <translation type="unfinished">编辑方案</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation type="unfinished">方案</translation>
+    </message>
+    <message>
+        <source>Full DPS</source>
+        <translation type="unfinished">总 DPS</translation>
+    </message>
+    <message>
+        <source>Vs active</source>
+        <translation type="unfinished">与当前相比</translation>
+    </message>
+    <message>
+        <source>Differs from the active one</source>
+        <translation type="unfinished">与当前方案的不同之处</translation>
+    </message>
+    <message>
+        <source>Switch To</source>
+        <translation type="unfinished">切换</translation>
+    </message>
+    <message>
+        <source>Wear and pick what this loadout does</source>
+        <translation type="unfinished">换上此方案的装备和选择</translation>
+    </message>
+    <message>
+        <source>New Copy</source>
+        <translation type="unfinished">新建副本</translation>
+    </message>
+    <message>
+        <source>A new loadout with what the active one wears and picks, made active</source>
+        <translation type="unfinished">以当前方案的装备和选择新建一个方案，并切换到它</translation>
+    </message>
+    <message>
+        <source>New Empty</source>
+        <translation type="unfinished">新建空方案</translation>
+    </message>
+    <message>
+        <source>A new loadout with the active one&apos;s hero and nothing worn or picked, made active (the slates go to the inventory)</source>
+        <translation type="unfinished">新建一个只保留当前英雄、没有任何装备和选择的方案，并切换到它（石板会放回背包）</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">复制</translation>
+    </message>
+    <message>
+        <source>A copy of the selected loadout, put after it</source>
+        <translation type="unfinished">复制所选方案，放在它的后面</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">重命名</translation>
+    </message>
+    <message>
+        <source>Rename the selected loadout (or double-click its name)</source>
+        <translation type="unfinished">重命名所选方案（也可双击其名称）</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">删除</translation>
+    </message>
+    <message>
+        <source>Delete the selected loadout: its gear, memories, slates and prisms stay in the inventories (Undo brings it back)</source>
+        <translation type="unfinished">删除所选方案：其装备、追忆、石板和棱镜会留在背包中（可用撤销恢复）</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation type="unfinished">上移</translation>
+    </message>
+    <message>
+        <source>Move the selected loadout up the list</source>
+        <translation type="unfinished">将所选方案在列表中上移</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation type="unfinished">下移</translation>
+    </message>
+    <message>
+        <source>Move the selected loadout down the list</source>
+        <translation type="unfinished">将所选方案在列表中下移</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>The active loadout</source>
+        <translation type="unfinished">当前方案</translation>
+    </message>
+    <message>
+        <source>Double-click to rename</source>
+        <translation type="unfinished">双击可重命名</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation type="unfinished">失败</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation type="unfinished">当前</translation>
+    </message>
+    <message>
+        <source>The same</source>
+        <translation type="unfinished">相同</translation>
+    </message>
+    <message>
+        <source>Delete loadout</source>
+        <translation type="unfinished">删除方案</translation>
+    </message>
+    <message>
+        <source>Delete the loadout &quot;%1&quot;? Its gear, memories, slates and prisms stay in the inventories; Undo brings the loadout back.</source>
+        <translation type="unfinished">要删除方案“%1”吗？其装备、追忆、石板和棱镜会留在背包中；可用撤销恢复该方案。</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">构筑</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation type="unfinished">文件</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">新建</translation>
+    </message>
+    <message>
+        <source>Open...</source>
+        <translation type="unfinished">打开...</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation type="unfinished">最近打开</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">保存</translation>
+    </message>
+    <message>
+        <source>Save as...</source>
+        <translation type="unfinished">另存为...</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation type="unfinished">重新载入</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished">撤销</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation type="unfinished">重做</translation>
+    </message>
+    <message>
+        <source>Undo the last change to the build (Ctrl+Z)</source>
+        <translation type="unfinished">撤销对构筑的上一次更改（Ctrl+Z）</translation>
+    </message>
+    <message>
+        <source>Redo the change undone last (Ctrl+Y)</source>
+        <translation type="unfinished">重做上一次撤销的更改（Ctrl+Y）</translation>
+    </message>
+    <message>
+        <source>Import / Share</source>
+        <translation type="unfinished">导入 / 分享</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">从游戏导入...</translation>
+    </message>
+    <message>
+        <source>Import share code or link...</source>
+        <translation type="unfinished">导入分享码或链接...</translation>
+    </message>
+    <message>
+        <source>Open a build from a share code or a TLI Companion build link</source>
+        <translation type="unfinished">从分享码或 TLI Companion 构筑链接打开构筑</translation>
+    </message>
+    <message>
+        <source>Copy share code</source>
+        <translation type="unfinished">复制分享码</translation>
+    </message>
+    <message>
+        <source>Copy this build as a share code (paste it in a chat; Import share code reads it back)</source>
+        <translation type="unfinished">将此构筑复制为分享码（可粘贴到聊天中；用“导入分享码或链接”读取）</translation>
+    </message>
+    <message>
+        <source>Share as link...</source>
+        <translation type="unfinished">以链接分享...</translation>
+    </message>
+    <message>
+        <source>Upload this build to TLI Companion and get a short link to post (asks first)</source>
+        <translation type="unfinished">将此构筑上传到 TLI Companion，并获得可供发布的短链接（会先询问）</translation>
+    </message>
+    <message>
+        <source>Share code copied (%1 characters)</source>
+        <translation type="unfinished">分享码已复制（%1 个字符）</translation>
+    </message>
+    <message>
+        <source>Replace the ticked parts of the build (hero, talents, slates, Pactspirits, skills, gear) with your character&apos;s, read from the game&apos;s log (log in to the character first)</source>
+        <translation type="unfinished">用你角色的数据替换构筑中勾选的部分（英雄、天赋、石板、契灵、技能、装备），数据从游戏日志中读取（请先登录该角色）</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="unfinished">设置</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation type="unfinished">帮助</translation>
+    </message>
+    <message>
+        <source>Patch notes</source>
+        <translation type="unfinished">更新说明</translation>
+    </message>
+    <message>
+        <source>Read me</source>
+        <translation type="unfinished">使用说明</translation>
+    </message>
+    <message>
+        <source>About TorchOfBuilding</source>
+        <translation type="unfinished">关于 TorchOfBuilding</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;An offline build planner and DPS calculator for Torchlight Infinite.&lt;/p&gt;&lt;p&gt;TorchOfBuilding is a free, fan-made tool. It is not made, endorsed or supported by XD Inc., the developer and publisher of Torchlight Infinite. Torchlight Infinite, its names and its art belong to XD Inc.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;火炬之光：无限的离线构筑规划器和 DPS 计算器。&lt;/p&gt;&lt;p&gt;TorchOfBuilding 是免费的玩家自制工具，并非由火炬之光：无限的开发商和发行商心动公司（XD Inc.）制作、认可或支持。火炬之光：无限及其名称和美术素材归心动公司所有。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>Defences</source>
+        <translation type="unfinished">防御</translation>
+    </message>
+    <message>
+        <source>Max hit (crit)</source>
+        <translation type="unfinished">最大承伤（暴击）</translation>
+    </message>
+    <message>
+        <source>Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit</source>
+        <translation type="unfinished">显示该次击中为暴击时你能承受的最大击中；关闭后显示普通击中</translation>
+    </message>
+    <message>
+        <source>Main</source>
+        <translation type="unfinished">概览</translation>
+    </message>
+    <message>
+        <source>The skill this shows: the main skill or a skill ticked &quot;Full DPS&quot; on the Skills tab</source>
+        <translation type="unfinished">此处显示的技能：主技能，或在“技能”标签页中勾选了“总 DPS”的技能</translation>
+    </message>
+    <message>
+        <source>Search stats and sources (e.g. Spell Damage, Helmet)</source>
+        <translation type="unfinished">搜索属性和来源（英文，例如 Spell Damage、Helmet）</translation>
+    </message>
+    <message>
+        <source>Sheet</source>
+        <translation type="unfinished">面板</translation>
+    </message>
+    <message>
+        <source>Search the calculation</source>
+        <translation type="unfinished">搜索计算过程（英文）</translation>
+    </message>
+    <message>
+        <source>Calcs</source>
+        <translation type="unfinished">计算</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Game data not found&lt;/h2&gt;&lt;p&gt;Could not find &lt;code&gt;data/json&lt;/code&gt; next to the program or above the working directory.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;h2&gt;未找到游戏数据&lt;/h2&gt;&lt;p&gt;在程序旁边或工作目录的上级都找不到 &lt;code&gt;data/json&lt;/code&gt;。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Could not load game data</source>
+        <translation type="unfinished">无法载入游戏数据</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">配置</translation>
+    </message>
+    <message>
+        <source>%1 was not found next to TorchOfBuilding.exe.</source>
+        <translation type="unfinished">在 TorchOfBuilding.exe 旁边找不到 %1。</translation>
+    </message>
+    <message>
+        <source>Unsaved changes</source>
+        <translation type="unfinished">未保存的更改</translation>
+    </message>
+    <message>
+        <source>Save the changes to this build first?</source>
+        <translation type="unfinished">要先保存对此构筑的更改吗？</translation>
+    </message>
+    <message>
+        <source>Torchlight Infinite folder (or its Saved/Logs folder)</source>
+        <translation type="unfinished">火炬之光：无限的文件夹（或其中的 Saved/Logs 文件夹）</translation>
+    </message>
+    <message>
+        <source>Game folder</source>
+        <translation type="unfinished">游戏文件夹</translation>
+    </message>
+    <message>
+        <source>No UE_game.log in that folder or in its UE_game/TorchLight/Saved/Logs folder. Pick the game&apos;s install folder, or the Logs folder itself.</source>
+        <translation type="unfinished">该文件夹及其中的 UE_game/TorchLight/Saved/Logs 文件夹里都没有 UE_game.log。请选择游戏的安装文件夹，或直接选择 Logs 文件夹。</translation>
+    </message>
+    <message>
+        <source>hero, trait picks and Hero Memories</source>
+        <translation type="unfinished">英雄、所选特性和英雄追忆</translation>
+    </message>
+    <message>
+        <source>character level and talent pages (with their Ethereal Prisms)</source>
+        <translation type="unfinished">角色等级和天赋板（及其异度棱镜）</translation>
+    </message>
+    <message>
+        <source>slates and their places on the board</source>
+        <translation type="unfinished">石板及其在盘面上的位置</translation>
+    </message>
+    <message>
+        <source>battle Pactspirits and their Fates</source>
+        <translation type="unfinished">出战契灵及其命运</translation>
+    </message>
+    <message>
+        <source>skills and supports</source>
+        <translation type="unfinished">技能和辅助技能</translation>
+    </message>
+    <message>
+        <source>worn gear (the items it replaces stay in the inventory)</source>
+        <translation type="unfinished">已穿戴的装备（被替换的装备会留在背包中）</translation>
+    </message>
+    <message>
+        <source>Nothing for this part in the game&apos;s log. Log in to the character (the game rewrites the log each time it starts), then import again.</source>
+        <translation type="unfinished">游戏日志中没有这一部分。请登录该角色（游戏每次启动都会重写日志），然后重新导入。</translation>
+    </message>
+    <message>
+        <source>The game&apos;s log cut the gear (it writes only so much of a character, and what it leaves out stays the same until the game restarts). Restart the game, log in and import again.</source>
+        <translation type="unfinished">游戏日志中的装备部分被截断（日志只会写入角色的一部分数据，且在重启游戏之前省略的部分不会变）。请重启游戏，登录后重新导入。</translation>
+    </message>
+    <message>
+        <source>data/json/item_ids.json is missing (made by the scraper&apos;s `ids` command).</source>
+        <translation type="unfinished">缺少 data/json/item_ids.json（由抓取工具的 `ids` 命令生成）。</translation>
+    </message>
+    <message>
+        <source>%1 of %2 worn items (equipped; the items they replace stay in the inventory)</source>
+        <translation type="unfinished">%2 件已穿戴装备中的 %1 件（已装备；被替换的装备留在背包中）</translation>
+    </message>
+    <message>
+        <source>No slate read</source>
+        <translation type="unfinished">未能读取石板</translation>
+    </message>
+    <message>
+        <source>%1 slates</source>
+        <translation type="unfinished">%1 块石板</translation>
+    </message>
+    <message>
+        <source>No battle Pactspirit read</source>
+        <translation type="unfinished">未能读取出战契灵</translation>
+    </message>
+    <message>
+        <source>%1 battle Pactspirits with their Fates</source>
+        <translation type="unfinished">%1 个出战契灵及其命运</translation>
+    </message>
+    <message>
+        <source>skills</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>%1 Scent Bottle Ingredients</source>
+        <translation type="unfinished">%1 种药香瓶药材</translation>
+    </message>
+    <message>
+        <source>level %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>%1 talent pages</source>
+        <translation type="unfinished">%1 块天赋板</translation>
+    </message>
+    <message>
+        <source>hero and traits</source>
+        <translation type="unfinished">英雄和特性</translation>
+    </message>
+    <message>
+        <source>%1 Hero Memories</source>
+        <translation type="unfinished">%1 个英雄追忆</translation>
+    </message>
+    <message>
+        <source>Import from game</source>
+        <translation type="unfinished">从游戏导入</translation>
+    </message>
+    <message>
+        <source>Reads your character from the game&apos;s log: log in to the character first (the game writes it to the log at login and rewrites the log each time it starts). Each ticked part replaces that tab&apos;s part of the build.</source>
+        <translation type="unfinished">从游戏日志中读取你的角色：请先登录该角色（游戏会在登录时写入日志，且每次启动都会重写日志）。每个勾选的部分会替换构筑中对应标签页的内容。</translation>
+    </message>
+    <message>
+        <source>Game folder...</source>
+        <translation type="unfinished">游戏文件夹...</translation>
+    </message>
+    <message>
+        <source>Game folder not set.</source>
+        <translation type="unfinished">未设置游戏文件夹。</translation>
+    </message>
+    <message>
+        <source>Log: </source>
+        <translation type="unfinished">日志：</translation>
+    </message>
+    <message>
+        <source>Where Torchlight Infinite is installed (or its Saved\Logs folder, with UE_game.log)</source>
+        <translation type="unfinished">火炬之光：无限的安装位置（或其中含有 UE_game.log 的 Saved\Logs 文件夹）</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished">导入</translation>
+    </message>
+    <message>
+        <source>Tick all</source>
+        <translation type="unfinished">全部勾选</translation>
+    </message>
+    <message>
+        <source>Untick all</source>
+        <translation type="unfinished">全部取消</translation>
+    </message>
+    <message>
+        <source>Cannot read %1</source>
+        <translation type="unfinished">无法读取 %1</translation>
+    </message>
+    <message>
+        <source>Could not read this part of the log. Check the game folder.</source>
+        <translation type="unfinished">无法读取日志的这一部分。请检查游戏文件夹。</translation>
+    </message>
+    <message>
+        <source>Check the import before trusting the DPS (1 item):</source>
+        <translation type="unfinished">在参考 DPS 之前请先核对导入内容（1 项）：</translation>
+    </message>
+    <message>
+        <source>Check the import before trusting the DPS (%1 items):</source>
+        <translation type="unfinished">在参考 DPS 之前请先核对导入内容（%1 项）：</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Imported:&lt;/p&gt;&lt;ul&gt;</source>
+        <translation type="unfinished">&lt;p&gt;已导入：&lt;/p&gt;&lt;ul&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Not imported:&lt;/p&gt;&lt;ul&gt;</source>
+        <translation type="unfinished">&lt;p&gt;未导入：&lt;/p&gt;&lt;ul&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The game&apos;s log is %1 GB; only its last 256 MB (the latest logins) was read. If a part is missing, log in again and import, or delete UE_game.log while the game is closed.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;游戏日志大小为 %1 GB，只读取了最后 256 MB（最近的登录记录）。如果缺少某个部分，请重新登录后再导入，或在游戏关闭时删除 UE_game.log。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The checks stay on their tabs, and the tabs&apos; names in amber, until you dismiss them.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;待核对的内容会保留在对应的标签页上，标签页名称显示为琥珀色，直到你将其关闭。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>I&apos;ll check them</source>
+        <translation type="unfinished">我会核对</translation>
+    </message>
+    <message>
+        <source>Check the import:</source>
+        <translation type="unfinished">请核对导入内容：</translation>
+    </message>
+    <message>
+        <source>The last import left checks on this tab: read them at the top, then Dismiss.</source>
+        <translation type="unfinished">上次导入在此标签页留下了待核对的内容：请在顶部查看，然后点击“关闭提示”。</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation type="unfinished">关闭提示</translation>
+    </message>
+    <message>
+        <source>Open build</source>
+        <translation type="unfinished">打开构筑</translation>
+    </message>
+    <message>
+        <source>Build files (*.json)</source>
+        <translation type="unfinished">构筑文件 (*.json)</translation>
+    </message>
+    <message>
+        <source>Could not read the build file:
+</source>
+        <translation type="unfinished">无法读取构筑文件：
+</translation>
+    </message>
+    <message>
+        <source>Opened a backup as an unsaved build: Save asks where to put it</source>
+        <translation type="unfinished">已将备份作为未保存的构筑打开：保存时会询问位置</translation>
+    </message>
+    <message>
+        <source>Save build</source>
+        <translation type="unfinished">保存构筑</translation>
+    </message>
+    <message>
+        <source>Could not write %1:
+%2
+
+The file is as it was, and your changes are still open here.</source>
+        <translation type="unfinished">无法写入 %1：
+%2
+
+文件保持原样，你的更改仍在此处打开。</translation>
+    </message>
+    <message>
+        <source>Saved, but the version before it could not be kept as a backup</source>
+        <translation type="unfinished">已保存，但无法将之前的版本保留为备份</translation>
+    </message>
+    <message>
+        <source>(No recent builds)</source>
+        <translation type="unfinished">（没有最近打开的构筑）</translation>
+    </message>
+    <message>
+        <source>Clear list</source>
+        <translation type="unfinished">清空列表</translation>
+    </message>
+    <message>
+        <source>an unsaved build</source>
+        <translation type="unfinished">一个未保存的构筑</translation>
+    </message>
+    <message>
+        <source>Recover unsaved changes</source>
+        <translation type="unfinished">恢复未保存的更改</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed with unsaved changes to %1 (autosaved %2).
+
+Recover them?</source>
+        <translation type="unfinished">TorchOfBuilding 关闭时 %1 有未保存的更改（自动保存于 %2）。
+
+要恢复吗？</translation>
+    </message>
+    <message>
+        <source>Untitled build</source>
+        <translation type="unfinished">未命名构筑</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">笔记</translation>
+    </message>
+    <message>
+        <source>Notes (%1)</source>
+        <translation type="unfinished">笔记（%1）</translation>
+    </message>
+    <message>
+        <source>Summary</source>
+        <translation type="unfinished">总览</translation>
+    </message>
+    <message>
+        <source>Upgrades</source>
+        <translation type="unfinished">提升</translation>
+    </message>
+    <message>
+        <source>Dummy</source>
+        <translation type="unfinished">假人</translation>
+    </message>
+    <message>
+        <source>Netherrealm</source>
+        <translation type="unfinished">异界</translation>
+    </message>
+    <message>
+        <source>Advanced Dummy</source>
+        <translation type="unfinished">高级假人</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">物理</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">火焰</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">冰冷</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">闪电</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">腐蚀</translation>
+    </message>
+    <message>
+        <source>Elemental Ailments</source>
+        <translation type="unfinished">元素异常</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">点燃</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">冰结</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">冰封</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">麻痹</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">创伤</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">凋零</translation>
+    </message>
+    <message>
+        <source>Ignite Damage</source>
+        <translation type="unfinished">点燃伤害</translation>
+    </message>
+    <message>
+        <source>Trauma Damage</source>
+        <translation type="unfinished">创伤伤害</translation>
+    </message>
+    <message>
+        <source>Wilt Damage</source>
+        <translation type="unfinished">凋零伤害</translation>
+    </message>
+    <message>
+        <source>Crowd Control</source>
+        <translation type="unfinished">控制类状态</translation>
+    </message>
+    <message>
+        <source>Weaken</source>
+        <translation type="unfinished">虚弱</translation>
+    </message>
+    <message>
+        <source>Blinding</source>
+        <translation type="unfinished">致盲</translation>
+    </message>
+    <message>
+        <source>Blinding and Weaken</source>
+        <translation type="unfinished">致盲和虚弱</translation>
+    </message>
+    <message>
+        <source>Paralysis</source>
+        <translation type="unfinished">瘫痪</translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation type="unfinished">减速</translation>
+    </message>
+    <message>
+        <source>Paralysis and Slow</source>
+        <translation type="unfinished">瘫痪和减速</translation>
+    </message>
+    <message>
+        <source>Taunt</source>
+        <translation type="unfinished">嘲讽</translation>
+    </message>
+    <message>
+        <source>Curses</source>
+        <translation type="unfinished">诅咒</translation>
+    </message>
+    <message>
+        <source>Hero Trait Effects</source>
+        <translation type="unfinished">英雄特性效果</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you, and live through that part of any hit you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;它们会承担你每次受到击中的 %2 %；只要你能承受该次击中，它们也能承受自己的部分&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;它们会承担你每次受到击中的 %2 %：左侧为该部分足以击杀一个召唤物的击中，右侧为你能承受的最大击中&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Kills a Minion</source>
+        <translation type="unfinished">击杀召唤物</translation>
+    </message>
+    <message>
+        <source>Max hit</source>
+        <translation type="unfinished">最大承伤</translation>
+    </message>
+    <message>
+        <source>Immune</source>
+        <translation type="unfinished">免疫</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit, before its Critical Strike, each survives&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;你的召唤物：各自能承受的最大击中（计算暴击之前）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit each survives&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;你的召唤物：各自能承受的最大击中&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life</source>
+        <translation type="unfinished">生命</translation>
+    </message>
+    <message>
+        <source>Energy Shield</source>
+        <translation type="unfinished">护盾</translation>
+    </message>
+    <message>
+        <source>Life a second</source>
+        <translation type="unfinished">每秒生命</translation>
+    </message>
+    <message>
+        <source>Regain a second, at half</source>
+        <translation type="unfinished">每秒返还（剩一半时）</translation>
+    </message>
+    <message>
+        <source>Block Chance</source>
+        <translation type="unfinished">格挡率</translation>
+    </message>
+    <message>
+        <source>Life lost a second</source>
+        <translation type="unfinished">每秒失去生命</translation>
+    </message>
+    <message>
+        <source>On impact</source>
+        <translation type="unfinished">击中瞬间</translation>
+    </message>
+    <message>
+        <source>After 4 s</source>
+        <translation type="unfinished">4 秒后</translation>
+    </message>
+    <message>
+        <source>Stasis Vault: %1 % of each hit is held for %2 s, then taken at %3 %. </source>
+        <translation type="unfinished">静滞天穹：每次击中的 %1 % 会延迟 %2 秒，之后按 %3 % 承受。</translation>
+    </message>
+    <message>
+        <source>Injury Buffer %1 %: this part of each hit is taken over the next 4 s. </source>
+        <translation type="unfinished">受伤缓冲 %1 %：每次击中的这一部分会在之后 4 秒内承受。</translation>
+    </message>
+    <message>
+        <source>Every %1 s</source>
+        <translation type="unfinished">每 %1 秒</translation>
+    </message>
+    <message>
+        <source>Repeated hits last %1 s. </source>
+        <translation type="unfinished">连续击中持续 %1 秒。</translation>
+    </message>
+    <message>
+        <source>Biggest hit survived, with Life Regeneration, Energy Shield Charge, and Regain while you keep hitting</source>
+        <translation type="unfinished">能承受的最大击中，已计入生命自然回复、护盾充能，以及你持续击中时的返还</translation>
+    </message>
+    <message>
+        <source>The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked &quot;Full DPS&quot; on the Skills tab</source>
+        <translation type="unfinished">下方以及“面板”和“计算”中显示其数值的技能：主技能，或在“技能”标签页中勾选了“总 DPS”的技能</translation>
+    </message>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">护甲</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 Physical, %4 other)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（物理 %3，其他 %4）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Evasion</source>
+        <translation type="unfinished">闪避</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 attacks, %4 spells)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（攻击 %3，法术 %4）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Chance to avoid damage</source>
+        <translation type="unfinished">避免伤害几率</translation>
+    </message>
+    <message>
+        <source>%1 Attack, %2 Spell</source>
+        <translation type="unfinished">攻击 %1，法术 %2</translation>
+    </message>
+    <message>
+        <source>Deflection</source>
+        <translation type="unfinished">偏斜</translation>
+    </message>
+    <message>
+        <source>%1 of %2 stacks &lt;span style=&apos;color:%3&apos;&gt;when a hit lands&lt;/span&gt;</source>
+        <translation type="unfinished">%1 / %2 层 &lt;span style='color:%3'&gt;（受到击中时）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;less damage on the hit after an evade&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（闪避后的下一次击中伤害降低）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Chance to avoid Elemental Ailments</source>
+        <translation type="unfinished">避免元素异常状态几率</translation>
+    </message>
+    <message>
+        <source>Immune to</source>
+        <translation type="unfinished">免疫</translation>
+    </message>
+    <message>
+        <source>Effect on you</source>
+        <translation type="unfinished">对你的效果</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">火焰抗性</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">冰冷抗性</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">闪电抗性</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">腐蚀抗性</translation>
+    </message>
+    <message>
+        <source>%1 Attack%3, %2 Spell%4</source>
+        <translation type="unfinished">攻击 %1%3，法术 %2%4</translation>
+    </message>
+    <message>
+        <source> (Lucky)</source>
+        <translation type="unfinished">（幸运）</translation>
+    </message>
+    <message>
+        <source>, Lucky</source>
+        <translation type="unfinished">（幸运）</translation>
+    </message>
+    <message>
+        <source>Block ratio</source>
+        <translation type="unfinished">格挡比例</translation>
+    </message>
+    <message>
+        <source>Chance to avoid Blocked damage</source>
+        <translation type="unfinished">避免被格挡伤害的几率</translation>
+    </message>
+    <message>
+        <source>Bulwark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;every %3 s&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;每 %3 秒&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Stoneskin</source>
+        <translation type="unfinished">石肤术</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of each hit)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（吸收每次击中的 %3）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Barrier</source>
+        <translation type="unfinished">屏障</translation>
+    </message>
+    <message>
+        <source>Temporary Mana</source>
+        <translation type="unfinished">临时魔力</translation>
+    </message>
+    <message>
+        <source>Temporary Life</source>
+        <translation type="unfinished">临时生命</translation>
+    </message>
+    <message>
+        <source>Taken by your Minions</source>
+        <translation type="unfinished">由召唤物承担</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;of each hit you take&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;（你受到的每次击中）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 chance to keep 1 Life</source>
+        <translation type="unfinished">%1 几率保留 1 点生命</translation>
+    </message>
+    <message>
+        <source>restores %1 of Max Life%2</source>
+        <translation type="unfinished">回复 %1 最大生命%2</translation>
+    </message>
+    <message>
+        <source>, Energy Shield and Mana</source>
+        <translation type="unfinished">、护盾和魔力</translation>
+    </message>
+    <message>
+        <source>Temporary Life of %1 of Max Life, lost over %2 s</source>
+        <translation type="unfinished">获得等同于 %1 最大生命的临时生命，在 %2 秒内流失</translation>
+    </message>
+    <message>
+        <source>, then -%1 damage taken for %2 s</source>
+        <translation type="unfinished">，之后 %2 秒内受到的伤害 -%1</translation>
+    </message>
+    <message>
+        <source> &lt;span style=&apos;color:%1&apos;&gt;every %2 s&lt;/span&gt;</source>
+        <translation type="unfinished"> &lt;span style='color:%1'&gt;每 %2 秒&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>On Fatal Damage</source>
+        <translation type="unfinished">受到巨额伤害时</translation>
+    </message>
+    <message>
+        <source> &lt;span style=&apos;color:%1&apos;&gt;+ %2 of missing over %3 s (Restoration Over Time)&lt;/span&gt;</source>
+        <translation type="unfinished"> &lt;span style='color:%1'&gt;+ 在 %3 秒内回复已损失的 %2（持续回复）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation type="unfinished">生命返还</translation>
+    </message>
+    <message>
+        <source>Shield Regain</source>
+        <translation type="unfinished">护盾返还</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge</source>
+        <translation type="unfinished">护盾充能</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second, %3 s after the last hit%4&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒，在上次受到击中的 %3 秒后开始%4&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>, when empty</source>
+        <translation type="unfinished">（护盾为空时）</translation>
+    </message>
+    <message>
+        <source>Life Regeneration</source>
+        <translation type="unfinished">生命自然回复</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second (%3 of Max Life)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒（最大生命的 %3）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> over %1 s</source>
+        <translation type="unfinished">在 %1 秒内回复</translation>
+    </message>
+    <message>
+        <source> at once</source>
+        <translation type="unfinished">立即回复</translation>
+    </message>
+    <message>
+        <source>, under %1 Life</source>
+        <translation type="unfinished">，生命低于 %1 时</translation>
+    </message>
+    <message>
+        <source>, under %1 Energy Shield</source>
+        <translation type="unfinished">，护盾低于 %1 时</translation>
+    </message>
+    <message>
+        <source>, on a Severe Injury</source>
+        <translation type="unfinished">，受到重创时</translation>
+    </message>
+    <message>
+        <source>, whatever your Life</source>
+        <translation type="unfinished">，与生命无关</translation>
+    </message>
+    <message>
+        <source>, every %1 s</source>
+        <translation type="unfinished">，每 %1 秒</translation>
+    </message>
+    <message>
+        <source>, no charge left for a fight</source>
+        <translation type="unfinished">，战斗中没有剩余充能</translation>
+    </message>
+    <message>
+        <source>, once a fight</source>
+        <translation type="unfinished">，每场战斗一次</translation>
+    </message>
+    <message>
+        <source>, charged by Severe Injuries</source>
+        <translation type="unfinished">，由重创充能</translation>
+    </message>
+    <message>
+        <source>, %1 charges</source>
+        <translation type="unfinished">，%1 点充能</translation>
+    </message>
+    <message>
+        <source>%1 Life &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
+        <translation type="unfinished">%1 生命 &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second%3&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 秒%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life recovery</source>
+        <translation type="unfinished">生命回复</translation>
+    </message>
+    <message>
+        <source>, with half your Life missing</source>
+        <translation type="unfinished">，已损失一半生命时</translation>
+    </message>
+    <message>
+        <source>Energy Shield recovery</source>
+        <translation type="unfinished">护盾回复</translation>
+    </message>
+    <message>
+        <source>, with half of it missing, before Charge</source>
+        <translation type="unfinished">，已损失一半时，不计充能</translation>
+    </message>
+    <message>
+        <source>Mana recovery</source>
+        <translation type="unfinished">魔力回复</translation>
+    </message>
+    <message>
+        <source>, you spend %1</source>
+        <translation type="unfinished">，你消耗 %1</translation>
+    </message>
+    <message>
+        <source>Life you spend</source>
+        <translation type="unfinished">消耗的生命</translation>
+    </message>
+    <message>
+        <source>, with half your Life left</source>
+        <translation type="unfinished">，剩余一半生命时</translation>
+    </message>
+    <message>
+        <source>Energy Shield you spend</source>
+        <translation type="unfinished">消耗的护盾</translation>
+    </message>
+    <message>
+        <source>, with half of it left</source>
+        <translation type="unfinished">，剩余一半时</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken first)&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;有效生命：总量 %2（未封印的生命、护盾，以及优先扣除的魔力）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Enemy hits: %2 Critical Strikes, each x%3 damage after your mitigation&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;敌人击中：%2 为暴击，在你的减免之后每次造成 %3 倍伤害&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Max hit (crit): the biggest hit, before its Critical Strike&apos;s x%2, you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;最大承伤（暴击）：你能承受的最大击中，数值为乘以暴击倍率 %2 之前&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Attacks</source>
+        <translation type="unfinished">攻击</translation>
+    </message>
+    <message>
+        <source>Spells</source>
+        <translation type="unfinished">法术</translation>
+    </message>
+    <message>
+        <source>DoT</source>
+        <translation type="unfinished">持续伤害</translation>
+    </message>
+    <message>
+        <source>%1 Damage survived</source>
+        <translation type="unfinished">可承受的%1伤害</translation>
+    </message>
+    <message>
+        <source>Recalculated in %1 ms</source>
+        <translation type="unfinished">已重新计算，用时 %1 毫秒</translation>
+    </message>
+    <message>
+        <source>Calculation failed</source>
+        <translation type="unfinished">计算失败</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;No main skill&lt;/h2&gt;&lt;p&gt;Pick a main skill on the &lt;i&gt;Skills&lt;/i&gt; tab.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;h2&gt;没有主技能&lt;/h2&gt;&lt;p&gt;请在&lt;i&gt;技能&lt;/i&gt;标签页中选择主技能。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation type="unfinished">爆裂</translation>
+    </message>
+    <message>
+        <source>Seething Spirit</source>
+        <translation type="unfinished">愠怒之灵</translation>
+    </message>
+    <message>
+        <source>%1%2 (Berserk %3% of the time)</source>
+        <translation type="unfinished">%1%2（%3% 的时间处于狂暴）</translation>
+    </message>
+    <message>
+        <source> (main skill)</source>
+        <translation type="unfinished">（主技能）</translation>
+    </message>
+    <message>
+        <source> (%1 a rotation, %2% of the time)</source>
+        <translation type="unfinished">（每轮循环 %1 次，占 %2% 的时间）</translation>
+    </message>
+    <message>
+        <source> (cast all the time: counted with the main skill)</source>
+        <translation type="unfinished">（持续释放：计入主技能）</translation>
+    </message>
+    <message>
+        <source> (Mobility skill, once every 4 s)</source>
+        <translation type="unfinished">（位移技能，每 4 秒一次）</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1; font-size:large&apos;&gt;Full DPS (%2 skills)&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1; font-size:large'&gt;总 DPS（%2 个技能）&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>1 affix is not supported yet and left out of the DPS.</source>
+        <translation type="unfinished">有 1 条词缀尚不支持，未计入 DPS。</translation>
+    </message>
+    <message>
+        <source>%1 affixes are not supported yet and left out of the DPS.</source>
+        <translation type="unfinished">有 %1 条词缀尚不支持，未计入 DPS。</translation>
+    </message>
+    <message>
+        <source>Show it</source>
+        <translation type="unfinished">查看</translation>
+    </message>
+    <message>
+        <source>Show them</source>
+        <translation type="unfinished">查看</translation>
+    </message>
+    <message>
+        <source>Uncapped DPS (damage cap is on)</source>
+        <translation type="unfinished">不计上限的 DPS（已启用伤害上限）</translation>
+    </message>
+    <message>
+        <source>, %1% of windows capped</source>
+        <translation type="unfinished">，%1% 的时段达到上限</translation>
+    </message>
+    <message>
+        <source>Hit DPS</source>
+        <translation type="unfinished">击中 DPS</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">%1 DPS</translation>
+    </message>
+    <message>
+        <source> (%1 stacks)</source>
+        <translation type="unfinished">（%1 层）</translation>
+    </message>
+    <message>
+        <source>Reaping DPS</source>
+        <translation type="unfinished">收割 DPS</translation>
+    </message>
+    <message>
+        <source>Explosion DPS</source>
+        <translation type="unfinished">爆炸 DPS</translation>
+    </message>
+    <message>
+        <source>Spell Ripple DPS</source>
+        <translation type="unfinished">推波助澜 DPS</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism DPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hyper Blast DPS</source>
+        <translation type="unfinished">高爆 DPS</translation>
+    </message>
+    <message>
+        <source>Deterioration DPS</source>
+        <translation type="unfinished">恶化 DPS</translation>
+    </message>
+    <message>
+        <source>Onset of Depravity DPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Predicted Onset of Depravity DPS (not on dummy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ill Omen DPS</source>
+        <translation type="unfinished">恶兆 DPS</translation>
+    </message>
+    <message>
+        <source>Predicted Ill Omen DPS (not on dummy)</source>
+        <translation type="unfinished">预计恶兆 DPS（假人上不生效）</translation>
+    </message>
+    <message>
+        <source>Average hit</source>
+        <translation type="unfinished">平均击中伤害</translation>
+    </message>
+    <message>
+        <source>Casts / attacks per second</source>
+        <translation type="unfinished">每秒释放 / 攻击次数</translation>
+    </message>
+    <message>
+        <source>Hits per cast</source>
+        <translation type="unfinished">每次释放的击中次数</translation>
+    </message>
+    <message>
+        <source>Tangles</source>
+        <translation type="unfinished">纠缠数量</translation>
+    </message>
+    <message>
+        <source>Average Blur Rating</source>
+        <translation type="unfinished">平均迷踪值</translation>
+    </message>
+    <message>
+        <source> (refreshed every %1 s)</source>
+        <translation type="unfinished">（每 %1 秒刷新）</translation>
+    </message>
+    <message>
+        <source> (Blur ends every %1 s)</source>
+        <translation type="unfinished">（每 %1 秒迷踪结束）</translation>
+    </message>
+    <message>
+        <source>Crit chance</source>
+        <translation type="unfinished">暴击率</translation>
+    </message>
+    <message>
+        <source>Crit multiplier</source>
+        <translation type="unfinished">暴击倍率</translation>
+    </message>
+    <message>
+        <source>Spell Bursts per second</source>
+        <translation type="unfinished">每秒法术迸发次数</translation>
+    </message>
+    <message>
+        <source>%1 x %2 casts</source>
+        <translation type="unfinished">%1 x %2 次释放</translation>
+    </message>
+    <message>
+        <source>Attacks per Multistrike</source>
+        <translation type="unfinished">每次连续攻击的攻击次数</translation>
+    </message>
+    <message>
+        <source>%1 left (%2 of %3 on support slots)</source>
+        <translation type="unfinished">剩余 %1（%3 中的 %2 用于辅助栏位）</translation>
+    </message>
+    <message>
+        <source>Energy</source>
+        <translation type="unfinished">能量</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;The support skill slots in use need more Energy than the character has. Set the character level (Talents tab) and each item&apos;s Energy (Gear tab).&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;正在使用的辅助栏位所需能量超过了角色拥有的能量。请设置角色等级（“天赋”标签页）和每件装备的能量（“装备”标签页）。&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;Parts&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1; font-weight:bold'&gt;组成部分&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> (excluded)</source>
+        <translation type="unfinished">（不计入）</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Stats and their sources are on the &lt;i&gt;Sheet&lt;/i&gt; tab; the full calculation is on &lt;i&gt;Calcs&lt;/i&gt;.&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;各项属性及其来源见&lt;i&gt;面板&lt;/i&gt;标签页；完整的计算过程见&lt;i&gt;计算&lt;/i&gt;。&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Unsupported affixes</source>
+        <translation type="unfinished">尚不支持的词缀</translation>
+    </message>
+    <message>
+        <source>Affix</source>
+        <translation type="unfinished">词缀</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation type="unfinished">来源</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation type="unfinished">原因</translation>
+    </message>
+    <message>
+        <source>Recalculate</source>
+        <translation type="unfinished">重新计算</translation>
+    </message>
+    <message>
+        <source>Work the results out for the build as it is now (F5)</source>
+        <translation type="unfinished">按当前构筑重新计算结果（F5）</translation>
+    </message>
+    <message>
+        <source>Out of date: the build changed</source>
+        <translation type="unfinished">结果已过期：构筑有更改</translation>
+    </message>
+    <message>
+        <source>Auto-update DPS is off</source>
+        <translation type="unfinished">自动更新 DPS 已关闭</translation>
+    </message>
+    <message>
+        <source>Join the Discord...</source>
+        <translation type="unfinished">加入 Discord...</translation>
+    </message>
+    <message>
+        <source>Questions, build talk, bug reports and new versions</source>
+        <translation type="unfinished">提问、讨论构筑、报告错误以及获取新版本</translation>
+    </message>
+    <message>
+        <source>Report a bug...</source>
+        <translation type="unfinished">报告错误...</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed unexpectedly</source>
+        <translation type="unfinished">TorchOfBuilding 意外关闭</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed unexpectedly last time. Send a crash report?</source>
+        <translation type="unfinished">TorchOfBuilding 上次意外关闭。要发送崩溃报告吗？</translation>
+    </message>
+    <message>
+        <source>Reading the game&apos;s log is off (Settings, General)</source>
+        <translation type="unfinished">读取游戏日志已关闭（设置 - 常规）</translation>
+    </message>
+    <message>
+        <source>Game folder not set (Settings, General)</source>
+        <translation type="unfinished">未设置游戏文件夹（设置 - 常规）</translation>
+    </message>
+    <message>
+        <source>Price check read from the game&apos;s log, but the item could not be read</source>
+        <translation type="unfinished">已从游戏日志读取查价记录，但无法读取该物品</translation>
+    </message>
+    <message>
+        <source>Price-checked in game: %1 (%2 tab, Import from Game)</source>
+        <translation type="unfinished">游戏中查过价：%1（“%2”标签页，从游戏导入）</translation>
+    </message>
+    <message>
+        <source>Add to inventory</source>
+        <translation type="unfinished">加入背包</translation>
+    </message>
+    <message>
+        <source>items</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Hero Memories</source>
+        <translation type="unfinished">英雄追忆</translation>
+    </message>
+    <message>
+        <source>slates</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>followers and Tartarus skills</source>
+        <translation type="unfinished">追随者和塔罗斯技能</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Reading price checks from the game&apos;s log is off (Settings, General).</source>
+        <translation type="unfinished">从游戏日志读取查价记录的功能已关闭（设置 - 常规）。</translation>
+    </message>
+    <message>
+        <source>Game folder not set: set it so the app can read your price checks.</source>
+        <translation type="unfinished">未设置游戏文件夹：设置后本程序才能读取你的查价记录。</translation>
+    </message>
+    <message>
+        <source>Not equipped: %1</source>
+        <translation type="unfinished">未装备：%1</translation>
+    </message>
+    <message>
+        <source>Added 1 item to the inventory</source>
+        <translation type="unfinished">已将 1 件加入背包</translation>
+    </message>
+    <message>
+        <source>Added %1 items to the inventory</source>
+        <translation type="unfinished">已将 %1 件加入背包</translation>
+    </message>
+    <message>
+        <source>Open link</source>
+        <translation type="unfinished">打开链接</translation>
+    </message>
+    <message>
+        <source>That link is not one TorchOfBuilding can open:
+</source>
+        <translation type="unfinished">TorchOfBuilding 无法打开此链接：
+</translation>
+    </message>
+    <message>
+        <source>The link did not hold a TorchOfBuilding build this version can read.</source>
+        <translation type="unfinished">该链接中没有此版本可读取的 TorchOfBuilding 构筑。</translation>
+    </message>
+    <message>
+        <source>Opened the build from the link (not saved yet)</source>
+        <translation type="unfinished">已从链接打开构筑（尚未保存）</translation>
+    </message>
+    <message>
+        <source>Build links are turned off in this copy of TorchOfBuilding.</source>
+        <translation type="unfinished">此版本的 TorchOfBuilding 已关闭构筑链接功能。</translation>
+    </message>
+    <message>
+        <source>Fetching the build from TLI Companion...</source>
+        <translation type="unfinished">正在从 TLI Companion 获取构筑...</translation>
+    </message>
+    <message>
+        <source>Could not open the link: </source>
+        <translation type="unfinished">无法打开链接：</translation>
+    </message>
+    <message>
+        <source>Check for updates...</source>
+        <translation type="unfinished">检查更新...</translation>
+    </message>
+    <message>
+        <source>Updated from %1 to %2: your build is back as you left it</source>
+        <translation type="unfinished">已从 %1 更新到 %2：你的构筑已恢复原样</translation>
+    </message>
+    <message>
+        <source>an older version</source>
+        <translation type="unfinished">旧版本</translation>
+    </message>
+    <message>
+        <source>earlier</source>
+        <translation type="unfinished">之前</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;/ %3 max&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ 上限 %3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Block chance</source>
+        <translation type="unfinished">格挡率</translation>
+    </message>
+</context>
+<context>
     <name>ModDps</name>
     <message>
         <source>This mod on its own: %1</source>
@@ -1064,7 +2875,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
 This also shows the Summary&apos;s sections as at first and offers a skipped update again. The game folder, your Privacy choices, your builds and their backups stay.</source>
         <translation type="unfinished">将所有设置恢复为全新安装时的状态？
 
-这也会还原 Summary 标签页各部分的显示，并重新提示已跳过的更新。游戏文件夹、隐私选项、你的构筑及其备份不受影响。</translation>
+这也会还原“总览”标签页各部分的显示，并重新提示已跳过的更新。游戏文件夹、隐私选项、你的构筑及其备份不受影响。</translation>
     </message>
     <message>
         <source>General</source>
@@ -1112,7 +2923,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>While the app is open, read the items you price-check in game, for Import from Game, and the Netherrealm map you enter, for the Netherrealm tab. Off, the log is read only when you import your character.</source>
-        <translation type="unfinished">程序运行时，读取你在游戏中查价的物品（用于 Import from Game），以及你进入的异界地图（用于 Netherrealm 标签页）。关闭后，仅在导入角色时读取日志。</translation>
+        <translation type="unfinished">程序运行时，读取你在游戏中查价的物品（用于“从游戏导入”），以及你进入的异界地图（用于“异界”标签页）。关闭后，仅在导入角色时读取日志。</translation>
     </message>
     <message>
         <source>Hover cards</source>
@@ -1212,7 +3023,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Saving over a build keeps the version it replaces. File &gt; Open reads a backup as an unsaved build.</source>
-        <translation type="unfinished">覆盖保存构筑时会保留被替换的版本。通过 File &gt; Open 可将备份作为未保存的构筑打开。</translation>
+        <translation type="unfinished">覆盖保存构筑时会保留被替换的版本。通过“文件 &gt; 打开”可将备份作为未保存的构筑打开。</translation>
     </message>
     <message>
         <source>Open backups folder</source>
@@ -1292,7 +3103,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>For the Dummy tab and the Advanced Dummy. What you change there counts until the app closes.</source>
-        <translation type="unfinished">用于 Dummy 标签页和 Advanced Dummy。在那里所做的更改在程序关闭前有效。</translation>
+        <translation type="unfinished">用于“假人”标签页和高级假人。在那里所做的更改在程序关闭前有效。</translation>
     </message>
     <message>
         <source>Crafting</source>
@@ -1336,7 +3147,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Work the results out again after every change. Off, they wait for Recalculate (F5).</source>
-        <translation type="unfinished">每次更改后重新计算结果。关闭后，需等待 Recalculate（F5）。</translation>
+        <translation type="unfinished">每次更改后重新计算结果。关闭后，需点击“重新计算”（F5）。</translation>
     </message>
     <message>
         <source>Animations</source>
@@ -1348,7 +3159,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Sparks drifting over the Talents tab, as in game.</source>
-        <translation type="unfinished">Talents 标签页上飘动的火花，与游戏内一致。</translation>
+        <translation type="unfinished">“天赋”标签页上飘动的火花，与游戏内一致。</translation>
     </message>
     <message>
         <source>Slate animations</source>
@@ -1411,8 +3222,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only Settings, the Gear tab, the Crafter, the New item window and the Skills tab are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前仅翻译了“设置”、装备标签页、打造器、“新建装备”窗口和技能标签页，其余部分仍为英文。译文为草稿，欢迎玩家指正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>
@@ -1709,7 +3520,7 @@ scaled by its share. &quot;-&quot;: not in a rotation, counted at its full rate.
     <message>
         <source>The Special Ammo slots of the Ranger of Glory traits (also on the Hero tab). A special ammo
 gives the shot that consumes it its support.</source>
-        <translation type="unfinished">“荣耀游侠”特性的特殊弹药槽位（Hero 标签页中也有）。消耗特殊弹药的那次射击
+        <translation type="unfinished">“荣耀游侠”特性的特殊弹药槽位（“英雄”标签页中也有）。消耗特殊弹药的那次射击
 会获得该弹药的辅助效果。</translation>
     </message>
     <message>
@@ -1893,6 +3704,77 @@ This opens a public issue on GitHub with what you write below, the app&apos;s ve
     <message>
         <source>Sent, thank you. You can suggest another one.</source>
         <translation type="unfinished">已发送，谢谢。你可以继续提出其他建议。</translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <source>The release list could not be read</source>
+        <translation type="unfinished">无法读取版本列表</translation>
+    </message>
+    <message>
+        <source>The download does not match its checksum</source>
+        <translation type="unfinished">下载的文件与校验和不符</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation type="unfinished">检查更新</translation>
+    </message>
+    <message>
+        <source>Could not check for updates: %1</source>
+        <translation type="unfinished">无法检查更新：%1</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding %1 is the newest version.</source>
+        <translation type="unfinished">TorchOfBuilding %1 已是最新版本。</translation>
+    </message>
+    <message>
+        <source>Downloading TorchOfBuilding %1...</source>
+        <translation type="unfinished">正在下载 TorchOfBuilding %1...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation type="unfinished">更新</translation>
+    </message>
+    <message>
+        <source>The update was not applied: %1</source>
+        <translation type="unfinished">未能应用更新：%1</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation type="unfinished">有可用更新</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;TorchOfBuilding %1&lt;/b&gt; is available (you have %2).</source>
+        <translation type="unfinished">&lt;b&gt;TorchOfBuilding %1&lt;/b&gt; 已发布（你的版本为 %2）。</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to: download the new version from its page.</source>
+        <translation type="unfinished">无法写入此文件夹：请从发布页面下载新版本。</translation>
+    </message>
+    <message>
+        <source>Download the new version from its page.</source>
+        <translation type="unfinished">请从发布页面下载新版本。</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation type="unfinished">立即更新</translation>
+    </message>
+    <message>
+        <source>Open download page</source>
+        <translation type="unfinished">打开下载页面</translation>
+    </message>
+    <message>
+        <source>Skip this version</source>
+        <translation type="unfinished">跳过此版本</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation type="unfinished">稍后</translation>
     </message>
 </context>
 </TS>

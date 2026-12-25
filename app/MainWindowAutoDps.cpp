@@ -30,9 +30,9 @@ QWidget* MainWindow::makeStaleBar() {
     staleText_ = new QLabel;
     staleText_->setObjectName("staleText");
     staleText_->setWordWrap(true);
-    recalcButton_ = new QPushButton("Recalculate");
+    recalcButton_ = new QPushButton(tr("Recalculate"));
     recalcButton_->setObjectName("recalculate");
-    recalcButton_->setToolTip("Work the results out for the build as it is now (F5)");
+    recalcButton_->setToolTip(tr("Work the results out for the build as it is now (F5)"));
     connect(recalcButton_, &QPushButton::clicked, this, [this] {
         if (loaded_) updateResults();
     });
@@ -45,7 +45,7 @@ QWidget* MainWindow::makeStaleBar() {
 
 void MainWindow::showStaleBar() {
     staleBar_->setVisible(!autoDps_);
-    staleText_->setText(resultsStale_ ? "Out of date: the build changed" : "Auto-update DPS is off");
+    staleText_->setText(resultsStale_ ? tr("Out of date: the build changed") : tr("Auto-update DPS is off"));
     staleText_->setStyleSheet(resultsStale_ ? checkcolour::css() + "; font-weight: bold;" : "color: " + theme::current().muted.name() + ";");
     recalcButton_->setEnabled(resultsStale_);
 }

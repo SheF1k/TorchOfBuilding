@@ -2,6 +2,117 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru" sourcelanguage="en">
 <context>
+    <name>BuildLinks</name>
+    <message>
+        <source>There is no build at that link (removed by its author, or a wrong id)</source>
+        <translation type="unfinished">По этой ссылке нет сборки (удалена автором или неверный номер)</translation>
+    </message>
+    <message>
+        <source>Too many requests to TLI Companion; try again in a minute</source>
+        <translation type="unfinished">Слишком много запросов к TLI Companion; повторите через минуту</translation>
+    </message>
+    <message>
+        <source>TLI Companion&apos;s reply had no link</source>
+        <translation type="unfinished">В ответе TLI Companion нет ссылки</translation>
+    </message>
+    <message>
+        <source>Import share code or link</source>
+        <translation type="unfinished">Импорт кода или ссылки</translation>
+    </message>
+    <message>
+        <source>Paste a share code (it starts with TOB1:) or a TLI Companion build link (tlicompanion.com/b/...)</source>
+        <translation type="unfinished">Вставьте код сборки (начинается с TOB1:) или ссылку на сборку TLI Companion (tlicompanion.com/b/...)</translation>
+    </message>
+    <message>
+        <source>Paste a share code (it starts with TOB1:)</source>
+        <translation type="unfinished">Вставьте код сборки (начинается с TOB1:)</translation>
+    </message>
+    <message>
+        <source>That is not a TorchOfBuilding share code or build link.</source>
+        <translation type="unfinished">Это не код сборки и не ссылка на сборку TorchOfBuilding.</translation>
+    </message>
+    <message>
+        <source>That is not a TorchOfBuilding share code.</source>
+        <translation type="unfinished">Это не код сборки TorchOfBuilding.</translation>
+    </message>
+    <message>
+        <source>Fetching the build from TLI Companion...</source>
+        <translation type="unfinished">Загрузка сборки с TLI Companion...</translation>
+    </message>
+    <message>
+        <source>Could not open the link: %1</source>
+        <translation type="unfinished">Не удалось открыть ссылку: %1</translation>
+    </message>
+    <message>
+        <source>The link did not hold a TorchOfBuilding build this version can read.</source>
+        <translation type="unfinished">В ссылке нет сборки TorchOfBuilding, которую может прочитать эта версия.</translation>
+    </message>
+    <message>
+        <source>Share as link</source>
+        <translation type="unfinished">Поделиться ссылкой</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;This uploads the build to &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), a site run by another developer, and gives you a short link to post. &lt;b&gt;Anyone with the link can see the build&lt;/b&gt;, on TLI Companion&apos;s viewer and in any tool that imports links.&lt;/p&gt;&lt;p&gt;The whole build file is uploaded, as in a share code (with your Config, notes and dummy runs, if any), plus the title and name below. Nothing else, and no API key or install id. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Сборка будет загружена на &lt;b&gt;TLI Companion&lt;/b&gt; (tlicompanion.com), сайт другого разработчика, и вы получите короткую ссылку для публикации. &lt;b&gt;Сборку увидит любой, у кого есть ссылка&lt;/b&gt;: на сайте TLI Companion и в любой программе, которая импортирует ссылки.&lt;/p&gt;&lt;p&gt;Загружается весь файл сборки, как и в коде сборки (вместе с конфигурацией, заметками и тестами на манекене, если они есть), а также название и имя, указанные ниже. Больше ничего, без ключа API и номера установки. &lt;a href='%1'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Optional, shown with the build</source>
+        <translation type="unfinished">Необязательно, показывается вместе со сборкой</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished">Название</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation type="unfinished">Ваше имя</translation>
+    </message>
+    <message>
+        <source>Create link</source>
+        <translation type="unfinished">Создать ссылку</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <translation type="unfinished">Скопировать ссылку</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation type="unfinished">Открыть в браузере</translation>
+    </message>
+    <message>
+        <source>Remove link</source>
+        <translation type="unfinished">Удалить ссылку</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>Uploading...</source>
+        <translation type="unfinished">Отправка...</translation>
+    </message>
+    <message>
+        <source>No link made: %1</source>
+        <translation type="unfinished">Ссылка не создана: %1</translation>
+    </message>
+    <message>
+        <source>Link made and copied.</source>
+        <translation type="unfinished">Ссылка создана и скопирована.</translation>
+    </message>
+    <message>
+        <source>This build was shared before: here is its link, copied.</source>
+        <translation type="unfinished">Этой сборкой уже делились: вот ее ссылка, она скопирована.</translation>
+    </message>
+    <message>
+        <source>Not removed: %1</source>
+        <translation type="unfinished">Не удалено: %1</translation>
+    </message>
+    <message>
+        <source>Link removed: it no longer opens anywhere.</source>
+        <translation type="unfinished">Ссылка удалена: она больше нигде не откроется.</translation>
+    </message>
+</context>
+<context>
     <name>CraftDialog</name>
     <message>
         <source>Empty affix</source>
@@ -412,6 +523,45 @@
     </message>
 </context>
 <context>
+    <name>DefenceGlance</name>
+    <message>
+        <source>Life: %1/%2</source>
+        <translation type="unfinished">Жизнь: %1/%2</translation>
+    </message>
+    <message>
+        <source>Energy Shield: %1/%1</source>
+        <translation type="unfinished">Энергощит: %1/%1</translation>
+    </message>
+    <message>
+        <source>Sealed Life: %1</source>
+        <translation type="unfinished">Запечатано жизни: %1</translation>
+    </message>
+    <message>
+        <source>Mana: %1/%2</source>
+        <translation type="unfinished">Мана: %1/%2</translation>
+    </message>
+    <message>
+        <source>Sealed Mana: %1</source>
+        <translation type="unfinished">Запечатано маны: %1</translation>
+    </message>
+    <message>
+        <source>%1% of Mana</source>
+        <translation type="unfinished">%1% маны</translation>
+    </message>
+    <message>
+        <source>%1% of Life</source>
+        <translation type="unfinished">%1% жизни</translation>
+    </message>
+    <message>
+        <source>The enabled passive skills seal %1: not all of them can be on in game. Their DPS effects still count.</source>
+        <translation type="unfinished">Включенные пассивные навыки запечатывают %1: в игре нельзя включить их все сразу. Их влияние на DPS все равно учитывается.</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation type="unfinished"> и </translation>
+    </message>
+</context>
+<context>
     <name>DpsStrip</name>
     <message>
         <source>Working out…</source>
@@ -420,6 +570,164 @@
     <message>
         <source>No change</source>
         <translation type="unfinished">Без изменений</translation>
+    </message>
+</context>
+<context>
+    <name>Feedback</name>
+    <message>
+        <source>Help improve TorchOfBuilding</source>
+        <translation type="unfinished">Помогите улучшить TorchOfBuilding</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;May TorchOfBuilding send your builds when you save them, to show which affixes players use that the calculator cannot read yet?&lt;/p&gt;&lt;p&gt;It sends the build file, its DPS, the affix lines it left out and, after &lt;i&gt;Import from game&lt;/i&gt;, the items it could not read and your in-game sheet&apos;s numbers. It never sends your game log, your name or your character&apos;s name; uploads carry only a random id made on this PC.&lt;/p&gt;&lt;p&gt;You can change this any time under &lt;i&gt;Settings&lt;/i&gt;. &lt;a href=&apos;%1&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Разрешить TorchOfBuilding отправлять ваши сборки при сохранении? Так видно, какие используемые игроками аффиксы калькулятор пока не читает.&lt;/p&gt;&lt;p&gt;Отправляются файл сборки, ее DPS, неучтенные строки аффиксов, а после &lt;i&gt;импорта из игры&lt;/i&gt; также непрочитанные предметы и числа из игрового листа персонажа. Журнал игры, ваше имя и имя персонажа никогда не отправляются; отправка содержит только случайный номер, созданный на этом компьютере.&lt;/p&gt;&lt;p&gt;Это можно изменить в любой момент в разделе &lt;i&gt;Настройки&lt;/i&gt;. &lt;a href='%1'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Share builds</source>
+        <translation type="unfinished">Отправлять сборки</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation type="unfinished">Нет, спасибо</translation>
+    </message>
+    <message>
+        <source>Report a crash</source>
+        <translation type="unfinished">Сообщить о сбое</translation>
+    </message>
+    <message>
+        <source>Report a bug</source>
+        <translation type="unfinished">Сообщить об ошибке</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;TorchOfBuilding closed unexpectedly last time. What were you doing when it happened?&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;В прошлый раз TorchOfBuilding неожиданно закрылся. Что вы делали в этот момент?&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;This opens a &lt;b&gt;public&lt;/b&gt; issue on &lt;a href=&apos;%1&apos;&gt;GitHub&lt;/a&gt; with what you write below, the app&apos;s version and your Windows version. Leave out anything private. &lt;a href=&apos;%2&apos;&gt;Privacy&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;На &lt;a href='%1'&gt;GitHub&lt;/a&gt; будет создано &lt;b&gt;публичное&lt;/b&gt; обращение с вашим текстом, версией программы и версией Windows. Не указывайте ничего личного. &lt;a href='%2'&gt;Конфиденциальность&lt;/a&gt;&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Crashed when ...</source>
+        <translation type="unfinished">Сбой, когда...</translation>
+    </message>
+    <message>
+        <source>E.g. Gale Slash DPS too high with Thunder Manipulator</source>
+        <translation type="unfinished">Например: слишком высокий DPS навыка с таким-то легендарным предметом</translation>
+    </message>
+    <message>
+        <source>What happened, and how to make it happen again</source>
+        <translation type="unfinished">Что произошло и как это повторить</translation>
+    </message>
+    <message>
+        <source>E.g. the in-game dummy read 6.1T, or the sheet&apos;s Crit Chance is 71%</source>
+        <translation type="unfinished">Например: манекен в игре показал 6.1T, или шанс крита в листе персонажа 71%</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation type="unfinished">Название</translation>
+    </message>
+    <message>
+        <source>What happened</source>
+        <translation type="unfinished">Что произошло</translation>
+    </message>
+    <message>
+        <source>Expected</source>
+        <translation type="unfinished">Ожидалось</translation>
+    </message>
+    <message>
+        <source>Attach this build (it will be public)</source>
+        <translation type="unfinished">Приложить эту сборку (она станет публичной)</translation>
+    </message>
+    <message>
+        <source>Attach a picture of the window</source>
+        <translation type="unfinished">Приложить снимок окна</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">Отправить</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation type="unfinished">Отправка...</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <translation type="unfinished">Не отправлено: %1</translation>
+    </message>
+    <message>
+        <source>Sent, thank you. &lt;a href=&apos;%1&apos;&gt;Follow it on GitHub&lt;/a&gt;</source>
+        <translation type="unfinished">Отправлено, спасибо. &lt;a href='%1'&gt;Следить на GitHub&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+</context>
+<context>
+    <name>GameItemsDialog</name>
+    <message>
+        <source>Import from game</source>
+        <translation type="unfinished">Импорт из игры</translation>
+    </message>
+    <message>
+        <source>The %1 you price-checked in game while the app is open, newest first. In game, open its Price Check, tick every row (on each tab) and press Search. Tick the ones to add to the build. The list is kept until the app closes.</source>
+        <translation type="unfinished">Здесь то, цену чего вы проверяли в игре, пока открыта программа (%1), сначала новые. В игре откройте проверку цены, отметьте каждую строку (на каждой вкладке) и нажмите «Поиск». Отметьте, что добавить в сборку. Список хранится до закрытия программы.</translation>
+    </message>
+    <message>
+        <source>No %1 price-checked yet.</source>
+        <translation type="unfinished">Проверок цены пока нет (%1).</translation>
+    </message>
+    <message>
+        <source>Tick all</source>
+        <translation type="unfinished">Отметить все</translation>
+    </message>
+    <message>
+        <source>Clear list</source>
+        <translation type="unfinished">Очистить список</translation>
+    </message>
+    <message>
+        <source>Forget the price-checked %1 (the build keeps the ones already added)</source>
+        <translation type="unfinished">Забыть проверенное (%1); уже добавленное останется в сборке</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>Forget the price-checked %1 in the list?</source>
+        <translation type="unfinished">Забыть проверенное в этом списке (%1)?</translation>
+    </message>
+    <message>
+        <source>Game folder...</source>
+        <translation type="unfinished">Папка игры...</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation type="unfinished">Включить</translation>
+    </message>
+    <message>
+        <source>Where Torchlight Infinite is installed (or its Saved\Logs folder, with UE_game.log)</source>
+        <translation type="unfinished">Где установлена Torchlight Infinite (или ее папка Saved\Logs с файлом UE_game.log)</translation>
+    </message>
+    <message>
+        <source>Read price checks from the game&apos;s log while the app is open</source>
+        <translation type="unfinished">Читать проверки цен из журнала игры, пока открыта программа</translation>
+    </message>
+    <message>
+        <source>  added</source>
+        <translation type="unfinished">  добавлено</translation>
+    </message>
+    <message>
+        <source>Can&apos;t read this price check: %1</source>
+        <translation type="unfinished">Не удалось прочитать эту проверку цены: %1</translation>
+    </message>
+    <message>
+        <source>Check: %1</source>
+        <translation type="unfinished">Проверьте: %1</translation>
+    </message>
+    <message>
+        <source>Add %1 to inventory</source>
+        <translation type="unfinished">Добавить в инвентарь: %1</translation>
     </message>
 </context>
 <context>
@@ -530,7 +838,7 @@
     </message>
     <message>
         <source>This item has no crafter record (an older build file): type its affixes, one per row, as shown in game. Affixes that are not gear go in the Config tab&apos;s Custom modifiers.</source>
-        <translation type="unfinished">У этого предмета нет данных для создания (старый файл сборки): введите его аффиксы по одному в строке, как в английской версии игры. Аффиксы, не относящиеся к снаряжению, вводятся в Custom modifiers на вкладке Config.</translation>
+        <translation type="unfinished">У этого предмета нет данных для создания (старый файл сборки): введите его аффиксы по одному в строке, как в английской версии игры. Аффиксы, не относящиеся к снаряжению, вводятся в Custom modifiers на вкладке «Конфигурация».</translation>
     </message>
     <message>
         <source>Wear</source>
@@ -833,6 +1141,1509 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>LoadoutBar</name>
+    <message>
+        <source>Build Loadouts</source>
+        <translation type="unfinished">Варианты сборки</translation>
+    </message>
+    <message>
+        <source>Variations of this build to compare: each wears and picks its own gear, slates, Pactspirits, talents, follower, hero, skills and Config, while the inventories stay shared, so a switch never deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)</source>
+        <translation type="unfinished">Варианты этой сборки для сравнения: у каждого свои снаряжение, скрижали, духи контракта, таланты, последователь, герой, навыки и конфигурация, а инвентари общие, поэтому переключение ничего не удаляет (Ctrl+Tab: следующий вариант, Ctrl+1–Ctrl+9: вариант с этим номером; «Отменить» возвращает прежний)</translation>
+    </message>
+    <message>
+        <source>Edit Loadouts...</source>
+        <translation type="unfinished">Изменить варианты...</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished">Основной</translation>
+    </message>
+</context>
+<context>
+    <name>LoadoutDialog</name>
+    <message>
+        <source>gear</source>
+        <translation type="unfinished">снаряжение</translation>
+    </message>
+    <message>
+        <source>memory</source>
+        <translation type="unfinished">флешбэки</translation>
+    </message>
+    <message>
+        <source>memories</source>
+        <translation type="unfinished">флешбэки</translation>
+    </message>
+    <message>
+        <source>slate</source>
+        <translation type="unfinished">скрижали</translation>
+    </message>
+    <message>
+        <source>slates</source>
+        <translation type="unfinished">скрижали</translation>
+    </message>
+    <message>
+        <source>hero</source>
+        <translation type="unfinished">герой</translation>
+    </message>
+    <message>
+        <source>traits</source>
+        <translation type="unfinished">черты</translation>
+    </message>
+    <message>
+        <source>talents</source>
+        <translation type="unfinished">таланты</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">Духи контракта</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation type="unfinished">последователь</translation>
+    </message>
+    <message>
+        <source>skills</source>
+        <translation type="unfinished">навыки</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">Конфигурация</translation>
+    </message>
+    <message>
+        <source>Edit Loadouts</source>
+        <translation type="unfinished">Варианты сборки</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation type="unfinished">Вариант</translation>
+    </message>
+    <message>
+        <source>Full DPS</source>
+        <translation type="unfinished">Общий DPS</translation>
+    </message>
+    <message>
+        <source>Vs active</source>
+        <translation type="unfinished">К текущему</translation>
+    </message>
+    <message>
+        <source>Differs from the active one</source>
+        <translation type="unfinished">Отличия от текущего</translation>
+    </message>
+    <message>
+        <source>Switch To</source>
+        <translation type="unfinished">Переключиться</translation>
+    </message>
+    <message>
+        <source>Wear and pick what this loadout does</source>
+        <translation type="unfinished">Надеть и выбрать то, что в этом варианте</translation>
+    </message>
+    <message>
+        <source>New Copy</source>
+        <translation type="unfinished">Новая копия</translation>
+    </message>
+    <message>
+        <source>A new loadout with what the active one wears and picks, made active</source>
+        <translation type="unfinished">Новый вариант с тем же, что надето и выбрано в текущем; он становится текущим</translation>
+    </message>
+    <message>
+        <source>New Empty</source>
+        <translation type="unfinished">Новый пустой</translation>
+    </message>
+    <message>
+        <source>A new loadout with the active one&apos;s hero and nothing worn or picked, made active (the slates go to the inventory)</source>
+        <translation type="unfinished">Новый вариант с героем текущего, но без снаряжения и выбора; он становится текущим (скрижали уходят в инвентарь)</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">Дублировать</translation>
+    </message>
+    <message>
+        <source>A copy of the selected loadout, put after it</source>
+        <translation type="unfinished">Копия выбранного варианта, сразу после него</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Переименовать</translation>
+    </message>
+    <message>
+        <source>Rename the selected loadout (or double-click its name)</source>
+        <translation type="unfinished">Переименовать выбранный вариант (или дважды щелкните по его имени)</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Удалить</translation>
+    </message>
+    <message>
+        <source>Delete the selected loadout: its gear, memories, slates and prisms stay in the inventories (Undo brings it back)</source>
+        <translation type="unfinished">Удалить выбранный вариант: его снаряжение, флешбэки, скрижали и призмы останутся в инвентарях («Отменить» вернет его)</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation type="unfinished">Выше</translation>
+    </message>
+    <message>
+        <source>Move the selected loadout up the list</source>
+        <translation type="unfinished">Переместить выбранный вариант выше</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation type="unfinished">Ниже</translation>
+    </message>
+    <message>
+        <source>Move the selected loadout down the list</source>
+        <translation type="unfinished">Переместить выбранный вариант ниже</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>The active loadout</source>
+        <translation type="unfinished">Текущий вариант</translation>
+    </message>
+    <message>
+        <source>Double-click to rename</source>
+        <translation type="unfinished">Дважды щелкните, чтобы переименовать</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation type="unfinished">Ошибка</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation type="unfinished">Текущий</translation>
+    </message>
+    <message>
+        <source>The same</source>
+        <translation type="unfinished">Без отличий</translation>
+    </message>
+    <message>
+        <source>Delete loadout</source>
+        <translation type="unfinished">Удалить вариант</translation>
+    </message>
+    <message>
+        <source>Delete the loadout &quot;%1&quot;? Its gear, memories, slates and prisms stay in the inventories; Undo brings the loadout back.</source>
+        <translation type="unfinished">Удалить вариант «%1»? Его снаряжение, флешбэки, скрижали и призмы останутся в инвентарях; «Отменить» вернет вариант.</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Build</source>
+        <translation type="unfinished">Сборка</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation type="unfinished">Файл</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Создать</translation>
+    </message>
+    <message>
+        <source>Open...</source>
+        <translation type="unfinished">Открыть...</translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation type="unfinished">Недавние</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">Сохранить</translation>
+    </message>
+    <message>
+        <source>Save as...</source>
+        <translation type="unfinished">Сохранить как...</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation type="unfinished">Перезагрузить</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished">Отменить</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation type="unfinished">Повторить</translation>
+    </message>
+    <message>
+        <source>Undo the last change to the build (Ctrl+Z)</source>
+        <translation type="unfinished">Отменить последнее изменение сборки (Ctrl+Z)</translation>
+    </message>
+    <message>
+        <source>Redo the change undone last (Ctrl+Y)</source>
+        <translation type="unfinished">Повторить последнее отмененное изменение (Ctrl+Y)</translation>
+    </message>
+    <message>
+        <source>Import / Share</source>
+        <translation type="unfinished">Импорт / Поделиться</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">Импорт из игры...</translation>
+    </message>
+    <message>
+        <source>Import share code or link...</source>
+        <translation type="unfinished">Импорт кода или ссылки...</translation>
+    </message>
+    <message>
+        <source>Open a build from a share code or a TLI Companion build link</source>
+        <translation type="unfinished">Открыть сборку из кода или по ссылке TLI Companion</translation>
+    </message>
+    <message>
+        <source>Copy share code</source>
+        <translation type="unfinished">Скопировать код сборки</translation>
+    </message>
+    <message>
+        <source>Copy this build as a share code (paste it in a chat; Import share code reads it back)</source>
+        <translation type="unfinished">Скопировать сборку как код (вставьте его в чат; «Импорт кода или ссылки» прочитает его)</translation>
+    </message>
+    <message>
+        <source>Share as link...</source>
+        <translation type="unfinished">Поделиться ссылкой...</translation>
+    </message>
+    <message>
+        <source>Upload this build to TLI Companion and get a short link to post (asks first)</source>
+        <translation type="unfinished">Загрузить сборку на TLI Companion и получить короткую ссылку (сначала будет вопрос)</translation>
+    </message>
+    <message>
+        <source>Share code copied (%1 characters)</source>
+        <translation type="unfinished">Код сборки скопирован (символов: %1)</translation>
+    </message>
+    <message>
+        <source>Replace the ticked parts of the build (hero, talents, slates, Pactspirits, skills, gear) with your character&apos;s, read from the game&apos;s log (log in to the character first)</source>
+        <translation type="unfinished">Заменить отмеченные части сборки (герой, таланты, скрижали, духи контракта, навыки, снаряжение) данными вашего персонажа из журнала игры (сначала войдите в игру этим персонажем)</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="unfinished">Настройки</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation type="unfinished">Справка</translation>
+    </message>
+    <message>
+        <source>Patch notes</source>
+        <translation type="unfinished">Список изменений</translation>
+    </message>
+    <message>
+        <source>Read me</source>
+        <translation type="unfinished">Описание</translation>
+    </message>
+    <message>
+        <source>About TorchOfBuilding</source>
+        <translation type="unfinished">О программе TorchOfBuilding</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;An offline build planner and DPS calculator for Torchlight Infinite.&lt;/p&gt;&lt;p&gt;TorchOfBuilding is a free, fan-made tool. It is not made, endorsed or supported by XD Inc., the developer and publisher of Torchlight Infinite. Torchlight Infinite, its names and its art belong to XD Inc.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Офлайн-планировщик сборок и калькулятор DPS для Torchlight Infinite.&lt;/p&gt;&lt;p&gt;TorchOfBuilding — бесплатная программа, созданная фанатами. Она не создана, не одобрена и не поддерживается XD Inc., разработчиком и издателем Torchlight Infinite. Torchlight Infinite, ее названия и графика принадлежат XD Inc.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>Defences</source>
+        <translation type="unfinished">Защита</translation>
+    </message>
+    <message>
+        <source>Max hit (crit)</source>
+        <translation type="unfinished">Макс. удар (крит)</translation>
+    </message>
+    <message>
+        <source>Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit</source>
+        <translation type="unfinished">Показать самый сильный удар, который вы переживете, если он критический; если выключено, показан обычный удар</translation>
+    </message>
+    <message>
+        <source>Main</source>
+        <translation type="unfinished">Главное</translation>
+    </message>
+    <message>
+        <source>The skill this shows: the main skill or a skill ticked &quot;Full DPS&quot; on the Skills tab</source>
+        <translation type="unfinished">Показанный навык: основной или отмеченный «В DPS» на вкладке «Навыки»</translation>
+    </message>
+    <message>
+        <source>Search stats and sources (e.g. Spell Damage, Helmet)</source>
+        <translation type="unfinished">Поиск параметров и источников (на английском, напр. Spell Damage, Helmet)</translation>
+    </message>
+    <message>
+        <source>Sheet</source>
+        <translation type="unfinished">Параметры</translation>
+    </message>
+    <message>
+        <source>Search the calculation</source>
+        <translation type="unfinished">Поиск в расчете (на английском)</translation>
+    </message>
+    <message>
+        <source>Calcs</source>
+        <translation type="unfinished">Расчет</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Game data not found&lt;/h2&gt;&lt;p&gt;Could not find &lt;code&gt;data/json&lt;/code&gt; next to the program or above the working directory.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;h2&gt;Данные игры не найдены&lt;/h2&gt;&lt;p&gt;Не удалось найти &lt;code&gt;data/json&lt;/code&gt; рядом с программой или выше рабочей папки.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Could not load game data</source>
+        <translation type="unfinished">Не удалось загрузить данные игры</translation>
+    </message>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">Герой</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">Таланты</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">Скрижали</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">Духи контракта</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">Последователь</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">Навыки</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">Снаряжение</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">Конфигурация</translation>
+    </message>
+    <message>
+        <source>%1 was not found next to TorchOfBuilding.exe.</source>
+        <translation type="unfinished">Файл %1 не найден рядом с TorchOfBuilding.exe.</translation>
+    </message>
+    <message>
+        <source>Unsaved changes</source>
+        <translation type="unfinished">Несохраненные изменения</translation>
+    </message>
+    <message>
+        <source>Save the changes to this build first?</source>
+        <translation type="unfinished">Сначала сохранить изменения этой сборки?</translation>
+    </message>
+    <message>
+        <source>Torchlight Infinite folder (or its Saved/Logs folder)</source>
+        <translation type="unfinished">Папка Torchlight Infinite (или ее папка Saved/Logs)</translation>
+    </message>
+    <message>
+        <source>Game folder</source>
+        <translation type="unfinished">Папка игры</translation>
+    </message>
+    <message>
+        <source>No UE_game.log in that folder or in its UE_game/TorchLight/Saved/Logs folder. Pick the game&apos;s install folder, or the Logs folder itself.</source>
+        <translation type="unfinished">В этой папке и в ее папке UE_game/TorchLight/Saved/Logs нет файла UE_game.log. Выберите папку, где установлена игра, или саму папку Logs.</translation>
+    </message>
+    <message>
+        <source>hero, trait picks and Hero Memories</source>
+        <translation type="unfinished">герой, выбранные черты и флешбэки героя</translation>
+    </message>
+    <message>
+        <source>character level and talent pages (with their Ethereal Prisms)</source>
+        <translation type="unfinished">уровень персонажа и панели талантов (с аномальными призмами)</translation>
+    </message>
+    <message>
+        <source>slates and their places on the board</source>
+        <translation type="unfinished">скрижали и их места на поле</translation>
+    </message>
+    <message>
+        <source>battle Pactspirits and their Fates</source>
+        <translation type="unfinished">боевые духи контракта и их судьбы</translation>
+    </message>
+    <message>
+        <source>skills and supports</source>
+        <translation type="unfinished">навыки и навыки поддержки</translation>
+    </message>
+    <message>
+        <source>worn gear (the items it replaces stay in the inventory)</source>
+        <translation type="unfinished">надетое снаряжение (замененные предметы останутся в инвентаре)</translation>
+    </message>
+    <message>
+        <source>Nothing for this part in the game&apos;s log. Log in to the character (the game rewrites the log each time it starts), then import again.</source>
+        <translation type="unfinished">В журнале игры нет этой части. Войдите в игру этим персонажем (игра перезаписывает журнал при каждом запуске) и повторите импорт.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s log cut the gear (it writes only so much of a character, and what it leaves out stays the same until the game restarts). Restart the game, log in and import again.</source>
+        <translation type="unfinished">Журнал игры обрезал снаряжение (в него попадает лишь часть данных персонажа, и пропущенное не меняется до перезапуска игры). Перезапустите игру, войдите и повторите импорт.</translation>
+    </message>
+    <message>
+        <source>data/json/item_ids.json is missing (made by the scraper&apos;s `ids` command).</source>
+        <translation type="unfinished">Нет файла data/json/item_ids.json (его создает команда `ids` сборщика данных).</translation>
+    </message>
+    <message>
+        <source>%1 of %2 worn items (equipped; the items they replace stay in the inventory)</source>
+        <translation type="unfinished">надетые предметы: %1 из %2 (надеты; замененные остались в инвентаре)</translation>
+    </message>
+    <message>
+        <source>No slate read</source>
+        <translation type="unfinished">Не прочитано ни одной скрижали</translation>
+    </message>
+    <message>
+        <source>%1 slates</source>
+        <translation type="unfinished">скрижали: %1</translation>
+    </message>
+    <message>
+        <source>No battle Pactspirit read</source>
+        <translation type="unfinished">Не прочитано ни одного боевого духа контракта</translation>
+    </message>
+    <message>
+        <source>%1 battle Pactspirits with their Fates</source>
+        <translation type="unfinished">боевые духи контракта с их судьбами: %1</translation>
+    </message>
+    <message>
+        <source>skills</source>
+        <translation type="unfinished">навыки</translation>
+    </message>
+    <message>
+        <source>%1 Scent Bottle Ingredients</source>
+        <translation type="unfinished">материалы для бутыля аромата: %1</translation>
+    </message>
+    <message>
+        <source>level %1</source>
+        <translation type="unfinished">уровень %1</translation>
+    </message>
+    <message>
+        <source>%1 talent pages</source>
+        <translation type="unfinished">панели талантов: %1</translation>
+    </message>
+    <message>
+        <source>hero and traits</source>
+        <translation type="unfinished">герой и черты</translation>
+    </message>
+    <message>
+        <source>%1 Hero Memories</source>
+        <translation type="unfinished">флешбэки героя: %1</translation>
+    </message>
+    <message>
+        <source>Import from game</source>
+        <translation type="unfinished">Импорт из игры</translation>
+    </message>
+    <message>
+        <source>Reads your character from the game&apos;s log: log in to the character first (the game writes it to the log at login and rewrites the log each time it starts). Each ticked part replaces that tab&apos;s part of the build.</source>
+        <translation type="unfinished">Читает вашего персонажа из журнала игры: сначала войдите в игру этим персонажем (игра записывает его при входе и перезаписывает журнал при каждом запуске). Каждая отмеченная часть заменяет в сборке содержимое своей вкладки.</translation>
+    </message>
+    <message>
+        <source>Game folder...</source>
+        <translation type="unfinished">Папка игры...</translation>
+    </message>
+    <message>
+        <source>Game folder not set.</source>
+        <translation type="unfinished">Папка игры не указана.</translation>
+    </message>
+    <message>
+        <source>Log: </source>
+        <translation type="unfinished">Журнал: </translation>
+    </message>
+    <message>
+        <source>Where Torchlight Infinite is installed (or its Saved\Logs folder, with UE_game.log)</source>
+        <translation type="unfinished">Где установлена Torchlight Infinite (или ее папка Saved\Logs с файлом UE_game.log)</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished">Импорт</translation>
+    </message>
+    <message>
+        <source>Tick all</source>
+        <translation type="unfinished">Отметить все</translation>
+    </message>
+    <message>
+        <source>Untick all</source>
+        <translation type="unfinished">Снять все</translation>
+    </message>
+    <message>
+        <source>Cannot read %1</source>
+        <translation type="unfinished">Не удается прочитать %1</translation>
+    </message>
+    <message>
+        <source>Could not read this part of the log. Check the game folder.</source>
+        <translation type="unfinished">Не удалось прочитать эту часть журнала. Проверьте папку игры.</translation>
+    </message>
+    <message>
+        <source>Check the import before trusting the DPS (1 item):</source>
+        <translation type="unfinished">Проверьте импорт, прежде чем доверять DPS (1 пункт):</translation>
+    </message>
+    <message>
+        <source>Check the import before trusting the DPS (%1 items):</source>
+        <translation type="unfinished">Проверьте импорт, прежде чем доверять DPS (пунктов: %1):</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Imported:&lt;/p&gt;&lt;ul&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Импортировано:&lt;/p&gt;&lt;ul&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Not imported:&lt;/p&gt;&lt;ul&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Не импортировано:&lt;/p&gt;&lt;ul&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The game&apos;s log is %1 GB; only its last 256 MB (the latest logins) was read. If a part is missing, log in again and import, or delete UE_game.log while the game is closed.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Размер журнала игры %1 ГБ; прочитаны только последние 256 МБ (недавние входы). Если какой-то части не хватает, войдите снова и повторите импорт или удалите UE_game.log, пока игра закрыта.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;The checks stay on their tabs, and the tabs&apos; names in amber, until you dismiss them.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;p&gt;Пункты для проверки останутся на своих вкладках, а названия вкладок будут янтарными, пока вы их не скроете.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>I&apos;ll check them</source>
+        <translation type="unfinished">Я проверю</translation>
+    </message>
+    <message>
+        <source>Check the import:</source>
+        <translation type="unfinished">Проверьте импорт:</translation>
+    </message>
+    <message>
+        <source>The last import left checks on this tab: read them at the top, then Dismiss.</source>
+        <translation type="unfinished">После последнего импорта на этой вкладке есть что проверить: прочитайте вверху и нажмите «Скрыть».</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation type="unfinished">Скрыть</translation>
+    </message>
+    <message>
+        <source>Open build</source>
+        <translation type="unfinished">Открыть сборку</translation>
+    </message>
+    <message>
+        <source>Build files (*.json)</source>
+        <translation type="unfinished">Файлы сборок (*.json)</translation>
+    </message>
+    <message>
+        <source>Could not read the build file:
+</source>
+        <translation type="unfinished">Не удалось прочитать файл сборки:
+</translation>
+    </message>
+    <message>
+        <source>Opened a backup as an unsaved build: Save asks where to put it</source>
+        <translation type="unfinished">Резервная копия открыта как несохраненная сборка: при сохранении будет вопрос, куда ее поместить</translation>
+    </message>
+    <message>
+        <source>Save build</source>
+        <translation type="unfinished">Сохранить сборку</translation>
+    </message>
+    <message>
+        <source>Could not write %1:
+%2
+
+The file is as it was, and your changes are still open here.</source>
+        <translation type="unfinished">Не удалось записать %1:
+%2
+
+Файл не изменился, а ваши изменения по-прежнему открыты здесь.</translation>
+    </message>
+    <message>
+        <source>Saved, but the version before it could not be kept as a backup</source>
+        <translation type="unfinished">Сохранено, но прежнюю версию не удалось оставить как резервную копию</translation>
+    </message>
+    <message>
+        <source>(No recent builds)</source>
+        <translation type="unfinished">(Недавних сборок нет)</translation>
+    </message>
+    <message>
+        <source>Clear list</source>
+        <translation type="unfinished">Очистить список</translation>
+    </message>
+    <message>
+        <source>an unsaved build</source>
+        <translation type="unfinished">несохраненной сборки</translation>
+    </message>
+    <message>
+        <source>Recover unsaved changes</source>
+        <translation type="unfinished">Восстановить несохраненные изменения</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed with unsaved changes to %1 (autosaved %2).
+
+Recover them?</source>
+        <translation type="unfinished">TorchOfBuilding закрылся с несохраненными изменениями: %1 (автосохранение: %2).
+
+Восстановить их?</translation>
+    </message>
+    <message>
+        <source>Untitled build</source>
+        <translation type="unfinished">Новая сборка</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">Заметки</translation>
+    </message>
+    <message>
+        <source>Notes (%1)</source>
+        <translation type="unfinished">Заметки (%1)</translation>
+    </message>
+    <message>
+        <source>Summary</source>
+        <translation type="unfinished">Обзор</translation>
+    </message>
+    <message>
+        <source>Upgrades</source>
+        <translation type="unfinished">Улучшения</translation>
+    </message>
+    <message>
+        <source>Dummy</source>
+        <translation type="unfinished">Манекен</translation>
+    </message>
+    <message>
+        <source>Netherrealm</source>
+        <translation type="unfinished">Преисподняя</translation>
+    </message>
+    <message>
+        <source>Advanced Dummy</source>
+        <translation type="unfinished">Расширенный манекен</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">Физический</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">Огонь</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">Холод</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">Молния</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">Эрозия</translation>
+    </message>
+    <message>
+        <source>Elemental Ailments</source>
+        <translation type="unfinished">Стихийные недуги</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">Поджог</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">Обморожение</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">Заморозка</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">Оцепенение</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">Ранение</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">Увядание</translation>
+    </message>
+    <message>
+        <source>Ignite Damage</source>
+        <translation type="unfinished">Урон от поджога</translation>
+    </message>
+    <message>
+        <source>Trauma Damage</source>
+        <translation type="unfinished">Урон от ранения</translation>
+    </message>
+    <message>
+        <source>Wilt Damage</source>
+        <translation type="unfinished">Урон от увядания</translation>
+    </message>
+    <message>
+        <source>Crowd Control</source>
+        <translation type="unfinished">Статус контроля</translation>
+    </message>
+    <message>
+        <source>Weaken</source>
+        <translation type="unfinished">Ослабление</translation>
+    </message>
+    <message>
+        <source>Blinding</source>
+        <translation type="unfinished">Ослепление</translation>
+    </message>
+    <message>
+        <source>Blinding and Weaken</source>
+        <translation type="unfinished">Ослепление и ослабление</translation>
+    </message>
+    <message>
+        <source>Paralysis</source>
+        <translation type="unfinished">Паралич</translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation type="unfinished">Замедление</translation>
+    </message>
+    <message>
+        <source>Paralysis and Slow</source>
+        <translation type="unfinished">Паралич и замедление</translation>
+    </message>
+    <message>
+        <source>Taunt</source>
+        <translation type="unfinished">Провокация</translation>
+    </message>
+    <message>
+        <source>Curses</source>
+        <translation type="unfinished">Проклятья</translation>
+    </message>
+    <message>
+        <source>Hero Trait Effects</source>
+        <translation type="unfinished">Эффекты характеристик героя</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you, and live through that part of any hit you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Они принимают %2 % каждого удара по вам и переживают эту часть любого удара, который переживаете вы&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Они принимают %2 % каждого удара по вам: удар, при котором эта часть убивает одного из них, и рядом самый сильный, который переживете вы&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Kills a Minion</source>
+        <translation type="unfinished">Убьет миньона</translation>
+    </message>
+    <message>
+        <source>Max hit</source>
+        <translation type="unfinished">Макс. удар</translation>
+    </message>
+    <message>
+        <source>Immune</source>
+        <translation type="unfinished">Иммунитет</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit, before its Critical Strike, each survives&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Ваши миньоны: самый сильный удар (до множителя крита), который переживет каждый&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Your Minions: the biggest hit each survives&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Ваши миньоны: самый сильный удар, который переживет каждый&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life</source>
+        <translation type="unfinished">Жизнь</translation>
+    </message>
+    <message>
+        <source>Energy Shield</source>
+        <translation type="unfinished">Энергощит</translation>
+    </message>
+    <message>
+        <source>Life a second</source>
+        <translation type="unfinished">Жизнь в секунду</translation>
+    </message>
+    <message>
+        <source>Regain a second, at half</source>
+        <translation type="unfinished">Возврат в секунду (при половине)</translation>
+    </message>
+    <message>
+        <source>Block Chance</source>
+        <translation type="unfinished">Шанс блока</translation>
+    </message>
+    <message>
+        <source>Life lost a second</source>
+        <translation type="unfinished">Потеря жизни в секунду</translation>
+    </message>
+    <message>
+        <source>On impact</source>
+        <translation type="unfinished">В момент удара</translation>
+    </message>
+    <message>
+        <source>After 4 s</source>
+        <translation type="unfinished">Через 4 с</translation>
+    </message>
+    <message>
+        <source>Stasis Vault: %1 % of each hit is held for %2 s, then taken at %3 %. </source>
+        <translation type="unfinished">Застывший небосвод: %1 % каждого удара откладывается на %2 с, затем принимается как %3 %. </translation>
+    </message>
+    <message>
+        <source>Injury Buffer %1 %: this part of each hit is taken over the next 4 s. </source>
+        <translation type="unfinished">Смягчение травм %1 %: эта часть каждого удара принимается в течение следующих 4 с. </translation>
+    </message>
+    <message>
+        <source>Every %1 s</source>
+        <translation type="unfinished">Каждые %1 с</translation>
+    </message>
+    <message>
+        <source>Repeated hits last %1 s. </source>
+        <translation type="unfinished">Повторные удары длятся %1 с. </translation>
+    </message>
+    <message>
+        <source>Biggest hit survived, with Life Regeneration, Energy Shield Charge, and Regain while you keep hitting</source>
+        <translation type="unfinished">Самый сильный удар, который вы переживете, с учетом регенерации жизни, зарядки энергощита и возврата, пока вы продолжаете бить</translation>
+    </message>
+    <message>
+        <source>The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked &quot;Full DPS&quot; on the Skills tab</source>
+        <translation type="unfinished">Навык, чьи числа показаны ниже и на вкладках «Параметры» и «Расчет»: основной или отмеченный «В DPS» на вкладке «Навыки»</translation>
+    </message>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">Броня</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 Physical, %4 other)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(%3 физический, %4 остальной)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Evasion</source>
+        <translation type="unfinished">Уклонение</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(%3 attacks, %4 spells)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(%3 атаки, %4 заклинания)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Chance to avoid damage</source>
+        <translation type="unfinished">Шанс избежать урона</translation>
+    </message>
+    <message>
+        <source>%1 Attack, %2 Spell</source>
+        <translation type="unfinished">%1 атаки, %2 заклинания</translation>
+    </message>
+    <message>
+        <source>Deflection</source>
+        <translation type="unfinished">Отклонение</translation>
+    </message>
+    <message>
+        <source>%1 of %2 stacks &lt;span style=&apos;color:%3&apos;&gt;when a hit lands&lt;/span&gt;</source>
+        <translation type="unfinished">%1 из %2 стаков &lt;span style='color:%3'&gt;в момент удара&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;less damage on the hit after an evade&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;меньше урона от удара после уклонения&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Chance to avoid Elemental Ailments</source>
+        <translation type="unfinished">Шанс избежать стихийных недугов</translation>
+    </message>
+    <message>
+        <source>Immune to</source>
+        <translation type="unfinished">Невосприимчивость</translation>
+    </message>
+    <message>
+        <source>Effect on you</source>
+        <translation type="unfinished">Эффект на вас</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">Сопротивление огню</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">Сопротивление холоду</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">Сопротивление молнии</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>%1 Attack%3, %2 Spell%4</source>
+        <translation type="unfinished">%1 атаки%3, %2 заклинания%4</translation>
+    </message>
+    <message>
+        <source> (Lucky)</source>
+        <translation type="unfinished"> (везучий)</translation>
+    </message>
+    <message>
+        <source>, Lucky</source>
+        <translation type="unfinished">, везучий</translation>
+    </message>
+    <message>
+        <source>Block ratio</source>
+        <translation type="unfinished">Коэфф. блокирования</translation>
+    </message>
+    <message>
+        <source>Chance to avoid Blocked damage</source>
+        <translation type="unfinished">Шанс избежать заблокированного урона</translation>
+    </message>
+    <message>
+        <source>Bulwark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;every %3 s&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;каждые %3 с&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Stoneskin</source>
+        <translation type="unfinished">Каменная кожа</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;(absorbs %3 of each hit)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;(поглощает %3 каждого удара)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Barrier</source>
+        <translation type="unfinished">Барьер</translation>
+    </message>
+    <message>
+        <source>Temporary Mana</source>
+        <translation type="unfinished">Временная мана</translation>
+    </message>
+    <message>
+        <source>Temporary Life</source>
+        <translation type="unfinished">Временная жизнь</translation>
+    </message>
+    <message>
+        <source>Taken by your Minions</source>
+        <translation type="unfinished">Принимают миньоны</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;of each hit you take&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;каждого удара по вам&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 chance to keep 1 Life</source>
+        <translation type="unfinished">%1 шанс сохранить 1 ед. жизни</translation>
+    </message>
+    <message>
+        <source>restores %1 of Max Life%2</source>
+        <translation type="unfinished">восполняет %1 от макс. жизни%2</translation>
+    </message>
+    <message>
+        <source>, Energy Shield and Mana</source>
+        <translation type="unfinished">, энергощита и маны</translation>
+    </message>
+    <message>
+        <source>Temporary Life of %1 of Max Life, lost over %2 s</source>
+        <translation type="unfinished">временная жизнь в размере %1 от макс. жизни, уходит за %2 с</translation>
+    </message>
+    <message>
+        <source>, then -%1 damage taken for %2 s</source>
+        <translation type="unfinished">, затем -%1 получаемого урона на %2 с</translation>
+    </message>
+    <message>
+        <source> &lt;span style=&apos;color:%1&apos;&gt;every %2 s&lt;/span&gt;</source>
+        <translation type="unfinished"> &lt;span style='color:%1'&gt;каждые %2 с&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>On Fatal Damage</source>
+        <translation type="unfinished">При смертельном уроне</translation>
+    </message>
+    <message>
+        <source> &lt;span style=&apos;color:%1&apos;&gt;+ %2 of missing over %3 s (Restoration Over Time)&lt;/span&gt;</source>
+        <translation type="unfinished"> &lt;span style='color:%1'&gt;+ %2 недостающего за %3 с (постепенное восполнение)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation type="unfinished">Восстановление жизни</translation>
+    </message>
+    <message>
+        <source>Shield Regain</source>
+        <translation type="unfinished">Восстановление щита</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge</source>
+        <translation type="unfinished">Зарядка энергощита</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second, %3 s after the last hit%4&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду, через %3 с после последнего удара%4&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>, when empty</source>
+        <translation type="unfinished">, когда он пуст</translation>
+    </message>
+    <message>
+        <source>Life Regeneration</source>
+        <translation type="unfinished">Регенерация жизни</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second (%3 of Max Life)&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду (%3 от макс. жизни)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> over %1 s</source>
+        <translation type="unfinished"> за %1 с</translation>
+    </message>
+    <message>
+        <source> at once</source>
+        <translation type="unfinished"> сразу</translation>
+    </message>
+    <message>
+        <source>, under %1 Life</source>
+        <translation type="unfinished">, если жизни меньше %1</translation>
+    </message>
+    <message>
+        <source>, under %1 Energy Shield</source>
+        <translation type="unfinished">, если энергощита меньше %1</translation>
+    </message>
+    <message>
+        <source>, on a Severe Injury</source>
+        <translation type="unfinished">, при тяжёлой травме</translation>
+    </message>
+    <message>
+        <source>, whatever your Life</source>
+        <translation type="unfinished">, при любом запасе жизни</translation>
+    </message>
+    <message>
+        <source>, every %1 s</source>
+        <translation type="unfinished">, каждые %1 с</translation>
+    </message>
+    <message>
+        <source>, no charge left for a fight</source>
+        <translation type="unfinished">, к бою зарядов не остается</translation>
+    </message>
+    <message>
+        <source>, once a fight</source>
+        <translation type="unfinished">, один раз за бой</translation>
+    </message>
+    <message>
+        <source>, charged by Severe Injuries</source>
+        <translation type="unfinished">, заряжается от тяжёлых травм</translation>
+    </message>
+    <message>
+        <source>, %1 charges</source>
+        <translation type="unfinished">, зарядов: %1</translation>
+    </message>
+    <message>
+        <source>%1 Life &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
+        <translation type="unfinished">%1 жизни &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;a second%3&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;в секунду%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Life recovery</source>
+        <translation type="unfinished">Восполнение жизни</translation>
+    </message>
+    <message>
+        <source>, with half your Life missing</source>
+        <translation type="unfinished">, когда не хватает половины жизни</translation>
+    </message>
+    <message>
+        <source>Energy Shield recovery</source>
+        <translation type="unfinished">Восполнение энергощита</translation>
+    </message>
+    <message>
+        <source>, with half of it missing, before Charge</source>
+        <translation type="unfinished">, когда не хватает половины, без зарядки</translation>
+    </message>
+    <message>
+        <source>Mana recovery</source>
+        <translation type="unfinished">Восполнение маны</translation>
+    </message>
+    <message>
+        <source>, you spend %1</source>
+        <translation type="unfinished">, вы тратите %1</translation>
+    </message>
+    <message>
+        <source>Life you spend</source>
+        <translation type="unfinished">Расход жизни</translation>
+    </message>
+    <message>
+        <source>, with half your Life left</source>
+        <translation type="unfinished">, когда осталась половина жизни</translation>
+    </message>
+    <message>
+        <source>Energy Shield you spend</source>
+        <translation type="unfinished">Расход энергощита</translation>
+    </message>
+    <message>
+        <source>, with half of it left</source>
+        <translation type="unfinished">, когда осталась половина</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken first)&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Эффективное здоровье: запас %2 (незапечатанная жизнь, энергощит и мана, расходуемая первой)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Enemy hits: %2 Critical Strikes, each x%3 damage after your mitigation&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Удары врага: %2 критических, каждый с x%3 урона после вашего ослабления&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Max hit (crit): the biggest hit, before its Critical Strike&apos;s x%2, you survive&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Макс. удар (крит): самый сильный удар до множителя крита x%2, который вы переживете&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Attacks</source>
+        <translation type="unfinished">Атаки</translation>
+    </message>
+    <message>
+        <source>Spells</source>
+        <translation type="unfinished">Заклинания</translation>
+    </message>
+    <message>
+        <source>DoT</source>
+        <translation type="unfinished">Постеп. урон</translation>
+    </message>
+    <message>
+        <source>%1 Damage survived</source>
+        <translation type="unfinished">Переживаемый урон: %1</translation>
+    </message>
+    <message>
+        <source>Recalculated in %1 ms</source>
+        <translation type="unfinished">Пересчитано за %1 мс</translation>
+    </message>
+    <message>
+        <source>Calculation failed</source>
+        <translation type="unfinished">Не удалось рассчитать</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;No main skill&lt;/h2&gt;&lt;p&gt;Pick a main skill on the &lt;i&gt;Skills&lt;/i&gt; tab.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;h2&gt;Нет основного навыка&lt;/h2&gt;&lt;p&gt;Выберите основной навык на вкладке &lt;i&gt;Навыки&lt;/i&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation type="unfinished">Разрыв</translation>
+    </message>
+    <message>
+        <source>Seething Spirit</source>
+        <translation type="unfinished">Угрюмый дух</translation>
+    </message>
+    <message>
+        <source>%1%2 (Berserk %3% of the time)</source>
+        <translation type="unfinished">%1%2 (в берсерке %3% времени)</translation>
+    </message>
+    <message>
+        <source> (main skill)</source>
+        <translation type="unfinished"> (основной навык)</translation>
+    </message>
+    <message>
+        <source> (%1 a rotation, %2% of the time)</source>
+        <translation type="unfinished"> (%1 за цикл, %2% времени)</translation>
+    </message>
+    <message>
+        <source> (cast all the time: counted with the main skill)</source>
+        <translation type="unfinished"> (применяется постоянно: учтен вместе с основным навыком)</translation>
+    </message>
+    <message>
+        <source> (Mobility skill, once every 4 s)</source>
+        <translation type="unfinished"> (навык мобильности, раз в 4 с)</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1; font-size:large&apos;&gt;Full DPS (%2 skills)&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1; font-size:large'&gt;Общий DPS (навыков: %2)&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>1 affix is not supported yet and left out of the DPS.</source>
+        <translation type="unfinished">1 аффикс пока не поддерживается и не учтен в DPS.</translation>
+    </message>
+    <message>
+        <source>%1 affixes are not supported yet and left out of the DPS.</source>
+        <translation type="unfinished">Пока не поддерживаются и не учтены в DPS аффиксы: %1.</translation>
+    </message>
+    <message>
+        <source>Show it</source>
+        <translation type="unfinished">Показать</translation>
+    </message>
+    <message>
+        <source>Show them</source>
+        <translation type="unfinished">Показать</translation>
+    </message>
+    <message>
+        <source>Uncapped DPS (damage cap is on)</source>
+        <translation type="unfinished">DPS без предела (предел урона включен)</translation>
+    </message>
+    <message>
+        <source>, %1% of windows capped</source>
+        <translation type="unfinished">, на пределе %1% отрезков</translation>
+    </message>
+    <message>
+        <source>Hit DPS</source>
+        <translation type="unfinished">DPS ударов</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">DPS: %1</translation>
+    </message>
+    <message>
+        <source> (%1 stacks)</source>
+        <translation type="unfinished"> (стаков: %1)</translation>
+    </message>
+    <message>
+        <source>Reaping DPS</source>
+        <translation type="unfinished">DPS жатвы</translation>
+    </message>
+    <message>
+        <source>Explosion DPS</source>
+        <translation type="unfinished">DPS взрывов</translation>
+    </message>
+    <message>
+        <source>Spell Ripple DPS</source>
+        <translation type="unfinished">DPS: Подстрекать</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism DPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hyper Blast DPS</source>
+        <translation type="unfinished">DPS: Брызги</translation>
+    </message>
+    <message>
+        <source>Deterioration DPS</source>
+        <translation type="unfinished">DPS приступа</translation>
+    </message>
+    <message>
+        <source>Onset of Depravity DPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Predicted Onset of Depravity DPS (not on dummy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ill Omen DPS</source>
+        <translation type="unfinished">DPS Рокового Знамения</translation>
+    </message>
+    <message>
+        <source>Predicted Ill Omen DPS (not on dummy)</source>
+        <translation type="unfinished">Прогноз DPS Рокового Знамения (не на манекене)</translation>
+    </message>
+    <message>
+        <source>Average hit</source>
+        <translation type="unfinished">Средний удар</translation>
+    </message>
+    <message>
+        <source>Casts / attacks per second</source>
+        <translation type="unfinished">Применений / атак в секунду</translation>
+    </message>
+    <message>
+        <source>Hits per cast</source>
+        <translation type="unfinished">Ударов за применение</translation>
+    </message>
+    <message>
+        <source>Tangles</source>
+        <translation type="unfinished">Сплетения</translation>
+    </message>
+    <message>
+        <source>Average Blur Rating</source>
+        <translation type="unfinished">Средний показатель Затуманенности</translation>
+    </message>
+    <message>
+        <source> (refreshed every %1 s)</source>
+        <translation type="unfinished"> (обновляется каждые %1 с)</translation>
+    </message>
+    <message>
+        <source> (Blur ends every %1 s)</source>
+        <translation type="unfinished"> (Затуманенность кончается каждые %1 с)</translation>
+    </message>
+    <message>
+        <source>Crit chance</source>
+        <translation type="unfinished">Шанс крита</translation>
+    </message>
+    <message>
+        <source>Crit multiplier</source>
+        <translation type="unfinished">Множитель крита</translation>
+    </message>
+    <message>
+        <source>Spell Bursts per second</source>
+        <translation type="unfinished">Запусков заклинания в секунду</translation>
+    </message>
+    <message>
+        <source>%1 x %2 casts</source>
+        <translation type="unfinished">%1 x %2 применений</translation>
+    </message>
+    <message>
+        <source>Attacks per Multistrike</source>
+        <translation type="unfinished">Атак за мультиудар</translation>
+    </message>
+    <message>
+        <source>%1 left (%2 of %3 on support slots)</source>
+        <translation type="unfinished">осталось %1 (%2 из %3 на слоты поддержки)</translation>
+    </message>
+    <message>
+        <source>Energy</source>
+        <translation type="unfinished">Энергия</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;The support skill slots in use need more Energy than the character has. Set the character level (Talents tab) and each item&apos;s Energy (Gear tab).&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Используемым слотам поддержки нужно больше энергии, чем есть у персонажа. Укажите уровень персонажа (вкладка «Таланты») и энергию каждого предмета (вкладка «Снаряжение»).&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1; font-weight:bold&apos;&gt;Parts&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1; font-weight:bold'&gt;Составляющие&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> (excluded)</source>
+        <translation type="unfinished"> (не учтено)</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;Stats and their sources are on the &lt;i&gt;Sheet&lt;/i&gt; tab; the full calculation is on &lt;i&gt;Calcs&lt;/i&gt;.&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style='color:%1'&gt;Параметры и их источники на вкладке &lt;i&gt;Параметры&lt;/i&gt;; полный расчет на вкладке &lt;i&gt;Расчет&lt;/i&gt;.&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Unsupported affixes</source>
+        <translation type="unfinished">Неподдерживаемые аффиксы</translation>
+    </message>
+    <message>
+        <source>Affix</source>
+        <translation type="unfinished">Аффикс</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation type="unfinished">Источник</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation type="unfinished">Причина</translation>
+    </message>
+    <message>
+        <source>Recalculate</source>
+        <translation type="unfinished">Пересчитать</translation>
+    </message>
+    <message>
+        <source>Work the results out for the build as it is now (F5)</source>
+        <translation type="unfinished">Рассчитать результаты для сборки в ее нынешнем виде (F5)</translation>
+    </message>
+    <message>
+        <source>Out of date: the build changed</source>
+        <translation type="unfinished">Устарело: сборка изменилась</translation>
+    </message>
+    <message>
+        <source>Auto-update DPS is off</source>
+        <translation type="unfinished">Автообновление DPS выключено</translation>
+    </message>
+    <message>
+        <source>Join the Discord...</source>
+        <translation type="unfinished">Перейти в Discord...</translation>
+    </message>
+    <message>
+        <source>Questions, build talk, bug reports and new versions</source>
+        <translation type="unfinished">Вопросы, обсуждение сборок, сообщения об ошибках и новые версии</translation>
+    </message>
+    <message>
+        <source>Report a bug...</source>
+        <translation type="unfinished">Сообщить об ошибке...</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed unexpectedly</source>
+        <translation type="unfinished">TorchOfBuilding неожиданно закрылся</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding closed unexpectedly last time. Send a crash report?</source>
+        <translation type="unfinished">В прошлый раз TorchOfBuilding неожиданно закрылся. Отправить отчет о сбое?</translation>
+    </message>
+    <message>
+        <source>Reading the game&apos;s log is off (Settings, General)</source>
+        <translation type="unfinished">Чтение журнала игры выключено (Настройки, «Общие»)</translation>
+    </message>
+    <message>
+        <source>Game folder not set (Settings, General)</source>
+        <translation type="unfinished">Папка игры не указана (Настройки, «Общие»)</translation>
+    </message>
+    <message>
+        <source>Price check read from the game&apos;s log, but the item could not be read</source>
+        <translation type="unfinished">Проверка цены прочитана из журнала игры, но сам предмет прочитать не удалось</translation>
+    </message>
+    <message>
+        <source>Price-checked in game: %1 (%2 tab, Import from Game)</source>
+        <translation type="unfinished">Цена проверена в игре: %1 (вкладка «%2», «Импорт из игры»)</translation>
+    </message>
+    <message>
+        <source>Add to inventory</source>
+        <translation type="unfinished">Добавить в инвентарь</translation>
+    </message>
+    <message>
+        <source>items</source>
+        <translation type="unfinished">предметы</translation>
+    </message>
+    <message>
+        <source>Hero Memories</source>
+        <translation type="unfinished">флешбэки героя</translation>
+    </message>
+    <message>
+        <source>slates</source>
+        <translation type="unfinished">скрижали</translation>
+    </message>
+    <message>
+        <source>followers and Tartarus skills</source>
+        <translation type="unfinished">последователи и навыки Талоса</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation type="unfinished">Надеть</translation>
+    </message>
+    <message>
+        <source>Reading price checks from the game&apos;s log is off (Settings, General).</source>
+        <translation type="unfinished">Чтение проверок цен из журнала игры выключено (Настройки, «Общие»).</translation>
+    </message>
+    <message>
+        <source>Game folder not set: set it so the app can read your price checks.</source>
+        <translation type="unfinished">Папка игры не указана: укажите ее, чтобы программа могла читать ваши проверки цен.</translation>
+    </message>
+    <message>
+        <source>Not equipped: %1</source>
+        <translation type="unfinished">Не надето: %1</translation>
+    </message>
+    <message>
+        <source>Added 1 item to the inventory</source>
+        <translation type="unfinished">Добавлен 1 предмет в инвентарь</translation>
+    </message>
+    <message>
+        <source>Added %1 items to the inventory</source>
+        <translation type="unfinished">Добавлено в инвентарь предметов: %1</translation>
+    </message>
+    <message>
+        <source>Open link</source>
+        <translation type="unfinished">Открыть ссылку</translation>
+    </message>
+    <message>
+        <source>That link is not one TorchOfBuilding can open:
+</source>
+        <translation type="unfinished">TorchOfBuilding не может открыть эту ссылку:
+</translation>
+    </message>
+    <message>
+        <source>The link did not hold a TorchOfBuilding build this version can read.</source>
+        <translation type="unfinished">В ссылке нет сборки TorchOfBuilding, которую может прочитать эта версия.</translation>
+    </message>
+    <message>
+        <source>Opened the build from the link (not saved yet)</source>
+        <translation type="unfinished">Сборка открыта по ссылке (еще не сохранена)</translation>
+    </message>
+    <message>
+        <source>Build links are turned off in this copy of TorchOfBuilding.</source>
+        <translation type="unfinished">В этой копии TorchOfBuilding ссылки на сборки отключены.</translation>
+    </message>
+    <message>
+        <source>Fetching the build from TLI Companion...</source>
+        <translation type="unfinished">Загрузка сборки с TLI Companion...</translation>
+    </message>
+    <message>
+        <source>Could not open the link: </source>
+        <translation type="unfinished">Не удалось открыть ссылку: </translation>
+    </message>
+    <message>
+        <source>Check for updates...</source>
+        <translation type="unfinished">Проверить обновления...</translation>
+    </message>
+    <message>
+        <source>Updated from %1 to %2: your build is back as you left it</source>
+        <translation type="unfinished">Обновлено с %1 до %2: сборка открыта в том же виде</translation>
+    </message>
+    <message>
+        <source>an older version</source>
+        <translation type="unfinished">прежней версии</translation>
+    </message>
+    <message>
+        <source>earlier</source>
+        <translation type="unfinished">ранее</translation>
+    </message>
+    <message>
+        <source>%1 &lt;span style=&apos;color:%2&apos;&gt;/ %3 max&lt;/span&gt;</source>
+        <translation type="unfinished">%1 &lt;span style='color:%2'&gt;/ макс. %3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Block chance</source>
+        <translation type="unfinished">Шанс блока</translation>
+    </message>
+</context>
+<context>
     <name>ModDps</name>
     <message>
         <source>This mod on its own: %1</source>
@@ -1064,7 +2875,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
 This also shows the Summary&apos;s sections as at first and offers a skipped update again. The game folder, your Privacy choices, your builds and their backups stay.</source>
         <translation type="unfinished">Вернуть все настройки к виду, в котором они были сразу после установки?
 
-Разделы вкладки Summary тоже станут такими, как вначале, а пропущенное обновление будет предложено снова. Папка игры, выбор в разделе «Конфиденциальность», сборки и их резервные копии останутся.</translation>
+Разделы вкладки «Обзор» тоже станут такими, как вначале, а пропущенное обновление будет предложено снова. Папка игры, выбор в разделе «Конфиденциальность», сборки и их резервные копии останутся.</translation>
     </message>
     <message>
         <source>General</source>
@@ -1112,7 +2923,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>While the app is open, read the items you price-check in game, for Import from Game, and the Netherrealm map you enter, for the Netherrealm tab. Off, the log is read only when you import your character.</source>
-        <translation type="unfinished">Пока программа открыта, считывать предметы, цену которых вы проверяете в игре (для Import from Game), и карту, на которую вы входите (для вкладки Netherrealm). Если выключено, журнал читается только при импорте персонажа.</translation>
+        <translation type="unfinished">Пока программа открыта, считывать предметы, цену которых вы проверяете в игре (для импорта из игры), и карту, на которую вы входите (для вкладки «Преисподняя»). Если выключено, журнал читается только при импорте персонажа.</translation>
     </message>
     <message>
         <source>Hover cards</source>
@@ -1212,7 +3023,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Saving over a build keeps the version it replaces. File &gt; Open reads a backup as an unsaved build.</source>
-        <translation type="unfinished">При сохранении поверх сборки заменяемая версия остается. File &gt; Open открывает резервную копию как несохраненную сборку.</translation>
+        <translation type="unfinished">При сохранении поверх сборки заменяемая версия остается. «Файл &gt; Открыть» открывает резервную копию как несохраненную сборку.</translation>
     </message>
     <message>
         <source>Open backups folder</source>
@@ -1292,7 +3103,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>For the Dummy tab and the Advanced Dummy. What you change there counts until the app closes.</source>
-        <translation type="unfinished">Для вкладки Dummy и окна Advanced Dummy. Изменения, сделанные там, действуют до закрытия программы.</translation>
+        <translation type="unfinished">Для вкладки «Манекен» и расширенного манекена. Изменения, сделанные там, действуют до закрытия программы.</translation>
     </message>
     <message>
         <source>Crafting</source>
@@ -1336,7 +3147,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Work the results out again after every change. Off, they wait for Recalculate (F5).</source>
-        <translation type="unfinished">Пересчитывать результаты после каждого изменения. Если выключено, они ждут команды Recalculate (F5).</translation>
+        <translation type="unfinished">Пересчитывать результаты после каждого изменения. Если выключено, они ждут кнопки «Пересчитать» (F5).</translation>
     </message>
     <message>
         <source>Animations</source>
@@ -1348,7 +3159,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Sparks drifting over the Talents tab, as in game.</source>
-        <translation type="unfinished">Искры над вкладкой Talents, как в игре.</translation>
+        <translation type="unfinished">Искры над вкладкой «Таланты», как в игре.</translation>
     </message>
     <message>
         <source>Slate animations</source>
@@ -1411,8 +3222,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only Settings, the Gear tab, the Crafter, the New item window and the Skills tab are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только настройки, вкладка снаряжения, окна создания и нового предмета и вкладка навыков, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -1709,7 +3520,7 @@ DPS каждого умножается на его долю. «-»: не вхо
     <message>
         <source>The Special Ammo slots of the Ranger of Glory traits (also on the Hero tab). A special ammo
 gives the shot that consumes it its support.</source>
-        <translation type="unfinished">Слоты особых боеприпасов черт «Рейнджер славы» (также на вкладке Hero). Особый боеприпас
+        <translation type="unfinished">Слоты особых боеприпасов черт «Рейнджер славы» (также на вкладке «Герой»). Особый боеприпас
 дает свою поддержку выстрелу, который его расходует.</translation>
     </message>
     <message>
@@ -1893,6 +3704,77 @@ This opens a public issue on GitHub with what you write below, the app&apos;s ve
     <message>
         <source>Sent, thank you. You can suggest another one.</source>
         <translation type="unfinished">Отправлено, спасибо. Можно предложить еще.</translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <source>The release list could not be read</source>
+        <translation type="unfinished">Не удалось прочитать список версий</translation>
+    </message>
+    <message>
+        <source>The download does not match its checksum</source>
+        <translation type="unfinished">Загруженный файл не совпадает с контрольной суммой</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation type="unfinished">Проверка обновлений</translation>
+    </message>
+    <message>
+        <source>Could not check for updates: %1</source>
+        <translation type="unfinished">Не удалось проверить обновления: %1</translation>
+    </message>
+    <message>
+        <source>TorchOfBuilding %1 is the newest version.</source>
+        <translation type="unfinished">TorchOfBuilding %1 — самая новая версия.</translation>
+    </message>
+    <message>
+        <source>Downloading TorchOfBuilding %1...</source>
+        <translation type="unfinished">Загрузка TorchOfBuilding %1...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Отмена</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation type="unfinished">Обновление</translation>
+    </message>
+    <message>
+        <source>The update was not applied: %1</source>
+        <translation type="unfinished">Обновление не установлено: %1</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation type="unfinished">Доступно обновление</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;TorchOfBuilding %1&lt;/b&gt; is available (you have %2).</source>
+        <translation type="unfinished">Доступна версия &lt;b&gt;TorchOfBuilding %1&lt;/b&gt; (у вас %2).</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to: download the new version from its page.</source>
+        <translation type="unfinished">В эту папку нельзя записывать: скачайте новую версию с ее страницы.</translation>
+    </message>
+    <message>
+        <source>Download the new version from its page.</source>
+        <translation type="unfinished">Скачайте новую версию с ее страницы.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation type="unfinished">Обновить сейчас</translation>
+    </message>
+    <message>
+        <source>Open download page</source>
+        <translation type="unfinished">Открыть страницу загрузки</translation>
+    </message>
+    <message>
+        <source>Skip this version</source>
+        <translation type="unfinished">Пропустить эту версию</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation type="unfinished">Позже</translation>
     </message>
 </context>
 </TS>

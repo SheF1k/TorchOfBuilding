@@ -253,7 +253,9 @@ if(Qt6LinguistTools_FOUND)
     # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none
         SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
-        CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp -ts ${tob_ts}
+        CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
+        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
+        DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")

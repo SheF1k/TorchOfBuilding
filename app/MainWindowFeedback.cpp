@@ -41,14 +41,14 @@ void MainWindow::addFeedbackMenus(QMenu* help) {
     // The invite link is compiled in (CMake TOB_DISCORD_URL); a build without one shows no entry.
     if (const QString discord = QString::fromUtf8(TOB_DISCORD_URL); !discord.isEmpty()) {
         help->addSeparator();
-        QAction* join = help->addAction("Join the Discord...");
+        QAction* join = help->addAction(tr("Join the Discord..."));
         join->setObjectName("joinDiscord");
-        join->setToolTip("Questions, build talk, bug reports and new versions");
+        join->setToolTip(tr("Questions, build talk, bug reports and new versions"));
         connect(join, &QAction::triggered, this, [discord] { QDesktopServices::openUrl(QUrl(discord)); });
     }
     if (!feedback::enabled()) return;
     help->addSeparator();
-    QAction* report = help->addAction("Report a bug...");
+    QAction* report = help->addAction(tr("Report a bug..."));
     report->setObjectName("reportBug");
     connect(report, &QAction::triggered, this, [this] {
         ensureResults();
@@ -62,8 +62,8 @@ void MainWindow::startFeedback() {
     feedback::markRunning(true);
     QTimer::singleShot(0, this, [this, crashed] {
         if (crashed) {
-            const auto answer = QMessageBox::question(this, "TorchOfBuilding closed unexpectedly",
-                                                      "TorchOfBuilding closed unexpectedly last time. Send a crash report?");
+            const auto answer = QMessageBox::question(this, tr("TorchOfBuilding closed unexpectedly"),
+                                                      tr("TorchOfBuilding closed unexpectedly last time. Send a crash report?"));
             if (answer == QMessageBox::Yes)
                 feedback::openReportDialog(this, nullptr, loaded_ ? &build_ : nullptr, dpsText(headlineDps_), true);
         } else if (feedback::consent() == feedback::Consent::Unasked) {

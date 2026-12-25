@@ -1,6 +1,6 @@
 # The app in other languages
 
-So far (2026-12-25): the Settings window, the Gear tab, the Crafter, the New item window and the Skills tab in Simplified
+So far (2026-12-25): the menus and the windows they open, the names of all tabs, the Settings window, the Main panel, the Build Loadouts bar, the Gear and Skills tabs, the Crafter and the New item window in Simplified
 Chinese (`zh_CN`) and Russian (`ru`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
 other tabs use too (the inventory picker, the skill picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 
@@ -37,8 +37,8 @@ version of it is deployed (`worker/README.md`); the one before files them as bug
 
 ## Translating another tab
 Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, show its game lines through `lang::line` and
-names through `lang::name`, and add its pages to `pages()` in `languages.py`. Texts that are compared or saved (tab names,
-slots, combo entries read with `currentText`) need a key of their own first: the Crafter's lists show the translation and hold
+names through `lang::name`, and add its pages to `pages()` in `languages.py`. The editing tabs are found by their English key (`tabData`: "hero", "gear"), never by the text shown; what the engine names on the Main panel is
+translated by `engineWord` (`app/MainWindow.cpp`). Texts that are compared or saved (slots, combo entries read with `currentText`) need a key of their own first: the Crafter's lists show the translation and hold
 the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` runs (`language`: Chinese, `language_ru`: Russian) of
 `tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
 

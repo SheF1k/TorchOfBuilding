@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter and the Skills tab have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills tab, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -9,6 +9,7 @@
 #include "FeedbackCheck.h"
 #include "GearView.h"
 #include "Lang.h"
+#include "LoadoutBar.h"
 #include "MainWindow.h"
 #include "NewItemWizard.h"
 #include "SettingsDialog.h"
@@ -26,11 +27,17 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QTableWidget>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
 
 #include <algorithm>
 #include <map>
@@ -40,13 +47,12 @@ namespace {
 
 using windowcheck::Check;
 
-// Names that stay as they are: files, programs, tabs the pilot leaves in English, and units.
+// Names that stay as they are: files, programs, what is typed in English, and units.
 QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
-        "Language|draft|issue|\\bID\\b|Custom modifiers|Advanced Dummy|Dummy|"
-        "File > Open|Summary|Config|Crafter|Netherrealm|Talents|Import from Game|Recalculate|"
+        "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|Scorpion Stinger Distillate uptime|Spell Damage|Helmet|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
@@ -79,12 +85,12 @@ QStringList textsIn(const QWidget& page, bool shownOnly) {
     return out;
 }
 
-void checkPage(const QWidget& page, const QString& what, const Check& check, bool shownOnly = false) {
+void checkPage(const QWidget& page, const QString& what, const Check& check, bool shownOnly = false, int least = 5) {
     const QStringList texts = textsIn(page, shownOnly);
     QStringList left;
     for (const QString& t : texts)
         if (english(t)) left << "\"" + t + "\"";
-    check(texts.size() >= 5 && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
+    check(texts.size() >= least && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
 }
 
 void checkLines(const Check& check) {
@@ -230,11 +236,87 @@ void checkCrafting(const GearEditor& gear, const nlohmann::json& build, const Ch
     check(twice.empty(), "no two choices of a list read the same in the language " + QStringList(twice.begin(), twice.end()).join(", "));
 }
 
+// The menus, the tabs' names, the Main panel, the loadouts and the windows the menus open.
+void checkMain(MainWindow& w, const Check& check, const QString& shots) {
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    QStringList left;
+    int entries = 0;
+    for (const QToolButton* button : w.findChild<QToolBar*>()->findChildren<QToolButton*>())
+        if (QMenu* menu = button->menu()) {
+            QStringList texts{button->text()};
+            for (const QAction* a : menu->actions()) texts << a->text() << a->toolTip();
+            entries += static_cast<int>(menu->actions().size());
+            for (const QString& t : texts)
+                if (english(t)) left << t;
+            menu->adjustSize();
+            save(*menu, QString("menu_%1").arg(entries));
+        }
+    for (const QTabWidget* tabs : w.findChildren<QTabWidget*>())
+        if (tabs->objectName() == "editTabs" || tabs->objectName() == "resultTabs")
+            for (int i = 0; i < tabs->count(); ++i)
+                if (++entries; english(tabs->tabText(i))) left << tabs->tabText(i);
+    check(entries > 30 && left.isEmpty(), QString("the menus and tabs: %1 names, none in English %2").arg(entries).arg(left.join(", ")));
+
+    auto* results = w.findChild<QTabWidget*>("resultTabs");
+    auto* bar = w.findChild<LoadoutBar*>();
+    check(results && bar, "the results and the loadout bar are there");
+    if (!results || !bar) return;
+    results->setCurrentIndex(0);
+    auto* crit = w.findChild<QPushButton*>("maxHitCrit");
+    auto* picker = w.findChild<QComboBox*>("dpsSkill");
+    save(w, "main");
+    for (int i = 0; i < std::max(1, picker->count()); ++i) {
+        picker->setCurrentIndex(i);
+        crit->setChecked(i % 2 == 1);
+        QApplication::processEvents();
+        checkPage(*results->widget(0), QString("the Main panel, skill %1").arg(i + 1), check, true);
+    }
+    crit->setChecked(false);
+    picker->setCurrentIndex(0);
+    save(*results->widget(0), "main_panel");
+    checkPage(*bar, "the loadout bar", check, false, 3);
+    if (LoadoutDialog* loadouts = bar->openEditor()) {
+        bar->waitForDps();
+        QStringList header;
+        for (int c = 0; c < loadouts->table()->columnCount(); ++c)
+            if (const QString t = loadouts->table()->horizontalHeaderItem(c)->text(); english(t)) header << t;
+        for (int c = 0; c < loadouts->table()->columnCount(); ++c)
+            if (const auto* cell = loadouts->table()->item(0, c); cell && english(cell->text())) header << cell->text();
+        check(header.isEmpty(), "the loadouts' table is translated " + header.join(", "));
+        checkPage(*loadouts, "Edit Loadouts", check);
+        save(*loadouts, "loadouts");
+        loadouts->hide();
+    }
+
+    // The windows the menus open wait for an answer: looked at and closed from inside.
+    for (const char* name : {"gameImport", "importCode", "shareLink", "reportBug"}) {
+        auto* entry = w.findChild<QAction*>(name);
+        if (!entry || !entry->isVisible()) continue;
+        bool seen = false;
+        const auto look = [&](QWidget* window) {
+            seen = true;
+            checkPage(*window, QString("the window of ") + name, check, true, 3);
+            save(*window, QString("window_") + name);
+            window->close();
+        };
+        QTimer::singleShot(0, &w, [&] {
+            if (QWidget* window = QApplication::activeModalWidget()) look(window);
+        });
+        entry->trigger();
+        QApplication::processEvents();
+        if (auto* report = w.findChild<QDialog*>("reportDialog"); report && !seen) look(report);
+        check(seen, QString("the menu entry opens its window: ") + name);
+    }
+}
+
 void showTab(MainWindow& w, const QString& name) {
     for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
         if (tabs->objectName() == "editTabs")
             for (int i = 0; i < tabs->count(); ++i)
-                if (tabs->tabText(i) == name) tabs->setCurrentIndex(i);
+                if (tabs->tabBar()->tabData(i).toString() == name) tabs->setCurrentIndex(i);
     QApplication::processEvents();
 }
 
@@ -274,7 +356,7 @@ void checkSkillText(const nlohmann::json& skills, const Check& check, QStringLis
 // The Skills tab on every skill and support of the build, its pickers and its hover card: nothing in English, and the
 // build as it was.
 void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
-    showTab(w, "Skills");
+    showTab(w, "skills");
     auto* skills = w.findChild<SkillsEditor*>();
     check(skills != nullptr, "the Skills tab is there");
     if (!skills) return;
@@ -336,7 +418,7 @@ void checkSkills(MainWindow& w, const Check& check, QStringList& lines, const QS
         SkillCard::hideNow();
     } else check(false, "slot 2's skill has a card");
 
-    const auto* undo = windowcheck::action(w, "Undo");
+    const auto* undo = w.findChild<QAction*>("undo");
     check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "looking through the skills changes nothing in the build");
 }
 
@@ -375,7 +457,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     check(lang::saved() == "en" && !restart->parentWidget()->isHidden(), "another one is kept and offers a restart");
 
     // The Gear tab: its own words, then every item's name and card.
-    showTab(w, "Gear");
+    showTab(w, "gear");
     std::set<QString> missing;
     int rows = 0, found = 0, items = 0;
     for (ItemTile* tile : gear->findChildren<ItemTile*>()) {
@@ -399,7 +481,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     check(items > 0 && found * 100 >= rows * 95, QString("item cards: %1 of %2 rows of %3 items are translated").arg(found).arg(rows).arg(items));
 
     // Shown in the language, kept in English.
-    const auto* undo = action(w, "Undo");
+    const auto* undo = w.findChild<QAction*>("undo");
     check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing it changes nothing in the build");
     QStringList labels = gear->inventoryLabels();
     check(!labels.isEmpty() && !labels.join(' ').contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]")), "the build's items keep their English names");
@@ -423,6 +505,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     if (dir.isEmpty()) {
         checkCrafting(*gear, build, check, {});
         checkSkills(w, check, lines, {});
+        checkMain(w, check, {});
         return;
     }
     // The offscreen platform knows no fonts: the ones the real window has (lang::start).
@@ -463,4 +546,5 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     dialog->close();
     checkCrafting(*gear, build, check, dir);
     checkSkills(w, check, lines, dir);
+    checkMain(w, check, dir);
 }

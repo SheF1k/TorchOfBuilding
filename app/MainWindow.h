@@ -89,7 +89,8 @@ private:
     // says why) and the checks the player should make.
     struct PartImport {
         QStringList done, checks;
-        QString failure;
+        QString failure;   // in English (an upload keeps it so), translated where shown
+        QString detail;    // what follows it
     };
     PartImport importPart(GamePart part, const std::string& text);
     QString gameLogPath(bool ask);   // empty when not set (ask: let the owner pick the folder first)

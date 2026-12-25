@@ -35,27 +35,45 @@ QString shortDps(double v) {
     return QString::number(v, 'f', k == 0 ? 0 : 2) + kSuffix[k];
 }
 
+// What differs between two loadouts (tob::loadoutDifferences: "2 gear", "talents"), in the app's language.
 QString names(const std::vector<std::string>& parts) {
+    static const char* const kParts[] = {
+        QT_TRANSLATE_NOOP("LoadoutDialog", "gear"), QT_TRANSLATE_NOOP("LoadoutDialog", "memory"), QT_TRANSLATE_NOOP("LoadoutDialog", "memories"),
+        QT_TRANSLATE_NOOP("LoadoutDialog", "slate"), QT_TRANSLATE_NOOP("LoadoutDialog", "slates"), QT_TRANSLATE_NOOP("LoadoutDialog", "hero"),
+        QT_TRANSLATE_NOOP("LoadoutDialog", "traits"), QT_TRANSLATE_NOOP("LoadoutDialog", "talents"),
+        QT_TRANSLATE_NOOP("LoadoutDialog", "Pactspirits"), QT_TRANSLATE_NOOP("LoadoutDialog", "follower"),
+        QT_TRANSLATE_NOOP("LoadoutDialog", "skills"), QT_TRANSLATE_NOOP("LoadoutDialog", "Config"),
+    };
     QStringList out;
-    for (const auto& p : parts) out << QString::fromStdString(p);
+    for (const auto& p : parts) {
+        const std::size_t digits = p.find_first_not_of("0123456789");
+        const std::string count = digits != std::string::npos && digits > 0 && p[digits] == ' ' ? p.substr(0, digits + 1) : std::string();
+        QString word = QString::fromStdString(p.substr(count.size()));
+        for (const char* known : kParts)
+            if (word == known) word = LoadoutDialog::tr(known);
+        out << QString::fromStdString(count) + word;
+    }
     return out.join(", ");
 }
+
+// The first loadout's name until it is renamed, in the app's language; the player's own names as they are.
+QString shownName(const std::string& name) { return name == "Default" ? LoadoutBar::tr("Default") : QString::fromStdString(name); }
 
 } // namespace
 
 LoadoutBar::LoadoutBar(QWidget* parent) : QWidget(parent) {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(4, 4, 4, 2);
-    auto* label = new QLabel("Build Loadouts");
+    auto* label = new QLabel(tr("Build Loadouts"));
     QFont f = label->font();
     f.setBold(true);
     label->setFont(f);
     row->addWidget(label);
     picker_ = new QComboBox;
     picker_->setObjectName("loadoutPicker");
-    picker_->setToolTip("Variations of this build to compare: each wears and picks its own gear, slates, Pactspirits, "
+    picker_->setToolTip(tr("Variations of this build to compare: each wears and picks its own gear, slates, Pactspirits, "
                         "talents, follower, hero, skills and Config, while the inventories stay shared, so a switch never "
-                        "deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)");
+                        "deletes anything (Ctrl+Tab: the next one, Ctrl+1 to Ctrl+9: that one; Undo takes a switch back)"));
     row->addWidget(picker_, 1);
     connect(picker_, &QComboBox::activated, this, [this](int i) {
         const int index = picker_->itemData(i).toInt();
@@ -169,12 +187,12 @@ void LoadoutBar::fill() {
     const auto list = tob::loadoutNames(build_);
     const auto known = dps();
     for (int i = 0; i < static_cast<int>(list.size()); ++i) {
-        QString text = QString::fromStdString(list[i]);
+        QString text = shownName(list[i]);
         if (known[i] && std::isfinite(*known[i])) text += "  -  " + shortDps(*known[i]);
         picker_->addItem(text, i);
     }
     picker_->insertSeparator(picker_->count());
-    picker_->addItem("Edit Loadouts...", kEditRow);
+    picker_->addItem(tr("Edit Loadouts..."), kEditRow);
     picker_->setCurrentIndex(active());
 }
 
@@ -220,12 +238,12 @@ LoadoutDialog* LoadoutBar::openEditor() {
 // --- Edit Loadouts ---
 
 LoadoutDialog::LoadoutDialog(LoadoutBar* bar, QWidget* parent) : QDialog(parent), bar_(bar) {
-    setWindowTitle("Edit Loadouts");
+    setWindowTitle(tr("Edit Loadouts"));
     setObjectName("loadoutDialog");
     resize(820, 360);
     auto* layout = new QHBoxLayout(this);
     table_ = new QTableWidget(0, 4);
-    table_->setHorizontalHeaderLabels({"Loadout", "Full DPS", "Vs active", "Differs from the active one"});
+    table_->setHorizontalHeaderLabels({tr("Loadout"), tr("Full DPS"), tr("Vs active"), tr("Differs from the active one")});
     table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
     for (int col : {0, 1, 2}) table_->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
     table_->verticalHeader()->hide();
@@ -249,27 +267,27 @@ LoadoutDialog::LoadoutDialog(LoadoutBar* bar, QWidget* parent) : QDialog(parent)
     });
     auto* side = new QVBoxLayout;
     const std::pair<const char*, const char*> buttons[] = {
-        {"Switch To", "Wear and pick what this loadout does"},
-        {"New Copy", "A new loadout with what the active one wears and picks, made active"},
-        {"New Empty", "A new loadout with the active one's hero and nothing worn or picked, made active (the slates go to "
-                      "the inventory)"},
-        {"Duplicate", "A copy of the selected loadout, put after it"},
-        {"Rename", "Rename the selected loadout (or double-click its name)"},
-        {"Delete", "Delete the selected loadout: its gear, memories, slates and prisms stay in the inventories (Undo "
-                   "brings it back)"},
-        {"Move Up", "Move the selected loadout up the list"},
-        {"Move Down", "Move the selected loadout down the list"},
+        {QT_TR_NOOP("Switch To"), QT_TR_NOOP("Wear and pick what this loadout does")},
+        {QT_TR_NOOP("New Copy"), QT_TR_NOOP("A new loadout with what the active one wears and picks, made active")},
+        {QT_TR_NOOP("New Empty"), QT_TR_NOOP("A new loadout with the active one's hero and nothing worn or picked, made active (the slates go to "
+                      "the inventory)")},
+        {QT_TR_NOOP("Duplicate"), QT_TR_NOOP("A copy of the selected loadout, put after it")},
+        {QT_TR_NOOP("Rename"), QT_TR_NOOP("Rename the selected loadout (or double-click its name)")},
+        {QT_TR_NOOP("Delete"), QT_TR_NOOP("Delete the selected loadout: its gear, memories, slates and prisms stay in the inventories (Undo "
+                   "brings it back)")},
+        {QT_TR_NOOP("Move Up"), QT_TR_NOOP("Move the selected loadout up the list")},
+        {QT_TR_NOOP("Move Down"), QT_TR_NOOP("Move the selected loadout down the list")},
     };
     for (const auto& [name, tip] : buttons) {
-        auto* b = new QPushButton(name);
-        b->setToolTip(tip);
+        auto* b = new QPushButton(tr(name));
+        b->setToolTip(tr(tip));
         b->setAutoDefault(false);
         connect(b, &QPushButton::clicked, this, [this, name] { act(name); });
         buttons_[name] = b;
         side->addWidget(b);
     }
     side->addStretch(1);
-    auto* close = new QPushButton("Close");
+    auto* close = new QPushButton(tr("Close"));
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     side->addWidget(close);
     layout->addLayout(side);
@@ -294,11 +312,11 @@ void LoadoutDialog::refresh() {
     const std::optional<double> base = active < static_cast<int>(dps.size()) ? dps[active] : std::nullopt;
     table_->setRowCount(static_cast<int>(list.size()));
     for (int i = 0; i < static_cast<int>(list.size()); ++i) {
-        auto* name = new QTableWidgetItem(QString::fromStdString(list[i]));
+        auto* name = new QTableWidgetItem(shownName(list[i]));
         QFont f = name->font();
         f.setBold(i == active);
         name->setFont(f);
-        name->setToolTip(i == active ? "The active loadout" : "Double-click to rename");
+        name->setToolTip(i == active ? tr("The active loadout") : tr("Double-click to rename"));
         table_->setItem(i, 0, name);
         auto cell = [this, i](int col, const QString& text, const QString& colour = {}) {
             auto* item = new QTableWidgetItem(text);
@@ -307,9 +325,9 @@ void LoadoutDialog::refresh() {
             table_->setItem(i, col, item);
         };
         const bool known = i < static_cast<int>(dps.size()) && dps[i];
-        cell(1, !known ? "..." : std::isfinite(*dps[i]) ? shortDps(*dps[i]) : "Failed");
+        cell(1, !known ? "..." : std::isfinite(*dps[i]) ? shortDps(*dps[i]) : tr("Failed"));
         QString change, colour;
-        if (i == active) change = "Active";
+        if (i == active) change = tr("Active");
         else if (known && base && *base > 0 && std::isfinite(*dps[i])) {
             const double c = *dps[i] / *base - 1.0;
             change = dpsPercent(c) + "  (" + (*dps[i] >= *base ? "+" : "-") + shortDps(std::abs(*dps[i] - *base)) + ")";
@@ -317,7 +335,7 @@ void LoadoutDialog::refresh() {
         }
         cell(2, change, colour);
         const auto diff = i == active ? std::vector<std::string>{} : tob::loadoutDifferences(build, active, i);
-        cell(3, i == active ? QString() : diff.empty() ? "The same" : names(diff));
+        cell(3, i == active ? QString() : diff.empty() ? tr("The same") : names(diff));
     }
     table_->resizeRowsToContents();
     const int row = keep >= 0 && keep < table_->rowCount() ? keep : active;
@@ -342,9 +360,9 @@ void LoadoutDialog::act(const QString& what) {
         table_->selectRow(row + 1);
     } else if (what == "Delete") {
         const QString name = table_->item(row, 0)->text();
-        if (QMessageBox::question(this, "Delete loadout",
-                                  "Delete the loadout \"" + name + "\"? Its gear, memories, slates and prisms stay in the "
-                                  "inventories; Undo brings the loadout back.") == QMessageBox::Yes)
+        if (QMessageBox::question(this, tr("Delete loadout"),
+                                  tr("Delete the loadout \"%1\"? Its gear, memories, slates and prisms stay in the "
+                                     "inventories; Undo brings the loadout back.").arg(name)) == QMessageBox::Yes)
             bar_->remove(row);
     }
 }

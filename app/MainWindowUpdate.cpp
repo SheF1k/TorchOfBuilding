@@ -28,7 +28,7 @@ QString resumePath() {
 } // namespace
 
 void MainWindow::addUpdateMenus(QMenu* help) {
-    QAction* now = help->addAction("Check for updates...");
+    QAction* now = help->addAction(tr("Check for updates..."));
     now->setObjectName("checkUpdates");
     connect(now, &QAction::triggered, this, [this] { updater::run(this, true, [this] { return closeForUpdate(); }); });
 }
@@ -81,8 +81,8 @@ bool MainWindow::resumeAfterUpdate() {
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) tabs->setCurrentIndex(resume.value("editTab", tabs->currentIndex()));
     if (auto* tabs = findChild<QTabWidget*>("resultTabs")) tabs->setCurrentIndex(resume.value("resultTab", tabs->currentIndex()));
     if (resume.value("from", std::string()) == TOB_VERSION) return true;   // a restart (restartApp), not an update
-    statusBar()->showMessage(QString("Updated from %1 to " TOB_VERSION ": your build is back as you left it")
-                                 .arg(QString::fromStdString(resume.value("from", std::string("an older version")))), 15000);
+    statusBar()->showMessage(tr("Updated from %1 to %2: your build is back as you left it")
+                                 .arg(resume.contains("from") ? QString::fromStdString(resume.value("from", std::string())) : tr("an older version"), TOB_VERSION), 15000);
     return true;
 }
 
