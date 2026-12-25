@@ -10,8 +10,8 @@
 // - A Merged Magus' own Life regeneration, 4% (owner, 2026-11-07), is every Magus'. ASSUMED.
 //
 // - Damage transferred from you (Defences::transfers): what your mitigation leaves of a hit, its share off the Minion's Life and
-//   Energy Shield. ASSUMED: nothing of the Minion's lowers it again, but one immune to all damage takes none; one Minion can get
-//   every line's share of the same hit; a Barrier's part is not taken off first.
+//   Energy Shield. Nothing of the Minion's lowers it again, but one immune to all damage takes none (owner, 2026-12-25).
+//   ASSUMED: one Minion can get every line's share of the same hit; a Barrier's part is not taken off first.
 //
 // Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
 // known), "removes X% Max Life from Spirit Magi", and enemy penetration or map lines.
