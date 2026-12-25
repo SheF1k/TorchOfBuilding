@@ -15,8 +15,8 @@ TEST_CASE("Netherrealm: the owner's Singing Sand modifiers (game log, 2026-12-25
     const MapLine low = readMapLine("At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times.");
     CHECK(low.kind == Kind::Counted);
     CHECK(low.lines == std::vector<std::string>{"-27% additional damage when at Low Life"});
-    // Mana Regeneration and a monster's own Avoidance are not in the calculation: said, never dropped.
-    CHECK(readMapLine("-50% additional Mana Regeneration Speed for you").kind == Kind::NotCounted);
+    // A monster's own Avoidance is up only some of the time (owner): said, never dropped.
+    CHECK(readMapLine("-50% additional Mana Regeneration Speed for you").kind == Kind::Counted);
     CHECK(readMapLine("Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.").kind == Kind::NotCounted);
     CHECK(readMapLine("Rare monsters inflict 3 Affliction inflicted per second").lines ==
           std::vector<std::string>{"+100% additional Damage Over Time taken"});
@@ -140,8 +140,7 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
     CHECK(lines("When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain by -2% for 5 s, up to 5 stacks.") ==
           Lines{"-10% Life Regain and Energy Shield Regain"});
     // Not in the calculation: each said.
-    for (const char* text : {"Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)",
-                             "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.",
+    for (const char* text : {"-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.",
                              "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50",
                              "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.",
                              "Some wording no map has shown yet"}) {
@@ -155,8 +154,7 @@ TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)")
     const std::string stays = " This effect persists even when you enter the Full Life status again.";
     CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage when not at Full Life"});
     CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken when not at Full Life"});
-    // Rare monsters' own healing is not in the calculation.
-    CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").kind == Kind::NotCounted);
+    CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").extraLife == Approx(0.3));
     nlohmann::json build = attackBuild(false, false);
     build["extra_lines"].push_back("+20% Erosion Resistance");
     const GameData data = attackData();
@@ -320,7 +318,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 115);
+    CHECK(counted >= 132);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -461,8 +459,7 @@ TEST_CASE("Netherrealm: attacks from afar go by the Config's distance") {
 
 TEST_CASE("Netherrealm: Armor taken by Rare monsters' hits, and what no source gives") {
     CHECK(readMapLine("When Rare monsters hit a target, they reduce the target's Armor by -60% for 4 s").lines == std::vector<std::string>{"-60% additional Armor"});
-    for (const char* text : {"When Magic and Rare monsters are defeated, there is a 100% chance to inflict Rot on you. Lasts for 5s",
-                             "Monsters deal +15% additional damage to Life"}) {
+    for (const char* text : {"When Magic and Rare monsters are defeated, there is a 100% chance to inflict Rot on you. Lasts for 5s"}) {
         INFO(text);
         CHECK(readMapLine(text).kind == Kind::NotCounted);
         CHECK(readMapLine(text).note != "The calculation does not read this wording");
@@ -641,4 +638,79 @@ TEST_CASE("Netherrealm: Blessings and Fervor lost by the clock count, those lost
     CHECK(readMapLine("When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second").kind == Kind::NotCounted);
     const MapReport r = onDeepSpace({"You lose 4 stacks of Blessing every 2 s"}, "Gains a stack of Focus Blessing per 2 s while standing still");
     CHECK(r.rows[0].damage == Approx(1.025 / 1.2 - 1.0));
+}
+
+TEST_CASE("Netherrealm: Rare monsters that heal once or gain Energy Shield take longer to kill (owner, 2026-12-25)") {
+    const std::pair<const char*, double> kLines[] = {
+        {"Upon being hit for the first time, Rare monsters additionally restore 90% Max Life within 3 s", 0.9},
+        {"Upon entering the Low Life status for the first time, Rare monsters restore 35% Max Life within 2 s", 0.35},
+        {"When receiving damage over 40% Max Life within 2 s, Rare monsters restore additional Life equal to 20% Max Life within 1 s. (Can only be triggered once.)", 0.2},
+        {"Adds Energy Shield equal to 18% of Life to Magic and Rare monsters", 0.18}, {"Adds Energy Shield equal to 35% of Max Life to Rare monsters", 0.35},
+        {"Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)", 0.4}};
+    for (const auto& [text, extra] : kLines) {
+        INFO(text);
+        const MapLine line = readMapLine(text);
+        CHECK(line.kind == Kind::Counted);
+        CHECK(line.extraLife == Approx(extra));
+        CHECK(line.elites);
+    }
+    // Shares of the same Life add up, on top of the monsters' own extra Life; the DPS stays.
+    const MapReport r = onDeepSpace({kLines[1].first, kLines[4].first, "+15% additional monster Life"});
+    CHECK(r.lifeFactor == Approx(1.7 * 1.15));
+    CHECK(r.killTime == Approx(1.7 * 1.15));
+    CHECK(r.map.uncappedDps == Approx(r.town.uncappedDps));
+}
+
+TEST_CASE("Netherrealm: what is left out on purpose says why (owner, 2026-12-25)") {
+    const std::pair<const char*, const char*> kLines[] = {
+        {"Normal and Magic monster gain 46% Damage Avoidance Chance and take +8% additional Damage Over Time", "Only Normal and Magic monsters"},
+        {"-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.", "Only Normal and Magic monsters"},
+        {"Adds Energy Shield equal to 124% of Max Life to Magic monsters", "Only Normal and Magic monsters"},
+        {"Rare monsters gain 3% Damage Avoidance Chance every after taking 1 hits. (Stacks up to 15 times.)", "Up only some of the time"},
+        {"Upon receiving Area Hit Damage, Rare monsters gain 30% Damage Avoidance Chance for 5 s. Cooldown: 10 s.", "Up only some of the time"},
+        {"Rare monsters have a 50% chance to gain a 5-meter radius protective dome (Enemies outside the dome cannot deal Damage to those inside)", "Only while you stand outside the dome"},
+        {"-50% additional damage taken for Full Life Rare monsters", "Only until your first hit"},
+        {"+50% Injury Buffer for Rare monsters", "It puts your hits off for 4 s, it does not lower them"},
+        {"Rare monsters' next attack cannot be evaded every after 2 s", "Up only some of the time"},
+        {"-60% Duration for Damage Over Time effects received by Rare monsters", "Only for builds that deal Damage Over Time"},
+        {"+20% Attack, Cast, and Movement Speed for monsters", "They hit more often, not harder"}};
+    for (const auto& [text, note] : kLines) {
+        INFO(text);
+        CHECK(readMapLine(text).kind == Kind::NotCounted);
+        CHECK(readMapLine(text).note == note);
+    }
+}
+
+TEST_CASE("Netherrealm: monsters' extra damage to Life or Energy Shield empties that pool faster") {
+    auto run = [](const std::string& line, bool shield) {
+        nlohmann::json build = attackBuild(false, false);
+        if (shield) build["extra_lines"].push_back("+1000 Max Energy Shield");
+        return netherrealmReport(attackData(), build, {0, {line}});
+    };
+    const MapReport life = run("Monsters deal +15% additional damage to Life", false);
+    REQUIRE(life.town.defences.maxEnergyShield == Approx(0.0));
+    CHECK(life.map.defences.fireEhp.maxHit == Approx(life.town.defences.fireEhp.maxHit / 1.15));
+    CHECK(run("Monsters deal +15% additional damage to Energy Shield", false).rows[0].toughness == Approx(0.0).margin(1e-9));
+    const MapReport both = run("Monsters deal +15% additional damage to Energy Shield", true);
+    const Defences& d = both.town.defences;
+    REQUIRE(d.maxEnergyShield > 0.0);
+    CHECK(both.map.defences.ehpPool == Approx(d.ehpPool - d.maxEnergyShield + d.maxEnergyShield / 1.15));
+    // By the damage the main skill deals: this one attacks.
+    CHECK(run("Rare monsters deal +23% additional damage to Life for 4 s when they take Attack Damage", false).rows[0].toughness == Approx(1.0 / 1.23 - 1.0));
+    CHECK(run("Rare monsters deal +23% additional damage to Energy Shield for 4 s when they take Spell Damage", true).rows[0].line.lines.empty());
+}
+
+TEST_CASE("Netherrealm: Energy Shield Charge and Mana Regeneration lines show among the changes") {
+    for (const char* text : {"Player -46% additional Energy Shield Charge Speed", "When Rare monsters hit a target, they additionally increase the target's Energy Shield Charge Speed by -46% for 4 s"}) {
+        INFO(text);
+        const MapReport r = onDeepSpace({text}, "+1000 Max Energy Shield");
+        CHECK(r.map.defences.energyShieldChargeSpeedMultiplier == Approx(0.54));
+        CHECK(r.rows[0].other);
+        CHECK_FALSE(onDeepSpace({text}).rows[0].other);   // no Energy Shield
+    }
+    CHECK(readMapLine("When Magic monsters deal damage to a target, the target additionally -23% Energy Shield Charge Speed for 5 s").kind == Kind::Counted);
+    CHECK(onDeepSpace({"+58% Energy Shield Charge Interval for you"}, "+1000 Max Energy Shield").map.defences.energyShieldChargeIntervalMultiplier == Approx(1.58));
+    const MapReport mana = onDeepSpace({"-50% additional Mana Regeneration Speed for you"}, "+40% Mana Regeneration Speed");
+    CHECK(mana.map.defences.manaRegenSpeedMultiplier == Approx(0.7));
+    CHECK(mana.rows[0].other);
 }

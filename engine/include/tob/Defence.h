@@ -57,6 +57,7 @@ struct Defences {
     // Scale the charge rate and the delay independently at the configured shield snapshot.
     double energyShieldChargeSpeedMultiplier = 1.0;
     double energyShieldChargeIntervalMultiplier = 1.0;
+    double manaRegenSpeedMultiplier = 1.0;
 
     double currentPoolsLossOnCast = 0.0;
     // Amounts lost for one skill cast, using the Life and Energy Shield just before that cast.

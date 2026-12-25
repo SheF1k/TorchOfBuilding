@@ -51,11 +51,11 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     check(tab.page->slotNames() == QStringList{"Sinful Plunder Compass", "Novel Compass"} && tab.page->affixes().isEmpty() &&
               std::abs(with.map.uncappedDps / bare.map.uncappedDps - 0.7) < 1e-6 && std::abs(with.lifeFactor - 1.1) < 1e-9,
           "Netherrealm: Compasses in their slots give -30% damage and +10% monster Life");
-    tab.page->addAffix("-50% additional Mana Regeneration Speed for you");
+    tab.page->addAffix("Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.");
     tab.page->addAffix("-26% additional player Armor");
     tab.page->calculate();
     lines << "     Netherrealm, by hand: " + tab.page->affixes().join("; ") + "; changes: " + tab.page->rows(false).join("; ");
-    check(tab.page->affixes().first() == "!-50% additional Mana Regeneration Speed for you | Not counted" && tab.page->affixes().last().contains("toughness"),
+    check(tab.page->affixes().first() == "!Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time. | Not counted" && tab.page->affixes().last().contains("toughness"),
           "Netherrealm: an affix the calculation lacks says so, a dangerous one is marked");
     // The lists behind the slots and Add affix, by keyboard.
     auto pick = [&](QAbstractButton* button, const QString& typed) {

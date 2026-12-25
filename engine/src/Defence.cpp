@@ -305,7 +305,9 @@ Defences calculateDefences(const BuildState& build) {
         if (!cfg.var(var)) cfg.vars[var] = value;
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
 
-    const double life = std::max(0.0, d.unsealedLife), shield = std::max(0.0, d.maxEnergyShield);
+    // "Monsters deal +15% additional damage to Life" / "... to Energy Shield" (a Netherrealm map's): that pool goes as much faster.
+    const double life = std::max(0.0, d.unsealedLife) / db.more({"MonsterDamageToLife"}, ectx);
+    const double shield = std::max(0.0, d.maxEnergyShield) / db.more({"MonsterDamageToShield"}, ectx);
     const double bypass = std::clamp(db.sum(ModType::Base, {"EnergyShieldBypass"}, ectx) / 100.0, 0.0, 1.0);
     const double beforeMana = bypass > 0.0 ? std::min(life / bypass, life + shield) : life + shield;
     const double manaFirst = std::clamp(db.sum(ModType::Base, {"ManaBeforeLife"}, ectx) / 100.0, 0.0, 1.0);
@@ -326,6 +328,8 @@ Defences calculateDefences(const BuildState& build) {
 
     d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
     d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+
+    d.manaRegenSpeedMultiplier = std::max(0.0, scaled(db, "ManaRegenSpeed", 1.0, ectx));
 
     d.currentPoolsLossOnCast = std::clamp(db.sum(ModType::Base, {"CurrentPoolsLossOnCast"}, ectx), 0.0, 100.0);
 

@@ -412,6 +412,10 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
         mod.conditions.push_back({"", true, "metres from the dummy", std::stod(nm[2].str()) + 1e-6});
         return single(std::move(mod));
     }
+    // A map's "Monsters deal +15% additional damage to Life", as readMapLine writes it.
+    static const Re kMonsterDamageTo = re(R"(^([+-][\d.]+)% additional monster damage to (life|energy shield)$)");
+    if (rxMatch(whole, nm, kMonsterDamageTo))
+        return single(make(nm[2].str() == "life" ? "MonsterDamageToLife" : "MonsterDamageToShield", ModType::Additional, std::stod(nm[1].str())));
     // A Netherrealm map's "+25% Erosion Resistance Penetration for Rare monsters", as readMapLine writes it: off your
     // capped resistance when they damage you. ASSUMED: like yours, it can take a resistance below 0.
     static const Re kMonsterPenetration = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance penetration$)");
