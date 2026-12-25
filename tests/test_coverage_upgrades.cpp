@@ -115,7 +115,8 @@ TEST_CASE("Coverage upgrades: changes to the same part of the build stay apart")
     json line = {{"place", "Gloves|line"}};
     line["change"] = json::array({patch("replace", "/items/2/lines/0", "+90% damage")});
     const json options = {gloves("damage", {"+100% additional damage"}), affix, line};
-    for (const auto& set : answer(request(options)).at("sets")) {
+    const auto got = answer(request(options));   // named: the loop would read a dead temporary
+    for (const auto& set : got.at("sets")) {
         const auto in = places(set);
         CHECK_FALSE((std::ranges::find(in, "Gloves") != in.end() && std::ranges::find(in, "Gloves|line") != in.end()));
     }
