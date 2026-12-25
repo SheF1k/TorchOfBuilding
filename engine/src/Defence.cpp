@@ -234,6 +234,11 @@ Defences calculateDefences(const BuildState& build) {
     d.evadeChance = evade(d.evasion);
     const bool noSpellPenalty = db.sum(ModType::Base, {"NoSpellEvasionPenalty"}, ctx) > 0.0;
     d.spellEvadeChance = evade(d.evasion * (noSpellPenalty ? 1.0 : kSpellEvasionShare) * db.more({"SpellEvasion"}, ctx));
+    // A Netherrealm map's "Unlucky Evasion": rolled twice, the worse one kept, as Unlucky crits are.
+    if (db.flag("EvasionUnlucky", ctx)) {
+        d.evadeChance *= d.evadeChance;
+        d.spellEvadeChance *= d.spellEvadeChance;
+    }
     d.avoidChance = std::clamp(db.sum(ModType::Base, {"AvoidDamage"}, ctx) / 100.0, 0.0, kAvoidCap);
 
     // "0.5% Elemental Resistance per 3000 Armor" reads the Armor and Evasion above.

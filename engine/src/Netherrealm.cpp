@@ -66,7 +66,10 @@ std::optional<MapLine> triggeredLine(const MapLine& line) {
     static const std::regex kShield(R"(^upon receiving damage beyond [\d.]+% max energy shield recently, you have ([+-][\d.]+)% additional max energy shield\. \(can be triggered up to (\d+) times?)", kFlags);
     static const std::regex kRegain(R"(increase the target's energy shield and life regain by ([+-][\d.]+)% for [\d.]+ ?s, up to (\d+) stacks?)", kFlags);
     static const std::regex kArmor(R"(^([+-][\d.]+)% additional player (armor|evasion|max life|max energy shield)\.?$)", kFlags);
+    static const std::regex kLowShield(R"(^upon entering the low energy shield status(?: for the first time)?, the player ([+-][\d.]+)% additional max energy shield\.?$)", kFlags);
     std::smatch m;
+    if (std::regex_search(line.text, m, kLowShield))
+        return asMod(line, m[1].str() + "% additional Max Energy Shield", "After you fall to Low Energy Shield");
     if (std::regex_search(line.text, m, kBlock))
         return asMod(line, m[1].str() + "% Attack and Spell Block Chance", "After you block");
     if (std::regex_search(line.text, m, kShield))
@@ -147,6 +150,9 @@ std::optional<MapLine> plainLine(const MapLine& line) {
         wording(R"(^([+-][\d.]+)% additional monster damage\.?$)", "% additional damage taken", ""),
         wording(R"(^rare monsters make the target take ([+-][\d.]+)% additional damage for [\d.]+ ?s\.(?: stacks up to (\d+) times?\.?)?$)", "% additional damage taken", kRare),
         wording(R"(^when rare monsters hit a target, they reduce the target's armor by ([+-][\d.]+)% for [\d.]+ ?s\.?$)", "% additional Armor", kHit),
+        wording(R"(^when (?:magic and )?rare monsters hit a target, they additionally increase the target's life regain by ([+-][\d.]+)% for [\d.]+ ?s(?:, up to (\d+) stacks?)?\.?$)", "% Life Regain", kHit),
+        wording(R"(^when (?:magic and )?rare monsters deal damage to a target, they additionally increase the target's energy shield and life regain interval by ([+-][\d.]+)% for [\d.]+ ?s\.?$)",
+                "% additional Regain Interval", kHit),
         wording(R"(^when magic monsters deal damage to a target, they additionally increase the target's life regeneration speed by ([+-][\d.]+)% for [\d.]+ ?s\.?$)",
                 "% additional Life Regeneration Speed", "Near Magic monsters"),
     };
@@ -303,6 +309,14 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
         return asMod(line, "Enemies " + m[1].str() + "% additional damage taken when having at least 1 crowd control types",
                      "Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)");
     if (has(text, kResistance)) return asMod(line, text);
+    // Times what the Config's enemy has.
+    static const std::regex kMore(R"(^(\+[\d.]+% additional) (?:monster (armor|(?:fire|cold|lightning|erosion|elemental) resistance)|(armor) for monsters)\.?$)", kFlags);
+    if (std::regex_search(text, m, kMore)) return asMod(line, m[1].str() + " monster " + lower(m[2].matched ? m[2] : m[3]));
+    static const std::regex kUnlucky(R"(^when (?:magic and )?rare monsters hit a target, they will give the target unlucky evasion for [\d.]+ ?s\.?$)", kFlags);
+    if (has(text, kUnlucky)) return asMod(line, "Monsters give you Unlucky Evasion", "While monsters are hitting you: your evasion is rolled twice, the worse one kept");
+    static const std::regex kCursed(R"(^([+-][\d.]+)% additional damage taken for cursed rare monsters\.?$)", kFlags);
+    if (std::regex_search(text, m, kCursed))
+        return asMod(line, "Cursed enemies " + m[1].str() + "% additional damage taken", "Only on a build that Curses enemies");
     // On top of the monsters' 5% and 150% (Defence.cpp).
     static const std::regex kCrits(R"(^\+([\d,]+) base critical strike rating(?: and \+([\d.]+)% critical strike damage)? for monsters\.?$)", kFlags);
     if (std::regex_search(text, m, kCrits)) {

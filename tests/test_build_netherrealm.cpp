@@ -276,6 +276,12 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
         {"+10% additional monster damage", "+10% additional damage taken"},
         {"-10% Elemental Resistance within 2 s when you receive damage", "-10% Elemental Resistance"},
         {"-10% Erosion Resistance within 5s when you receive damage. Stacks up to 4 times.", "-40% Erosion Resistance"},
+        {"Upon entering the Low Energy Shield status for the first time, the player -10% additional Max Energy Shield", "-10% additional Max Energy Shield"},
+        {"When Rare monsters hit a target, they additionally increase the target's Life Regain by -2% for 5 s, up to 5 stacks", "-10% Life Regain"},
+        {"When Magic and Rare monsters deal damage to a target, they additionally increase the target's Energy Shield and Life Regain Interval by +10% for 4 s", "+10% additional Regain Interval"},
+        {"+10% additional Armor for monsters", "+10% additional monster armor"},
+        {"+10% additional Monster Armor", "+10% additional monster armor"},
+        {"+10% additional Monster Elemental Resistance", "+10% additional monster elemental resistance"},
         {"-10% additional Armor within 5s when you receive damage.", "-10% additional Armor"},
         {"-10% additional Evasion for you for 2 s when you are hit", "-10% additional Evasion"},
         {"-10% Block Ratio for you for 5 s when you block", "-10% Block Ratio"},
@@ -294,7 +300,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
     CHECK(readMapLine("+10% additional monster Life").lifeFactor == Approx(1.1));
     CHECK(readMapLine("The stage has 2 more Rare monsters with Cold Blessing").kind == Kind::NoEffect);
     // One monster's own state, your distance or an ailment on you is not guessed at.
-    for (const char* given : {"-10% additional damage taken for Cursed Rare monsters", "You lose 5 Blur Rating every second"}) {
+    for (const char* given : {"Magic and Rare monsters can fire +3 additional Projectiles", "You lose 5 Blur Rating every second"}) {
         INFO(given);
         CHECK(readMapLine(given).kind == Kind::NotCounted);
     }
@@ -415,6 +421,31 @@ TEST_CASE("Netherrealm: monsters' crits go up from 5% and 150% (owner, 2026-12-2
     CHECK(r.map.defences.fireEhp.maxHit == Approx(r.town.defences.fireEhp.maxHit));   // a normal hit's
     CHECK(r.rows[0].toughness == Approx(1.025 / 1.96 - 1.0));
     CHECK(run("+100% Critical Strike Damage Mitigation").rows[0].toughness == Approx(0.0).margin(1e-9));
+}
+
+TEST_CASE("Netherrealm: monsters' Armor and resistance times more, Unlucky Evasion, Cursed Rare monsters") {
+    auto run = [&](const std::string& line, const std::vector<std::string>& own = {}, const std::vector<std::string>& flags = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : own) build["extra_lines"].push_back(l);
+        for (const std::string& f : flags) build["config"]["flags"].push_back(f);
+        return netherrealmReport(attackData(), build, {0, {line}});
+    };
+    CHECK(run("+50% additional Armor for monsters").rows[0].damage < -0.01);
+    // Fire damage only feels the elemental one.
+    const GameData& data = gameData();
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    const nlohmann::json mia = nlohmann::json::parse(file);
+    CHECK(netherrealmReport(data, mia, {0, {"+50% additional Monster Elemental Resistance"}}).rows[0].damage < -0.01);
+    CHECK(netherrealmReport(data, mia, {0, {"+50% additional Monster Erosion Resistance"}}).rows[0].damage == Approx(0.0).margin(1e-9));
+    const MapReport evasion = run("When Magic and Rare monsters hit a target, they will give the target Unlucky Evasion for 8 s", {"+20000 Evasion"});
+    const double chance = evasion.town.defences.evadeChance;
+    REQUIRE(chance > 0.1);
+    CHECK(evasion.map.defences.evadeChance == Approx(chance * chance));
+    CHECK(evasion.rows[0].other);
+    const std::string cursed = "-20% additional damage taken for Cursed Rare monsters";
+    CHECK(readMapLine(cursed).elites);
+    CHECK(run(cursed).rows[0].damage == Approx(0.0).margin(1e-9));
+    CHECK(run(cursed, {}, {"cursed"}).rows[0].damage == Approx(-0.2));
 }
 
 TEST_CASE("Netherrealm: attacks from afar go by the Config's distance") {

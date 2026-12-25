@@ -301,7 +301,7 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     });
     // Regain (tlidb Regain manual): on hit, a share of missing Life or Energy Shield at once, up to 30%, every 0.5 s.
     // No DPS effect; Defence.cpp shows it (Twinblade Onslaught turns a share into Restoration Over Time).
-    escapist(R"(^\+?([\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
+    escapist(R"(^([+-]?[\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
         out.push_back(make(m[2].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Base, std::stod(m[1].str())));
     });
     // Backup Power: "When inflicting Numbed, restores 3% Missing Life and Energy Shield. Interval: 0.2 s" (owner,

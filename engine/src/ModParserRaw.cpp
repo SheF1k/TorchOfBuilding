@@ -415,6 +415,18 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     static const Re kEnemyCrits = re(R"(^\+([\d.]+)(%?) enemy critical strike (rating|damage)$)");
     if (rxMatch(whole, nm, kEnemyCrits) && (nm[2].length() > 0) == (nm[3].str() == "damage"))
         return single(make(nm[3].str() == "damage" ? "EnemyCritDamage" : "EnemyCritRating", ModType::Base, std::stod(nm[1].str())));
+    // Netherrealm maps' monsters, as readMapLine writes them: "+X% additional Armor for monsters" and "+X% additional
+    // Monster Elemental Resistance" multiply what the Config's enemy has; "Unlucky Evasion": Defence.cpp.
+    static const Re kMonsterMore = re(R"(^\+([\d.]+)% additional monster (armor|(?:fire|cold|lightning|erosion|elemental) resistance)$)");
+    if (rxMatch(whole, nm, kMonsterMore)) {
+        const std::string what = nm[2].str();
+        if (what == "armor") return single(make("EnemyArmor", ModType::Increased, std::stod(nm[1].str())));
+        Mod mod = make("EnemyResistanceIncrease", ModType::Base, std::stod(nm[1].str()));
+        mod.damageTypes = resistanceTypes(what.substr(0, what.find(' ')));
+        return single(std::move(mod));
+    }
+    static const Re kUnluckyEvasion = re(R"(^monsters give you unlucky evasion$)");
+    if (rxMatch(whole, nm, kUnluckyEvasion)) return single(make("EvasionUnlucky", ModType::Flag, 1.0));
     // A Netherrealm map's "+30% Monster Fire Resistance" (the owner's game log, 2026-12-25): all its monsters.
     static const Re kMonsterResistance = re(R"(^\+?([\d.]+)% monster (fire|cold|lightning|erosion|elemental) resistance$)");
     if (rxMatch(whole, nm, kMonsterResistance)) {
