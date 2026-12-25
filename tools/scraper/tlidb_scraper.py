@@ -532,6 +532,11 @@ def parse_legendary(slug: str, html: str) -> dict:
     if slug in RANDOM_REPEATS:
         entry["random_repeats"] = True
     pick_one_pair(entry)
+    alternatives = [ids for card in cards if (card_header(card) or "Normal") == "Normal"
+                    for div in card.select(".tierParent div")
+                    if len(ids := [int(m["data-modifier-id"]) // 10 for m in div.find_all("span", recursive=False)
+                                   if m.has_attr("data-modifier-id")]) > 1]
+    pick_alternatives(entry, alternatives)
     return entry
 
 
@@ -580,6 +585,45 @@ def pick_one_pair(entry: dict) -> None:
     entry["lines"] = [l for l in entry["lines"] if not any(l["id"] in pair for pair in ids)]
     entry["random_at"] = {group: at}
     entry["pair_ids"] = {group: ids}   # the game log names the pair by its lines' ids (app/GameLog.cpp)
+
+
+# What the Crafter calls each line of pick_alternatives, in the card's order.
+ALTERNATIVE_LINES = {
+    "Royal_Cycle": ["Fire Damage Line", "Lightning Damage Line", "Cold Damage Line"],
+    "Revered_Light": ["Beam Line"],
+    "Imperious_Verdict": ["Focus Skill Level Line", "Max Life or Energy Shield Line", "Focus Skill Slot Line"],
+    "Iron_and_Bloom": ["Multistrike Count Line"],
+    "Mind_Infusion": ["Triggered Skill Line"],
+}
+
+
+def pick_alternatives(entry: dict, alternatives: list[list[int]]) -> None:
+    """Fixed lines tlidb puts together, a line break apart, are alternatives: the item has one of them (owner's in-game
+    cards, 2026-12-25: all five of ALTERNATIVE_LINES; the ones of PICK_ONE_PAIRS were ruled so before). A Royal Cycle's
+    read the same and differ in what they become when corroded. Each becomes one line that rolls one of them.
+    An Imperious Verdict's three roll separately (owner, same day)."""
+    by_id = {l["id"]: l for l in entry["lines"]}
+    alternatives = [ids for ids in alternatives if all(i in by_id for i in ids)]   # not pick_one_pair's
+    if not alternatives:
+        return
+    names = ALTERNATIVE_LINES.get(entry["slug"], [])
+    if len(names) != len(alternatives):
+        print(f"{entry['name']}: name its {len(alternatives)} alternative lines in ALTERNATIVE_LINES")
+        names = [f"Random Line {k + 1}" for k in range(len(alternatives))]
+    gone = {i for ids in alternatives for i in ids}
+    order = []
+    for name, ids in zip(names, alternatives):
+        group = f"<{name}>"
+        lines = [by_id[i] for i in ids]
+        entry["variants"][group] = [l["text"] for l in lines]
+        entry["variants"][group + " Corroded"] = [l.get("corroded", l["text"]) for l in lines]
+        at = entry["lines"].index(lines[0])
+        entry.setdefault("random_at", {})[group] = sum(1 for l in entry["lines"][:at] if l["id"] not in gone)
+        entry.setdefault("pair_ids", {})[group] = [[i] for i in ids]
+        order.append(group)
+    if len(entry.get("random_order", []) + order) > 1:
+        entry["random_order"] = entry.get("random_order", []) + order
+    entry["lines"] = [l for l in entry["lines"] if l["id"] not in gone]
 
 
 def cmd_bulk(f: Fetcher, kind: str, dry_run: bool) -> None:
