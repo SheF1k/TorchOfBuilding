@@ -1410,7 +1410,8 @@
    "lines": [
     "+40% Drop Quantity",
     "In Netherrealm stages, monsters take -30% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_2_2_Icon_128.png"
   },
   {
    "name": "Sinful Plunder Compass (Artifact)",
@@ -1418,14 +1419,16 @@
    "lines": [
     "+80% Drop Quantity",
     "In Netherrealm stages, monsters take -50% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_3_2_Icon_128.png"
   },
   {
    "name": "Transgression Plunder Compass",
    "kind": "Compass",
    "lines": [
     "When defeating Rare monsters, +3% additional Drop Quantity for Normal monsters and -2% additional damage dealt by you. Stacks up to 30 time(s)"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIQ_3_1_Icon_128.png"
   },
   {
    "name": "Novel Compass",
@@ -1433,7 +1436,8 @@
    "lines": [
     "+30% drop Rarity",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIR_1_1_Icon_128.png"
   },
   {
    "name": "Lavish Novel Compass",
@@ -1441,7 +1445,8 @@
    "lines": [
     "+100% drop Rarity",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIR_2_2_Icon_128.png"
   },
   {
    "name": "Conquering Novel Compass",
@@ -1449,7 +1454,8 @@
    "lines": [
     "+75% Drop Rarity for every Rare monster defeated recently. Stacks up to 4 time(s)",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_IIR_3_2_Icon_128.png"
   },
   {
    "name": "Soldier Compass",
@@ -1457,7 +1463,8 @@
    "lines": [
     "10 additional groups of Normal monster(s)",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterNormal_1_1_Icon_128.png"
   },
   {
    "name": "Strength in Numbers Soldier Compass",
@@ -1466,7 +1473,8 @@
     "10 additional groups of Normal monster(s)",
     "+20% additional Drop Quantity for Normal monsters",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterNormal_2_2_Icon_128.png"
   },
   {
    "name": "Veteran Compass",
@@ -1474,7 +1482,8 @@
    "lines": [
     "5 additional groups of Magic monster(s)",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterMagic_1_1_Icon_128.png"
   },
   {
    "name": "Unrivaled Veteran Compass",
@@ -1483,7 +1492,8 @@
     "5 additional groups of Magic monster(s)",
     "Magic monsters have a 1% chance to drop 1 additional Beacon(s)",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterMagic_2_2_Icon_128.png"
   },
   {
    "name": "Elite Compass",
@@ -1491,7 +1501,8 @@
    "lines": [
     "2 additional Rare monsters",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_1_1_Icon_128.png"
   },
   {
    "name": "Generous Elite Compass",
@@ -1499,7 +1510,8 @@
    "lines": [
     "+15% additional Drop Quantity from Rare monsters",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_2_2_Icon_128.png"
   },
   {
    "name": "Bountiful Elite Compass",
@@ -1507,7 +1519,8 @@
    "lines": [
     "Rare monsters have a 30% chance to be enhanced: +200% additional Drop Quantity, and -10% additional damage taken",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterRare_3_2_Icon_128.png"
   },
   {
    "name": "Boss Compass",
@@ -1516,7 +1529,8 @@
     "100% chance for 2 additional random boss(es) to appear in the stage",
     "Bosses have a 100% chance to gain blessings",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MonsterLegend_2_2_Icon_128.png"
   },
   {
    "name": "Beacon Compass",
@@ -1524,7 +1538,8 @@
    "lines": [
     "Beacons dropped have a 10% chance to be replicated once",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Beacon_1_1_Icon_128.png"
   },
   {
    "name": "Progressing Beacon Compass",
@@ -1532,7 +1547,8 @@
    "lines": [
     "Beacons dropped have a 10% chance to be upgraded",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Beacon_2_2_Icon_128.png"
   },
   {
    "name": "Renown Edge Compass",
@@ -1540,7 +1556,8 @@
    "lines": [
     "The chance for Matchless or above Legendary gear to drop is increased by 30%",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Legend_3_2_Icon_128.png"
   },
   {
    "name": "Militant Compass",
@@ -1548,7 +1565,8 @@
    "lines": [
     "The chance for non-Legendary gear dropped to be Priceless is increased by 50%",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Gear_2_2_Icon_128.png"
   },
   {
    "name": "Priceless Militant Compass",
@@ -1556,7 +1574,8 @@
    "lines": [
     "The chance for non-Legendary gear dropped to be Priceless is increased by 100%",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Gear_3_1_Icon_128.png"
   },
   {
    "name": "Trinket Militant Compass",
@@ -1565,7 +1584,8 @@
     "+30% chance for non-Legendary Trinkets to drop",
     "In Netherrealm stages, non-Legendary gear dropped has a 20% chance to be replicated once",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Gear_3_2_Icon_128.png"
   },
   {
    "name": "Ember Compass",
@@ -1573,7 +1593,8 @@
    "lines": [
     "+30% additional Ember Drop Quantity",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Ember_1_1_Icon_128.png"
   },
   {
    "name": "Bounty Ember Compass",
@@ -1581,7 +1602,8 @@
    "lines": [
     "+50% additional Ember Drop Quantity",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Ember_2_2_Icon_128.png"
   },
   {
    "name": "Reserve Ember Compass",
@@ -1589,7 +1611,8 @@
    "lines": [
     "Ultimate Embers dropped have a 100% chance to be replicated once",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_Ember_3_2_Icon_128.png"
   },
   {
    "name": "Fluorescent Compass",
@@ -1597,7 +1620,8 @@
    "lines": [
     "Fluorescent Memories dropped have a 10% chance to be replicated once",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_1_1_Icon_128.png"
   },
   {
    "name": "Colorful Fluorescent Compass",
@@ -1605,7 +1629,8 @@
    "lines": [
     "Fluorescent Memories dropped have a 20% chance to be replicated once",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_2_2_Icon_128.png"
   },
   {
    "name": "Focus Fluorescent Compass",
@@ -1613,7 +1638,8 @@
    "lines": [
     "Increases the chance for Exclusive Fluorescent Memories to drop by 50%",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_3_1_Icon_128.png"
   },
   {
    "name": "Colorful Fluorescent Compass (Artifact)",
@@ -1621,7 +1647,8 @@
    "lines": [
     "Fluorescent Memories dropped have a 50% chance to be replicated once",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_MemoryFragment_3_2_Icon_128.png"
   },
   {
    "name": "Mystery Treasure Gods Compass",
@@ -1634,7 +1661,8 @@
     "Gains a stack of Divine Rite when completing attack round 2 during Trial: God of Machines",
     "-100% additional Drop Quantity for Gods Gameplay",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplaySixGod_2_2_Icon_128.png"
   },
   {
    "name": "Flourishing Gods Compass",
@@ -1650,7 +1678,8 @@
     "The stage has Trial: Goddess of Hunting",
     "The stage has Trial: God of Machines",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplaySixGod_3_2_Icon_128.png"
   },
   {
    "name": "War Compass",
@@ -1659,7 +1688,8 @@
     "The stage has Trial: God of War",
     "+30% God of War Trial Duration",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoW_1_1_Icon_128.png"
   },
   {
    "name": "Wild War Compass",
@@ -1669,7 +1699,8 @@
     "+2.8% additional Beacon drop chance during the settlement of Trial: God of War (Berserk) for each Trial stack",
     "The higher the Trial stacks, the stronger the monsters.",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoW_3_2_Icon_128.png"
   },
   {
    "name": "Might Compass",
@@ -1677,7 +1708,8 @@
    "lines": [
     "The stage has Trial: God of Might",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_1_1_Icon_128.png"
   },
   {
    "name": "Flourishing Might Compass",
@@ -1686,7 +1718,8 @@
     "The stage has Trial: God of Might",
     "+75% additional Drop Quantity during Trial: God of Might",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_2_1_Icon_128.png"
   },
   {
    "name": "Onslaught Might Compass",
@@ -1695,7 +1728,8 @@
     "The stage has Trial: God of Might",
     "In Trial: God of Might, Statues of Might are replaced by Onslaught Automatons, drastically increasing the trial's rewards",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_1_Icon_128.png"
   },
   {
    "name": "Mecha Might Compass (Artifact)",
@@ -1704,7 +1738,8 @@
     "The stage has Trial: God of Might",
     "There's a 100% chance for monsters spawned by Trial: God of Might to be replaced with Dwarven Automatons",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_2_Icon_128.png"
   },
   {
    "name": "Mechanical Compass",
@@ -1712,7 +1747,8 @@
    "lines": [
     "The stage has Trial: God of Machines",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_1_1_Icon_128.png"
   },
   {
    "name": "Brilliant Mechanical Compass",
@@ -1721,7 +1757,8 @@
     "The stage has Trial: God of Machines",
     "+100% additional Drop Quantity during Trial: God of Machines",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_2_1_Icon_128.png"
   },
   {
    "name": "Divide Mechanical Compass",
@@ -1730,7 +1767,8 @@
     "The stage has Trial: God of Machines",
     "In Trial: God of Machines, Statues of Machines will split into multiple Lesser Statues of Machines",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_1_Icon_128.png"
   },
   {
    "name": "Cruising Mechanical Compass (Artifact)",
@@ -1741,7 +1779,8 @@
     "In Netherrealm stages, +100% additional Drop Quantity for Drones during Trial: God of Machines",
     "-100% additional Drop Quantity during Trial: God of Machines",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_2_Icon_128.png"
   },
   {
    "name": "Dark Surge Compass",
@@ -1750,7 +1789,8 @@
     "This stage has been completely flooded by the Dark Surge",
     "In Netherrealm stages, Corrosion Energy granted by monsters Corroded by Dark Surge +10%",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_1_1_Icon_128.png"
   },
   {
    "name": "Bandit Dark Surge Compass",
@@ -1759,7 +1799,8 @@
     "This stage has been completely flooded by the Dark Surge",
     "The chance of getting boss rewards from Dark Surge Eruption is significantly increased",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_2_2_Icon_128.png"
   },
   {
    "name": "Divine Warrior Dark Surge Compass",
@@ -1769,7 +1810,8 @@
     "The chance of getting Legendary gear rewards from Dark Surge Eruption is significantly increased",
     "-5% additional damage dealt for the player for each Dark Surge Eruption",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_3_2_Icon_128.png"
   },
   {
    "name": "Blacksail Compass",
@@ -1777,7 +1819,8 @@
    "lines": [
     "This stage has been marked by a Plane Anchor",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_1_1_Icon_128.png"
   },
   {
    "name": "Returning Blacksail Compass",
@@ -1786,7 +1829,8 @@
     "This stage has been marked by a Plane Anchor",
     "+100% chance for the stage's Plane Anchor to be activated 1 additional time",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_2_2_Icon_128.png"
   },
   {
    "name": "Cube Compass",
@@ -1795,7 +1839,8 @@
     "The stage is generating greed",
     "In Netherrealm stages, +20% additional Drop Quantity for Malice Incarnations",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_1_1_Icon_128.png"
   },
   {
    "name": "Cube Compass: Two Extremes",
@@ -1804,7 +1849,8 @@
     "The stage is generating greed",
     "2 additional Desire Incarnation(s) will appear when Malice is accumulating in a stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_2_2_Icon_128.png"
   },
   {
    "name": "Fortuitous Cube Compass",
@@ -1813,7 +1859,8 @@
     "The stage is generating greed",
     "Multiple Mini Cubes of Rapacity appear in the stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayCube_3_2_Icon_128.png"
   },
   {
    "name": "Aeterna Compass",
@@ -1821,7 +1868,8 @@
    "lines": [
     "Kins of Aeterna are wandering around on this map",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayEternal_1_1_Icon_128.png"
   },
   {
    "name": "Familial Aeterna Compass",
@@ -1830,7 +1878,8 @@
     "Kins of Aeterna are wandering around on this map",
     "+100% chance for an additional Blade of Aeternal's Obsession to appear in the stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayEternal_2_2_Icon_128.png"
   },
   {
    "name": "Nightmare Compass",
@@ -1838,7 +1887,8 @@
    "lines": [
     "Dream Lotus grows in this stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTwinightmare_1_1_Icon_128.png"
   },
   {
    "name": "Folklore Compass",
@@ -1846,7 +1896,8 @@
    "lines": [
     "1 Mistville Resident appears in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayMist_1_1_Icon_128.png"
   },
   {
    "name": "Uncanny Folklore Compass",
@@ -1855,7 +1906,8 @@
     "1 Mistville Resident appears in the stage",
     "+100% chance for 1 additional Mistville Resident(s) to appear with Mistville Residents in stages",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayMist_2_2_Icon_128.png"
   },
   {
    "name": "Frozen Canvas Compass",
@@ -1863,7 +1915,8 @@
    "lines": [
     "1 Dyed Snow Monster will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_1_1_Icon_128.png"
   },
   {
    "name": "Frozen Canvas Compass: Abundance",
@@ -1874,7 +1927,8 @@
     "Dyed Snow Monsters drop 5 additional set(s) of Snowpaper Fragments",
     "Dyed Snow Monsters gain Giantism",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_2_2_Icon_128.png"
   },
   {
    "name": "Arcana Compass",
@@ -1882,7 +1936,8 @@
    "lines": [
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_1_1_Icon_128.png"
   },
   {
    "name": "Trump Card Arcana Compass",
@@ -1890,7 +1945,8 @@
    "lines": [
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_2_2_Icon_128.png"
   },
   {
    "name": "The Fated Arcana Compass",
@@ -1898,7 +1954,8 @@
    "lines": [
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTaro_3_2_Icon_128.png"
   },
   {
    "name": "Sandlord Compass",
@@ -1906,7 +1963,8 @@
    "lines": [
     "Sand Pirates appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayTycoon_1_1_Icon_128.png"
   },
   {
    "name": "Outlaw Compass",
@@ -1914,7 +1972,8 @@
    "lines": [
     "A TOWER Transport Vehicle is parked in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_1_1_Icon_128.png"
   },
   {
    "name": "Bounty Outlaw Compass",
@@ -1922,7 +1981,8 @@
    "lines": [
     "A TOWER Transport Vehicle is parked in the stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_2_Icon_128.png"
   },
   {
    "name": "Alert Outlaw Compass",
@@ -1932,7 +1992,8 @@
     "In Netherrealm stages, 3 TOWER Relay Nexuses will appear during a Carjack",
     "For each TOWER Relay Nexus destroyed, +150% additional Drop Quantity for all Security personnel",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_3_2_Icon_128.png"
   },
   {
    "name": "Full Load Outlaw Compass",
@@ -1941,7 +2002,8 @@
     "A TOWER Transport Vehicle is parked in the stage",
     "+100% additional Drop Quantity for the Outlaw gameplay",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_1_Icon_128.png"
   },
   {
    "name": "Overrealm Compass",
@@ -1949,7 +2011,8 @@
    "lines": [
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_1_1_Icon_128.png"
   },
   {
    "name": "Shadow Overrealm Compass",
@@ -1957,7 +2020,8 @@
    "lines": [
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_2_2_Icon_128.png"
   },
   {
    "name": "Containment Overrealm Compass",
@@ -1965,7 +2029,8 @@
    "lines": [
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_3_2_Icon_128.png"
   },
   {
    "name": "Vorax Compass",
@@ -1973,7 +2038,8 @@
    "lines": [
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_1_1_Icon_128.png"
   },
   {
    "name": "Scavenger Vorax Compass",
@@ -1981,7 +2047,8 @@
    "lines": [
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_2_2_Icon_128.png"
   },
   {
    "name": "Consultation Vorax Compass",
@@ -1989,7 +2056,8 @@
    "lines": [
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayVorax_3_2_Icon_128.png"
   },
   {
    "name": "Lunaria Compass",
@@ -1997,7 +2065,8 @@
    "lines": [
     "The stage has a lot of Lunar Stone Statues",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_1_1_Icon_128.png"
   },
   {
    "name": "Moonlit Casket Lunaria Compass",
@@ -2007,7 +2076,8 @@
     "During the Lunaria gameplay, when Combo reaches 11 or above (Deep Space +3), there's a 100% chance to spawn 1 additional Dazzling Moonlight Casket. Can be triggered up to 2 time(s)",
     "During the Lunaria gameplay, there's a 10% chance to spawn 1 additional statue for every 1 statue activated",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_1_Icon_128.png"
   },
   {
    "name": "Lunar Stele Lunaria Compass",
@@ -2016,7 +2086,8 @@
     "The stage has a lot of Lunar Stone Statues",
     "Remembrance Moon Steles appear during the Lunaria gameplay",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_3_1_Icon_128.png"
   },
   {
    "name": "Pristine Lunaria Compass",
@@ -2025,7 +2096,8 @@
     "The stage has a lot of Lunar Stone Statues",
     "+100% additional Drop Quantity for Lunari monsters",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_2_Icon_128.png"
   },
   {
    "name": "Creation Compass",
@@ -2033,7 +2105,8 @@
    "lines": [
     "Creation Engines will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_1_1_Icon_128.png"
   },
   {
    "name": "Derivative Creation Compass",
@@ -2041,7 +2114,8 @@
    "lines": [
     "Creation Engines will appear in the stage",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_2_2_Icon_128.png"
   },
   {
    "name": "Record Creation Compass",
@@ -2050,7 +2124,8 @@
     "Creation Engines will appear in the stage",
     "Activated Creation Crystals will be recorded",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_3_2_Icon_128.png"
   },
   {
    "name": "Afterlight Compass",
@@ -2058,7 +2133,8 @@
    "lines": [
     "There are Coffins awaiting escort in this stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_1_1_Icon_128.png"
   },
   {
    "name": "Phantom Afterlight Compass",
@@ -2067,7 +2143,8 @@
     "There are Coffins awaiting escort in this stage",
     "Phantoms will appear during the Vigil",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_2_Icon_128.png"
   },
   {
    "name": "All-Evil Afterlight Compass",
@@ -2078,7 +2155,8 @@
     "Gains 1 stack of Fright for each Manifestation of All-Evils defeated, up to 3 stack(s)",
     "+100% additional Drop Quantity in Vigil gameplay for each stack of Fright",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_3_2_Icon_128.png"
   },
   {
    "name": "Evernight Afterlight Compass",
@@ -2087,7 +2165,8 @@
     "There are Coffins awaiting escort in this stage",
     "+100% additional Drop Quantity for the Vigil",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_1_Icon_128.png"
   },
   {
    "name": "Ecliptic Astrolabe",
@@ -2095,7 +2174,8 @@
    "lines": [
     "+15% additional Compass Drop Quantity",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_1_1_Icon_128.png"
   },
   {
    "name": "Vast Ecliptic Astrolabe",
@@ -2103,7 +2183,8 @@
    "lines": [
     "+30% additional Compass Drop Quantity",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_2_1_Icon_128.png"
   },
   {
    "name": "Ascendant Ecliptic Astrolabe",
@@ -2112,7 +2193,8 @@
     "+30% additional Compass Drop Quantity",
     "Compasses dropped have a 10% chance to become a more valuable type of Compass",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_Compass_3_1_Icon_128.png"
   },
   {
    "name": "Hunting Astrolabe",
@@ -2120,7 +2202,8 @@
    "lines": [
     "The stage has Trial: Goddess of Hunting",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_1_1_Icon_128.png"
   },
   {
    "name": "Siege Hunting Astrolabe",
@@ -2130,7 +2213,8 @@
     "2 Safari Boss(es) will appear in the stage after starting Trial: Goddess of Hunting (Safari)",
     "+80% additional Drop Quantity for the Stage Final Boss's Hunting Rewards",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_2_Icon_128.png"
   },
   {
    "name": "General Hunting Astrolabe",
@@ -2139,7 +2223,8 @@
     "The stage has Trial: Goddess of Hunting",
     "After Trial: Goddess of Hunting begins, there is a 100% chance to replicate the Stage Final Boss",
     "Monsters in the stage +30% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_1_Icon_128.png"
   },
   {
    "name": "Revelation Hunting Astrolabe",
@@ -2149,7 +2234,8 @@
     "4 Safari Boss(es) will appear in the stage after starting Trial: Goddess of Hunting (Safari)",
     "+6.5% additional Drop Quantity for Stage Final Bosses' Hunting Rewards and +5% additional Max Life for every 1 Safari Boss defeated. Stacks up to 15 stack(s)",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_3_1_Icon_128.png"
   },
   {
    "name": "Doll Astrolabe",
@@ -2157,7 +2243,8 @@
    "lines": [
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_1_1_Icon_128.png"
   },
   {
    "name": "Collection Doll Astrolabe",
@@ -2165,7 +2252,8 @@
    "lines": [
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_2_1_Icon_128.png"
   },
   {
    "name": "Collection Doll Astrolabe (Artifact)",
@@ -2173,7 +2261,8 @@
    "lines": [
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_3_1_Icon_128.png"
   },
   {
    "name": "Cage Astrolabe",
@@ -2181,7 +2270,8 @@
    "lines": [
     "Cages of Original Sin appear in the stage",
     "Monsters in the stage +10% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_1_1_Icon_128.png"
   },
   {
    "name": "Golden Cage Astrolabe",
@@ -2192,14 +2282,16 @@
     "Cages of Original Sin and the monsters they release are significantly enhanced",
     "The Drop Quantity of Cages of Original Sin and the monsters they release is significantly increased",
     "Monsters in the stage +70% additional Max Life"
-   ]
+   ],
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_3_1_Icon_128.png"
   },
   {
    "name": "Darkiron Shackles",
    "kind": "Season Compass",
    "lines": [
     "+10% additional Drop Quantity for all Warden's Caches in Tartarus in Riot"
-   ]
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_1_Icon.png"
   },
   {
    "name": "Mercury Shackles",
@@ -2207,7 +2299,8 @@
    "lines": [
     "+30% additional Drop Quantity for all Warden's Caches in Tartarus in Riot",
     "Monsters take -45% additional damage in Tartarus in Riot"
-   ]
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_2_Icon.png"
   },
   {
    "name": "Redgold Shackles",
@@ -2215,7 +2308,8 @@
    "lines": [
     "+80% additional Drop Quantity for all Warden's Caches in Tartarus in Riot",
     "Monsters take -70% additional damage in Tartarus in Riot"
-   ]
+   ],
+   "image": "netherrealm/UI_S16Compass_Gameplay_3_Icon.png"
   },
   {
    "name": "Flourishing Profound Probe",
@@ -2224,7 +2318,8 @@
     "+20% Drop Quantity",
     "There is a 7% chance for 1 Extra Drop Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -25% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_IIQ_1_Icon_128.png"
   },
   {
    "name": "Flourishing Deep Space Probe",
@@ -2233,7 +2328,8 @@
     "+40% Drop Quantity",
     "There is a 7% chance for 2 Extra Drop Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_IIQ_2_Icon_128.png"
   },
   {
    "name": "Gear Profound Probe",
@@ -2242,7 +2338,8 @@
     "+20% additional Gear Drop Quantity",
     "There is a 7% chance for 1 Legendary Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Gear_1_Icon_128.png"
   },
   {
    "name": "Gear Deep Space Probe",
@@ -2251,7 +2348,8 @@
     "+40% additional Gear Drop Quantity",
     "There is a 7% chance for 2 Legendary Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -65% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Gear_2_Icon_128.png"
   },
   {
    "name": "Ember Profound Probe",
@@ -2260,7 +2358,8 @@
     "+20% additional Ember Drop Quantity",
     "There is a 7% chance for 1 Ember Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Ember_1_Icon_128.png"
   },
   {
    "name": "Ember Deep Space Probe",
@@ -2269,7 +2368,8 @@
     "+40% additional Ember Drop Quantity",
     "There is a 7% chance for 2 Ember Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -65% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Ember_2_Icon_128.png"
   },
   {
    "name": "Fluorescent Profound Probe",
@@ -2278,7 +2378,8 @@
     "Fluorescent Memories dropped have a 20% chance to be replicated once",
     "There is a 7% chance for 1 Fluorescent Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_MemoryFragment_1_Icon_128.png"
   },
   {
    "name": "Fluorescent Deep Space Probe",
@@ -2287,7 +2388,8 @@
     "Fluorescent Memories dropped have a 40% chance to be replicated once",
     "There is a 7% chance for 2 Fluorescent Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -65% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_MemoryFragment_2_Icon_128.png"
   },
   {
    "name": "Compass Profound Probe",
@@ -2296,7 +2398,8 @@
     "+20% additional Compass Drop Quantity",
     "There is a 7% chance for 1 Compass Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Compass_1_Icon_128.png"
   },
   {
    "name": "Compass Deep Space Probe",
@@ -2305,7 +2408,8 @@
     "+40% additional Compass Drop Quantity",
     "There is a 7% chance for 2 Compass Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -65% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Compass_2_Icon_128.png"
   },
   {
    "name": "Beacon Profound Probe",
@@ -2314,7 +2418,8 @@
     "Beacons dropped have a 20% chance to be replicated once",
     "There is a 7% chance for 1 Beacon Goblin(s) to appear in the stage",
     "In Netherrealm stages, monsters take -40% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_Beacon_1_Icon_128.png"
   },
   {
    "name": "Might Deep Space Probe",
@@ -2324,7 +2429,8 @@
     "Dwarven Automatons +30% additional Drop Quantity during Trial: God of Might",
     "There is a 15% chance for 1 Might Goblin to appear nearby when completing Trial: God of Might",
     "In Netherrealm stages, monsters take -75% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_GameplayGoS_2_Icon_128.png"
   },
   {
    "name": "Machine Deep Space Probe",
@@ -2333,7 +2439,8 @@
     "+30% chance to have 1 additional attack round during Trial: God of Machines",
     "There is a 15% chance for 1 Machine Goblin to appear nearby when completing Trial: God of Machines",
     "In Netherrealm stages, monsters take -75% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_GameplayGoM_2_Icon_128.png"
   },
   {
    "name": "Doll Deep Space Probe",
@@ -2342,7 +2449,8 @@
     "+30% additional Drop Quantity for Clockwork Ballet Games' final reward",
     "In Clockwork Ballet Games, there is a 3% chance for 1 Doll Goblin to appear nearby when completing Operation Cogwheel",
     "In Netherrealm stages, monsters take -75% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_GameplayDoll_2_Icon_128.png"
   },
   {
    "name": "Outlaw Deep Space Probe",
@@ -2351,7 +2459,8 @@
     "+30% additional Drop Quantity for all Security personnel",
     "In Netherrealm stages, when a Bonus Supply is triggered during a Carjack, it has a 20% chance to be triggered 2 additional times.",
     "In Netherrealm stages, monsters take -75% additional damage"
-   ]
+   ],
+   "image": "netherrealm/UI_Probe_GameplayOutlaw_2_Icon_128.png"
   }
  ]
 }

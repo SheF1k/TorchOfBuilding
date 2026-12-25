@@ -4,6 +4,7 @@
 #include "GameLogWatcher.h"
 #include "MainWindow.h"
 #include "NetherrealmPage.h"
+#include "NetherrealmPanel.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -12,9 +13,13 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTabWidget>
+
+#include <algorithm>
 
 namespace {
 
@@ -31,22 +36,49 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     tab.timemark->setCurrentText("TM8");
     tab.page->calculate();
     const tob::MapReport bare = tab.page->report();
-    check(bare.town.dps > 0.0 && std::abs(bare.map.dps / bare.town.dps - 1.0) < 1e-9 && !tab.page->rows().isEmpty(),
-          "Netherrealm: a map without modifiers leaves the DPS as it is in town");
+    check(bare.town.dps > 0.0 && std::abs(bare.map.dps / bare.town.dps - 1.0) < 1e-9 && tab.page->rows(false).filter("Resistance").isEmpty() &&
+              tab.page->rows(false).size() < tab.page->rows(true).size(),
+          "Netherrealm: a map without affixes leaves the DPS as it is in town; only the monsters' level tells");
     check(bare.town.dps <= bare.town.uncappedDps && bare.town.dps <= 15e12, "Netherrealm: DPS is shown with the game's damage cap");
-    tab.page->addLine("Sinful Plunder Compass");
-    tab.page->addLine("Novel Compass");
+    tab.page->setSlot(NetherrealmPage::kProbes, "Sinful Plunder Compass");
+    tab.page->setSlot(NetherrealmPage::kProbes + 1, "Novel Compass");
     tab.page->calculate();
     const tob::MapReport with = tab.page->report();
-    check(tab.page->lines().size() == 2 && tab.page->lines().first().contains("Sinful Plunder Compass | -30.0%") &&
+    check(tab.page->slotNames() == QStringList{"Sinful Plunder Compass", "Novel Compass"} && tab.page->affixes().isEmpty() &&
               std::abs(with.map.uncappedDps / bare.map.uncappedDps - 0.7) < 1e-6 && std::abs(with.lifeFactor - 1.1) < 1e-9,
-          "Netherrealm: Compasses add their lines about the fight, -30% damage and +10% monster Life");
-    lines << "     Netherrealm: " + tab.page->rows().mid(0, 6).join("; ");
-    tab.page->addLine("-50% additional Mana Regeneration Speed for you");
+          "Netherrealm: Compasses in their slots give -30% damage and +10% monster Life");
+    tab.page->addAffix("-50% additional Mana Regeneration Speed for you");
+    tab.page->addAffix("-26% additional player Armor");
     tab.page->calculate();
-    check(tab.page->lines().last().contains("Not counted"), "Netherrealm: a modifier the calculation lacks says so");
+    lines << "     Netherrealm, by hand: " + tab.page->affixes().join("; ") + "; changes: " + tab.page->rows(false).join("; ");
+    check(tab.page->affixes().first() == "!-50% additional Mana Regeneration Speed for you | Not counted" && tab.page->affixes().last().contains("toughness"),
+          "Netherrealm: an affix the calculation lacks says so, a dangerous one is marked");
+    // The lists behind the slots and Add affix, by keyboard.
+    auto pick = [&](QAbstractButton* button, const QString& typed) {
+        button->click();
+        for (PickPopup* popup : tab.page->findChildren<PickPopup*>()) {
+            if (!popup->isVisible()) continue;   // an earlier one, not deleted yet
+            auto* search = popup->findChild<QLineEdit*>();
+            search->setText(typed);
+            // Dev: TOB_NETHERREALM_SHOT=<png> saves each list too.
+            if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
+                windowcheck::wait(100);
+                popup->grab().save(shot + "." + typed.section(' ', 0, 0) + ".png");
+            }
+            emit search->returnPressed();
+            windowcheck::wait(50);
+        }
+    };
+    const QList<SlotTile*> tiles = tab.page->findChildren<SlotTile*>();
+    pick(tiles[0], "probe");
+    pick(tiles[4], "monster life");
+    pick(tab.page->findChild<QPushButton*>("netherrealmAdd"), "Monsters deal 7% more of something new");
+    lines << "     Netherrealm, picked: " + tab.page->slotNames().join(", ") + "; " + tab.page->affixes().last();
+    check(tab.page->slotNames().size() == 4 && tab.page->slotNames().first().contains("Probe") && tab.page->affixes().size() == 3 &&
+              tab.page->affixes().last().startsWith("Monsters deal 7% more of something new | ") && std::ranges::none_of(tab.page->findChildren<PickPopup*>(), [](const PickPopup* p) { return p->isVisible(); }),
+          "Netherrealm: a Probe, a Compass and a typed affix are taken from their lists, which then close");
     tab.clear->click();
-    check(tab.page->lines().isEmpty(), "Netherrealm: Clear empties the map");
+    check(tab.page->affixes().isEmpty() && tab.page->slotNames().isEmpty(), "Netherrealm: Clear empties the map");
 }
 
 // The owner's Singing Sand (tests/gamelog/netherrealm_map.log), written in two goes as the game does, then town again.
@@ -76,22 +108,22 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     write("[2026.12.25-07.00.00:000][  0]LogInit: started\n");
     tab.timemark->setCurrentText("TM1");
     tab.follow->setChecked(true);
-    check(tab.page->statusText() == "Waiting for you to enter a Netherrealm map", "Netherrealm: Follow my game waits for a map");
+    check(tab.page->statusText() == "Waiting for you to enter a map", "Netherrealm: Follow my game waits for a map");
     write(run.left(town / 2 + 7));   // in the middle of a line
-    check(tab.page->lines().isEmpty(), "Netherrealm: a map still being written waits");
+    check(tab.page->affixes().isEmpty(), "Netherrealm: a map still being written waits");
     write(run.mid(town / 2 + 7, town - town / 2 - 7));
     tab.page->calculate();
-    lines << "     Netherrealm, in game: " + tab.page->statusText() + "; " + tab.page->lines().join("; ").replace('\n', ' ');
-    check(tab.page->statusText() == "On the map: Glacial Abyss, TM8" && tab.timemark->currentText() == "TM8" &&
-              tab.page->lines().size() == 6 && tab.page->lines().first().startsWith("-30% additional Cold Damage for you"),
+    lines << "     Netherrealm, in game: " + tab.page->statusText() + "; " + tab.page->affixes().join("; ");
+    check(tab.page->statusText() == "On the map: Glacial Abyss" && tab.timemark->currentText() == "TM8" &&
+              tab.page->affixes().size() == 5 && tab.page->slotNames().isEmpty() && tab.page->affixes().first().startsWith("-30% additional Cold Damage for you | -30% damage"),
           "Netherrealm: entering a map in game shows its Timemark and modifiers");
     check(tab.page->report().map.defences.fireEhp.dotEhp < tab.page->report().town.defences.fireEhp.dotEhp * 0.51,
           "Netherrealm: the map's Affliction halves the damage over time survived");
     write(run.mid(town));
-    check(tab.page->statusText() == "Your last map: Glacial Abyss, TM8" && tab.page->lines().size() == 6,
+    check(tab.page->statusText() == "Your last map: Glacial Abyss" && tab.page->affixes().size() == 5,
           "Netherrealm: back in town the last map stays");
     tab.timemark->setCurrentText("TM7");
-    check(!tab.follow->isChecked() && tab.page->statusText() == "Map set by hand" && tab.page->lines().size() == 6,
+    check(!tab.follow->isChecked() && tab.page->statusText() == "Set by hand" && tab.page->affixes().size() == 5,
           "Netherrealm: a change by hand stops following");
     // A Profound TM8 map with a Compass and a Probe (the owner's, netherrealm_compass.log).
     QFile second(QFileInfo(fixture).dir().filePath("netherrealm_compass.log"));
@@ -99,11 +131,15 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     write(second.readAll());
     tab.follow->setChecked(true);
     tab.page->calculate();
-    const QString all = tab.page->lines().join("; ").replace('\n', ' ');
-    lines << "     Netherrealm, Compass and Probe: " + tab.page->statusText() + "; " + all;
-    check(tab.page->statusText() == "On the map: Glacial Abyss, Profound TM8" && all.contains("Sinful Plunder Compass | -30.0%") &&
-              all.contains("Flourishing Profound Probe | -25.0%") && all.contains("Fervor Rating"),
-          "Netherrealm: the Compass and Probe used on a map are named, with their share");
+    lines << "     Netherrealm, Compass and Probe: " + tab.page->slotNames().join(", ") + "; " + tab.page->affixes().join("; ");
+    check(tab.timemark->currentText() == "Profound TM8" && tab.page->slotNames() == QStringList{"Flourishing Profound Probe", "Sinful Plunder Compass"} &&
+              tab.page->affixes().size() == 6 && tab.page->affixes().filter(QRegularExpression("^!")).size() == 2,
+          "Netherrealm: the Compass and Probe used on a map are in their slots, and two of its six affixes red, as in game");
+    // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
+    if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
+        windowcheck::wait(200);
+        tab.page->grab().save(shot);
+    }
     tab.timemark->setCurrentText("TM7");
     log.close();
     settings.setValue("gameLogDir", folderBefore);
@@ -123,12 +159,6 @@ void windowcheck::netherrealm(Run& run) {
     QApplication::processEvents();
     byHand(tab, run.check, run.lines);
     following(run.w, tab, run.check, run.lines);
-    // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
-    if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
-        tab.page->calculate();
-        QApplication::processEvents();
-        tab.page->grab().save(shot);
-    }
     tab.clear->click();
     tabs->setCurrentWidget(was);
 }

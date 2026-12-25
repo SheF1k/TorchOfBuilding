@@ -8,76 +8,102 @@
 
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <functional>
 #include <optional>
 #include <vector>
 
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QLabel;
+class QPushButton;
 class QTableWidget;
 class QTimer;
+class QVBoxLayout;
+class AffixRow;
+class SlotTile;
 
 // Netherrealm tab (owner, 2026-12-25): the build in town against the build on a map, in DPS (always with the game's damage
-// cap) and defences, for a Timemark, a map and any map modifiers, Compasses and Probes; each line's own share beside it.
+// cap) and defences, for a Timemark, a map, its base affixes, Compasses and Probes. The map panel is laid out as the game's
+// (owner's screenshot, the same day): the affixes in a list, the slots beside it; below it only what the map changes.
 // "Follow my game" takes the map from the game's log as it is entered. The map is the app's, not the build's: it is kept
 // in the settings, and the build is never changed. Worked out only while the tab is shown.
 class NetherrealmPage : public QWidget {
     Q_OBJECT
 
 public:
+    static constexpr int kProbes = 2, kCompasses = 4;   // the game's slots
+
     NetherrealmPage(const tob::GameData& data, const QString& dataDir, QWidget* parent = nullptr);
     void setBuild(const nlohmann::json& build);
     void mapEntered(const gamelog::MapEntry& map, bool still);   // from the game's log; `still`: not back in town yet
     std::function<QString()> logState;   // why the log is not read; empty when it is
 
+    void addAffix(const QString& text);
+    void setSlot(int slot, const QString& name);   // the Probes' slots first, then the Compasses'; empty: nothing in it
+    void calculate();
+
     // For the window check.
     const tob::MapReport& report() const { return report_; }
-    QStringList lines() const;           // the map's lines, "text | from | damage | toughness"
-    QStringList rows() const;            // the comparison, "name | town | map | change"
+    QStringList affixes() const;         // "text | effect", a "!" before a dangerous one
+    QStringList slotNames() const;       // the filled ones
+    QStringList rows(bool all) const;    // the comparison, "name | town | map | change"; all: the unchanged ones too
     QString statusText() const;
-    void addLine(const QString& text);   // as typed and added
-    void calculate();
+
+private:
+    struct Affix {
+        QString text;
+        bool danger = false;   // red in game
+    };
+    QWidget* mapPanel();
+    void changed(bool byHand);   // the map changed: kept, and worked out again soon
+    int level() const;
+    const nlohmann::json* item(const QString& name) const;   // a Compass or Probe
+    std::vector<std::string> fightLines(const nlohmann::json& item) const;
+    void pickItem(int slot);
+    void pickAffix();
+    void takeGameMap();
+    void learn(const gamelog::MapEntry& map);
+    void showMap();        // the affixes and slots, with their shares once worked out
+    void showReport();
+    void showStatus();
+    void save() const;
+    void restore();
+    void restyle();
 
 protected:
     void showEvent(QShowEvent* event) override;
 
 private:
-    struct Line {
-        QString text;
-        QString from;   // "Map", or the Compass' or Probe's name ("Compass" when several have the line)
-    };
-    void fillPicker();
-    void addPicked();
-    void changed(bool byHand);   // the map changed: kept, and worked out again soon
-    int level() const;
-    void takeGameMap();
-    QString itemWith(const QString& line) const;   // the Compass or Probe a line of the log is from; empty for the map's own
-    void learn(const QString& text);
-    void showLines();
-    void showReport();
-    void showStatus();
-    void save() const;
-    void restore();
-
     const tob::GameData& data_;
     nlohmann::json maps_;            // netherrealm.json
-    QStringList known_;              // map modifiers: the hand-kept ones, then those read from this PC's log
+    std::vector<Affix> known_;       // base affixes: the hand-kept ones, then those read from this PC's log
     nlohmann::json build_;
-    std::vector<Line> lines_;
+    std::vector<Affix> affixes_;
+    std::array<QString, kProbes + kCompasses> slots_;
     std::optional<gamelog::MapEntry> game_;
     bool still_ = false;
     bool stale_ = true;
     bool filling_ = false;
+    bool showAll_ = false;
     tob::MapReport report_;
+    std::vector<int> slotRows_;      // the first of each slot's rows in report_, then the affixes' first
     QCheckBox* follow_;
     QLabel* status_;
     QComboBox* timemark_;
     QComboBox* map_;
     QLabel* level_;
-    QComboBox* picker_;
-    QTableWidget* modifiers_;
+    QFrame* panel_;
+    QLabel* title_;
+    QVBoxLayout* list_;
+    QLabel* none_;
+    std::vector<AffixRow*> affixRows_;
+    std::array<SlotTile*, kProbes + kCompasses> tiles_;
+    QPushButton* add_;
+    std::array<QLabel*, 3> headline_;
     QTableWidget* table_;
+    QPushButton* all_;
     QLabel* note_;
     QTimer* timer_;
 };

@@ -89,6 +89,8 @@ add_library(tob_app_ui STATIC
     SkillPicker.cpp
     GameImages.h
     GameImages.cpp
+    NetherrealmPanel.h
+    NetherrealmPanel.cpp
     NetherrealmPage.h
     NetherrealmPage.cpp
     UpgradesPage.h

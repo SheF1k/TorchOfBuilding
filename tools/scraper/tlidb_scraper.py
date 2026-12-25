@@ -1414,11 +1414,28 @@ def _map_levels(f: Fetcher, slug: str) -> list[int]:
     return []
 
 
+def _netherrealm_pictures(f: Fetcher, pictures: dict[str, str]) -> None:
+    """The Compasses' and Probes' pictures (file under data/icons -> url; the game's art, kept out of git)."""
+    from io import BytesIO
+    from PIL import Image
+
+    todo = {file: url for file, url in pictures.items() if f.refresh or not (ICON_DIR / file).exists()}
+    print(f"  {len(pictures)} pictures, {len(todo)} to download (about {len(todo) * IMAGE_DELAY / 60:.0f} min)", flush=True)
+    for file, url in todo.items():
+        time.sleep(IMAGE_DELAY)
+        resp = f._session.get(url, timeout=30)
+        if resp.status_code != 200:   # run again later: what is saved is skipped
+            print(f"  {resp.status_code} for {url}, stopping", file=sys.stderr)
+            return
+        (ICON_DIR / file).parent.mkdir(parents=True, exist_ok=True)
+        Image.open(BytesIO(resp.content)).convert("RGBA").save(ICON_DIR / file)
+
+
 def cmd_netherrealm(f: Fetcher) -> None:
     """netherrealm.json: planes with their maps' monster levels per Timemark, and what each Compass and Probe does.
     The plane ids 1000 and 2000 are from the owner's game log (SpAreaId); 1100-1400 are in its list too, ASSUMED to be in
     tlidb's order."""
-    planes = []
+    planes, pictures = [], {}
     for slug, game_id in NETHERREALM_PLANES:
         maps = []
         for table in parse_tables(f.get(slug)):
@@ -1441,12 +1458,17 @@ def cmd_netherrealm(f: Fetcher) -> None:
             name = card.find("a").get_text(" ", strip=True)
             lines = [ln for div in mod.find_all("div", recursive=False) for ln in text_lines(div)]
             item = {"name": name, "kind": kind, "lines": lines or text_lines(mod)}
+            img = card.parent.select_one("img[src]")
+            if img:
+                item["image"] = "netherrealm/" + re.sub(r"\.\w+$", "", img["src"].rsplit("/", 1)[-1]) + ".png"
+                pictures[item["image"]] = img["src"]
             if item not in items:
                 items.append(item)
     write_json("netherrealm.json", {
         "_comment": "tlidb: Netherrealm maps' monster levels by Timemark (0: not there), Compasses and Probes "
                     "(scraper: netherrealm)",
         "timemarks": NETHERREALM_TIMEMARKS, "planes": planes, "items": items})
+    _netherrealm_pictures(f, pictures)
 
 
 def cmd_skilltypes(f: Fetcher) -> None:

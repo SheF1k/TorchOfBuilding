@@ -63,8 +63,17 @@ std::optional<MapEntry> MapReader::feed(std::string_view line) {
         modifiers_ = true;
     } else if (modifiers_) {
         // Only the blocks of their own: the tree dump's lines start with "|".
-        if (line.starts_with("+Description ["))
-            if (const auto text = field(line, "+Description [")) entry_.modifiers.push_back(withoutMarkup(*text));
+        if (line.starts_with("+Id [")) {
+            modifier_ = {};
+            if (const auto id = field(line, "+Id [")) std::from_chars(id->data(), id->data() + id->size(), modifier_.id);
+        } else if (line.starts_with("+DangerNumbers+")) {
+            modifier_.danger = true;
+        } else if (line.starts_with("+Description [")) {
+            if (const auto text = field(line, "+Description [")) {
+                modifier_.text = withoutMarkup(*text);
+                entry_.modifiers.push_back(modifier_);
+            }
+        }
     } else if (const auto key = field(line, "+KeyType [")) {
         if (*key == "SpAreaId") entry_.plane = number(value_, 0);
         else if (*key == "SpAreaLevel") entry_.timemark = number(value_, -1);

@@ -15,6 +15,7 @@
 //   |         | +KeyType [SpAreaLevel]       the Timemark, from 0 (netherrealm.json "timemarks")
 //   [...]TLLua: Display: [Game] AffixInfos
 //   +Id [5112005]                            one block a modifier (the tree dump before them stops at 30)
+//   +DangerNumbers                           "+DangerNumbers+1 [4301]" ... on one the game shows in red
 //   +Description [<p>-30</p>% additional Cold Damage for you]
 //   [...]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()
 namespace gamelog {
@@ -24,7 +25,12 @@ struct MapEntry {
     int plane = 0;            // SpAreaId, 0 when not written
     int timemark = -1;        // SpAreaLevel, -1 when not written
     int level = 0;            // the monsters' level
-    std::vector<std::string> modifiers;   // each one's text without its markup
+    struct Modifier {
+        long long id = 0;     // 5xxxxxx: a base affix
+        std::string text;     // without its markup; empty or a key when the log has none
+        bool danger = false;  // the game shows it in red (it has DangerNumbers; the owner's screenshot, 2026-12-25)
+    };
+    std::vector<Modifier> modifiers;
 };
 
 // Reads the log line by line, whatever pieces it arrives in.
@@ -38,6 +44,7 @@ private:
     bool entering_ = false, modifiers_ = false;
     MapEntry entry_;
     std::string value_;   // the last "value [...]" of the tree
+    MapEntry::Modifier modifier_;   // the block being read
 };
 
 std::string withoutMarkup(std::string_view text);   // "<p>-30</p>% additional" -> "-30% additional"

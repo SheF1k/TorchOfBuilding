@@ -168,6 +168,8 @@ QPixmap gearImage(const std::string& name) {
     return {};
 }
 
+QPixmap mapItemImage(const std::string& file) { return file.empty() ? QPixmap() : load(file); }
+
 QPixmap followerImage(const std::string& type) {
     const auto it = index().followers.find("Recommendation Letter - " + type);
     return it == index().followers.end() ? QPixmap() : load(it->second);
