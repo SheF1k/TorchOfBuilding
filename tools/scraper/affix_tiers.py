@@ -10,7 +10,8 @@ bases, matched to item_ids.json "bases").
 Its pools also hold affixes that cannot be crafted (owner, 2026-12-03: a Scepter's Dexterity and Intelligence), so
 only families tlidb lists for that gear type are taken, and only their tiers tlidb lacks. Each one's text is tlidb's
 tier 0 text with its numbers swapped (legendary_tiers.swap). The tiers past 7 do not all keep falling
-(Intelligence 7-12: 15-18, 12-14, 10-11, 13-16, 9-12, 5-8); they are kept as tli-dps-calc numbers them. No table gives
+(Intelligence 7-12: 15-18, 12-14, 10-11, 13-16, 9-12, 5-8); they are kept as tli-dps-calc numbers them. A tier up to 7
+with a bigger number than tier 0 (boots "+(43–50) Cold Skill Level" as T2) is left out. No table gives
 their item level (ASSUMED): a tier tlidb has elsewhere takes that tier's usual level in tlidb (T1 86, ..., T6 40, T7
 1), the tiers past 7 level 1, so the Crafter offers them on every item. The game's crafting board ranges stop at T7
 (owner's screenshot, 2026-10-31: "+(28-180) Max Mana", T7 to T1), so the tiers past 7 carry "crafted": false: the
@@ -61,7 +62,7 @@ def main() -> None:
     usual = {tier: c.most_common(1)[0][0] for tier, c in levels.items()}
 
     out: dict[str, dict] = {}
-    added = unclear = 0
+    added = unclear = stronger = 0
     for pool in pools:
         types = pool_type.get(tuple(pool["types"]), set())
         if len(types) != 1:
@@ -87,6 +88,12 @@ def main() -> None:
                     if len(lower["ranges"]) != len(normal["ranges"]):
                         unclear += 1
                         continue
+                    # A tier up to 7 cannot beat tier 0; in "for every N" lines a bigger N is weaker.
+                    if tier != "0+" and int(tier) <= 7 and "for every" not in top["text"] and any(
+                            abs(low) > abs(best) for a, b in zip(lower["ranges"], normal["ranges"])
+                            for low, best in zip(a, b)):
+                        stronger += 1
+                        continue
                     text = swap(top["text"], normal["ranges"], lower["ranges"])
                     if text is None or text == top["text"]:
                         unclear += 1
@@ -103,7 +110,7 @@ def main() -> None:
             rows.sort(key=lambda r: (r["family"], int(r["tier"]) if r["tier"] != "0+" else -1))
     path = ROOT / "data/json/affix_tiers.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{added} tiers on {len(out)} gear types -> {path.relative_to(ROOT)} ({unclear} left out: numbers unclear)")
+    print(f"{added} tiers on {len(out)} gear types -> {path.relative_to(ROOT)} ({unclear} left out: numbers unclear, {stronger}: stronger than tier 0)")
 
 
 if __name__ == "__main__":
