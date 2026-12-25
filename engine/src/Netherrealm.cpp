@@ -15,6 +15,7 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <optional>
 #include <regex>
 
 namespace tob {
