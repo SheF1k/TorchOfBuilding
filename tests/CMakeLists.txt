@@ -48,6 +48,7 @@ add_executable(tob_tests
     test_build_rulings.cpp
     test_build_dummy.cpp
     test_upgrades.cpp
+    test_upgrade_sets.cpp
     test_loadouts.cpp
     no_dialogs.cpp
 )

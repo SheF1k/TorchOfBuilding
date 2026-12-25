@@ -39,6 +39,7 @@ namespace {
 
 // A share code is at most 256K characters (ShareCode.cpp); a reply past this is not one, so the download stops.
 constexpr qint64 kMaxReplyBytes = 300 * 1024;
+constexpr qint64 kMaxPriceBytes = 4 * 1024 * 1024;   // the whole price list: 48 KB on 2026-12-25
 constexpr const char* kPrivacyUrl = "https://github.com/tlidpscalc/TorchOfBuilding/blob/main/PRIVACY.md";
 
 QNetworkAccessManager& network() {
@@ -55,16 +56,16 @@ QNetworkRequest request(const QString& path) {
 
 // One finished reply: its body, or why it failed ("reason" from TLI Companion's JSON errors when it gave one).
 void finish(QNetworkReply* reply, QObject* context,
-            std::function<void(bool ok, const QByteArray& body, const QString& error)> done) {
-    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
-        if (got > kMaxReplyBytes) reply->abort();
+            std::function<void(bool ok, const QByteArray& body, const QString& error)> done, qint64 most = kMaxReplyBytes) {
+    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply, most](qint64 got, qint64) {
+        if (got > most) reply->abort();
     });
     QPointer<QObject> alive(context);
-    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, alive, done = std::move(done)] {
+    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, alive, most, done = std::move(done)] {
         reply->deleteLater();
         if (!alive) return;
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QByteArray body = reply->bytesAvailable() <= kMaxReplyBytes ? reply->readAll() : QByteArray();
+        const QByteArray body = reply->bytesAvailable() <= most ? reply->readAll() : QByteArray();
         if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) return done(true, body, {});
         const nlohmann::json json = nlohmann::json::parse(body.toStdString(), nullptr, false);
         QString error = status == 404   ? QString("There is no build at that link (removed by its author, or a wrong id)")
@@ -143,6 +144,22 @@ void removeLink(QObject* context, const QString& id, std::function<void(bool ok,
         if (ok) QSettings().remove("buildLinks/" + id);
         done(ok, error);
     });
+}
+
+void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<int, double>& prices, const QString& error)> done) {
+    finish(network().get(request("/api/public/v1/prices")), context,
+           [done = std::move(done)](bool ok, const QByteArray& body, const QString& error) {
+               std::map<int, double> prices;
+               if (!ok) return done(false, prices, error.contains("[HTTP 404]") ? QString("TLI Companion has no prices now") : error);
+               const nlohmann::json reply = nlohmann::json::parse(body.toStdString(), nullptr, false);
+               if (reply.is_object() && reply.value("currency", nlohmann::json()) == "FE" && reply.contains("items") && reply["items"].is_array())
+                   for (const auto& item : reply["items"]) {
+                       if (!item.is_object() || !item.contains("id") || !item.contains("price")) continue;
+                       const auto &id = item["id"], &price = item["price"];
+                       if (id.is_number_integer() && price.is_number() && price.get<double>() > 0.0) prices[id.get<int>()] = price.get<double>();
+                   }
+               done(!prices.empty(), prices, prices.empty() ? QString("TLI Companion's reply had no prices") : QString());
+           }, kMaxPriceBytes);
 }
 
 std::optional<nlohmann::json> importDialog(QWidget* parent) {

@@ -87,6 +87,16 @@ add_library(tob_app_ui STATIC
     SkillPicker.cpp
     GameImages.h
     GameImages.cpp
+    PassThread.h
+    PassThread.cpp
+    CraftCost.h
+    CraftCost.cpp
+    UpgradeOptions.h
+    UpgradeOptions.cpp
+    UpgradeCard.h
+    UpgradeCard.cpp
+    UpgradeRules.h
+    UpgradeRules.cpp
     UpgradesPage.h
     UpgradesPage.cpp
     ShareCode.h
@@ -119,8 +129,6 @@ add_library(tob_app_main OBJECT
     ConfigCatalog.cpp
     ConfigPage.h
     ConfigPage.cpp
-    PassThread.h
-    PassThread.cpp
     PositionBox.h
     PositionBox.cpp
     DefenceGlance.h
@@ -163,6 +171,7 @@ add_library(tob_app_main OBJECT
     window_check_summary.cpp
     window_check_themes.cpp
     window_check_undo.cpp
+    window_check_upgrades.cpp
     window_check_wording.cpp
 )
 target_link_libraries(tob_app_main PUBLIC tob_app_ui Qt6::Network)
@@ -216,6 +225,7 @@ qt_add_executable(tob_craft_selftest
     craft_selftest_slates.cpp
     craft_selftest_talents.cpp
     craft_selftest_undo.cpp
+    craft_selftest_upgrades.cpp
 )
 target_link_libraries(tob_craft_selftest PRIVATE tob_app_ui)
 target_precompile_headers(tob_craft_selftest PRIVATE ${TOB_APP_PCH})

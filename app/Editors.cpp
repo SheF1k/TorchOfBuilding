@@ -2509,7 +2509,7 @@ QString GearEditor::rarityOf(const nlohmann::json& item) const {
     return affixes >= 6 ? "crafted" : affixes >= 3 ? "rare" : affixes >= 1 ? "magic" : "base";
 }
 
-QPixmap GearEditor::pictureOf(const nlohmann::json& item) const {
+QPixmap itemPicture(const nlohmann::json& item) {
     const auto& craft = item.value("craft", nlohmann::json::object());
     if (craft.value("kind", "") == "legendary")
         return gearImage(craft.value("legendary", nlohmann::json::object()).value("name", ""));
@@ -3612,6 +3612,31 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
         return it != skillLevels_.end() ? it->second : 0;
     };
     return picker;
+}
+
+std::vector<nlohmann::json> SkillsEditor::supportOptions(const std::string& kind, int index, int slot) {
+    std::vector<nlohmann::json> out;
+    if (!build_ || !build_->contains("skills")) return out;
+    const nlohmann::json list = (*build_)["skills"].value(kind, nlohmann::json::array());
+    if (index < 0 || index >= static_cast<int>(list.size()) || !list[index].is_object()) return out;
+    const nlohmann::json& skill = list[index];
+    const nlohmann::json supports = skill.value("supports", nlohmann::json::array());
+    if (slot < 0 || slot >= static_cast<int>(supports.size()) || !supports[slot].is_object() || givenByOther(supports[slot])) return out;
+    const nlohmann::json* there = cardFor(skillData_, supports[slot].value("name", ""));
+    if (there && isMedium(*there)) return out;
+    std::set<std::string> onSkill;
+    for (const auto& s : supports)
+        if (s.is_object()) onSkill.insert(tob::skillFamily(skillData_, s.value("name", "")));
+    const QString name = qs(skill.value("name", ""));
+    for (const QString& n : supportsForSlot(slot, name, supportsAlongside(&skill, slot))) {
+        const nlohmann::json* card = cardFor(skillData_, n.toStdString());
+        if (!card || isMedium(*card) || onSkill.contains(tob::skillFamily(skillData_, n.toStdString()))) continue;
+        nlohmann::json entry = {{"name", n.toStdString()}};
+        initSupport(entry);
+        setPickedLevel(entry, supports[slot].value("level", kDefaultGemLevel));
+        out.push_back(std::move(entry));
+    }
+    return out;
 }
 
 // The support picker's live DPS changes (owner, 2026-11-02): the builds are made here, with the picked supports in

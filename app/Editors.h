@@ -61,6 +61,10 @@ public:
     void setBuild(nlohmann::json* build, bool keepView = false);
     // Synthetic Troop Module affixes (module_affixes.json), offered for a selected Module skill.
     void setModuleAffixes(const nlohmann::json& affixes);
+    // What the Upgrades tab may put in place of the support in slot `slot` of skill `index`: ready entries at that support's
+    // level, those the skill can take with its other supports. None for an empty slot, one a trait or item holds, or an
+    // Activation Medium's (it sets how the skill is cast), and no Medium is offered.
+    std::vector<nlohmann::json> supportOptions(const std::string& kind, int index, int slot);
     // Supports a hero trait puts in a fixed slot, e.g. "Tanglable Main Active Spell Skills are supported
     // by Clockwork Core, replacing the support skill in the second support skill slot". Returns true if
     // the build changed.
@@ -287,6 +291,8 @@ private:
 // shows the item as the game's tooltip shows it, with the DPS change of wearing or removing it. Double-click or drag
 // an item onto a slot to wear it; right-click for the other actions. The build keeps "inventory" (items with an "id")
 // and "equipped" (slot -> id); the worn items are also written to "items", which is what the engine reads.
+QPixmap itemPicture(const nlohmann::json& item);   // of its legendary, base or Vorax limb
+
 class GearEditor : public QWidget {
     Q_OBJECT
 
@@ -373,7 +379,7 @@ private:
     QString otherVoraxSlot(const nlohmann::json& equipped, long long id) const;
     void takeOffOtherVorax(nlohmann::json& equipped, long long id) const;
     QString rarityOf(const nlohmann::json& item) const;
-    QPixmap pictureOf(const nlohmann::json& item) const;
+    QPixmap pictureOf(const nlohmann::json& item) const { return itemPicture(item); }
     void hoverTile(ItemTile* tile);
     void slotMenu(const QString& slot, const QPoint& at);
     void itemMenu(long long id, const QPoint& at);

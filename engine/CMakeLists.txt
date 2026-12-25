@@ -33,6 +33,7 @@ add_library(tob_engine_objects OBJECT
     src/DummyColdStart.cpp
     src/DummyChance.cpp
     src/Upgrades.cpp
+    src/UpgradeSets.cpp
     src/Loadouts.cpp
     src/SkillCopies.cpp
     src/mechanics/Ailments.cpp

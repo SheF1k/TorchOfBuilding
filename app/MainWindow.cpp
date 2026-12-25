@@ -1996,7 +1996,19 @@ void MainWindow::addSummaryTab(QTabWidget* edits, const std::function<double(con
 }
 
 void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
-    upgrades_ = new UpgradesPage(data_);
+    upgrades_ = new UpgradesPage(data_, craftData_, [this](const std::string& kind, int index, int slot) {
+        return skillsEditor_ ? skillsEditor_->supportOptions(kind, index, slot) : std::vector<nlohmann::json>();
+    });
+    upgrades_->setObjectName("upgradesPage");
+    upgrades_->setItemCards([this](const nlohmann::json& item) { return gearEditor_ ? gearEditor_->cardForItem(item) : ItemCard{}; },
+                            [this] { return gearEditor_ && gearEditor_->detailsView(); });
+    if (buildlinks::enabled()) {
+        upgrades_->offerPrices();
+        connect(upgrades_, &UpgradesPage::pricesWanted, this, [this] {
+            buildlinks::fetchPrices(upgrades_, [this](bool, const std::map<int, double>& prices, const QString& error) { upgrades_->setPrices(prices, error); });
+        });
+    }
+    connect(upgrades_, &UpgradesPage::applyRequested, this, &MainWindow::applyLoadoutChange);   // one Undo step
     tabs->addTab(upgrades_, "Upgrades");
     dummy_ = new DummyPage;
     connect(dummy_, &DummyPage::advancedRequested, this, &MainWindow::openAdvancedDummy);

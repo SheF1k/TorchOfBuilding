@@ -195,6 +195,8 @@ QPixmap memoryImage(const std::string& name) {
 
 QPixmap ingredientImage(const std::string& name) { return load("ingredients/" + name + ".png"); }
 
+QPixmap currencyImage(int id) { return load("currency/" + std::to_string(id) + ".png"); }
+
 QPixmap netherKingCellLoop() { return load("slates_hd/netherking_cell_loop.jpg"); }
 
 QPixmap SlateLoop::frame(int k) const {

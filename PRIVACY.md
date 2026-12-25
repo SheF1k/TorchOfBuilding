@@ -45,6 +45,9 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
   what it stores.
 - **Import / Share → Import share code or link**, when you paste a link: it fetches that build's share code from
   tlicompanion.com. Nothing about you or your builds is sent; TLI Companion sees the request as it sees any visit.
+- **Upgrades → Crafting cost**, only while you have it ticked (it is off at first): the app gets TLI Companion's list of
+  Auction House prices when you open the tab, at most once an hour. Nothing about you or your builds is sent; TLI
+  Companion sees the request as it sees any visit.
 - **Open in TorchOfBuilding** buttons on websites (`torchofbuilding://import/...` links): a link holding a TLI
   Companion build id is fetched from tlicompanion.com as above; one holding a share code is read on your PC. To make
   these links work, the app adds an entry for them under your Windows user's registry

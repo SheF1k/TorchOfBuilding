@@ -103,6 +103,7 @@ public:
     static QString resolve(const QString& text, const std::vector<double>& values = {});
     // The rolls a new pick of `text` starts with, one per range; empty (every range at its top) at 100%.
     static std::vector<double> defaults(const QString& text);
+    static std::vector<double> newRolls(const QString& text);   // the same with the tops written out, as a new pick is saved
 
 signals:
     void changed();

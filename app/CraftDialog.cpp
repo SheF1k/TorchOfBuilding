@@ -192,16 +192,45 @@ void setPercent(int percent) {
 }
 }  // namespace defaultroll
 
+// "+1% Fire Damage per (10–12) Strength", "for every (28–30) of ...": the fewer it takes the better, so its best roll is the
+// low end (owner's Royal Cycle, 2026-12-25). Not a time ("every (6–8) s", an Activation Medium's): that stays at the top.
+static bool lowIsBest(const QString& text, const QRegularExpressionMatch& range) {
+    static const QRegularExpression step(QStringLiteral("\\b(per|every)\\s+\\+?$"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression seconds(QStringLiteral("^\\s*s\\b"));
+    return step.match(text.left(range.capturedStart())).hasMatch() && !seconds.match(text.mid(range.capturedEnd())).hasMatch();
+}
+
 std::vector<double> RollEditor::defaults(const QString& text) {
     std::vector<double> out;
-    if (defaultroll::percent() >= 100) return out;
+    if (defaultroll::percent() >= 100) {
+        bool any = false;   // none: every range is at its top
+        for (auto it = rangePattern().globalMatch(text); it.hasNext();) {
+            const auto m = it.next();
+            const double a = m.captured(1).toDouble(), b = m.captured(2).toDouble();
+            const bool low = lowIsBest(text, m);
+            any = any || low;
+            out.push_back(low ? std::min(a, b) : std::max(a, b));
+        }
+        return any ? out : std::vector<double>();
+    }
     for (auto it = rangePattern().globalMatch(text); it.hasNext();) {
         const auto m = it.next();
         double lo = m.captured(1).toDouble(), hi = m.captured(2).toDouble();
         if (lo > hi) std::swap(lo, hi);
         const double step = std::pow(10.0, -std::max(decimalsOf(m.captured(1)), decimalsOf(m.captured(2))));
-        out.push_back(lo + std::round((hi - lo) * defaultroll::percent() / 100.0 / step) * step);
+        const int percent = lowIsBest(text, m) ? 100 - defaultroll::percent() : defaultroll::percent();
+        out.push_back(lo + std::round((hi - lo) * percent / 100.0 / step) * step);
     }
+    return out;
+}
+
+std::vector<double> RollEditor::newRolls(const QString& text) {
+    std::vector<double> out = defaults(text);
+    if (out.empty())
+        for (auto it = rangePattern().globalMatch(text); it.hasNext();) {
+            const auto m = it.next();
+            out.push_back(std::max(m.captured(1).toDouble(), m.captured(2).toDouble()));
+        }
     return out;
 }
 
@@ -1802,14 +1831,25 @@ static nlohmann::json graftableLines(const nlohmann::json& legendary) {
     nlohmann::json out = legendary.value("lines", nlohmann::json::array());
     const nlohmann::json variants = legendary.value("variants", nlohmann::json::object());
     const nlohmann::json groups = legendary.value("pair_ids", nlohmann::json::object());   // named: items() of a temporary dangles
-    for (const auto& [group, options] : groups.items()) {
+    std::map<std::size_t, std::size_t> put;   // lines put in at each place, so the groups there keep the card's order
+    std::vector<std::string> order;
+    for (const auto& g : legendary.value("random_order", nlohmann::json::array()))
+        if (groups.contains(g.get<std::string>())) order.push_back(g.get<std::string>());
+    if (order.empty())
+        for (auto it = groups.begin(); it != groups.end(); ++it) order.push_back(it.key());
+    for (const std::string& group : order) {
+        const nlohmann::json& options = groups[group];
         const nlohmann::json texts = variants.value(group, nlohmann::json::array());
         const nlohmann::json corroded = variants.value(group + " Corroded", nlohmann::json::array());
-        std::size_t at = legendary.value("random_at", nlohmann::json::object()).value(group, std::size_t{0});
+        const std::size_t place = legendary.value("random_at", nlohmann::json::object()).value(group, std::size_t{0});
+        std::size_t at = place;
+        for (const auto& [p, n] : put)
+            if (p <= place) at += n;
         for (std::size_t o = 0; o < options.size() && o < texts.size() && o < corroded.size(); ++o)
             if (options[o].size() == 1) {   // not Unholy Prayer's pairs of lines
                 const nlohmann::json line = {{"id", options[o][0]}, {"text", texts[o]}, {"corroded", corroded[o]}};
                 out.insert(out.begin() + static_cast<std::ptrdiff_t>(std::min(at++, out.size())), line);
+                ++put[place];
             }
     }
     return out;
@@ -1870,9 +1910,12 @@ void CraftDialog::addLegendaryChoice(const nlohmann::json& legendary, const std:
     const bool paired = !options.empty() && corrodedList.size() == 2 * options.size();
     ChoiceRow choice{group, new QComboBox, new RollEditor, new QCheckBox("Corroded"), !corrodedList.empty(),
                      legendary.value("random_at", nlohmann::json::object()).value(group, 0), new QListWidget};
-    for (const auto& option : options) {
-        choice.pick->addItem(qs(option.get<std::string>()));
-        choice.list->addItem(qs(option.get<std::string>()));
+    for (std::size_t o = 0; o < options.size(); ++o) {
+        const QString text = qs(options[o].get<std::string>());
+        choice.pick->addItem(text);
+        // Versions of one line that differ only once corroded (Royal Cycle).
+        const bool version = std::count(options.begin(), options.end(), options[o]) > 1 && o < corrodedList.size();
+        choice.list->addItem(version ? "Corrodes to " + qs(corrodedList[o].get<std::string>()) : text);
     }
     int index = saved.is_object() ? saved.value("index", -1) : -1;
     if (index < 0) {   // a new line: the first option no other line holds
@@ -2252,11 +2295,17 @@ std::vector<std::pair<QString, std::pair<std::string, int>>> CraftDialog::resolv
 
 nlohmann::json craftLineSections(const CraftData& data, const nlohmann::json& item) {
     if (!item.is_object() || !item.contains("craft") || !item["craft"].is_object()) return nullptr;
+    // Kept by item: making a Crafter takes ~0.2 s, and the Upgrades tab asks for the same worn items at each search.
+    static std::map<std::string, nlohmann::json> known;
+    std::string key = item.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    if (const auto it = known.find(key); it != known.end()) return it->second;
+    if (known.size() > 200) known.clear();
+    nlohmann::json& out = known[std::move(key)];   // null unless it is found below
     const CraftDialog dialog(data, qs(item.value("slot", "")), item);
     const nlohmann::json again = dialog.item();
     // Only when the Crafter gives the item's own lines back: else the places could be wrong.
     if (again.value("lines", nlohmann::json::array()) != item.value("lines", nlohmann::json::array())) return nullptr;
-    return dialog.lineSections();
+    return out = dialog.lineSections();
 }
 
 // A base affix's tier as tlidb marks it (scraper `gear`); a Corrosion Base affix (Mutation) is corroded.

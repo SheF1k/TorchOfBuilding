@@ -109,7 +109,8 @@ struct Area {
 constexpr Area kAreas[] = {{"gear", selftestGear},       {"mods", selftestMods},     {"moremods", selftestMoreMods},
                            {"undo", selftestUndo},       {"skills", selftestSkills}, {"hero", selftestHero},
                            {"talents", selftestTalents}, {"slates", selftestSlates}, {"pacts", selftestPacts},
-                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds}};
+                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds},
+                           {"upgrades", selftestUpgrades}};
 
 // The areas named after the data folder; after "--but", every area but those; none named, all of them. A name that is no
 // area is refused: it would check nothing.

@@ -33,6 +33,9 @@ QPixmap memoryImage(const std::string& name);          // "Memory of Origin"
 // A Scent Bottle Ingredient ("Razor Leaf"): icons/ingredients/<name>.png, cut from the owner's game screenshots (tlidb
 // has none).
 QPixmap ingredientImage(const std::string& name);
+// What crafting takes, by its game item id (100300 Flame Elementium, 200028 Precious Ember): icons/currency/<id>.png
+// (tools/scraper/currency_icons.py, from tlidb).
+QPixmap currencyImage(int id);
 // The Nether King slate's moving cell: frames of its ~21 s loop side by side, 7 to a row, 160 px each
 // (tools/art/netherking_from_clip.py, from the owner's recording); null when not made.
 QPixmap netherKingCellLoop();

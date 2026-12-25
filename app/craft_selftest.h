@@ -50,3 +50,4 @@ void selftestPacts(const Selftest& self);
 void selftestImport(const Selftest& self);
 void selftestPrices(const Selftest& self);
 void selftestBuilds(const Selftest& self);
+void selftestUpgrades(const Selftest& self);
