@@ -147,6 +147,9 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     bool same = listed.size() == 6;
     for (int i = 0; same && i < 6; ++i) same = listed[i].startsWith(inGame[i]);
     check(same, "Netherrealm: the affixes stand in the game's order, with its amber and red");
+    const QStringList seen = QSettings().value("netherrealm/seen").toStringList();
+    check(seen.size() == 17 && seen.filter(QRegularExpression("^3500302\\|2\\|12\\|When Magic and Rare")).size() == 1,
+          "Netherrealm: every base affix of the three maps is remembered once, with its id and colour (" + QString::number(seen.size()) + ")");
     // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
     if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
         windowcheck::wait(200);

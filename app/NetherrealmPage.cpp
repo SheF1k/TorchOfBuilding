@@ -32,6 +32,9 @@ namespace {
 constexpr const char* kSetting = "netherrealm/map";
 constexpr const char* kLearned = "netherrealm/modifiers";
 constexpr const char* kLearnedDanger = "netherrealm/dangers";
+// Every base affix the log has shown on this PC, "id|colour|Timemark|text", read or not: what the hand-kept list grows from
+// (the game starts its log afresh each time it starts). Kept here only, never sent.
+constexpr const char* kSeen = "netherrealm/seen";
 constexpr const char* kFollow = "netherrealm/follow";
 constexpr int kDefaultTimemark = 9;   // TM8
 constexpr double kNoticeable = 0.005;  // a smaller change is left out of the short list
@@ -359,8 +362,11 @@ void NetherrealmPage::mapEntered(const gamelog::MapEntry& map, bool still) {
 void NetherrealmPage::learn(const gamelog::MapEntry& map) {
     QSettings settings;
     QStringList learned = settings.value(kLearned).toStringList(), dangerous = settings.value(kLearnedDanger).toStringList();
-    const qsizetype before = learned.size();
+    QStringList seen = settings.value(kSeen).toStringList();
+    const qsizetype before = learned.size(), seenBefore = seen.size();
     for (const auto& m : map.modifiers) {
+        if (const QString one = QString("%1|%2|%3|").arg(m.id).arg(m.danger).arg(map.timemark) + QString::fromStdString(m.text); m.base() && !seen.contains(one))
+            seen << one;
         const Kind kind = tob::readMapLine(m.text).kind;
         const QString line = QString::fromStdString(m.text);
         if (!m.base() || kind == Kind::NoEffect || kind == Kind::Unreadable ||
@@ -370,6 +376,7 @@ void NetherrealmPage::learn(const gamelog::MapEntry& map) {
         learned << line;
         if (m.danger) dangerous << QString("%1|%2").arg(m.danger).arg(line);
     }
+    if (seen.size() != seenBefore) settings.setValue(kSeen, seen);
     if (learned.size() == before) return;
     settings.setValue(kLearned, learned);
     settings.setValue(kLearnedDanger, dangerous);
