@@ -131,6 +131,10 @@ std::optional<MapLine> stackingLine(const MapLine& line) {
         read.note = "At " + m[2].str() + " stacks, after that many Elites defeated";
         return read;
     }
+    // tlidb: Vengeful Spirit is "+5% additional damage taken"; the line gives the stacks (owner's screenshot, 2026-12-25).
+    static const std::regex kSpirit(R"(^inflicts a stack of vengeful spirit on you when an elite is defeated\b.*\bup to (\d+) stacks?)", kFlags);
+    if (std::regex_search(line.text, m, kSpirit))
+        return asMod(line, std::format("{:+g}% additional damage taken", 5.0 * std::stod(m[1])), "At " + m[1].str() + " stacks, after that many Elites defeated");
     if (std::regex_search(line.text, m, kDealt))
         return asMod(line, std::format("{:+g}% additional damage", std::stod(m[1]) * std::stod(m[2])), "At " + m[2].str() + " stacks");
     return std::nullopt;
@@ -606,8 +610,7 @@ MapLine withReason(MapLine line) {
         {std::regex(R"(\bfor each dark surge eruption\b)", kFlags), "It builds up during the map"},
         {std::regex(R"(\bdivine blessing\b)", kFlags), "Only during Trial of the Gods"},
         {std::regex(R"(^(?:in netherrealm stages, )?bosses (?:take|have)\b|\bstage final bosses\b|\bsafari boss defeated\b)", kFlags), "Only against bosses"},
-        {std::regex(R"(\btrial: god of (?:might|machines|war)\b|\bstatue of machines\b|\btrial stacks\b|\bwraiths?\b|\bvorax-infected\b|\bcorroded by dark surge\b|\bdyed snow monsters?\b|\bcages of original sin\b)", kFlags), kActivity},
-        {std::regex(R"(\bstacks? of (?:fright|vengeful spirit)\b)", kFlags), "What a stack does is not known"},
+        {std::regex(R"(\btrial: god of (?:might|machines|war)\b|\bstatue of machines\b|\btrial stacks\b|\bwraiths?\b|\bvorax-infected\b|\bcorroded by dark surge\b|\bdyed snow monsters?\b|\bcages of original sin\b|\bstacks? of fright\b)", kFlags), kActivity},
         {std::regex(R"(\bphantom flames\b|\bvoid rifts\b|\bsoul orbs\b|\bfetid swamp\b|\bcast frigid transmission\b)", kFlags), "How much damage it deals is not known"},
         {std::regex(R"(\battack and cast speed are significantly increased\b)", kFlags), "They hit more often, not harder"},
         {std::regex(R"(^\+[\d.]+% skill area for (?:magic and )?rare monsters\b)", kFlags), "They reach further, they do not hit harder"},
@@ -633,7 +636,7 @@ static MapLine readLine(const std::string& given) {
     static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
-        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|evaded|injury|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|paraly[sz]ed|scorch|maim|rot|slow|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|evaded|injury|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|paraly[sz]ed|scorch|maim|rot|slow|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier|vengeful spirit)\b)", kFlags);
     static const std::regex kMonsters(R"(\bmonsters?\b)", kFlags);
     MapLine line;
     line.text = given;

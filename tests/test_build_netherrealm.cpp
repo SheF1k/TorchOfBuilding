@@ -756,6 +756,7 @@ TEST_CASE("Netherrealm: every line left out says why (owner, 2026-12-25)") {
     left("-5% additional damage dealt for the player for each Dark Surge Eruption", "It builds up during the map");
     left("In Netherrealm stages, -20% additional damage taken by Vorax-infected monsters", "Only during this activity");
     left("Upon taking Damage Over Time for the first time, Rare monsters gain Life Restoration per Second equal to +20% Max Life for 4 s", "Only for builds that deal Damage Over Time");
+    left("Gains 1 stack of Fright for each Manifestation of All-Evils defeated, up to 3 stack(s)", "Only during this activity");   // tlidb: a Vigil effect
     CHECK(readMapLine("In Netherrealm stages, there is a +4% chance for the battle to be skipped for a Plane Anchor").kind == Kind::NoEffect);
     CHECK(readMapLine("In Netherrealm stages, monsters take -50% additional damage").damageFactor == Approx(0.5));
 
@@ -777,4 +778,16 @@ TEST_CASE("Netherrealm: every line left out says why (owner, 2026-12-25)") {
     const nlohmann::json items = stored("netherrealm.json"), affixes = stored("map_modifiers_owner.json");
     for (const auto& item : items.at("items")) told(item.at("lines"), told);
     for (const auto& affix : affixes.at("modifiers")) told(affix.at("text"), told);
+}
+
+TEST_CASE("Netherrealm: Vengeful Spirit at all its stacks (tlidb: +5% additional damage taken, owner 2026-12-25)") {
+    const char* text = "Inflicts a stack of Vengeful Spirit on you when an Elite is defeated, lasting 20s, up to 10 stacks";
+    const MapLine line = readMapLine(text);
+    CHECK(line.kind == Kind::Counted);
+    CHECK(line.lines == std::vector<std::string>{"+50% additional damage taken"});
+    CHECK_FALSE(line.elites);   // it stays with you against everything
+    const MapReport report = netherrealmReport(attackData(), attackBuild(false, false), {0, {text}});
+    CHECK(report.rows[0].damage == Approx(0.0).margin(1e-9));
+    REQUIRE(report.town.defences.fireEhp.maxHit > 0.0);
+    CHECK(report.map.defences.fireEhp.maxHit == Approx(report.town.defences.fireEhp.maxHit / 1.5));
 }
