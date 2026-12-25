@@ -155,8 +155,8 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
 
 TEST_CASE("Netherrealm: the owner's second Profound map (game log, 2026-12-25)") {
     const std::string stays = " This effect persists even when you enter the Full Life status again.";
-    CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage"});
-    CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken"});
+    CHECK(readMapLine("Upon leaving the Full Life status, you deal -23% additional damage for 3 s." + stays).lines == std::vector<std::string>{"-23% additional damage when not at Full Life"});
+    CHECK(readMapLine("Upon leaving the Full Life status, you take +25% additional damage for 5 s." + stays).lines == std::vector<std::string>{"+25% additional damage taken when not at Full Life"});
     // Rare monsters' own healing is not in the calculation.
     CHECK(readMapLine("Upon being hit for the first time, Rare monsters additionally restore 30% Max Life within 3 s").kind == Kind::NotCounted);
     nlohmann::json build = attackBuild(false, false);
@@ -192,10 +192,10 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
         }
         return out;
     };
-    CHECK(rows({}) == std::vector<double>{-0.23, -0.2, 0.0, 0.0});                       // at Full Life
-    CHECK(rows({"Seals 10% Max Life"}) == std::vector<double>{-0.23, -0.2, 0.0, 0.0});   // neither full nor low: left Full Life all the same
+    CHECK(rows({}) == std::vector<double>{0.0, 0.0, 0.0, 0.0});                          // no Life sealed: at Full Life
+    CHECK(rows({"Seals 10% Max Life"}) == std::vector<double>{-0.23, -0.2, 0.0, 0.0});   // never at Full Life
     CHECK(rows({"Seals 95% Max Life"}) == std::vector<double>{-0.23, -0.2, -0.27, 0.0});  // always at Low Life
-    CHECK(rows({"Seals 95% Max Mana"}) == std::vector<double>{-0.23, -0.2, 0.0, -0.1});  // always at Low Mana
+    CHECK(rows({"Seals 95% Max Mana"}) == std::vector<double>{0.0, 0.0, 0.0, -0.1});     // always at Low Mana
 }
 
 TEST_CASE("Netherrealm: Frosted is always up while clearing, unless the build is immune (owner, 2026-12-25)") {
