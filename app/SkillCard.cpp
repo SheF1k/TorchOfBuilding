@@ -1,4 +1,5 @@
 #include "SkillCard.h"
+#include "Keywords.h"
 #include "HoverStyle.h"
 #include "Theme.h"
 
@@ -34,7 +35,7 @@ QFont bubbleFont(const QFont& base) {
 }
 
 QLabel* text(const QString& t, const QString& style) {
-    auto* l = new QLabel(t);
+    auto* l = new keywords::Label(t);
     l->setStyleSheet(style + " background: transparent;");
     l->setWordWrap(true);
     return l;
@@ -168,6 +169,7 @@ SkillCard::SkillCard()
     setAttribute(Qt::WA_ShowWithoutActivating);
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setFixedWidth(kCardWidth);
+    keywords::holdable(this);
     layout_ = new QVBoxLayout(this);
     layout_->setContentsMargins(14, 12, 14, 12);
     layout_->setSpacing(6);
@@ -298,7 +300,7 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
             QStringList html;
             for (const QString& l : lines)
                 html << (l.endsWith(':') ? QString("<b style='color:%1;'>%2</b>").arg(t.cardHeading.name(), l.toHtmlEscaped())
-                                         : l.toHtmlEscaped());
+                                         : keywords::html(l));
             auto* body = text(html.join("<br>"), QString("color: %1;").arg(t.cardText.name()));
             body->setTextFormat(Qt::RichText);
             layout_->addWidget(body);
@@ -314,7 +316,9 @@ void SkillCard::fill(const nlohmann::json* card, const QString& name, int level,
                     box->setStyleSheet("background: transparent;");
                     row->addWidget(box, 0, Qt::AlignTop);
                 }
-                row->addWidget(text(line.toHtmlEscaped(), "color: #8fe0f2;"), 1);
+                auto* rolled = text(keywords::html(line), "color: #8fe0f2;");
+                rolled->setTextFormat(Qt::RichText);
+                row->addWidget(rolled, 1);
                 layout_->addLayout(row);
             }
     }
@@ -383,7 +387,7 @@ QPoint SkillCard::placeFor(const QSize& size) const {
         at.setX(std::clamp(at.x(), area.left(), std::max(area.left(), area.right() + 1 - size.width())));
         at.setY(std::clamp(at.y(), area.top(), std::max(area.top(), area.bottom() + 1 - size.height())));
     }
-    return at;
+    return keywords::place(this, at, size);
 }
 
 void SkillCard::hideCard() {

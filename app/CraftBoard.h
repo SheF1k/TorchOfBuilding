@@ -7,6 +7,7 @@
 
 #include <vector>
 
+#include "Keywords.h"
 #include "ModDps.h"
 
 class QHBoxLayout;
@@ -39,12 +40,14 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent*) override;
+    void mouseMoveEvent(QMouseEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void enterEvent(QEnterEvent*) override;
     void leaveEvent(QEvent*) override;
 
 private:
     QFont textFont() const;
+    keywords::Text words_;   // the text as painted, with its keywords
     QString text_, tier_;
     QColor colour_, textColour_;
     QPixmap icon_;
@@ -76,6 +79,7 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent*) override;
+    void mouseMoveEvent(QMouseEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void enterEvent(QEnterEvent*) override;
     void leaveEvent(QEvent*) override;
@@ -83,6 +87,7 @@ protected:
 private:
     QString shown() const;
     QFont textFont() const;
+    keywords::Text words_;   // the text as painted, with its keywords
     QString text_, tier_, why_;
     QColor colour_;
     ModDpsValue dps_;

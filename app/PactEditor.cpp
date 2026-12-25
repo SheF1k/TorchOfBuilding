@@ -1,4 +1,5 @@
 #include "PactEditor.h"
+#include "Keywords.h"
 #include "Searchable.h"
 #include "Theme.h"
 
@@ -458,6 +459,7 @@ private:
         setAttribute(Qt::WA_TranslucentBackground);
         setAttribute(Qt::WA_ShowWithoutActivating);
         setObjectName("pactCard");
+        keywords::holdable(this);
     }
 
     // Lays the card out for its text (as wide as its longest line, at most kWidth), then shows it beside the cursor.
@@ -504,10 +506,12 @@ private:
             pieces_.push_back({QRectF(kPad, y, inner, 1), {}, {}, {}, {}, true});
             y += 7;
         }
+        std::size_t shown = 0;
         for (const QString& l : card.lines) {
             if (card.marked) block(lineFont, mark, t.mark, kPad, y, markWidth + 4);
-            y += block(lineFont, l, QColor(238, 240, 244), kPad + markWidth, y, inner - markWidth) + 3;
+            y += line(int(shown++), l, lineFont, QRectF(kPad + markWidth, y, inner - markWidth, 0)) + 3;
         }
+        for (std::size_t i = shown; i < lines_.size(); ++i) lines_[i]->hide();
         if (!card.dps.empty() && !card.lines.isEmpty()) y += 3;
         QStringList dpsText;   // also kept as a property, for checks
         for (const auto& [n, c] : card.dps) {
@@ -525,12 +529,35 @@ private:
         QPoint at = global + QPoint(18, 18);
         if (at.x() + width() > area.right()) at.setX(global.x() - width() - 12);
         if (at.y() + height() > area.bottom()) at.setY(std::max(area.top(), area.bottom() - height()));
-        move(at);
+        move(keywords::place(this, at, size()));
         update();
         show();
         raise();
     }
 
+    // The card's line i, a label for its keywords; the labels are kept, since the card is laid out again with each move
+    // of the pointer. Gives its height.
+    double line(int i, const QString& text, const QFont& font, QRectF at) {
+        while (static_cast<int>(lines_.size()) <= i) {
+            auto* l = new keywords::Label({}, this);
+            l->setTextFormat(Qt::PlainText);
+            l->setWordWrap(true);
+            l->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+            QPalette ink = l->palette();
+            ink.setColor(QPalette::WindowText, QColor(238, 240, 244));
+            l->setPalette(ink);
+            lines_.push_back(l);
+        }
+        keywords::Label* l = lines_[i];
+        l->setFont(font);
+        if (l->text() != text) l->setText(text);
+        const int height = QFontMetrics(font).boundingRect(QRect(0, 0, int(at.width()), 4000), Qt::TextWordWrap, text).height();
+        l->setGeometry(int(at.x()), int(at.y()), int(at.width()), height);
+        l->show();
+        return height;
+    }
+
+    std::vector<keywords::Label*> lines_;
     Card card_;
     std::vector<Piece> pieces_;
 };
@@ -1285,7 +1312,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     }
     levelLayout->addStretch(1);
     pactLayout->addWidget(levelRow_);
-    major_ = new QLabel;
+    major_ = new keywords::Label;
     major_->setWordWrap(true);
     major_->setTextFormat(Qt::RichText);
     pactLayout->addWidget(major_);
@@ -1365,7 +1392,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     nodePage_ = new QWidget;
     auto* nodeLayout = new QVBoxLayout(nodePage_);
     nodeLayout->setContentsMargins(0, 0, 0, 0);
-    nodeText_ = new QLabel;
+    nodeText_ = new keywords::Label;
     nodeText_->setObjectName("nodeText");
     nodeText_->setWordWrap(true);
     nodeText_->setTextFormat(Qt::RichText);
@@ -1598,10 +1625,10 @@ void PactEditor::showDetails() {
                                 : QString("Pick one from the inventory below"));
     levelRow_->setEnabled(chosen);
     if (QAbstractButton* b = levels_->button(lv)) b->setChecked(true);
+    const QColor ink = theme::current().text;
     major_->setText(chosen ? "<b>Major node</b><br>" +
-                                 jsonLines(pacts_[name]["levels"].value(std::to_string(lv), nlohmann::json::array()))
-                                     .join("\n")
-                                     .toHtmlEscaped()
+                                 keywords::html(jsonLines(pacts_[name]["levels"].value(std::to_string(lv), nlohmann::json::array()))
+                                                    .join("\n"), ink)
                                      .replace("\n", "<br>")
                            : QString());
     major_->setVisible(chosen);
@@ -1642,7 +1669,7 @@ void PactEditor::showDetails() {
         nodeText_->setText(!fate.isEmpty()
                                ? fate
                                : "<b>Original node:</b> " + qs(nodes[n]->value("name", "")).toHtmlEscaped() + "<br>" +
-                                     jsonLines((*nodes[n])["lines"]).join("<br>").toHtmlEscaped().replace("&lt;br&gt;", "<br>") +
+                                     keywords::html(jsonLines((*nodes[n])["lines"]).join("\n"), ink).replace("\n", "<br>") +
                                      QString("<br><i>Pick a %1 below to replace it.</i>")
                                          .arg(medium ? "Medium Fate, Kismet or Dual Kismet" : "Micro Fate"));
         fateRemove_->setText("Restore original node");

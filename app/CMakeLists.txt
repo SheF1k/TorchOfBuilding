@@ -59,6 +59,8 @@ add_library(tob_app_ui STATIC
     Effects.h
     HoverStyle.h
     HoverStyle.cpp
+    Keywords.h
+    Keywords.cpp
     Theme.h
     Theme.cpp
     StatRows.h
@@ -180,6 +182,7 @@ add_library(tob_app_main OBJECT
     window_check_undo.cpp
     window_check_upgrades.cpp
     window_check_wording.cpp
+    window_check_keywords.cpp
 )
 target_link_libraries(tob_app_main PUBLIC tob_app_ui Qt6::Network)
 target_precompile_headers(tob_app_main PRIVATE ${TOB_APP_PCH})
@@ -222,6 +225,7 @@ qt_add_executable(tob_craft_selftest
     craft_selftest.h
     craft_selftest.cpp
     craft_selftest_builds.cpp
+    craft_selftest_keywords.cpp
     craft_selftest_gear.cpp
     craft_selftest_hero.cpp
     craft_selftest_import.cpp

@@ -1,4 +1,5 @@
 #include "PrismDialog.h"
+#include "Keywords.h"
 #include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
@@ -475,7 +476,7 @@ void PrismInventoryDialog::showCards() {
         v->addWidget(title);
         const QStringList lines = inverse_ ? QStringList{"Prism"} + inverseSummary(prism) : prismSummary(prism);
         for (int k = 0; k < lines.size(); ++k) {
-            auto* l = new QLabel((k >= 2 ? "◆ " : "") + lines[k]);
+            auto* l = new keywords::Label((k >= 2 ? "◆ " : "") + lines[k]);
             l->setWordWrap(true);
             l->setStyleSheet(k == 1 ? "QLabel { color: #8fd0ff; }" : k == 0 ? "QLabel { color: #b8bcc4; }" : "QLabel { color: #e0e2e6; }");
             v->addWidget(l);

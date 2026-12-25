@@ -1,4 +1,5 @@
 #include "CraftDialog.h"
+#include "Keywords.h"
 #include "CraftBoard.h"
 #include "CraftUndo.h"
 #include "DpsStrip.h"
@@ -237,7 +238,7 @@ std::vector<double> RollEditor::newRolls(const QString& text) {
 RollEditor::RollEditor(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    preview_ = new QLabel;
+    preview_ = new keywords::Label;
     preview_->setWordWrap(true);
     preview_->setMinimumWidth(360);   // else its height is worked out for a sliver of width: tall gaps round one line
     auto* line = new QHBoxLayout;

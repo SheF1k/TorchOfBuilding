@@ -1,4 +1,5 @@
 #include "NetherrealmPanel.h"
+#include "Keywords.h"
 
 #include "Theme.h"
 
@@ -29,7 +30,7 @@ AffixRow::AffixRow(const QString& text, int danger, QWidget* parent) : QWidget(p
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(22, 3, 0, 3);
     row->setSpacing(theme::kSpace);
-    text_ = new QLabel(text);
+    text_ = new keywords::Label(text);
     text_->setTextFormat(Qt::PlainText);
     text_->setWordWrap(true);
     text_->setAlignment(Qt::AlignLeft | Qt::AlignTop);

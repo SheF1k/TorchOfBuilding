@@ -19,7 +19,7 @@ namespace {
 int g_runningScale = 100;
 
 constexpr const char* kScaleVariable = "QT_SCALE_FACTOR";
-constexpr const char* kKeys[] = {"uiScale", "start/reopenLast", "builds/folder", "builds/backups", "autosaveSeconds", "watchGameLog",
+constexpr const char* kKeys[] = {"uiScale", "start/reopenLast", "builds/folder", "builds/backups", "autosaveSeconds", "watchGameLog", "keywordHint",
                                  "dummy"};   // reset() removes them ("dummy" the whole group)
 
 int number(const char* key, int usual, int low, int high) {
@@ -97,6 +97,9 @@ void setAutosaveSeconds(int seconds) { QSettings().setValue(kKeys[4], seconds); 
 
 bool watchGameLog() { return QSettings().value(kKeys[5], true).toBool(); }
 void setWatchGameLog(bool on) { QSettings().setValue(kKeys[5], on); }
+
+bool keywordHint() { return QSettings().value(kKeys[6], true).toBool(); }
+void setKeywordHint(bool on) { QSettings().setValue(kKeys[6], on); }
 
 Dummy dummy() {
     const Dummy usual;
