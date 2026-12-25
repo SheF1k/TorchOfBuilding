@@ -47,7 +47,7 @@ private:
     QAbstractButton* remove_;
 };
 
-// A Probe or Compass slot: a plus while empty. A click asks for one, a right click empties it.
+// A Probe or Compass slot: a plus while empty, a padlock while locked. A click asks for one, a right click empties it.
 class SlotTile : public QAbstractButton {
     Q_OBJECT
 
@@ -55,6 +55,7 @@ public:
     explicit SlotTile(const QString& kind, QWidget* parent = nullptr);
     void setItem(const QString& name, const QPixmap& picture, const QString& effect, const QString& tip);
     void setEmpty();
+    void setLocked(const QString& why);   // nothing goes in, and why: a padlock; empty: open again
     QSize sizeHint() const override { return {54, 58}; }
 
 signals:
@@ -67,6 +68,7 @@ protected:
 private:
     QString kind_, name_, effect_;
     QPixmap picture_;
+    bool locked_ = false;
 };
 
 // A searchable list that opens under a button and closes once something is picked.
@@ -77,6 +79,7 @@ public:
     struct Entry {
         QString name, detail;
         QIcon icon;
+        QString blocked = {};   // why it cannot be picked now: greyed, with the reason in place of `detail`
     };
     // `typed`: text that is no entry may be taken too (a map affix not seen yet).
     PickPopup(const QString& hint, const std::vector<Entry>& entries, bool typed, std::function<void(const QString&)> picked,

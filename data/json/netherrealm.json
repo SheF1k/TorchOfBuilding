@@ -1689,7 +1689,8 @@
     "+30% God of War Trial Duration",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoW_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoW_1_1_Icon_128.png",
+   "activity": "War"
   },
   {
    "name": "Wild War Compass",
@@ -1700,7 +1701,8 @@
     "The higher the Trial stacks, the stronger the monsters.",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoW_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoW_3_2_Icon_128.png",
+   "activity": "War"
   },
   {
    "name": "Might Compass",
@@ -1709,7 +1711,8 @@
     "The stage has Trial: God of Might",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoS_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoS_1_1_Icon_128.png",
+   "activity": "Might"
   },
   {
    "name": "Flourishing Might Compass",
@@ -1719,7 +1722,8 @@
     "+75% additional Drop Quantity during Trial: God of Might",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoS_2_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoS_2_1_Icon_128.png",
+   "activity": "Might"
   },
   {
    "name": "Onslaught Might Compass",
@@ -1729,7 +1733,8 @@
     "In Trial: God of Might, Statues of Might are replaced by Onslaught Automatons, drastically increasing the trial's rewards",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoS_3_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_1_Icon_128.png",
+   "activity": "Might"
   },
   {
    "name": "Mecha Might Compass (Artifact)",
@@ -1739,7 +1744,8 @@
     "There's a 100% chance for monsters spawned by Trial: God of Might to be replaced with Dwarven Automatons",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoS_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoS_3_2_Icon_128.png",
+   "activity": "Might"
   },
   {
    "name": "Mechanical Compass",
@@ -1748,7 +1754,8 @@
     "The stage has Trial: God of Machines",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoM_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoM_1_1_Icon_128.png",
+   "activity": "Mechanical"
   },
   {
    "name": "Brilliant Mechanical Compass",
@@ -1758,7 +1765,8 @@
     "+100% additional Drop Quantity during Trial: God of Machines",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoM_2_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoM_2_1_Icon_128.png",
+   "activity": "Mechanical"
   },
   {
    "name": "Divide Mechanical Compass",
@@ -1768,7 +1776,8 @@
     "In Trial: God of Machines, Statues of Machines will split into multiple Lesser Statues of Machines",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoM_3_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_1_Icon_128.png",
+   "activity": "Mechanical"
   },
   {
    "name": "Cruising Mechanical Compass (Artifact)",
@@ -1780,7 +1789,8 @@
     "-100% additional Drop Quantity during Trial: God of Machines",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayGoM_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayGoM_3_2_Icon_128.png",
+   "activity": "Mechanical"
   },
   {
    "name": "Dark Surge Compass",
@@ -1790,7 +1800,8 @@
     "In Netherrealm stages, Corrosion Energy granted by monsters Corroded by Dark Surge +10%",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCorrosion_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_1_1_Icon_128.png",
+   "activity": "Dark Surge"
   },
   {
    "name": "Bandit Dark Surge Compass",
@@ -1800,7 +1811,8 @@
     "The chance of getting boss rewards from Dark Surge Eruption is significantly increased",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCorrosion_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_2_2_Icon_128.png",
+   "activity": "Dark Surge"
   },
   {
    "name": "Divine Warrior Dark Surge Compass",
@@ -1811,7 +1823,8 @@
     "-5% additional damage dealt for the player for each Dark Surge Eruption",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCorrosion_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCorrosion_3_2_Icon_128.png",
+   "activity": "Dark Surge"
   },
   {
    "name": "Blacksail Compass",
@@ -1820,7 +1833,8 @@
     "This stage has been marked by a Plane Anchor",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayBlackSail_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_1_1_Icon_128.png",
+   "activity": "Blacksail"
   },
   {
    "name": "Returning Blacksail Compass",
@@ -1830,7 +1844,8 @@
     "+100% chance for the stage's Plane Anchor to be activated 1 additional time",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayBlackSail_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayBlackSail_2_2_Icon_128.png",
+   "activity": "Blacksail"
   },
   {
    "name": "Cube Compass",
@@ -1840,7 +1855,8 @@
     "In Netherrealm stages, +20% additional Drop Quantity for Malice Incarnations",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCube_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCube_1_1_Icon_128.png",
+   "activity": "Cube"
   },
   {
    "name": "Cube Compass: Two Extremes",
@@ -1850,7 +1866,8 @@
     "2 additional Desire Incarnation(s) will appear when Malice is accumulating in a stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCube_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCube_2_2_Icon_128.png",
+   "activity": "Cube"
   },
   {
    "name": "Fortuitous Cube Compass",
@@ -1860,7 +1877,8 @@
     "Multiple Mini Cubes of Rapacity appear in the stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayCube_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayCube_3_2_Icon_128.png",
+   "activity": "Cube"
   },
   {
    "name": "Aeterna Compass",
@@ -1869,7 +1887,8 @@
     "Kins of Aeterna are wandering around on this map",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayEternal_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayEternal_1_1_Icon_128.png",
+   "activity": "Aeterna"
   },
   {
    "name": "Familial Aeterna Compass",
@@ -1879,7 +1898,8 @@
     "+100% chance for an additional Blade of Aeternal's Obsession to appear in the stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayEternal_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayEternal_2_2_Icon_128.png",
+   "activity": "Aeterna"
   },
   {
    "name": "Nightmare Compass",
@@ -1888,7 +1908,8 @@
     "Dream Lotus grows in this stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayTwinightmare_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayTwinightmare_1_1_Icon_128.png",
+   "activity": "Nightmare"
   },
   {
    "name": "Folklore Compass",
@@ -1897,7 +1918,8 @@
     "1 Mistville Resident appears in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayMist_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayMist_1_1_Icon_128.png",
+   "activity": "Folklore"
   },
   {
    "name": "Uncanny Folklore Compass",
@@ -1907,7 +1929,8 @@
     "+100% chance for 1 additional Mistville Resident(s) to appear with Mistville Residents in stages",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayMist_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayMist_2_2_Icon_128.png",
+   "activity": "Folklore"
   },
   {
    "name": "Frozen Canvas Compass",
@@ -1916,7 +1939,8 @@
     "1 Dyed Snow Monster will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_1_1_Icon_128.png",
+   "activity": "Frozen Canvas"
   },
   {
    "name": "Frozen Canvas Compass: Abundance",
@@ -1928,7 +1952,8 @@
     "Dyed Snow Monsters gain Giantism",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayFrozenCanvas_2_2_Icon_128.png",
+   "activity": "Frozen Canvas"
   },
   {
    "name": "Arcana Compass",
@@ -1937,7 +1962,8 @@
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayTaro_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayTaro_1_1_Icon_128.png",
+   "activity": "Arcana"
   },
   {
    "name": "Trump Card Arcana Compass",
@@ -1946,7 +1972,8 @@
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayTaro_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayTaro_2_2_Icon_128.png",
+   "activity": "Arcana"
   },
   {
    "name": "The Fated Arcana Compass",
@@ -1955,7 +1982,8 @@
     "There are tarot cards that can be revealed in this stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayTaro_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayTaro_3_2_Icon_128.png",
+   "activity": "Arcana"
   },
   {
    "name": "Sandlord Compass",
@@ -1964,7 +1992,8 @@
     "Sand Pirates appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayTycoon_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayTycoon_1_1_Icon_128.png",
+   "activity": "Sandlord"
   },
   {
    "name": "Outlaw Compass",
@@ -1973,7 +2002,8 @@
     "A TOWER Transport Vehicle is parked in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOutlaw_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_1_1_Icon_128.png",
+   "activity": "Outlaw"
   },
   {
    "name": "Bounty Outlaw Compass",
@@ -1982,7 +2012,8 @@
     "A TOWER Transport Vehicle is parked in the stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_2_Icon_128.png",
+   "activity": "Outlaw"
   },
   {
    "name": "Alert Outlaw Compass",
@@ -1993,7 +2024,8 @@
     "For each TOWER Relay Nexus destroyed, +150% additional Drop Quantity for all Security personnel",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOutlaw_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_3_2_Icon_128.png",
+   "activity": "Outlaw"
   },
   {
    "name": "Full Load Outlaw Compass",
@@ -2003,7 +2035,8 @@
     "+100% additional Drop Quantity for the Outlaw gameplay",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOutlaw_2_1_Icon_128.png",
+   "activity": "Outlaw"
   },
   {
    "name": "Overrealm Compass",
@@ -2012,7 +2045,8 @@
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOverrealm_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_1_1_Icon_128.png",
+   "activity": "Overrealm"
   },
   {
    "name": "Shadow Overrealm Compass",
@@ -2021,7 +2055,8 @@
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOverrealm_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_2_2_Icon_128.png",
+   "activity": "Overrealm"
   },
   {
    "name": "Containment Overrealm Compass",
@@ -2030,7 +2065,8 @@
     "Doors that have a chance to lead into the Overrealm appear in the stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayOverrealm_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayOverrealm_3_2_Icon_128.png",
+   "activity": "Overrealm"
   },
   {
    "name": "Vorax Compass",
@@ -2039,7 +2075,8 @@
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayVorax_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayVorax_1_1_Icon_128.png",
+   "activity": "Vorax"
   },
   {
    "name": "Scavenger Vorax Compass",
@@ -2048,7 +2085,8 @@
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayVorax_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayVorax_2_2_Icon_128.png",
+   "activity": "Vorax"
   },
   {
    "name": "Consultation Vorax Compass",
@@ -2057,7 +2095,8 @@
     "Groups of Vorax-infected monsters will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayVorax_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayVorax_3_2_Icon_128.png",
+   "activity": "Vorax"
   },
   {
    "name": "Lunaria Compass",
@@ -2066,7 +2105,8 @@
     "The stage has a lot of Lunar Stone Statues",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayLunaria_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayLunaria_1_1_Icon_128.png",
+   "activity": "Lunaria"
   },
   {
    "name": "Moonlit Casket Lunaria Compass",
@@ -2077,7 +2117,8 @@
     "During the Lunaria gameplay, there's a 10% chance to spawn 1 additional statue for every 1 statue activated",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayLunaria_2_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_1_Icon_128.png",
+   "activity": "Lunaria"
   },
   {
    "name": "Lunar Stele Lunaria Compass",
@@ -2087,7 +2128,8 @@
     "Remembrance Moon Steles appear during the Lunaria gameplay",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayLunaria_3_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayLunaria_3_1_Icon_128.png",
+   "activity": "Lunaria"
   },
   {
    "name": "Pristine Lunaria Compass",
@@ -2097,7 +2139,8 @@
     "+100% additional Drop Quantity for Lunari monsters",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayLunaria_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayLunaria_2_2_Icon_128.png",
+   "activity": "Lunaria"
   },
   {
    "name": "Creation Compass",
@@ -2106,7 +2149,8 @@
     "Creation Engines will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAncientDevice_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_1_1_Icon_128.png",
+   "activity": "Creation"
   },
   {
    "name": "Derivative Creation Compass",
@@ -2115,7 +2159,8 @@
     "Creation Engines will appear in the stage",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAncientDevice_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_2_2_Icon_128.png",
+   "activity": "Creation"
   },
   {
    "name": "Record Creation Compass",
@@ -2125,7 +2170,8 @@
     "Activated Creation Crystals will be recorded",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAncientDevice_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAncientDevice_3_2_Icon_128.png",
+   "activity": "Creation"
   },
   {
    "name": "Afterlight Compass",
@@ -2134,7 +2180,8 @@
     "There are Coffins awaiting escort in this stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAfterlight_1_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_1_1_Icon_128.png",
+   "activity": "Afterlight"
   },
   {
    "name": "Phantom Afterlight Compass",
@@ -2144,7 +2191,8 @@
     "Phantoms will appear during the Vigil",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_2_Icon_128.png",
+   "activity": "Afterlight"
   },
   {
    "name": "All-Evil Afterlight Compass",
@@ -2156,7 +2204,8 @@
     "+100% additional Drop Quantity in Vigil gameplay for each stack of Fright",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAfterlight_3_2_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_3_2_Icon_128.png",
+   "activity": "Afterlight"
   },
   {
    "name": "Evernight Afterlight Compass",
@@ -2166,7 +2215,8 @@
     "+100% additional Drop Quantity for the Vigil",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_1_Icon_128.png"
+   "image": "netherrealm/UI_Compass_GameplayAfterlight_2_1_Icon_128.png",
+   "activity": "Afterlight"
   },
   {
    "name": "Ecliptic Astrolabe",
@@ -2203,7 +2253,8 @@
     "The stage has Trial: Goddess of Hunting",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayGoH_1_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_1_1_Icon_128.png",
+   "activity": "Hunting"
   },
   {
    "name": "Siege Hunting Astrolabe",
@@ -2214,7 +2265,8 @@
     "+80% additional Drop Quantity for the Stage Final Boss's Hunting Rewards",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_2_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_2_Icon_128.png",
+   "activity": "Hunting"
   },
   {
    "name": "General Hunting Astrolabe",
@@ -2224,7 +2276,8 @@
     "After Trial: Goddess of Hunting begins, there is a 100% chance to replicate the Stage Final Boss",
     "Monsters in the stage +30% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_2_1_Icon_128.png",
+   "activity": "Hunting"
   },
   {
    "name": "Revelation Hunting Astrolabe",
@@ -2235,7 +2288,8 @@
     "+6.5% additional Drop Quantity for Stage Final Bosses' Hunting Rewards and +5% additional Max Life for every 1 Safari Boss defeated. Stacks up to 15 stack(s)",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayGoH_3_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayGoH_3_1_Icon_128.png",
+   "activity": "Hunting"
   },
   {
    "name": "Doll Astrolabe",
@@ -2244,7 +2298,8 @@
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayDoll_1_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_1_1_Icon_128.png",
+   "activity": "Doll"
   },
   {
    "name": "Collection Doll Astrolabe",
@@ -2253,7 +2308,8 @@
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayDoll_2_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_2_1_Icon_128.png",
+   "activity": "Doll"
   },
   {
    "name": "Collection Doll Astrolabe (Artifact)",
@@ -2262,7 +2318,8 @@
     "Clockwork Ballet Games will appear in the stage",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayDoll_3_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayDoll_3_1_Icon_128.png",
+   "activity": "Doll"
   },
   {
    "name": "Cage Astrolabe",
@@ -2271,7 +2328,8 @@
     "Cages of Original Sin appear in the stage",
     "Monsters in the stage +10% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayCage_1_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_1_1_Icon_128.png",
+   "activity": "Cage"
   },
   {
    "name": "Golden Cage Astrolabe",
@@ -2283,7 +2341,8 @@
     "The Drop Quantity of Cages of Original Sin and the monsters they release is significantly increased",
     "Monsters in the stage +70% additional Max Life"
    ],
-   "image": "netherrealm/UI_AstroCompass_GameplayCage_3_1_Icon_128.png"
+   "image": "netherrealm/UI_AstroCompass_GameplayCage_3_1_Icon_128.png",
+   "activity": "Cage"
   },
   {
    "name": "Darkiron Shackles",

@@ -33,7 +33,8 @@ class NetherrealmPage : public QWidget {
     Q_OBJECT
 
 public:
-    static constexpr int kProbes = 2, kCompasses = 4;   // the game's slots
+    // The game's slots from the top (owner, 2026-12-25): one Probe, the season's Compass (locked this season), four Compasses.
+    static constexpr int kProbe = 0, kSeason = 1, kFirstCompass = 2, kSlots = 6;
 
     NetherrealmPage(const tob::GameData& data, const QString& dataDir, QWidget* parent = nullptr);
     void setBuild(const nlohmann::json& build);
@@ -41,7 +42,7 @@ public:
     std::function<QString()> logState;   // why the log is not read; empty when it is
 
     void addAffix(const QString& text);
-    void setSlot(int slot, const QString& name);   // the Probes' slots first, then the Compasses'; empty: nothing in it
+    void setSlot(int slot, const QString& name);   // empty: nothing in it; one the game does not take there changes nothing
     void calculate();
 
     // For the window check.
@@ -60,6 +61,10 @@ private:
     void changed(bool byHand);   // the map changed: kept, and worked out again soon
     int level() const;
     const nlohmann::json* item(const QString& name) const;   // a Compass or Probe
+    // Why the game does not take it in this slot, with the others as they are; empty when it does.
+    QString blocked(int slot, const nlohmann::json& item) const;
+    QString probesHere() const;   // the Probes the Timemark takes: "Profound", "Deep Space", or none
+    void fitProbe();              // locks or opens the Probe's slot, and takes out one that no longer fits
     std::vector<std::string> fightLines(const nlohmann::json& item) const;
     void pickItem(int slot);
     void pickAffix();
@@ -81,7 +86,7 @@ private:
     std::vector<Affix> known_;       // base affixes: the hand-kept ones, then those read from this PC's log
     nlohmann::json build_;
     std::vector<Affix> affixes_;
-    std::array<QString, kProbes + kCompasses> slots_;
+    std::array<QString, kSlots> slots_;
     std::optional<gamelog::MapEntry> game_;
     bool still_ = false;
     bool stale_ = true;
@@ -99,7 +104,7 @@ private:
     QVBoxLayout* list_;
     QLabel* none_;
     std::vector<AffixRow*> affixRows_;
-    std::array<SlotTile*, kProbes + kCompasses> tiles_;
+    std::array<SlotTile*, kSlots> tiles_;
     QPushButton* add_;
     std::array<QLabel*, 3> headline_;
     QTableWidget* table_;

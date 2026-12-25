@@ -180,6 +180,7 @@ NetherrealmPage::NetherrealmPage(const tob::GameData& data, const QString& dataD
         for (const json& m : listIn(plane, "maps"))
             map_->addItem(text(plane, "name") + ": " + text(m, "name"), QString::fromStdString(m.value("levels", json::array()).dump()));
     restore();
+    fitProbe();
     follow_->setChecked(QSettings().value(kFollow, true).toBool());
 
     connect(follow_, &QCheckBox::toggled, this, [this](bool on) {
@@ -234,14 +235,15 @@ QWidget* NetherrealmPage::mapPanel() {
 
     auto* slotColumn = new QVBoxLayout;
     slotColumn->setSpacing(6);
-    for (int i = 0; i < kProbes + kCompasses; ++i) {
-        if (i == kProbes) {
+    for (int i = 0; i < kSlots; ++i) {
+        if (i == kFirstCompass) {
             auto* rule = new QFrame;
             rule->setObjectName("netherrealmRule");
             rule->setFixedHeight(1);
             slotColumn->addWidget(rule);
         }
-        tiles_[i] = new SlotTile(i < kProbes ? "Probe" : "Compass");
+        tiles_[i] = new SlotTile(i == kProbe ? "Probe" : i == kSeason ? "Season Compass" : "Compass");
+        if (i == kSeason) tiles_[i]->setLocked("The season's Compass: locked this season");
         connect(tiles_[i], &QAbstractButton::clicked, this, [this, i] { pickItem(i); });
         connect(tiles_[i], &SlotTile::emptied, this, [this, i] { setSlot(i, {}); });
         slotColumn->addWidget(tiles_[i]);
@@ -281,7 +283,7 @@ std::vector<std::string> NetherrealmPage::fightLines(const json& i) const {
 }
 
 void NetherrealmPage::pickItem(int slot) {
-    const std::string kind = slot < kProbes ? "Probe" : "Compass";
+    const std::string kind = slot == kProbe ? "Probe" : "Compass";
     std::vector<PickPopup::Entry> entries;
     for (const json& i : listIn(maps_, "items")) {
         if (i.value("kind", "") != kind) continue;
@@ -289,8 +291,9 @@ void NetherrealmPage::pickItem(int slot) {
         for (const std::string& l : fightLines(i)) lines << QString::fromStdString(l).remove("In Netherrealm stages, ");
         if (lines.isEmpty()) continue;
         for (QString& l : lines) l = wording::capital(l);
-        entries.push_back({text(i, "name"), lines.join("\n"), QIcon(mapItemImage(i.value("image", "")))});
+        entries.push_back({text(i, "name"), lines.join("\n"), QIcon(mapItemImage(i.value("image", ""))), blocked(slot, i)});
     }
+    std::ranges::stable_partition(entries, [](const PickPopup::Entry& e) { return e.blocked.isEmpty(); });
     auto* popup = new PickPopup("Search " + QString::fromStdString(kind == "Probe" ? "Probes" : "Compasses"), entries, false,
                                 [this, slot](const QString& name) { setSlot(slot, name); }, this);
     popup->openAt(tiles_[slot]);
@@ -309,8 +312,42 @@ void NetherrealmPage::addAffix(const QString& typed) {
     changed(true);
 }
 
+// Profound Probes go into Profound maps and Deep Space ones into Deep Space; TM8 and below take none (owner, 2026-12-25).
+QString NetherrealmPage::probesHere() const {
+    const QString mark = timemark_->currentText();
+    return mark.startsWith("Profound") ? "Profound" : mark == "Deep Space" ? mark : QString();
+}
+
+void NetherrealmPage::fitProbe() {
+    tiles_[kProbe]->setLocked(probesHere().isEmpty() ? "Probes only go into Profound and Deep Space maps" : QString());
+    if (const json* i = item(slots_[kProbe]); i && !blocked(kProbe, *i).isEmpty()) slots_[kProbe].clear();
+}
+
+// The game's rules (owner, 2026-12-25): no Compass twice, and one Compass of an activity (Bounty Outlaw or Alert Outlaw);
+// general ones go together (Sinful Plunder with its Artifact).
+QString NetherrealmPage::blocked(int slot, const json& i) const {
+    if (slot == kSeason || i.value("kind", "") != (slot == kProbe ? "Probe" : "Compass")) return "Does not go in this slot";
+    if (slot == kProbe) {
+        const QString here = probesHere();
+        if (here.isEmpty()) return "Probes only go into Profound and Deep Space maps";
+        if (!text(i, "name").contains(here)) return here == "Profound" ? "Only on Deep Space maps" : "Only on Profound maps";
+        return {};
+    }
+    const std::string activity = i.value("activity", "");
+    for (int s = kFirstCompass; s < kSlots; ++s) {
+        const json* other = s == slot || slots_[s].isEmpty() ? nullptr : item(slots_[s]);
+        if (!other) continue;
+        if (slots_[s] == text(i, "name")) return "Already on the map";
+        if (!activity.empty() && other->value("activity", "") == activity)
+            return "Not with " + slots_[s] + ": one Compass of an activity at a time";
+    }
+    return {};
+}
+
 void NetherrealmPage::setSlot(int slot, const QString& name) {
-    slots_[slot] = item(name) ? name : QString();
+    const json* i = item(name);
+    if (i && !blocked(slot, *i).isEmpty()) return;
+    slots_[slot] = i ? name : QString();
     changed(true);
 }
 
@@ -328,6 +365,7 @@ int NetherrealmPage::level() const {
 
 void NetherrealmPage::changed(bool byHand) {
     if (filling_) return;
+    fitProbe();
     if (byHand && follow_->isChecked()) follow_->setChecked(false);
     save();
     stale_ = true;
@@ -405,7 +443,7 @@ void NetherrealmPage::takeGameMap() {
     std::ranges::stable_sort(items, [](const json* a, const json* b) { return listIn(*a, "lines").size() > listIn(*b, "lines").size(); });
     for (const json* i : items) {
         const bool probe = i->value("kind", "") == "Probe";
-        const int first = probe ? 0 : kProbes, end = probe ? kProbes : kProbes + kCompasses;
+        const int first = probe ? kProbe : kFirstCompass, end = probe ? kProbe + 1 : kSlots;
         std::vector<gamelog::MapEntry::Modifier> rest = others;
         const bool all = std::ranges::all_of(listIn(*i, "lines"), [&](const json& l) {
             const auto at = std::ranges::find(rest, l.get<std::string>(), &gamelog::MapEntry::Modifier::text);
@@ -414,7 +452,7 @@ void NetherrealmPage::takeGameMap() {
             return true;
         });
         const auto slot = std::find(slots_.begin() + first, slots_.begin() + end, QString());
-        if (!all || slot == slots_.begin() + end) continue;
+        if (!all || slot == slots_.begin() + end || !blocked(static_cast<int>(slot - slots_.begin()), *i).isEmpty()) continue;
         *slot = text(*i, "name");
         others = std::move(rest);
     }
@@ -470,7 +508,7 @@ void NetherrealmPage::showMap() {
     for (std::size_t s = 0; s < slots_.size(); ++s) {
         const json* i = slots_[s].isEmpty() ? nullptr : item(slots_[s]);
         if (!i) {
-            tiles_[s]->setEmpty();
+            if (tiles_[s]->isEnabled()) tiles_[s]->setEmpty();   // a locked one says why
             continue;
         }
         double damage = 1.0, life = 1.0;
@@ -666,7 +704,8 @@ void NetherrealmPage::restore() {
         for (const json& a : listIn(kept, "affixes")) affixes_.push_back({text(a, "text"), a.value("danger", 0)});
         const json& items = listIn(kept, "slots");
         for (std::size_t s = 0; s < slots_.size() && s < items.size(); ++s)
-            if (const QString name = QString::fromStdString(items[s].get<std::string>()); item(name)) slots_[s] = name;
+            if (const QString name = QString::fromStdString(items[s].get<std::string>()); const json* i = item(name))
+                if (blocked(static_cast<int>(s), *i).isEmpty()) slots_[s] = name;   // an older version took two Probes
     } catch (const json::exception&) {   // settings of another version: start empty
         affixes_.clear();
         slots_.fill({});

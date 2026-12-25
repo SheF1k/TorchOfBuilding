@@ -40,8 +40,8 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
               tab.page->rows(false).size() < tab.page->rows(true).size(),
           "Netherrealm: a map without affixes leaves the DPS as it is in town; only the monsters' level tells");
     check(bare.town.dps <= bare.town.uncappedDps && bare.town.dps <= 15e12, "Netherrealm: DPS is shown with the game's damage cap");
-    tab.page->setSlot(NetherrealmPage::kProbes, "Sinful Plunder Compass");
-    tab.page->setSlot(NetherrealmPage::kProbes + 1, "Novel Compass");
+    tab.page->setSlot(NetherrealmPage::kFirstCompass, "Sinful Plunder Compass");
+    tab.page->setSlot(NetherrealmPage::kFirstCompass + 1, "Novel Compass");
     tab.page->calculate();
     const tob::MapReport with = tab.page->report();
     check(tab.page->slotNames() == QStringList{"Sinful Plunder Compass", "Novel Compass"} && tab.page->affixes().isEmpty() &&
@@ -70,6 +70,7 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
         }
     };
     const QList<SlotTile*> tiles = tab.page->findChildren<SlotTile*>();
+    tab.timemark->setCurrentText("Profound TM8");   // TM8 takes no Probe
     pick(tiles[0], "probe");
     pick(tiles[4], "monster life");
     pick(tab.page->findChild<QPushButton*>("netherrealmAdd"), "Monsters deal 7% more of something new");
@@ -77,6 +78,41 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     check(tab.page->slotNames().size() == 4 && tab.page->slotNames().first().contains("Probe") && tab.page->affixes().size() == 3 &&
               tab.page->affixes().last().startsWith("Monsters deal 7% more of something new | ") && std::ranges::none_of(tab.page->findChildren<PickPopup*>(), [](const PickPopup* p) { return p->isVisible(); }),
           "Netherrealm: a Probe, a Compass and a typed affix are taken from their lists, which then close");
+    // The game's slots and rules (owner, 2026-12-25).
+    using P = NetherrealmPage;
+    tab.clear->click();
+    tab.page->setSlot(P::kSeason, "Flourishing Profound Probe");
+    tab.page->setSlot(P::kSeason, "Mercury Shackles");
+    tab.page->setSlot(P::kFirstCompass, "Flourishing Profound Probe");
+    tab.page->setSlot(P::kProbe, "Outlaw Compass");
+    check(tab.page->slotNames().isEmpty() && !tiles[P::kSeason]->isEnabled() && tiles.size() == P::kSlots,
+          "Netherrealm: one Probe slot, the season's Compass slot locked, four Compass slots");
+    // Which Probe goes where (owner, 2026-12-25).
+    auto probeOn = [&](const char* mark, const char* probe) {
+        tab.timemark->setCurrentText(mark);
+        tab.page->setSlot(P::kProbe, {});
+        tab.page->setSlot(P::kProbe, probe);
+        return !tab.page->slotNames().isEmpty() && tiles[P::kProbe]->isEnabled();
+    };
+    const char *const profound = "Flourishing Profound Probe", *const deep = "Flourishing Deep Space Probe";
+    check(probeOn("Profound TM8", profound) && !probeOn("Profound TM8", deep) && probeOn("Deep Space", deep) && !probeOn("Deep Space", profound) &&
+              !probeOn("TM8", profound) && !probeOn("TM8-2", deep) && !probeOn("TM1", profound) && !tiles[P::kProbe]->isEnabled(),
+          "Netherrealm: Profound Probes go into Profound maps, Deep Space ones into Deep Space, none into TM8 and below");
+    probeOn("Profound TM8", profound);
+    tab.timemark->setCurrentText("Deep Space");
+    check(tab.page->slotNames().isEmpty() && tiles[P::kProbe]->isEnabled(), "Netherrealm: a Probe comes off when the Timemark no longer takes it");
+    tab.page->setSlot(P::kFirstCompass, "Bounty Outlaw Compass");
+    tab.page->setSlot(P::kFirstCompass + 1, "Alert Outlaw Compass");
+    pick(tiles[P::kFirstCompass + 1], "outlaw");   // greyed: nothing to take
+    for (PickPopup* popup : tab.page->findChildren<PickPopup*>()) popup->close();
+    tab.page->setSlot(P::kFirstCompass + 1, "Bounty Outlaw Compass");
+    check(tab.page->slotNames() == QStringList{"Bounty Outlaw Compass"}, "Netherrealm: no Compass twice, and one of an activity");
+    tab.page->setSlot(P::kFirstCompass, "Alert Outlaw Compass");
+    tab.page->setSlot(P::kFirstCompass + 1, "Sinful Plunder Compass");
+    tab.page->setSlot(P::kFirstCompass + 2, "Sinful Plunder Compass (Artifact)");
+    tab.page->setSlot(P::kFirstCompass + 3, "Sinful Plunder Compass");
+    check(tab.page->slotNames() == QStringList{"Alert Outlaw Compass", "Sinful Plunder Compass", "Sinful Plunder Compass (Artifact)"},
+          "Netherrealm: a slot's own Compass may change to another of its activity, and general ones go together");
     tab.clear->click();
     check(tab.page->affixes().isEmpty() && tab.page->slotNames().isEmpty(), "Netherrealm: Clear empties the map");
 }

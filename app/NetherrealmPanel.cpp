@@ -116,6 +116,16 @@ void SlotTile::setEmpty() {
     update();
 }
 
+void SlotTile::setLocked(const QString& why) {
+    setEmpty();
+    locked_ = !why.isEmpty();
+    setEnabled(!locked_);
+    setCursor(locked_ ? Qt::ArrowCursor : Qt::PointingHandCursor);
+    if (!locked_) return;
+    setAccessibleName(kind_ + " slot, locked");
+    setToolTip(why);
+}
+
 void SlotTile::contextMenuEvent(QContextMenuEvent*) {
     if (!name_.isEmpty()) emit emptied();
 }
@@ -125,12 +135,24 @@ void SlotTile::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
     const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    const bool hot = underMouse() || hasFocus();
+    const bool hot = !locked_ && (underMouse() || hasFocus());
     QColor border = name_.isEmpty() ? t.cardBorder : t.highlight;
     if (hot) border = t.cardText;
     p.setPen(QPen(border, theme::kBorder));
     p.setBrush(t.cardTop);
     p.drawRoundedRect(box, theme::radiusSmall(), theme::radiusSmall());
+    if (locked_) {
+        QColor c = t.cardMuted;
+        c.setAlphaF(0.6f);
+        const QPointF at = box.center();
+        p.setPen(QPen(c, 2));
+        p.setBrush(Qt::NoBrush);
+        p.drawArc(QRectF(at.x() - 5, at.y() - 11, 10, 14), 0, 180 * 16);
+        p.setPen(Qt::NoPen);
+        p.setBrush(c);
+        p.drawRoundedRect(QRectF(at.x() - 8, at.y() - 3, 16, 12), 2, 2);
+        return;
+    }
     if (name_.isEmpty()) {
         p.setPen(QPen(hot ? t.cardText : t.cardMuted, 2));
         const QPointF c = box.center();
@@ -171,15 +193,21 @@ PickPopup::PickPopup(const QString& hint, const std::vector<Entry>& entries, boo
     list_->setSpacing(3);
     list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     for (const Entry& e : entries) {
-        auto* item = new QListWidgetItem(e.icon, e.detail.isEmpty() ? e.name : e.name + "\n" + e.detail);
+        const QString& detail = e.blocked.isEmpty() ? e.detail : e.blocked;
+        auto* item = new QListWidgetItem(e.icon, detail.isEmpty() ? e.name : e.name + "\n" + detail);
+        if (!e.blocked.isEmpty()) {
+            item->setFlags(Qt::NoItemFlags);
+            item->setForeground(theme::current().muted);
+        }
         item->setData(kNameRole, e.name);
         list_->addItem(item);
     }
-    list_->setCurrentRow(0);
+    filter({});
     layout->addWidget(list_);
     connect(search_, &QLineEdit::textChanged, this, &PickPopup::filter);
     connect(search_, &QLineEdit::returnPressed, this, &PickPopup::take);
     connect(list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+        if (!(item->flags() & Qt::ItemIsEnabled)) return;
         list_->setCurrentItem(item);
         take();
     });
@@ -206,7 +234,7 @@ void PickPopup::filter(const QString& text) {
         const QString entry = list_->item(i)->text();
         const bool fits = std::ranges::all_of(words, [&](const QString& w) { return entry.contains(w, Qt::CaseInsensitive); });
         list_->item(i)->setHidden(!fits);
-        if (fits && first < 0) first = i;
+        if (fits && first < 0 && (list_->item(i)->flags() & Qt::ItemIsEnabled)) first = i;
     }
     list_->setCurrentRow(first);
 }
@@ -227,7 +255,7 @@ bool PickPopup::eventFilter(QObject* watched, QEvent* event) {
         if (key == Qt::Key_Down || key == Qt::Key_Up) {
             const int step = key == Qt::Key_Down ? 1 : -1;
             for (int i = list_->currentRow() + step; i >= 0 && i < list_->count(); i += step)
-                if (!list_->item(i)->isHidden()) {
+                if (!list_->item(i)->isHidden() && (list_->item(i)->flags() & Qt::ItemIsEnabled)) {
                     list_->setCurrentRow(i);
                     break;
                 }

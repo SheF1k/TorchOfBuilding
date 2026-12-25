@@ -1478,6 +1478,24 @@ def _netherrealm_pictures(f: Fetcher, pictures: dict[str, str]) -> None:
         Image.open(BytesIO(resp.content)).convert("RGBA").save(ICON_DIR / file)
 
 
+def add_activities(items: list[dict]) -> None:
+    """The activity each Compass puts in the stage ("Outlaw" for every Compass with "A TOWER Transport Vehicle is parked
+    in the stage"): the game takes one Compass of an activity on a map (owner, 2026-12-25). General Compasses (Plunder,
+    Novel, Boss ...) get none. It is named after the plainest Compass with that line."""
+    names: dict[str, str] = {}
+    for item in items:
+        item.pop("activity", None)
+        first = item["lines"][0] if item["lines"] else ""
+        if item["kind"] != "Compass" or "%" in first or not re.search(r"\b(?:the|this) stage\b(?!s)|\bon this map\b", first, re.I):
+            continue
+        name = re.sub(r" (?:Compass|Astrolabe)\b.*$", "", item["name"])
+        names[first] = min(names.get(first, name), name, key=len)
+        item["activity"] = first
+    for item in items:
+        if "activity" in item:
+            item["activity"] = names[item["activity"]]
+
+
 def cmd_netherrealm(f: Fetcher) -> None:
     """netherrealm.json: planes with their maps' monster levels per Timemark, and what each Compass and Probe does.
     The plane ids 1000 and 2000 are from the owner's game log (SpAreaId); 1100-1400 are in its list too, ASSUMED to be in
@@ -1511,6 +1529,7 @@ def cmd_netherrealm(f: Fetcher) -> None:
                 pictures[item["image"]] = img["src"]
             if item not in items:
                 items.append(item)
+    add_activities(items)
     write_json("netherrealm.json", {
         "_comment": "tlidb: Netherrealm maps' monster levels by Timemark (0: not there), Compasses and Probes "
                     "(scraper: netherrealm)",
