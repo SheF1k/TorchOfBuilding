@@ -318,7 +318,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 132);
+    CHECK(counted >= 135);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -672,7 +672,8 @@ TEST_CASE("Netherrealm: what is left out on purpose says why (owner, 2026-12-25)
         {"-50% additional damage taken for Full Life Rare monsters", "Only until your first hit"},
         {"+50% Injury Buffer for Rare monsters", "It puts your hits off for 4 s, it does not lower them"},
         {"Rare monsters' next attack cannot be evaded every after 2 s", "Up only some of the time"},
-        {"-60% Duration for Damage Over Time effects received by Rare monsters", "Only for builds that deal Damage Over Time"},
+        {"When Rare monsters take damage, there is a 100% chance to inflict Maim on you. Lasts for 5s. Interval: 0.5s", "Physical Damage Over Time, more while you move; how much is not known"},
+        {"When Magic and Rare monsters are defeated, there is a 100% chance to inflict Rot on you. Lasts for 5s", "Erosion Damage Over Time that bypasses Energy Shield; how much is not known"},
         {"+20% Attack, Cast, and Movement Speed for monsters", "They hit more often, not harder"}};
     for (const auto& [text, note] : kLines) {
         INFO(text);
@@ -713,4 +714,32 @@ TEST_CASE("Netherrealm: Energy Shield Charge and Mana Regeneration lines show am
     const MapReport mana = onDeepSpace({"-50% additional Mana Regeneration Speed for you"}, "+40% Mana Regeneration Speed");
     CHECK(mana.map.defences.manaRegenSpeedMultiplier == Approx(0.7));
     CHECK(mana.rows[0].other);
+}
+
+TEST_CASE("Netherrealm: a map's Barrier lines on a build that has one (owner, 2026-12-25)") {
+    const char* source = "Gains Barrier every 1s";
+    CHECK(onDeepSpace({"-50% Barrier Shield for you"}).rows[0].toughness == Approx(0.0).margin(1e-9));   // no Barrier
+    const MapReport half = onDeepSpace({"-50% Barrier Shield for you"}, source);
+    CHECK(half.map.defences.barrierShield == Approx(half.town.defences.barrierShield / 2.0));
+    CHECK(half.rows[0].toughness < -0.01);
+    const MapReport rate = onDeepSpace({"-29% Barrier Absorption Rate for you"}, source);
+    CHECK(rate.map.defences.barrierAbsorption == Approx(0.21));
+    CHECK(rate.rows[0].other);
+}
+
+TEST_CASE("Netherrealm: shorter Damage Over Time on Rare monsters tells only where stacks are not full (owner, 2026-12-25)") {
+    const std::string line = "-60% Duration for Damage Over Time effects received by Rare monsters";
+    CHECK(readMapLine(line).kind == Kind::Counted);
+    CHECK(onDeepSpace({line}).rows[0].damage == Approx(0.0).margin(1e-9));   // no Damage Over Time
+    // Wilt: 1.5 s, up to 30 stacks. Few of them: 40% as long is 40% of the stacks.
+    auto wilt = [&](const std::string& own) {
+        nlohmann::json build = attackBuild(false, false);
+        build["extra_lines"].push_back("+100% Wilt Chance");
+        build["extra_lines"].push_back("Adds 100 - 100 Base Wilt Damage");
+        if (!own.empty()) build["extra_lines"].push_back(own);
+        return calculateMainSkillDps(loadBuild(attackData(), build));
+    };
+    const SkillDpsResult plain = wilt(""), shorter = wilt("-60% additional duration of Damage Over Time on enemies");
+    REQUIRE(plain.dps > plain.hitDps);
+    CHECK((shorter.dps - shorter.hitDps) == Approx((plain.dps - plain.hitDps) * 0.4));
 }

@@ -471,6 +471,9 @@ std::optional<MapLine> monsterLine(MapLine line, const std::string& text) {
         return asMod(line, "Enemies " + m[1].str() + "% additional damage taken when having at least 1 crowd control types",
                      "Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)");
     if (has(text, kResistance)) return asMod(line, text);
+    static const std::regex kShorter(R"(^(-[\d.]+)% duration for damage over time effects received by rare monsters\.?$)", kFlags);
+    if (std::regex_search(text, m, kShorter))
+        return asMod(line, m[1].str() + "% additional duration of Damage Over Time on enemies", "Only where your damage depends on how long it lasts, as stacks that are not full");
     // Times what the Config's enemy has.
     static const std::regex kMore(R"(^(\+[\d.]+% additional) (?:monster (armor|(?:fire|cold|lightning|erosion|elemental) resistance)|(armor) for monsters)\.?$)", kFlags);
     if (std::regex_search(text, m, kMore)) return asMod(line, m[1].str() + " monster " + lower(m[2].matched ? m[2] : m[3]));
@@ -555,7 +558,7 @@ std::optional<MapLine> leftOut(const MapLine& line) {
     if (has(line.text, kBuffer)) return notCounted(line, "It puts your hits off for 4 s, it does not lower them");
     if (has(line.text, kFaster)) return notCounted(line, "They hit more often, not harder");
     if (has(line.text, kEvades)) return notCounted(line, "Up only some of the time");
-    static const std::regex kOverTime(R"(\bdamage over time effects received by rare monsters\b|^rare monsters take -[\d.]+% additional damage over time\b|^upon taking damage over time for the first time\b)", kFlags);
+    static const std::regex kOverTime(R"(^rare monsters take -[\d.]+% additional damage over time\b|^upon taking damage over time for the first time\b)", kFlags);
     if (has(line.text, kOverTime)) return notCounted(line, "Only for builds that deal Damage Over Time");
     return std::nullopt;
 }
@@ -576,11 +579,13 @@ std::optional<MapLine> poolDamageLine(const MapLine& line) {
 
 // Read, but with a number or a state no source gives: said in its own words.
 std::optional<MapLine> knownGap(const MapLine& line) {
-    static const std::regex kBurn(R"(\bchance to inflict (?:maim|rot) on you\b)", kFlags);
+    // tlidb: Maim "a special Trauma ... Increases Maim Damage taken when moving", Rot "a special Wilt ... bypass Energy Shield".
+    static const std::regex kMaim(R"(\bchance to inflict maim on you\b)", kFlags), kRot(R"(\bchance to inflict rot on you\b)", kFlags);
     // Owner, 2026-12-25: too conditional to count.
     static const std::regex kOnHit(R"(\bmonsters (?:reduce the target's|capture \d+ stack\S* of) focus blessing\b|\breduce the target's fervor rating\b)", kFlags);
     if (has(line.text, kOnHit)) return notCounted(line, "Only when a monster hits you");
-    if (has(line.text, kBurn)) return notCounted(line, "Damage over time on you; how much is not known");
+    if (has(line.text, kMaim)) return notCounted(line, "Physical Damage Over Time, more while you move; how much is not known");
+    if (has(line.text, kRot)) return notCounted(line, "Erosion Damage Over Time that bypasses Energy Shield; how much is not known");
     return std::nullopt;
 }
 
@@ -760,7 +765,7 @@ bool otherChange(const Defences& a, const Defences& b) {
     const auto stats = [](const Defences& d) {
         return std::array{d.maxLife, d.maxEnergyShield, d.armorReduction, d.evadeChance, d.spellEvadeChance, d.attackBlock, d.spellBlock,
                           d.fire.effective, d.cold.effective, d.lightning.effective, d.erosion.effective, d.lifeRegain, d.shieldRegain,
-                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond, d.manaRegenSpeedMultiplier,
+                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond, d.manaRegenSpeedMultiplier, d.barrierShield, d.barrierAbsorption,
                           d.maxEnergyShield > 0.0 ? d.energyShieldChargeSpeedMultiplier : 0.0, d.maxEnergyShield > 0.0 ? d.energyShieldChargeIntervalMultiplier : 0.0};
     };
     const auto before = stats(a), after = stats(b);

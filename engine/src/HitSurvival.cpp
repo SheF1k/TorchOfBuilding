@@ -11,7 +11,8 @@
 // Recovery meanwhile: Life Regeneration; Energy Shield's base charge, 20% of its max a second from 2 s after the last hit
 // (tlidb Shield; charge speed and interval lines are not read yet); Regain and its Restoration Over Time, once an interval.
 // ASSUMED: you keep hitting, so Regain comes every interval, the first one interval after the first hit.
-// Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. Barrier is not counted.
+// Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. A Barrier
+// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED).
 #include "tob/HitSurvival.h"
 
 #include <algorithm>
@@ -50,7 +51,8 @@ class Fight {
 public:
     explicit Fight(const Defences& d)
         : d_(d), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(topLife_),
-          shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)) {}
+          shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
+          barrier_(d.barrierShield) {}
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
@@ -70,6 +72,9 @@ public:
 
 private:
     void land(double hit, int step) {
+        const double absorbed = std::min(barrier_, hit * d_.barrierAbsorption);
+        barrier_ -= absorbed;
+        hit -= absorbed;
         const double held = hit * d_.injuryBuffer / 100.0;
         take(hit - held);
         if (held > 0.0) delayed_.push_back({held / kBufferTicks, kBufferTicks, step + kBufferTickSteps, kBufferTickSteps});
@@ -101,7 +106,7 @@ private:
     }
 
     const Defences& d_;
-    double topLife_, topShield_, life_, shield_, mana_;
+    double topLife_, topShield_, life_, shield_, mana_, barrier_;
     int lastHit_ = 0;
     std::vector<Parts> delayed_, restoringLife_, restoringShield_;
 };
@@ -128,7 +133,7 @@ std::optional<double> timeOfDeath(const Defences& d, double hit, double every, d
 HitSurvival hitSurvival(const Defences& d) {
     HitSurvival out;
     if (d.ehpPool <= 0.0 || d.unsealedLife <= 0.0) return out;
-    out.impact = d.ehpPool / (1.0 - d.injuryBuffer / 100.0);   // at most 80%
+    out.impact = d.withBarrier(d.ehpPool / (1.0 - d.injuryBuffer / 100.0));   // at most 80%
     out.full = biggest(d, out.impact, 0.0, 0.0);
     if (d.enemyHitEvery > 0.0) out.repeated = biggest(d, out.full, d.enemyHitEvery, d.enemyFightSeconds);
     return out;

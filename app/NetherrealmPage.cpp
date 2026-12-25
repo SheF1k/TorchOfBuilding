@@ -624,6 +624,8 @@ void NetherrealmPage::showReport() {
         types("Damage over time survived", "%1 damage over time survived", &E::TypeEhp::dotEhp);
         amount("Max Life", a.maxLife, b.maxLife);
         amount("Max Energy Shield", a.maxEnergyShield, b.maxEnergyShield);
+        amount("Barrier Shield", a.barrierShield, b.barrierShield);
+        if (a.barrierAbsorption > 0.0 || b.barrierAbsorption > 0.0) points("Barrier Absorption Rate", a.barrierAbsorption * 100.0, b.barrierAbsorption * 100.0);
         points("Armor damage reduction", a.armorReduction * 100.0, b.armorReduction * 100.0);
         points("Evade chance (attacks)", a.evadeChance * 100.0, b.evadeChance * 100.0);
         points("Evade chance (spells)", a.spellEvadeChance * 100.0, b.spellEvadeChance * 100.0);

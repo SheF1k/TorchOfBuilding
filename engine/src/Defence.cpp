@@ -140,6 +140,16 @@ std::string resistanceText(const Defences::Resistance& res) {
     return text;
 }
 
+// Barrier (Defence.h). Its Shield takes "+25% Barrier Shield" and "Adds 0.5% of Armor to Barrier Shield"; ASSUMED: "+8% Barrier
+// Absorption Rate" adds points to the 50%, and "additional Barrier Shield while the skill lasts" is left out.
+static void setBarrier(Defences& d, const ModDB& db, const Config& config, const EvalContext& ctx) {
+    constexpr double kShare = 0.2, kAbsorbs = 50.0;
+    if (!(db.flag("BarrierSource", ctx) || config.flag("barrier active")) || db.flag("BarrierAbsorbsNothing", ctx)) return;
+    d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
+                                        (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
+    d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
+}
+
 Defences calculateDefences(const BuildState& build) {
     Defences d;
     const ModDB& db = build.mods;
@@ -320,6 +330,7 @@ Defences calculateDefences(const BuildState& build) {
     if (const double fight = build.config.varOr("fight duration", 0.0); d.enemyHitEvery > 0.0)
         d.enemyFightSeconds = fight > 0.0 ? fight : kDefaultFightSeconds;
     setEnemyCrits(d, db, ectx);
+    setBarrier(d, db, build.config, ectx);
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
@@ -397,7 +408,7 @@ Defences calculateDefences(const BuildState& build) {
     auto ehp = [&](int t) {
         Defences::TypeEhp e;
         e.taken = taken(t, true, true);
-        e.maxHit = e.taken > 0.0 ? d.ehpPool / e.taken : std::numeric_limits<double>::infinity();
+        e.maxHit = e.taken > 0.0 ? d.withBarrier(d.ehpPool) / e.taken : std::numeric_limits<double>::infinity();
         e.maxCritHit = e.maxHit / d.enemyCritMultiplier;
         e.averageHit = e.maxHit / critAverage;
         e.attackEhp = attackAvoid > 0.0 ? e.maxHit / critAverage / attackAvoid : std::numeric_limits<double>::infinity();

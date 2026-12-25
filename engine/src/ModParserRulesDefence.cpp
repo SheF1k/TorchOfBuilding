@@ -36,6 +36,28 @@ void addDefenceRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // --- Defences ------------------------------------------------------------------------------
+    // Barrier (Defence.cpp setBarrier); its sources are whole lines in ModParserRaw.cpp.
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% (additional )?barrier shield$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierShield", m[3].matched ? ModType::Additional : ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% barrier absorption rate$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierAbsorption", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^adds ([\d.]+)% (?:of )?armor to barrier shield$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ArmorToBarrier", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Revealed Truth (the New God): devoured every 4 s, it absorbs nothing for the 4 s after.
+    r.push_back(Rule{re(R"(^after barrier is devoured, barrier absorption rate is fixed at 0\b.*$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierAbsorbsNothing", ModType::Flag, 1.0));
+                         return true;
+                     }});
     r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% (additional )?mana regeneration speed$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("ManaRegenSpeed", m[3].matched ? ModType::Additional : ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));

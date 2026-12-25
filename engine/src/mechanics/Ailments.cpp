@@ -834,7 +834,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             if (m.type == ModType::Additional) durationMore *= 1.0 + db.effectiveValue(m, ctx) / 100.0;
             else durationInc += db.effectiveValue(m, ctx) / 100.0;
         }
-        durationInc *= durationMore;
+        durationInc *= durationMore * db.more({"EnemyDotDuration"}, ctx);   // a Netherrealm map's Rare monsters
         // Hammer of Ash: Quickfire: the Embers' explosions (the uses with a Demolisher Charge) leave a burning Terra for 3 s
         // (owner, 2026-12-23), on which Ignite takes effect faster (tlidb's Chinese card). ASSUMED: its damage comes that much
         // quicker over that much less time, and one Terra counts.
@@ -916,7 +916,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             v *= lo + (hi - lo) * rollShare(ctx);
         }
         // Damage over time that lasts a while after each cast (Melting Strike's 1 s): up that share of the time.
-        if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration);
+        if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration * db.more({"EnemyDotDuration"}, ctx));
         // Flame Focus: Blast: a Critical Strike's damage over time is additionally increased by 40% of Critical Strike Damage.
         // ASSUMED: all of it (150% base gives +60%), each strike's crit for its own second.
         if (const double share = base("SkillDotFromCrit") / 100.0; share > 0.0) {
