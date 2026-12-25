@@ -199,14 +199,46 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
 }
 
 // tob_coverage and its JSON call a line "not modelled" when no stat of it is on this list.
-TEST_CASE("Netherrealm: the immunities that keep Frosted off count as modelled") {
-    for (const char* line : {"Immune to Frostbite", "Immune to Elemental Ailments", "Immune to Ailments", "Immune to crowd control effects"}) {
+TEST_CASE("Netherrealm: the immunities that keep a map's ailments off count as modelled") {
+    const std::pair<const char*, const char*> kLines[] = {
+        {"Immune to Frostbite", "ImmuneToFrostbite"}, {"Immune to Numbed", "ImmuneToNumbed"}, {"Immune to Weaken", "ImmuneToWeaken"},
+        {"Immune to both Blinding and Weaken", "ImmuneToWeaken"}, {"Immune to Elemental Ailments", "ImmuneToElementalAilments"},
+        {"Immune to Ailments", "ImmuneToElementalAilments"}, {"Immune to crowd control effects", "ImmuneToCrowdControl"}};
+    for (const auto& [line, stat] : kLines) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         REQUIRE(r.ok);
         REQUIRE(r.mods.size() == 1);
-        CHECK(r.mods[0].stat == "ImmuneToFrosted");
+        CHECK(r.mods[0].stat == stat);
         CHECK(isModelledStat(r.mods[0].stat));
+    }
+}
+
+TEST_CASE("Netherrealm: Numbed at 10 stacks and Weakened are always up, unless the build is immune (owner, 2026-12-25)") {
+    const GameData data = attackData();
+    const std::vector<std::string> map = {
+        "When Magic and Rare monsters are defeated, there is a 100% chance to inflict Numbed on you. Lasts for 5s. -50% additional Numbed Effect for you",
+        "Gets Weakened for 8 s if you have moved more than 17 m recently"};
+    CHECK(readMapLine(map[0]).lines == std::vector<std::string>{"+25% additional Lightning damage taken"});
+    auto run = [&](const std::vector<std::string>& own) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : own) build["extra_lines"].push_back(l);
+        return netherrealmReport(data, build, {0, map});
+    };
+    const MapReport bare = run({});
+    CHECK(bare.map.defences.lightningEhp.maxHit == Approx(bare.town.defences.lightningEhp.maxHit / 1.25));
+    CHECK(bare.map.defences.fireEhp.maxHit == Approx(bare.town.defences.fireEhp.maxHit));
+    CHECK(bare.rows[1].damage == Approx(-0.1));
+    // Which immunity stops which: Numbed is an Elemental Ailment, Weaken crowd control.
+    struct Case { const char* line; bool numbed, weakened; };
+    for (const Case& c : {Case{"Immune to Numbed", false, true}, Case{"Immune to Elemental Ailments", false, true}, Case{"Immune to Weaken", true, false},
+                          Case{"Immune to both Blinding and Weaken", true, false}, Case{"Immune to crowd control effects", true, false},
+                          Case{"Immune to Frostbite", true, true}}) {
+        INFO(c.line);
+        const MapReport r = run({c.line});
+        CHECK(r.rows[0].line.lines.empty() == !c.numbed);
+        CHECK(r.rows[0].toughness == Approx(c.numbed ? -0.2 : 0.0).margin(1e-9));
+        CHECK(r.rows[1].damage == Approx(c.weakened ? -0.1 : 0.0).margin(1e-9));
     }
 }
 
@@ -281,7 +313,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 25);
+    CHECK(counted >= 27);
 }
 
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {

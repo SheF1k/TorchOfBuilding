@@ -29,7 +29,8 @@ struct MapLine {
     std::vector<std::string> lines;   // what the build gets, in the parser's wording
     double damageFactor = 1.0;        // "monsters take -30% additional damage": all your damage, minions' too
     double lifeFactor = 1.0;          // "+10% additional Max Life" of the monsters
-    bool frosted = false;             // it puts Frosted on you: nothing on a build that is immune (netherrealmReport)
+    // It puts an ailment on you: the stats that make a build immune to it, which takes `lines` away (netherrealmReport).
+    std::vector<std::string> immunities;
     std::string note;
 };
 MapLine readMapLine(const std::string& text);

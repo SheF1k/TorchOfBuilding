@@ -452,7 +452,7 @@ void NetherrealmPage::showMap() {
         else if (line.kind == Kind::Counted && share) {
             effect = effectOf(share->damage, share->toughness, line.lifeFactor);
             const bool better = share->damage + share->toughness > 0;
-            effect = effect.isEmpty() ? QString(line.frosted && share->line.lines.empty() ? "Immune" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
+            effect = effect.isEmpty() ? QString(!line.immunities.empty() && share->line.lines.empty() ? "Immune" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
         }
         row->setEffect(effect, line.kind != Kind::Counted, QString::fromStdString(share ? share->line.note : line.note));
         connect(row, &AffixRow::removed, this, [this, i] {

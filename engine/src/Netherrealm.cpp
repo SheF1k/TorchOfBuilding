@@ -159,23 +159,48 @@ std::optional<MapLine> plainLine(const MapLine& line) {
     return std::nullopt;
 }
 
-// "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s": always up while
-// clearing (owner, 2026-12-25). tlidb Frosted: 20% less Attack, Cast and Movement Speed, ASSUMED as an additional -20%;
-// Frozen for 2 s at 5 stacks is not counted.
-std::optional<MapLine> frostedLine(MapLine line) {
+// "When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s", the same with
+// Numbed, and "Gets Weakened for 8 s if you have moved more than 17 m recently": always up while clearing, and nothing on a
+// build that is immune (owner, 2026-12-25). tlidb: Frosted, a Frostbite, 20% less Attack, Cast and Movement Speed (ASSUMED as
+// an additional -20%; Frozen for 2 s at 5 stacks is not counted); Numbed +5% Lightning Damage taken a stack, up to 10, here
+// always at 10 (owner), times the line's own Numbed Effect; Weaken 10% less damage, a crowd control effect.
+std::optional<MapLine> ailmentLine(MapLine line) {
     static const std::regex kFrosted(R"(\bchance to inflict frosted on you\b)", kFlags);
-    if (!has(line.text, kFrosted)) return std::nullopt;
+    static const std::regex kNumbed(R"(\bchance to inflict numbed on you\b(?:.*?([+-][\d.]+)% additional numbed effect for you)?)", kFlags);
+    static const std::regex kWeakened(R"(\b(?:gets|be) weakened for [\d.]+ ?s if you have moved more than\b)", kFlags);
+    constexpr double kNumbedAtMax = 5.0 * 10.0;
+    std::smatch m;
+    if (has(line.text, kFrosted)) {
+        line.immunities = {"ImmuneToFrostbite", "ImmuneToElementalAilments", "ImmuneToCrowdControl"};
+        line.lines = {"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"};
+        line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
+    } else if (std::regex_search(line.text, m, kNumbed)) {
+        const double effect = m[1].matched ? std::max(0.0, 1.0 + std::stod(m[1]) / 100.0) : 1.0;
+        const std::string percent = std::format("{:+g}%", kNumbedAtMax * effect);
+        line.immunities = {"ImmuneToNumbed", "ImmuneToElementalAilments"};
+        line.lines = {percent + " additional Lightning damage taken"};
+        line.note = "Always Numbed at 10 stacks: " + percent + " additional Lightning Damage taken";
+    } else if (has(line.text, kWeakened)) {
+        line.immunities = {"ImmuneToWeaken", "ImmuneToCrowdControl"};
+        line.lines = {"-10% additional damage"};
+        line.note = "Always Weakened: 10% less damage";
+    } else {
+        return std::nullopt;
+    }
     line.kind = Kind::Counted;
-    line.frosted = true;
-    line.lines = {"-20% additional Attack and Cast Speed", "-20% additional Movement Speed"};
-    line.note = "Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted";
     return line;
 }
 
-// Frostbite, Elemental Ailment, Ailment or crowd control immunity (owner, 2026-12-25).
-bool immuneToFrosted(const GameData& data, const nlohmann::json& build) {
+// Takes an ailment line's effect away on a build that is immune to it, conditions included ("Immune to Frostbite when ...").
+void applyImmunities(const GameData& data, const nlohmann::json& build, std::vector<MapReport::Row>& rows) {
+    if (std::ranges::all_of(rows, [](const MapReport::Row& row) { return row.line.immunities.empty(); })) return;
     const BuildState state = loadBuild(data, build);
-    return state.mods.flag("ImmuneToFrosted", EvalContext{0, 0, &state.config, "", nullptr});
+    const EvalContext character{0, 0, &state.config, "", nullptr};
+    for (MapReport::Row& row : rows) {
+        if (std::ranges::none_of(row.line.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); })) continue;
+        row.line.lines.clear();
+        row.line.note = "This build is immune to it";
+    }
 }
 
 // Lines about the monsters: the damage they take and deal, their Life, what they put on you.
@@ -218,7 +243,7 @@ MapLine readMapLine(const std::string& given) {
     static const std::regex kYou(R"(\bfor you\b\.?|\bfor the player\b)", kFlags);
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
-        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|aura|blur|weakened|paralysis|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+        R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|numbed|aura|blur|weakened|paralysis|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
     static const std::regex kMonsters(R"(\bmonsters?\b)", kFlags);
     MapLine line;
     line.text = given;
@@ -245,7 +270,7 @@ MapLine readMapLine(const std::string& given) {
     const std::string text = std::regex_replace(given, kStage, "");
     if (auto read = stackingLine(line)) return *read;
     if (auto read = stateLine(line)) return *read;
-    if (auto read = frostedLine(line)) return *read;
+    if (auto read = ailmentLine(line)) return *read;
     if (auto read = triggeredLine(line)) return *read;
     if (auto read = plainLine(line)) return *read;
     if (auto read = monsterLine(line, text)) return *read;
@@ -371,12 +396,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
     double damageFactor = 1.0;
     report.rows.reserve(setup.lines.size());
     for (const std::string& text : setup.lines) report.rows.push_back({readMapLine(text)});
-    if (std::ranges::any_of(report.rows, [](const MapReport::Row& row) { return row.line.frosted; }) && immuneToFrosted(data, build))
-        for (MapReport::Row& row : report.rows)
-            if (row.line.frosted) {
-                row.line.lines.clear();
-                row.line.note = "This build is immune to it";
-            }
+    applyImmunities(data, build, report.rows);
     for (const MapReport::Row& row : report.rows) {
         if (!row.line.lines.empty()) mods.push_back(&row.line);
         damageFactor *= row.line.damageFactor;
