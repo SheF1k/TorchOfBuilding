@@ -289,7 +289,7 @@ void setLosses(Defences& d, const ModDB& db, const EvalContext& ctx);
 // How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs
 // (0: never). calculateDefences knows only that you keep hitting; the calculation sets it again from its rates
 // (mechanics/DefenceStates.cpp).
-// The share of Ignite (Scorch too), Numbed, Paralysis, Slow or Weaken that reaches you (0: immune).
+// The share of Ignite (Scorch too), Numbed, Paralysis, Slow, Weaken or all Crowd Control that reaches you (0: immune).
 double effectReceived(const ModDB& db, const EvalContext& ctx, std::string_view effect);
 void setFightRates(Defences& d, const std::function<double(std::string_view)>& perSecond);
 

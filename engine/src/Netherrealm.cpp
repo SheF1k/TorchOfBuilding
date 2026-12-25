@@ -358,6 +358,7 @@ void applyImmunities(const GameData& data, const nlohmann::json& build, std::vec
     const EvalContext character{0, 0, &state.config, "", nullptr};
     static constexpr std::pair<std::string_view, const char*> kReceived[] = {
         {"Scorched", "Ignite"}, {"Numbed", "Numbed"}, {"Paralysed", "Paralysis"}, {"Slowed", "Slow"}, {"Weakened", "Weaken"}};
+    const double control = effectReceived(state.mods, character, "Crowd Control");   // of all of them; ASSUMED: times an effect's own line
     auto received = [&](const MapLine::Ailment& a) -> std::pair<double, const char*> {
         for (const auto& [name, effect] : kReceived)
             if (a.state == name && !a.curse) return {effectReceived(state.mods, character, effect), effect};
@@ -366,16 +367,17 @@ void applyImmunities(const GameData& data, const nlohmann::json& build, std::vec
     for (MapReport::Row& row : rows) {
         if (row.line.ailments.empty()) continue;
         const std::size_t stopped = std::erase_if(row.line.ailments, [&](const MapLine::Ailment& a) {
-            if (received(a).first <= 0.0) return true;
+            if (received(a).first <= 0.0 || (a.control && control <= 0.0)) return true;
             return std::ranges::any_of(a.immunities, [&](const std::string& stat) { return state.mods.flag(stat, character); });
         });
         for (MapLine::Ailment& a : row.line.ailments) {
-            const auto [factor, effect] = received(a);
-            if (factor == 1.0) continue;
+            const auto [own, effect] = received(a);
+            const double factor = own * (a.control ? control : 1.0);
+            if (own == 1.0 && factor == 1.0) continue;
             for (std::string& mod : a.lines) mod = scaledLine(mod, factor);
             for (std::string& mod : a.extra) mod = scaledLine(mod, factor);
             a.strength *= factor;
-            row.line.note += std::format(". Your {} Effect received makes it {:g} times as strong", effect, factor);
+            row.line.note += std::format(". Your {} received makes it {:g} times as strong", own != 1.0 ? effect + std::string(" Effect") : "Control Effects", factor);
         }
         linesOf(row.line);
         if (row.line.ailments.empty()) row.line.note = "This build is immune to it";

@@ -2829,7 +2829,7 @@
 {"in":"Each wave rains down 3 Comet(s)","inert":true,"ok":true}
 {"in":"Edict of Trinity","mods":[{"stat":"TrinityMultiplier","type":"Base","value":6.0}],"ok":true}
 {"in":"Effect of Whimsy Signal enhanced to: +85% additional Spell Damage taken","mods":[{"stat":"WhimsySignalBase","type":"Override","value":85.0}],"ok":true}
-{"in":"Effects of Control Effects received +50%","inert":true,"ok":true}
+{"in":"Effects of Control Effects received +50%","mods":[{"group":"crowd control","stat":"EffectReceived","type":"Base","value":50.0}],"ok":true}
 {"in":"Electric Field:","inert":true,"ok":true}
 {"in":"Electric spear forks up to 2 time(s)","inert":true,"ok":true}
 {"in":"Elemental Intensification : +12% Elemental Damage for this unit and nearby allies for 4s when this skill hits","mods":[{"damageTypes":14,"stat":"Damage","type":"Increased","value":12.0}],"ok":true}

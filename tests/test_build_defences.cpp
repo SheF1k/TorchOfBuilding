@@ -1003,6 +1003,7 @@ TEST_CASE("Ignite, Trauma and Wilt Damage taken: beside the other damage over ti
     CHECK(others.immunities == std::vector<std::string>{"Numbed"});
     for (const auto& [name, share] : others.effectsReceived) CHECK(share == Approx(name == "Slow" ? 0.55 : 0.7));
     CHECK(others.ailmentEhp.empty());
+    CHECK(defencesWith({"Effects of Control Effects received +(1–50)%"}).effectsReceived == std::vector<std::pair<std::string, double>>{{"Crowd Control", 1.5}});
     // What enemies take is not yours.
     CHECK(defencesWith({"When Ignite is inflicted, Ignite spreads and +(15–60)% additional Ignite Damage taken by Nearby enemies"}).ailmentEhp.empty());
 }

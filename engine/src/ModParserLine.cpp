@@ -562,8 +562,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"([+-]?[\d.]+% vigilance effect gained by the supported skill if damage was taken in the last [\d.]+ ?s|)"
         R"(gains \d+ stacks?(?:\(s\))? of buff for every [\d.]+% of max life lost to damage|)"
         R"(when hit while having at least \d+ stacks?(?:\(s\))? of agility blessing, .*deflection\b.*|)"
-        // Effects on you: Crowd Control and ailments you receive, damage you deal to yourself.
-        R"(effects of control effects received [+-]?[\d.]+%|)"
+        // Damage you deal to yourself.
         R"(inflicts trauma that deals [\d.]+ damage on yourself on critical strike|takes [\d.]+ true damage every [\d.]+ ?s|)"
         // Area and radius do nothing on one target (owner); projectile spread waits for a shotgun setting (owner,
         // 2026-10-27); aiming and targeting.

@@ -537,7 +537,15 @@ TEST_CASE("Netherrealm: Numbed, Paralysis, Slow and Weaken Effect received make 
     CHECK(lines(weak, "-50% Weaken Effect received") == Lines{"-14% additional damage"});
     CHECK(lines(paralysed, "-40% Paralysis Effect received") == Lines{"+9% additional damage taken", "+30% additional Physical damage taken"});
     CHECK(lines(numbed, "-50% Numbed Effect received") == Lines{"+25% additional Lightning damage taken"});
+    // Every crowd control effect, and beside an effect's own line; Numbed is none.
+    const std::string control = "Effects of Control Effects received +(1–50)%";
+    CHECK(lines(slowed, control) == Lines{"-45% additional Attack and Cast Speed", "-45% additional Movement Speed"});
+    CHECK(lines("You are constantly Blinded", control) == Lines{"-30% additional damage"});
+    CHECK(lines(numbed, control) == readMapLine(numbed).lines);
     CHECK(lines(slowed, "-50% Weaken Effect received") == readMapLine(slowed).lines);   // each its own
+    nlohmann::json both = attackBuild(false, false);
+    both["extra_lines"] = {control, "-50% Slow Effect received"};
+    CHECK(netherrealmReport(attackData(), both, {0, {slowed}}).rows[0].line.lines == Lines{"-22.5% additional Attack and Cast Speed", "-22.5% additional Movement Speed"});
     for (const auto& [map, own] : {std::pair{slowed, "Slow"}, {weak, "Weaken"}, {paralysed, "Paralysis"}, {numbed, "Numbed"}})
         CHECK(lines(map, "-100% " + std::string(own) + " Effect received").empty());
 }

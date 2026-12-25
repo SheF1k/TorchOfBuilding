@@ -54,6 +54,12 @@ void addImmunities(std::vector<Rule>& r) {
                          out.back().group = m[3].str();
                          return true;
                      }});
+    // Every crowd control effect on you, as a map's "+120% additional crowd control effects received" (owner, 2026-12-25).
+    r.push_back(Rule{re(kStart + "effects of control effects received ([+-]?)" + kValue + "%" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("EffectReceived", ModType::Base, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         out.back().group = "crowd control";
+                         return true;
+                     }});
     r.push_back(flagRule("^immune to trauma, wilt, and ignite", {"ImmuneToTrauma", "ImmuneToWilt", "ImmuneToIgnite"}));
     r.push_back(Rule{re(kStart + "immune to freeze while having energy shield" + kEnd), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("ImmuneToFreeze", ModType::Flag, 1.0);
