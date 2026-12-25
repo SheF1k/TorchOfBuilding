@@ -91,6 +91,14 @@ Questions, build talk and new versions on the [TorchOfBuilding Discord](https://
 What changed in each version: [PATCH_NOTES.txt](tools/release/PATCH_NOTES.txt), also on each
 [release](https://github.com/tlidpscalc/TorchOfBuilding/releases).
 
+## Upgrade sets from the command line
+
+`tob_coverage data --upgrades request.json` runs the Upgrades tab's search on options you list yourself, so another
+tool can use it without the app. It reads one JSON object (a build, the changes to try as JSON Patches of that build,
+rules, `max_changes`, `seconds`; `-` reads the standard input) and prints the best sets as JSON, with each change's
+gain alone and what the set loses without it. `--threads <n>` sets the threads (1 without it). The fields are at the
+top of [`tools/coverage/upgrades_json.h`](tools/coverage/upgrades_json.h).
+
 ## Building from source
 
 See [BUILDING.md](BUILDING.md) for the toolchain, build and test commands, and where the game data comes from
