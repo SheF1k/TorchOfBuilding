@@ -452,7 +452,7 @@ void NetherrealmPage::showMap() {
         else if (line.kind == Kind::Counted && share) {
             effect = effectOf(share->damage, share->toughness, line.lifeFactor);
             const bool better = share->damage + share->toughness > 0;
-            effect = effect.isEmpty() ? QString(!line.immunities.empty() && share->line.lines.empty() ? "Immune" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
+            effect = effect.isEmpty() ? QString(!line.immunities.empty() && share->line.lines.empty() ? "Immune" : share->other ? "Changes below" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
         }
         row->setEffect(effect, line.kind != Kind::Counted, QString::fromStdString(share ? share->line.note : line.note));
         connect(row, &AffixRow::removed, this, [this, i] {
@@ -595,6 +595,13 @@ void NetherrealmPage::showReport() {
         points("Erosion Resistance", a.erosion.effective, b.erosion.effective);
         points("Life Regain", a.lifeRegain, b.lifeRegain);
         points("Energy Shield Regain", a.shieldRegain, b.shieldRegain);
+        auto seconds = [&](const QString& name, double was, double is) {   // longer is worse
+            const double by = was > 0.0 ? is / was - 1.0 : 0.0;
+            row(name, QString::number(was, 'f', 2) + " s", QString::number(is, 'f', 2) + " s", signedPercent(by), by, -1);
+        };
+        // An interval matters only with some Regain.
+        if (a.lifeRegain > 0.0 || b.lifeRegain > 0.0) seconds("Life Regain Interval", a.lifeRegainInterval, b.lifeRegainInterval);
+        if (a.shieldRegain > 0.0 || b.shieldRegain > 0.0) seconds("Energy Shield Regain Interval", a.shieldRegainInterval, b.shieldRegainInterval);
         amount("Life Regeneration per second", a.lifeRegenPerSecond, b.lifeRegenPerSecond);
     }
     // The table is as tall as its rows, and gone while it has none to show.

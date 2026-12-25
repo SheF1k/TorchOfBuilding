@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <format>
@@ -136,6 +137,7 @@ std::optional<MapLine> plainLine(const MapLine& line) {
         wording(R"(^([+-][\d.]+)% additional player damage\.?$)", "% additional damage", ""),
         wording(R"(^the player ([+-][\d.]+)% additional aura effect\.?$)", "% additional Aura Effect", ""),
         wording(R"(^([+-][\d.]+)% additional curse effect against monsters\.?$)", "% additional Curse Effect", ""),
+        wording(R"(^([+-][\d.]+)% additional life regain and energy shield regain interval for you\.?$)", "% additional Regain Interval", ""),
         wording(R"(^([+-][\d.]+)% fervor effect\.?$)", "% Fervor effect", ""),
         wording(R"(^([+-][\d.]+)% elemental resistance within [\d.]+ ?s when you receive damage\.?(?: stacks up to (\d+) times?\.?)?$)", "% Elemental Resistance", kHit),
         wording(R"(^([+-][\d.]+)% erosion resistance within [\d.]+ ?s when you receive damage\.?(?: stacks up to (\d+) times?\.?)?$)", "% Erosion Resistance", kHit),
@@ -388,6 +390,17 @@ double toughnessChange(const Defences& before, const Defences& after) {
     return worst;
 }
 
+// Any other defence of the tab's list.
+bool otherChange(const Defences& a, const Defences& b) {
+    const auto stats = [](const Defences& d) {
+        return std::array{d.maxLife, d.maxEnergyShield, d.armorReduction, d.evadeChance, d.spellEvadeChance, d.attackBlock, d.spellBlock,
+                          d.fire.effective, d.cold.effective, d.lightning.effective, d.erosion.effective, d.lifeRegain, d.shieldRegain,
+                          d.lifeRegain > 0.0 ? d.lifeRegainInterval : 0.0, d.shieldRegain > 0.0 ? d.shieldRegainInterval : 0.0, d.lifeRegenPerSecond};
+    };
+    const auto before = stats(a), after = stats(b);
+    return !std::ranges::equal(before, after, [](double x, double y) { return std::abs(x - y) < 1e-9; });
+}
+
 } // namespace
 
 MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, const MapSetup& setup) {
@@ -419,6 +432,7 @@ MapReport netherrealmReport(const GameData& data, const nlohmann::json& build, c
         const MapSide with = sideOf(data, onMap(build, setup.level, {&row.line}), 1.0, false);
         if (bare.uncappedDps > 0.0) row.damage = with.uncappedDps / bare.uncappedDps - 1.0;
         row.toughness = toughnessChange(bare.defences, with.defences);
+        row.other = otherChange(bare.defences, with.defences);
     }
     return report;
 }

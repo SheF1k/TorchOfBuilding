@@ -57,6 +57,7 @@ struct MapReport {
     struct Row {
         MapLine line;                 // as it stands on this build: an immunity takes its lines away
         double damage = 0.0;          // DPS before the cap with this line alone / without it - 1
+        bool other = false;           // it changes another defence the tab lists: Regain, Regeneration, a resistance ...
         double toughness = 0.0;       // the worst change of max hit or damage over time survived, the same way
     };
     std::vector<Row> rows;            // in the setup's order

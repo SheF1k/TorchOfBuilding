@@ -271,6 +271,7 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
         {"-10% additional player damage", "-10% additional damage"},
         {"The player -10% additional Aura Effect", "-10% additional Aura Effect"},
         {"-10% additional Curse Effect against monsters", "-10% additional Curse Effect"},
+        {"+10% additional Life Regain and Energy Shield Regain Interval for you", "+10% additional Regain Interval"},
         {"+10% additional monster damage", "+10% additional damage taken"},
         {"-10% Elemental Resistance within 2 s when you receive damage", "-10% Elemental Resistance"},
         {"-10% Erosion Resistance within 5s when you receive damage. Stacks up to 4 times.", "-40% Erosion Resistance"},
@@ -313,7 +314,21 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 27);
+    CHECK(counted >= 28);
+}
+
+TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
+    nlohmann::json build = attackBuild(false, false);
+    build["extra_lines"].push_back("+10% Life Regain and Energy Shield Regain");
+    const MapReport r = netherrealmReport(attackData(), build, {0, {"+29% additional Life Regain and Energy Shield Regain Interval for you",
+                                                                    "At Low Life, you deal -9% additional damage every 3 s. Stacks up to 3 times."}});
+    CHECK(r.town.defences.lifeRegainInterval == Approx(0.5));
+    CHECK(r.map.defences.lifeRegainInterval == Approx(0.645));
+    CHECK(r.map.defences.shieldRegainInterval == Approx(0.645));
+    CHECK(r.rows[0].other);
+    CHECK_FALSE(r.rows[1].other);
+    // Nothing to slow on a build with no Regain.
+    CHECK_FALSE(netherrealmReport(attackData(), attackBuild(false, false), {0, {"+29% additional Life Regain and Energy Shield Regain Interval for you"}}).rows[0].other);
 }
 
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
