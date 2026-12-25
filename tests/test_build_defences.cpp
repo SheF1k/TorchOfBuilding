@@ -1447,6 +1447,35 @@ TEST_CASE("What a cast gives for some seconds counts for its share of the time")
     CHECK(with("Bull's Rage", {"Resurgence"}).lifeRegain > 0.0);
 }
 
+TEST_CASE("Stoneskin absorbs 70% of each hit up to its amount, before a Barrier, renewed by each cast") {
+    const auto with = [](bool skin, const std::vector<std::string>& lines = {}, int level = 20) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        if (skin) build["skills"]["active"].push_back({{"name", "Stoneskin"}, {"level", level}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const Defences none = with(false), d = with(true);
+    CHECK(none.stoneskin == 0.0);
+    CHECK(d.stoneskin == Approx(1500));
+    CHECK(d.stoneskinAbsorption == Approx(0.7));
+    CHECK(d.stoneskinEvery == Approx(6));
+    // The biggest hit: the whole amount, or 70% of the hit when that is less.
+    CHECK(d.fireEhp.maxHit * d.fireEhp.taken == Approx(std::min(d.ehpPool / 0.3, d.ehpPool + 1500)));
+    CHECK(d.fireEhp.dotEhp == Approx(none.fireEhp.dotEhp));   // hits only
+    CHECK(hitSurvival(d).full == Approx(d.withBarrier(d.ehpPool)).epsilon(1e-6));
+    CHECK(with(true, {}, 30).stoneskin == Approx(1900));
+    // Behind it, a Barrier takes half of what is left.
+    const Defences both = with(true, {"Gains Barrier every 1s"});
+    CHECK(both.withBarrier(100.0) == Approx(100.0 / 0.5 / 0.3));
+    // Hits of 1,000 every 6 s: 700 absorbed each time, so the last one dies later than without it.
+    Defences renewed = d, once = d, plain = none;
+    once.stoneskinEvery = 0.0;
+    for (Defences* x : {&renewed, &once, &plain}) x->lifeRegenPerSecond = 0.0;
+    const auto dies = [](const Defences& x) { return timeOfDeath(x, 1000.0, 6.0, 600.0).value_or(1e9); };
+    CHECK(dies(renewed) > dies(once));
+    CHECK(dies(once) > dies(plain));
+}
+
 TEST_CASE("Barrier: 20% of Life and Energy Shield, absorbing half of a hit, on a build with a source (tlidb; owner, 2026-12-25)") {
     auto defences = [](std::vector<std::string> own) {
         nlohmann::json build = attackBuild(false, false);

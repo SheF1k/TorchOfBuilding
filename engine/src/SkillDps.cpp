@@ -94,7 +94,7 @@ bool isModelledStat(std::string_view stat) {
         "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
-        "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "TakenWithoutDeflection",
+        "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "StoneskinShield", "StoneskinAbsorption", "StoneskinEvery", "TakenWithoutDeflection",
         "AvoidSpellDamage", "AvoidElementalAilments", "AvoidElementalAilmentsPerErosion", "AvoidBlockedDamage", "MaxEvade", "CannotEvade",
         "CannotBlockAttacks", "DeflectionOnEvade", "MaxDeflection", "FireResistanceToColdLightning", "MaxFireResistanceToColdLightning",
         "ManaToEnergyShield", "EvasionFixedZero", "ImmuneToTrauma", "ImmuneToWilt", "ImmuneToFreeze", "ImmuneToTaunt",

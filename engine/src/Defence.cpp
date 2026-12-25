@@ -265,6 +265,16 @@ static void setBarrier(Defences& d, const ModDB& db, const Config& config, const
     d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
 }
 
+// Stoneskin (tlidb: "Absorbs 70% damage taken. Cannot absorb Damage Over Time", 1,500 at level 20, for 6 s every 6 s). ASSUMED: it
+// takes its share before a Barrier does, after your mitigation; a cast makes it whole again; up for less than all of the
+// time, its amount counts for that share.
+static void setStoneskin(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.stoneskin = std::max(0.0, db.sum(ModType::Base, {"StoneskinShield"}, ctx));
+    d.stoneskinEvery = std::max(0.0, db.sum(ModType::Base, {"StoneskinEvery"}, ctx));
+    for (const Mod& m : db.mods())
+        if (m.stat == "StoneskinAbsorption" && db.applies(m, ctx)) d.stoneskinAbsorption = std::clamp(std::stod(m.group) / 100.0, 0.0, 1.0);
+}
+
 Defences calculateDefences(const BuildState& build) {
     Defences d;
     const ModDB& db = build.mods;
@@ -475,13 +485,15 @@ Defences calculateDefences(const BuildState& build) {
         d.enemyFightSeconds = fight > 0.0 ? fight : kDefaultFightSeconds;
     setEnemyCrits(d, db, ectx);
     setBarrier(d, db, build.config, ectx);
+    setStoneskin(d, db, ectx);
     const double mana = std::max(0.0, d.unsealedMana);
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
 
     // Bulwark (Unwavering Fortress; tlidb's Chinese page: "every 10 s, gains protection equal to 1.5% of Armor, absorbing 100% of
-    // the non-True Damage taken; gained again, it is refreshed"): a pool in front of all the others. ASSUMED: it stays until
-    // spent, takes damage after its mitigation, damage over time too, and a new one replaces what is left.
+    // the non-True Damage taken; gained again, it is refreshed"): a pool in front of all the others. It stays until
+    // spent and takes damage over time too (owner, 2026-12-25). ASSUMED: it takes damage after its mitigation, and a new one
+    // replaces what is left.
     for (const Mod& m : db.mods()) {
         if (m.stat != "BulwarkFromArmor" || !db.applies(m, ectx)) continue;
         d.bulwark = std::max(d.bulwark, d.armor * m.value / 100.0);

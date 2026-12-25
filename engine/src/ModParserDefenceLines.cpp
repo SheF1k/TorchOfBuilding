@@ -130,8 +130,9 @@ void addNearbyLines(std::vector<Rule>& r) {
                          out.push_back(nearby(make("AvoidDamage", ModType::Base, std::stod(m[1].str())), none ? kNotNearby : "common enemies nearby", false));
                          return true;
                      }});
-    // Well Matched. Its bonus shrinks as the enemy gets further (tlidb's Chinese page). ASSUMED: whole in Proximity and gone past
-    // it, as its "+40% additional Attack Damage" line is read.
+    // Well Matched. Its bonus shrinks as the enemy gets further (tlidb's Chinese page): the owner thinks whole within
+    // 1 m, then slowly down to none, and is fine with it counted whole (2026-12-25), here while the enemy is in Proximity, as its
+    // "+40% additional Attack Damage" line is read.
     r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken from enemies in proximity, and this damage reduces as the distance from the enemy grows" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(nearby(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())), kNotInProximity, true));
@@ -144,7 +145,7 @@ void addNearbyLines(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Reverse-Reverse-Reverse Mirror. ASSUMED: a monster's Agility Blessing is a player's, +2% additional damage a stack (its
+    // Reverse-Reverse-Reverse Mirror: a monster's Agility Blessing is a player's, +2% additional damage a stack (owner, 2026-12-25; its
     // speed is not counted: how often you are hit is the Config's).
     r.push_back(Rule{re(kStart + R"(\(?-(?:[\d.]+–-)?([\d.]+)\)?% additional damage taken\. nearby enemies have (\d+) additional stack(?:s|\(s\))? of agility blessing)" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -195,6 +196,15 @@ void addCastEffects(std::vector<Rule>& r) {
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("IncomingDamage", ModType::Additional, -std::stod(m[1].str()));
                          mod.conditions.push_back({{}, false, "max spell burst", 1.0});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Stoneskin (Defence.cpp setStoneskin). Its share is kept in the group: the skill's uptime scales the amount only.
+    r.push_back(valueRule("^" + kValue + " damaged absorbed of damage taken", "StoneskinShield"));
+    r.push_back(Rule{re(kStart + "absorbs up to absorb " + kValue + R"(% damage taken\. cannot absorb damage over time)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("StoneskinAbsorption", ModType::Base, 1.0);
+                         mod.group = m[1].str();
                          out.push_back(std::move(mod));
                          return true;
                      }});

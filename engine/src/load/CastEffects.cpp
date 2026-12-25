@@ -37,9 +37,10 @@ void LoadContext::ownCastEffects(const EmpowerBuff& buff, double uptime, double 
     if (uptime <= 0.0) return;   // never cast
     std::vector<Mod> given;
     double firm = 0.0;
-    bool charges = false;
+    bool charges = false, skin = false;
     for (const Mod& m : b.mods.mods()) {
         if (m.stat == "ShieldChargeOnCast" && m.source == "Defensive: " + buff.name) charges = true;
+        if (m.stat == "StoneskinShield" && m.source == "Defensive: " + buff.name) skin = true;
         if (m.skillScope != buff.name) continue;
         if (m.stat == "ShieldChargeFirmOnCast") firm = std::max(firm, m.value);
         const auto part = parts(m.group);
@@ -51,6 +52,14 @@ void LoadContext::ownCastEffects(const EmpowerBuff& buff, double uptime, double 
         mod.skillScope.clear();
         mod.value *= seconds > 0.0 ? average(seconds, part[2] == "fades", cycle) : uptime;
         if (mod.value != 0.0) given.push_back(std::move(mod));
+    }
+    if (skin && cycle > 0.0) {   // each cast makes it whole again
+        Mod every{};
+        every.stat = "StoneskinEvery";
+        every.type = ModType::Base;
+        every.value = cycle;
+        every.source = buff.name;
+        given.push_back(std::move(every));
     }
     if (charges && cycle > 0.0) {
         Mod start{};

@@ -1377,8 +1377,8 @@ LoadContext::EmpowerBuff LoadContext::readDefensive(const nlohmann::json& card, 
                                                     const nlohmann::json& supports) {
     EmpowerBuff buff{name, tags, nlohmann::json::array(), 0.0, 0.0};
     buff.defensive = true;
-    // Safeguard Ring's is its Sentry's, on you inside its field.
-    static const Re kHeading(R"(^(?:casts the skill and gains (?:a )?defensive effect|the safeguard sentry grants defensive effect to allies):?$)", Re::NoCase);
+    // Safeguard Ring's is its Sentry's, on you inside its field; Stoneskin's heading says what the lines under it do.
+    static const Re kHeading(R"(^(?:casts the skill and gains (?:a )?defensive effect(?:: absorbs absorb [\d.]+% damage taken\. cannot absorb damage over time\.)?|the safeguard sentry grants defensive effect to allies):?$)", Re::NoCase);
     static const Re kLasts(R"(^(?:the sentry )?lasts ([\d.]+) ?s\.?$)", Re::NoCase);
     static const Re kWhile(R"( (?:while the (?:supported )?skill|as the buff) lasts)", Re::NoCase);
     bool in = false;

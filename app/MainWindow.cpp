@@ -2139,6 +2139,8 @@ void MainWindow::showDefenceRows() {
     defRow("Block ratio", pct(d.blockRatio, 0));
     if (d.blockedAvoidChance > 0) defRow("Chance to avoid Blocked damage", pct(d.blockedAvoidChance * 100.0, 0));
     if (d.bulwark > 0) defRow("Bulwark", QString("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
+    if (d.stoneskin > 0.0)
+        defRow("Stoneskin", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
     // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
