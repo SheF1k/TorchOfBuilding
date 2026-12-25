@@ -219,6 +219,7 @@ MapLine readMapLine(const std::string& given) {
     static const std::regex kPlayers(R"(\byou\b|\byour\b|\bplayers?\b)", kFlags);
     static const std::regex kCombat(
         R"(\b(damage|life|resistances?|speed|critical|avoid\w*|block|affliction|mana|energy shield|armor|evasion|regeneration|recovery|blessings?|blinded|frosted|aura|blur|weakened|paralysis|fervor|stronger|curses?|cooldown|immune|ailments?|penetrat\w*|reflect\w*|shield|regain|barrier)\b)", kFlags);
+    static const std::regex kMonsters(R"(\bmonsters?\b)", kFlags);
     MapLine line;
     line.text = given;
     if (given.empty() || has(given, kKey)) {
@@ -236,7 +237,7 @@ MapLine readMapLine(const std::string& given) {
     // target's Fervor Rating by 50").
     static const std::regex kLoot(
         R"(\bdrop\w*\b|\bappear\w*\b|\breplicat\w*\b|\bchests?\b|\brewards?\b|\bstage\b|\bgroups?\b|\bchance to have\b|\bcube of rapacity\b|\btrial\b|\bwandering around\b|\badditional rare monsters\b|\bdrones?\b|\bnexus\w*\b)", kFlags);
-    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, "The calculation does not read this wording");
+    if (!has(given, kCombat)) return has(given, kLoot) ? line : notCounted(line, has(given, kMonsters) && !has(given, kPlayers) ? "Depends on the monster" : "The calculation does not read this wording");
     // "The stage has 1 more Rare monsters with Cold Blessing": who else is there, named after a combat word.
     static const std::regex kMore(R"(^the stage has \d+ more )", kFlags);
     if (has(given, kMore)) return line;

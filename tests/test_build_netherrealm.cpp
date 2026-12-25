@@ -267,6 +267,23 @@ TEST_CASE("Netherrealm: map affix wordings not met in the owner's log yet") {
     }
 }
 
+TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to be") {
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/json/map_modifiers_owner.json");
+    const nlohmann::json kept = nlohmann::json::parse(file);
+    CHECK(kept["modifiers"].size() >= 58);
+    int counted = 0;
+    for (const auto& m : kept["modifiers"]) {
+        INFO(m["text"].get<std::string>());
+        const MapLine line = readMapLine(m["text"]);
+        CHECK(line.kind != Kind::Unreadable);
+        // Only extra monsters do nothing to a build; anything else must not pass for a drop line.
+        if (line.kind == Kind::NoEffect) CHECK(line.text.starts_with("The stage has "));
+        if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
+        counted += line.kind == Kind::Counted;
+    }
+    CHECK(counted >= 25);
+}
+
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {
     const GameData& data = gameData();
     std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
