@@ -62,6 +62,7 @@ inline PerStat perVar(std::string var, bool multiplies = false) {
 
 // Passes over the whole calculation (SkillDps.cpp unless named), shared with the family files.
 SkillDpsResult calculateFiring(const BuildState& build);
+void chargeStartRates(SkillDpsResult& r, const BuildState& build);   // mechanics/DefenceStates.cpp
 void scaleDps(SkillDpsResult& r, double share);
 // A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
 struct MixPart {

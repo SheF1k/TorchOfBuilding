@@ -474,6 +474,9 @@ struct BuildState {
         NumbedCycle cycle;       // its stacks over time, when its trigger's beat leaves gaps (Ailments.cpp numbCycle)
     };
     std::vector<PublishedNumbed> fullDpsNumbed;
+    // The tags of the other skills you use, all together: those ticked for Full DPS, and the build's main skill when another
+    // part is worked out. Not a Summon's, which its minions use.
+    TagMask otherUsedTags = 0;
     struct Magi {
         // A Spirit Magus with an Empower Skill's Growth (Nourishment of Life), which drops when it runs out (owner,
         // 2026-11-04): this state is the build with it down, and the DPS is averaged over the time up and down. An average

@@ -19,6 +19,64 @@
 
 namespace tob::parser {
 
+namespace {
+
+// What starts the Energy Shield Charge at once and what keeps hits from stopping it (Defence.cpp setShieldCharge), and
+// Fortitude's stacks (mechanics/DefenceStates.cpp).
+TOB_NOINLINE void addShieldChargeRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re(R"(^immediately starts energy shield charge upon entering low energy shield status$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeOnLow", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^energy shield starts to charge when blocking$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeOnBlock", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^energy shield charge started by (hit|crit|tangle|spellburst|reaping) every ([\d.]+) s(?: and kept ([\d.]+) s)?$)"),   // ModParserPreprocess.cpp
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ShieldChargeStart", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str() == "spellburst" ? "SpellBurst" : capitalised(m[1].str());
+                         out.push_back(std::move(mod));
+                         if (m[3].matched) out.push_back(make("ShieldChargeFirm", ModType::Base, std::stod(m[3].str())));
+                         return true;
+                     }});
+    auto firm = [&r](const char* pattern, double seconds) {   // seconds 0: the line's own
+        r.push_back(Rule{re(pattern), [seconds](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             out.push_back(make("ShieldChargeFirm", ModType::Base, seconds > 0.0 ? seconds : std::stod(m[1].str())));
+                             return true;
+                         }});
+    };
+    firm(R"(^energy shield charge cannot be interrupted$)", 1e9);
+    firm(R"(^energy shield charge started recently cannot be interrupted by damage$)", 4.0);   // recently: 4 s
+    firm(R"(^energy shield charge cannot be interrupted by damage for ([\d.]+) ?s after it starts$)", 0.0);
+    r.push_back(Rule{re(R"(^energy shield charge cannot be interrupted when energy shield is below ([\d.]+)%$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeFirmBelow", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^gains a stack of fortitude when (?:using|casting) a (melee|projectile) skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FortitudeSource", ModType::Flag, 1.0);
+                         mod.group = capitalised(m[1].str());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^owns ([\d.]+) additional stacks?(?:\(s\))? of fortitude$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AdditionalFortitude", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+) max fortitude stacks?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxFortitude", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
+} // namespace
+
 void addDefenceRules(std::vector<Rule>& r) {
     // Sentinel's missing-pool restoration applies to the pools left by a resolved block.
     r.push_back(Rule{re(std::string("^restores ") + kNum + "% missing life and energy shield when blocking$"),
@@ -30,6 +88,7 @@ void addDefenceRules(std::vector<Rule>& r) {
         r.push_back(qualifiedRule("energy shield charge speed", "EnergyShieldChargeSpeed", t));
         r.push_back(qualifiedRule("energy shield charge interval", "EnergyShieldChargeInterval", t));
     }
+    addShieldChargeRules(r);
     r.push_back(Rule{re(std::string("^when casting a skill, lose ") + kNum + "% of current life and energy shield$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("CurrentPoolsLossOnCast", ModType::Base, std::stod(m[1].str())));

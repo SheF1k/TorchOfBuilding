@@ -646,6 +646,16 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         const double life = d.maxLife * (1.0 - missingIn(r, "Berserk") / 100.0);
         return 0.05 * life / (0.03 * (d.maxLife + d.maxEnergyShield));
     };
+    // Sealed Life counts as missing for Regain (tlidb Life Regain; owner, 2026-12-25): with 5% Regain every 0.2 s, 20% sealed
+    // gives back at least 1% of Max Life each time, more than the self-damage takes (1% of what is left): Life stays at the
+    // top. With none sealed it sinks well below.
+    {
+        const std::vector<std::string> nodes{"Seething Silhouette", "Ritual of Offering", "Self-damage", "Hysteria", "Split Form"};
+        CHECK(missingIn(rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval"}), "Berserk") > 5.0);
+        const SkillDpsResult sealed = rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval", "Seals 20% Max Life"});
+        REQUIRE(sealed.defences.sealedLifePercent == Approx(20.0));
+        CHECK(missingIn(sealed, "Berserk") == Approx(20.0).margin(0.3));
+    }
     // Without Split Form, Regain needs a hit, and the Spirit's hits give it while you are Disarmed (owner, 2026-11-09):
     // every 0.2 s the self-damage takes 1% of current Life and Regain gives back 30% of the missing, so Berserk's Life
     // stays near the top, as with Split Form's passive Regain (0.3 / 0.307 of it: 2.3% missing).
@@ -924,6 +934,13 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     REQUIRE(row(numbing, "Berserk", nullptr) > 1.0);
     CHECK(row(restored, "Berserk", nullptr) < row(numbing, "Berserk", nullptr) * 0.95);
     CHECK(row(restored, "build-up", nullptr) < row(numbing, "build-up", nullptr) * 0.95);
+    // Its Missing Life counts what is sealed, as Regain's (owner, 2026-12-25): with 40% sealed it gives more back, so it
+    // closes a bigger share of the gap below the unsealed top.
+    const char* seal = "Seals 40% Max Life";
+    const double sealedGap = row(rehan({consume, regen, lightning, numb, seal}), "Berserk", nullptr) - 40.0;
+    const double sealedLeft = row(rehan({consume, regen, lightning, numb, restore, seal}), "Berserk", nullptr) - 40.0;
+    REQUIRE(sealedGap > 1.0);
+    CHECK(sealedLeft / sealedGap < row(restored, "Berserk", nullptr) / row(numbing, "Berserk", nullptr) * 0.9);
     const SkillDpsResult noNumb = rehan({consume, regen, lightning});
     CHECK(row(rehan({consume, regen, lightning, restore}), "Berserk", nullptr) == Approx(row(noNumb, "Berserk", nullptr)));
     // Fury's Onslaught's Spirit arrives 0.9 s into Berserk: its casts take Life from then, as they cost Rage. Berserk's

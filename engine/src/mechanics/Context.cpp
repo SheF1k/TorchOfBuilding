@@ -96,13 +96,19 @@ void CalcContext::defenceFlag(const std::string& flag) {
 }
 
 void CalcContext::laterDefences() {
-    if (defenceFlags.empty() && defenceMods.empty()) return;
+    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks) return;
     BuildState later = build;
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
     for (const std::string& f : defenceFlags) later.config.flags[f] = true;
+    if (defenceStacks) {
+        if (tenacity > 0.0) later.config.vars["tenacity blessing"] = tenacity;
+        if (const auto sentries = cfg.var("sentries")) later.config.vars["sentries"] = *sentries;
+        if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
+    }
     r.defences = calculateDefences(later);
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
+    if (chargeKnown) shieldCharge();   // DefenceStates.cpp
 }
 
 // "if you have Regained in the last 8s" and "for each time you have Regained in the last 8s" (owner, 2026-12-04: on
@@ -379,13 +385,11 @@ double CalcContext::skillCostPerCast() {
     return flagSet("ManaCostToLife") ? 0.0 : skillCost();
 }
 
-void CalcContext::skillCosts() {
-    const double skillCost = this->skillCost();
-    const bool costsLife = flagSet("ManaCostToLife");
-    // "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
-    // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
-    // the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
-    const double useRate = cfg.varOr("useRate per second", r.castsPerSecond);
+// The Mana the skill spends a second at `useRate` uses a second: its cost, and
+// "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
+// Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
+// the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
+double CalcContext::manaSpentPerSecond(double useRate) {
     double pctMana = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "ManaConsumedPerCast" && db.applies(m, ctx)) {
@@ -393,10 +397,15 @@ void CalcContext::skillCosts() {
             pctMana += m.value / 100.0 * (every > 0.0 && useRate > 0.0 ? std::min(1.0, 1.0 / (every * useRate)) : 1.0);
         }
     const double unsealedMana = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
+    return (skillCostPerCast() + pctMana * unsealedMana) * useRate;
+}
+
+void CalcContext::skillCosts() {
+    const double skillCost = this->skillCost();
+    const bool costsLife = flagSet("ManaCostToLife");
     if (!cfg.var("mana consumed recently"))
         cfg.vars["mana consumed recently"] =
-            rosaManaPerSecond >= 0.0 ? rosaManaPerSecond * kRecentlySeconds
-                                     : ((costsLife ? 0.0 : skillCost) + pctMana * unsealedMana) * useRate * kRecentlySeconds;
+            (rosaManaPerSecond >= 0.0 ? rosaManaPerSecond : manaSpentPerSecond(cfg.varOr("useRate per second", r.castsPerSecond))) * kRecentlySeconds;
     r.manaConsumedPerSecond = *cfg.var("mana consumed recently") / kRecentlySeconds;
     double consumedPerCast = 0.0, lifePerSecond = 0.0;
     for (const Mod& m : db.mods()) {

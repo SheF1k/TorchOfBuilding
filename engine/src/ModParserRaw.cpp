@@ -212,6 +212,8 @@ const std::vector<Rule>& vigilantRules() {
         // skill is used" buffs (Hasten).
         r.push_back(Rule{re(R"(^([+-])\(?(?:[\d.]+–)?([\d.]+)\)?% life regeneration speed for this unit and nearby allies for [\d.]+ ?s when this skill is used$)"),
                          regen("LifeRegenSpeed", ModType::Increased, false)});
+        addRecoveryRules(r);   // ModParserRecovery.cpp
+        addDefenceLineRules(r);   // ModParserDefenceLines.cpp
         return r;
     }();
     return rules;

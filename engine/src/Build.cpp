@@ -326,6 +326,7 @@ void load::LoadContext::run() {
     centralizedLoading();   // Skills.cpp
     naturesPartyNumbed();   // Minions.cpp
     otherSkillsHits();   // Skills.cpp
+    otherUsedTags();   // Skills.cpp
 }
 
 // Skill levels are read at load, but Sealed Life is known only once the seals are worked out (Defence.cpp). A Skill Level

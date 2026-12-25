@@ -530,6 +530,11 @@ void CalcContext::blessingEffects() {
         if (const Mod* sacrifice = db.findOverride("TenacityBase", ctx))
             db.add(builtin("Damage", ModType::Additional, sacrifice->value * tenacity * blessingEffect("tenacity"),
                            "Tenacity Blessing (Sacrifice)"));
+        else {   // 4% less damage taken a stack, each stack multiplying (tlidb); defenceStates works the defences out again
+            const double less = 100.0 * (1.0 - std::pow(std::max(0.0, 1.0 - 0.04 * blessingEffect("tenacity")), tenacity));
+            defenceMods.push_back(builtin("IncomingDamage", ModType::Additional, -less, "Tenacity Blessing"));
+            r.breakdown.add("Defences", std::format("Tenacity Blessing: {:.3g} stacks, {:.3g}% less damage taken", tenacity, less));
+        }
     }
 }
 

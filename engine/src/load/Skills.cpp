@@ -683,6 +683,12 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
             if (rxSearch(line, kLasts)) {
                 // A Defensive skill's: up with its defensive effect (LoadContext::readDefensive), not all the time.
                 if (const nlohmann::json* supported = data.skill(skill); supported && defensiveCard(*supported)) continue;
+                // Resurgence's Regain on an Empower Skill: up as long as that skill's effect (CastEffects.cpp).
+                static const Re kRegain(R"(% life regain and shield regain )", Re::NoCase);
+                if (rxSearch(line, kRegain)) {
+                    addLine(b, line, source, {.scope = skill});
+                    continue;
+                }
                 addLine(b, rxReplace(line, kLasts, "while " + std::string(baseSkillName(skill)) + " is active"), source);
                 continue;
             }
@@ -1371,9 +1377,10 @@ LoadContext::EmpowerBuff LoadContext::readDefensive(const nlohmann::json& card, 
                                                     const nlohmann::json& supports) {
     EmpowerBuff buff{name, tags, nlohmann::json::array(), 0.0, 0.0};
     buff.defensive = true;
-    static const Re kHeading(R"(^casts the skill and gains (?:a )?defensive effect:?$)", Re::NoCase);
-    static const Re kLasts(R"(^lasts ([\d.]+) ?s\.?$)", Re::NoCase);
-    static const Re kWhile(R"( while the (?:supported )?skill lasts)", Re::NoCase);
+    // Safeguard Ring's is its Sentry's, on you inside its field.
+    static const Re kHeading(R"(^(?:casts the skill and gains (?:a )?defensive effect|the safeguard sentry grants defensive effect to allies):?$)", Re::NoCase);
+    static const Re kLasts(R"(^(?:the sentry )?lasts ([\d.]+) ?s\.?$)", Re::NoCase);
+    static const Re kWhile(R"( (?:while the (?:supported )?skill|as the buff) lasts)", Re::NoCase);
     bool in = false;
     std::smatch m;
     // Defensive Buffer's card has no level text: its description's block with the heading.
@@ -1400,7 +1407,10 @@ LoadContext::EmpowerBuff LoadContext::readDefensive(const nlohmann::json& card, 
         if (!supCard) continue;
         const int supLevel = sup.value("fixed_level", false) ? sup.value("level", kBaseSkillLevel)
                                                              : skillLevel(b, bit(SkillTag::Support) | cardTags(*supCard), sup.value("level", kBaseSkillLevel));
-        for (const auto& l : levelText(*supCard, supLevel))
+        // Resilient has no level table: its lines are the second block of its description.
+        const nlohmann::json& blocks = arr(*supCard, "description");
+        const bool fixed = arr(*supCard, "levels").empty() && blocks.size() >= 2 && blocks[1].is_array();
+        for (const auto& l : fixed ? blocks[1] : levelText(*supCard, supLevel))
             if (l.is_string() && rxSearch(l.get<std::string>(), kWhile))
                 buff.lines.push_back(rxReplace(l.get<std::string>(), kWhile, ""));
     }
@@ -1834,6 +1844,8 @@ void LoadContext::miraculousGainSkills() {
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
 void LoadContext::empowerUptime() {
     double warcriesRecently = 0.0;
+    double empowerCycle = 0.0, empowerOrDefensiveCycle = 0.0;   // the shortest (anyCastEffects)
+    auto shortest = [](double& least, double cycle) { least = least > 0.0 ? std::min(least, cycle) : cycle; };
     // "Unable to use Empower Skills" / "Unable to trigger Empower Skills" (Tyrant's Smoldering Hold): no Empower buffs
     // (owner, 2026-11-03: a restriction removes what it names). Warcries are not Empower skills.
     const bool noEmpower = b.mods.flag("NoEmpowerSkills", EvalContext{0, 0, &b.config, "", nullptr});
@@ -1888,7 +1900,14 @@ void LoadContext::empowerUptime() {
         // would only slow it down); no cast time and no Empower Effect.
         if (buff.defensive) {
             addLines(b, buff.lines, "Defensive: " + buff.name, {.multiplier = uptime});
+            ownCastEffects(buff, uptime, cycle);
+            if (uptime > 0.0 && cycle > 0.0) shortest(empowerOrDefensiveCycle, cycle);
             continue;
+        }
+        ownCastEffects(buff, uptime, cycle);
+        if (!buff.warcry && uptime > 0.0 && cycle > 0.0) {
+            shortest(empowerCycle, cycle);
+            shortest(empowerOrDefensiveCycle, cycle);
         }
         const bool handCast = buff.handCast && (buff.warcry || std::ranges::none_of(b.mods.mods(), [](const Mod& m) {
                                                     return m.stat == "PreparesSkill" && m.value > 0.0;
@@ -1944,6 +1963,7 @@ void LoadContext::empowerUptime() {
                      "Empower: " + buff.name, {.multiplier = uptime, .condition = buff.condition});
     }
 
+    anyCastEffects(empowerCycle, empowerOrDefensiveCycle);
     b.config.vars.try_emplace("warcries cast recently", warcriesRecently);
 
     // The main skill's Mana Cost, for "consumed ... of Max Life recently" (Awakening Skull).
@@ -2066,6 +2086,17 @@ void LoadContext::fullDpsNumbed() {
         if (!passes) continue;
         const std::lock_guard lock(passes->mutex);
         passes->known.emplace(name + slots, std::move(found));
+    }
+}
+
+// BuildState::otherUsedTags: Fortitude is gained by any skill in use with the tag its line names (owner, 2026-12-25).
+void LoadContext::otherUsedTags() {
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true)) continue;
+        const std::string name = slot.value("name", "");
+        if (name.empty() || name == b.main.name || !(slot.value("full_dps", false) || name == realMain)) continue;
+        if (const nlohmann::json* card = data.skill(name); card && !(cardTags(*card) & bit(SkillTag::Summon)))
+            b.otherUsedTags |= cardTags(*card);
     }
 }
 

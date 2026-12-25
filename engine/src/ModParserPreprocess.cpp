@@ -544,6 +544,26 @@ const std::vector<std::pair<Re, std::string>>& wholeRewrites() {
     return kWhole;
 }
 
+// What starts the Energy Shield Charge at once, with its interval, before ". Interval: X s" is split off: "energy shield charge
+// started by <what> every X s" (ModParserRulesDefence.cpp addShieldChargeRules).
+TOB_NOINLINE std::string shieldChargeStarts(const std::string& s) {
+    static const std::vector<std::pair<Re, const char*>> kStarts = {
+        {re(R"(^upon inflicting damage, energy shield starts charging immediately\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "hit"},
+        {re(R"(^immediately starts charging energy shield on attack critical strike\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "crit"},
+        {re(R"(^immediately starts charging energy shield when tangle casts a skill\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "tangle"},
+        {re(R"(^when consuming spell burst, immediately starts charging energy shield\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "spellburst"},
+        {re(R"(^when reaping, immediately starts charging energy shield\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "reaping"},
+    };
+    // Those with no interval: every reap starts it.
+    if (s == "when reaping, energy shield starts charging immediately") return "energy shield charge started by reaping every 0 s";
+    if (s == "when reaping, energy shield starts charging immediately and cannot be interrupted within 2 s")
+        return "energy shield charge started by reaping every 0 s and kept 2 s";
+    std::smatch m;
+    for (const auto& [pattern, need] : kStarts)
+        if (rxMatch(s, m, pattern)) return std::string("energy shield charge started by ") + need + " every " + m[1].str() + " s";
+    return s;
+}
+
 // Labels, spacing, and lines with triggers and intervals (gear, hero traits, skills), up to taking the interval off.
 TOB_NOINLINE void rewriteTriggerLines(std::string& s, ParseResult& result) {
     // Keyword labels some items put in front of a line: "[Beacon] +2 Max Spell Burst".
@@ -569,6 +589,7 @@ TOB_NOINLINE void rewriteTriggerLines(std::string& s, ParseResult& result) {
     s = rxReplace(s, kSentryDemolisher, "sentry demolisher interval $1");
     // Fallen Starlight: "Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s": the interval caps the uses
     // it takes Mana on (Mana consumed recently).
+    s = shieldChargeStarts(s);
     static const Re kManaEvery = re(R"(^(consumes [\d.]+% of current mana (?:on skill use|when casting a main skill|when you use attack skills))\. interval: ([\d.]+) ?s$)");
     s = rxReplace(s, kManaEvery, "$1 every $2 s");
     // Activation Media whose interval is the trigger's rate (owner, 2026-11-22): Root Attack uses the skill every interval

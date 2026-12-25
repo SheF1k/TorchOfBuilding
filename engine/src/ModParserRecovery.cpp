@@ -1,0 +1,149 @@
+// What gives your Life, Energy Shield and Mana back, read whole as written (ModParserRaw.cpp tries these with its own):
+// restores with what brings them, and the Life Regeneration and Regain lines with a condition of their own.
+//
+// A restore is one "Restore" mod for each pool: its value is a % (or points), its group
+// "<life|shield|mana>|<max|missing|flat>|<need>|<interval>" (Defence.cpp setRestores). Left inert: what needs an enemy
+// defeated (the dummy and the hits worked out have none), Restoration Skills' own heals, and effects that fall off.
+
+#include "ModParserInternal.h"
+
+#include <algorithm>
+#include <format>
+#include <utility>
+
+namespace tob::parser {
+
+namespace {
+
+const std::string kValue = R"(\(?(?:[\d.]+–)?([\d.]+)\)?)";
+const std::string kEnd = R"((?: ?\(max active divinity: \d+\))?\.?$)";
+
+// The wording of what brings a restore, and its name in the group. "Time" comes every interval by itself.
+struct Trigger {
+    const char* text;
+    const char* need;
+};
+constexpr Trigger kTriggers[] = {
+    {"per second", "Time"},
+    {"per second while moving", "Moving"},
+    {"when not at full life", "Time"},
+    {"when using skills", "Cast"},
+    {"when casting a spell skill", "Spell"},
+    {"on attack critical strike", "Crit"},
+    {"when a sentry lands a critical strike", "SentryCrit"},
+    {"when consuming spell burst", "SpellBurst"},
+    {"on block", "Block"},
+    {"when blocking", "Block"},
+    {"when taking hit damage", "HitTaken"},
+    {"at low life", "Low"},
+    {"when at low life", "Low"},
+    {"and knocks back nearby enemies when at low life", "Low"},
+    {"when suffer a severe injury", "Severe"},
+    {"when suffering a severe injury", "Severe"},
+    {"when taking a severe injury", "Severe"},   // Resilient
+};
+
+// The triggers known, for the pattern: any other wording stays with the later rules.
+std::string triggerWords() {
+    std::string out;
+    for (const Trigger& t : kTriggers) out += (out.empty() ? "" : "|") + std::string(t.text);
+    return out;
+}
+
+bool restores(const std::smatch& m, std::vector<Mod>& out, std::string&) {
+    // 1 chance, 2 value, 3 %, 4 "max" / "missing", 5 pools, 6 trigger, 7 interval
+    const std::string trigger = m[6].str();
+    const Trigger* found = std::ranges::find_if(kTriggers, [&](const Trigger& t) { return trigger == t.text; });
+    const std::string pools = m[5].str(), need = found->need == std::string("Moving") ? "Time" : found->need;
+    const double chance = m[1].matched ? std::stod(m[1].str()) / 100.0 : 1.0;   // on average
+    const std::string of = !m[3].matched ? "flat" : m[4].str().starts_with("missing") ? "missing" : "max";
+    const std::string interval = m[7].matched ? m[7].str() : trigger.starts_with("per second") ? "1" : "0";
+    for (const auto& [word, pool] : {std::pair{"life", "life"}, {"energy shield", "shield"}, {"mana", "mana"}}) {
+        if (!contains(pools, word)) continue;
+        Mod mod = make("Restore", ModType::Base, std::stod(m[2].str()) * chance);
+        mod.group = std::format("{}|{}|{}|{}", pool, of, need, interval);
+        if (found->need == std::string("Moving")) mod.conditions.push_back({"moving while attacking"});
+        out.push_back(std::move(mod));
+    }
+    return true;
+}
+
+Mod regeneration(const char* stat, ModType type, const std::string& sign, const std::string& value) {
+    return make(stat, type, (sign == "-" ? -1.0 : 1.0) * std::stod(value));
+}
+
+} // namespace
+
+void addRecoveryRules(std::vector<Rule>& r) {
+    // Not those with rules of their own: Mana alone (ModParserRaw.cpp) and Sentinel's on Block (ModParserRulesDefence.cpp).
+    r.push_back(Rule{re("^(?!restores [^ ]+ mana )(?!restores [^ ]+ missing life and energy shield when blocking)"
+                        "(?:([\\d.]+)% chance to )?restores? " + kValue + "(%)? (?:of )?((?:max |missing )?)"
+                        "((?:max )?(?:life|energy shield|mana)(?:, energy shield, and mana| and (?:max )?(?:energy shield|mana))?) "
+                        "(" + triggerWords() + ")(?:\\. interval: ?([\\d.]+) ?s)?" + kEnd), restores});
+    // Magnus' Laws and the like: "Restores 25% of Max Life and Mana per 3 s when Tenacity Blessing is active".
+    r.push_back(Rule{re("^restores " + kValue + "% of max life and mana per ([\\d.]+) ?s when tenacity blessing is active" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* pool : {"life", "mana"}) {
+                             Mod mod = make("Restore", ModType::Base, std::stod(m[1].str()));
+                             mod.group = std::format("{}|max|Time|{}", pool, m[2].str());
+                             mod.conditions.push_back({"tenacity blessing active"});
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    // Life Regeneration with a condition. "When Life is not full": it does nothing at full Life anyway.
+    r.push_back(Rule{re("^regenerates " + kValue + "(%)? (?:of )?life per second (while moving|when life is not full|when taking damage over time)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make(m[2].matched ? "LifeRegenPct" : "LifeRegenFlat", ModType::Base, std::stod(m[1].str()));
+                         if (m[3].str() == "while moving") mod.conditions.push_back({"moving while attacking"});
+                         if (m[3].str() == "when taking damage over time") mod.conditions.push_back({"taking damage over time"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^([+-])" + kValue + "% (additional )?life regeneration speed( when at low life)?" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(regeneration("LifeRegenSpeed", m[3].matched ? ModType::Additional : ModType::Increased, m[1].str(), m[2].str()));
+                         if (m[4].matched) out.back().conditions.push_back({"low life"});
+                         return true;
+                     }});
+    r.push_back(Rule{re("^when armor is no lower than ([\\d.]+) ?, \\+?" + kValue + "% life regeneration speed" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(regeneration("LifeRegenSpeed", ModType::Increased, "+", m[2].str()));
+                         out.back().conditions.push_back({{}, false, "armor", std::stod(m[1].str())});
+                         return true;
+                     }});
+    r.push_back(Rule{re("^if only 1 ring is equipped, ([+-]?)([\\d.]+)% life regeneration speed" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(regeneration("LifeRegenSpeed", ModType::Increased, m[1].str(), m[2].str()));
+                         out.back().conditions.push_back({"only 1 ring equipped"});
+                         return true;
+                     }});
+    r.push_back(Rule{re("^regenerates " + kValue + "% mana per second" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenPct", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Regain.
+    r.push_back(Rule{re("^doubled? (life|energy shield) regain" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make(m[1].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Additional, 100.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^life regain is only effective when life is lower than ([\\d.]+)%" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("LifeRegainBelow", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^regains additional (life based on missing energy shield|energy shield based on missing life)" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make(m[1].str().starts_with("life") ? "LifeRegainFromShield" : "ShieldRegainFromLife", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^cannot restore life" + kEnd),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CannotRestoreLife", ModType::Flag, 1.0));
+                         return true;
+                     }});
+}
+
+} // namespace tob::parser

@@ -826,11 +826,11 @@ TEST_CASE("Skill-card and legendary wordings of Frostbite, Numbed and Paralysis"
 
 TEST_CASE("Defence and utility lines have no DPS effect, unless they mention damage") {
     for (const char* line : {"Taunts Nearby enemies.",
-                             "+15 Defensive Skill Level", "Gains max stacks of Deflection on Evade",
-                             "+12% Evade upper limit", "You lose 1 stack(s) of Fortify when a skill is cast",
+                             "+15 Defensive Skill Level",
+                             "You lose 1 stack(s) of Fortify when a skill is cast",
                              "Reverse Knocks Back enemies every 0.3s", "+3 Max Restoration Skill Charges",
                              "Restoration Skills: +20% Restoration Effect", "+10% Bond gaining speed",
-                             "+10% Projectile Size", "+20% Projectile Range", "Cannot block Attacks",
+                             "+10% Projectile Size", "+20% Projectile Range",
                              "+120 Fire Damage Reflection",
                              }) {
         INFO(line);
@@ -1220,9 +1220,8 @@ TEST_CASE("Block: chance lines parse, block triggers are inert (the dummy never 
     }
 }
 
-TEST_CASE("Physique is cosmetic and Fortitude defensive; a line's other parts still count") {
-    for (const char* line : {"Enlarges Physique by 20%", "+10% Physique while the skill lasts",
-                             "Gains a stack of Fortitude when using a Melee Skill", "+2 Max Fortitude Stacks"}) {
+TEST_CASE("Physique is cosmetic; a line's other parts still count") {
+    for (const char* line : {"Enlarges Physique by 20%", "+10% Physique while the skill lasts"}) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         CHECK(r.ok);
@@ -2609,4 +2608,17 @@ TEST_CASE("Damage lines no rule reads are reported, not passed over for a word i
     // What enemies deal and what you take stays without effect on damage.
     CHECK(parseModLine("-12% additional damage dealt by Blinded enemies", "test").inert);
     CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").inert);
+}
+
+TEST_CASE("Defence lines read whole keep their conditions, ranges and a core talent's name in front") {
+    CHECK(parseModLine("[Shell] Your Max Life is set to 100").mods.at(0).type == ModType::Override);
+    CHECK(parseModLine("[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance").mods.at(0).stat ==
+          "AvoidElementalAilmentsPerErosion");
+    CHECK(parseModLine("Immune to Ignite Damage").mods.at(0).stat == "ImmuneToIgniteDamage");   // not a map's Scorch
+    CHECK(parseModLine("+12% Evade upper limit").mods.at(0).stat == "MaxEvade");
+    CHECK(parseModLine("Cannot block Attacks").mods.at(0).stat == "CannotBlockAttacks");
+    // Left out: what they need is not worked out.
+    for (const char* line : {"Upon taking fatal damage, you have a 50% chance to keep at least 1 Life", "Immune to Trauma while Fervor is active",
+                             "+10% additional Max Life, Max Mana, and Max Energy Shield when an Elixir Skill is active"})
+        CHECK(parseModLine(line).inert);
 }

@@ -13,6 +13,8 @@ add_library(tob_engine_objects OBJECT
     src/ModParserLine.cpp
     src/ModParserPreprocess.cpp
     src/ModParserRaw.cpp
+    src/ModParserRecovery.cpp
+    src/ModParserDefenceLines.cpp
     src/ModParserRulesOffence.cpp
     src/ModParserRulesDefence.cpp
     src/ModParserRulesAilments.cpp
@@ -41,6 +43,7 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Anger.cpp
     src/mechanics/Attacks.cpp
     src/mechanics/Blessings.cpp
+    src/mechanics/DefenceStates.cpp
     src/mechanics/NewGod.cpp
     src/mechanics/StackLoss.cpp
     src/mechanics/Chains.cpp
@@ -76,6 +79,7 @@ add_library(tob_engine_objects OBJECT
     src/load/Config.cpp
     src/load/Filled.cpp
     src/load/Follower.cpp
+    src/load/CastEffects.cpp
     src/load/Gear.cpp
     src/load/Hero.cpp
     src/load/Minions.cpp

@@ -799,6 +799,208 @@ TEST_CASE("Repeated enemy hits: Config \"seconds between enemy hits\" over the f
     CHECK(wearing({}, {{"seconds between enemy hits", 2}}).enemyFightSeconds == Approx(60.0));
 }
 
+TEST_CASE("Tenacity Blessing: each stack 4% less damage taken, multiplying (tlidb); Sacrifice replaces it") {
+    const auto with = [](std::initializer_list<const char*> lines, double stacks) {
+        return skillWith("Test Strike", lines, {{"tenacity blessing", stacks}}).defences;
+    };
+    const Defences none = with({}, 0.0), four = with({}, 4.0);
+    CHECK(four.physicalEhp.taken == Approx(none.physicalEhp.taken * std::pow(0.96, 4)));
+    CHECK(four.fireEhp.maxHit == Approx(none.fireEhp.maxHit / std::pow(0.96, 4)));
+    CHECK(four.physicalEhp.dotEhp == Approx(none.physicalEhp.dotEhp / std::pow(0.96, 4)));   // all damage, not only hits
+    const char* sacrifice = "Changes the base effect of Tenacity Blessing to: +8% additional damage";
+    CHECK(with({sacrifice}, 4.0).physicalEhp.taken == Approx(none.physicalEhp.taken));
+}
+
+TEST_CASE("Fortitude: each stack 5% less Hit Damage taken, the stacks adding up (tlidb; owner's ruling, 2026-12-25)") {
+    const auto with = [](std::initializer_list<const char*> lines, nlohmann::json vars = nlohmann::json::object()) {
+        return skillWith("Test Strike", lines, vars);
+    };
+    const char* gain = "Gains a stack of Fortitude when using a Melee Skill";
+    const auto none = with({});
+    const auto taken = [&](const SkillDpsResult& r) { return r.defences.physicalEhp.taken / none.defences.physicalEhp.taken; };
+    CHECK(taken(with({"+2 Max Fortitude Stacks"})) == Approx(1.0));   // nothing gains it
+    CHECK(taken(with({"Gains a stack of Fortitude when casting a Projectile Skill"})) == Approx(1.0));
+    const auto three = with({}, {{"fortitude stacks", 3.0}});
+    CHECK(taken(three) == Approx(0.85));
+    CHECK(three.defences.physicalEhp.dotEhp == Approx(none.defences.physicalEhp.dotEhp));   // Hit Damage only
+    CHECK(taken(with({"Owns 1 additional stack(s) of Fortitude"})) == Approx(0.95));
+    CHECK(taken(with({gain}, {{"fortitude stacks", 0.0}})) == Approx(1.0));
+    // A Melee main skill holds them at max.
+    GameData data = attackData();
+    nlohmann::json build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", {gain, "+2 Max Fortitude Stacks"}}});
+    BuildState state = loadBuild(data, build);
+    state.main.tags |= bit(SkillTag::Melee);
+    const double melee = calculateMainSkillDps(state).defences.physicalEhp.taken;
+    CHECK(melee / none.defences.physicalEhp.taken == Approx(0.75));
+    // So does another skill ticked for Full DPS, whichever part is worked out (owner, 2026-12-25); not one left unticked.
+    data.skills["Test Bow"] = data.skills["Test Strike"];
+    data.skills["Test Bow"]["name"] = "Test Bow";
+    data.skills["Test Bow"]["tags"] = {"Attack", "Projectile", "Physical"};
+    build["skills"]["main"] = "Test Bow";
+    build["skills"]["active"].push_back({{"name", "Test Bow"}, {"level", 20}});
+    const auto stacksOf = [&](const nlohmann::json& b) {
+        const auto lines = calculateMainSkillDps(loadBuild(data, b)).defences.physicalEhp;
+        return std::round((1.0 - lines.taken / none.defences.physicalEhp.taken) * 20.0);
+    };
+    CHECK(stacksOf(build) == 0.0);
+    build["skills"]["active"][0]["full_dps"] = true;
+    CHECK(stacksOf(build) == 5.0);
+    build["skills"]["active"][0]["enabled"] = false;
+    CHECK(stacksOf(build) == 0.0);
+    // The melee main skill, while another part is worked out in its place.
+    build["skills"]["active"][0] = attackBuild(false, false)["skills"]["active"][0];
+    build["skills"]["real_main"] = "Test Strike";
+    CHECK(stacksOf(build) == 5.0);
+    // "+4% additional damage per 1 stack(s) of Fortitude".
+    const char* damage = "+4% additional damage per 1 stack(s) of Fortitude";
+    CHECK(with({damage}, {{"fortitude stacks", 3.0}}).dps == Approx(none.dps * 1.12));
+}
+
+TEST_CASE("Energy Shield Charge in the hits survived: speed, interval, what starts it and what stops it") {
+    // Half of the hit comes over 4 s, so what charges meanwhile adds to what is survived: 200 a second from 2 s on.
+    const auto full = [](std::initializer_list<const char*> more) {
+        std::vector<const char*> lines{"+50% Injury Buffer", "+1000 Max Energy Shield"};
+        lines.insert(lines.end(), more);
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", lines}});
+        return hitSurvival(calculateDefences(loadBuild(attackData(), build))).full;
+    };
+    CHECK(full({}) == Approx(2337.0 + 400.0).epsilon(0.002));
+    CHECK(full({"-50% additional Energy Shield Charge Interval"}) == Approx(2337.0 + 600.0).epsilon(0.002));
+    CHECK(full({"+50% Energy Shield Charge Speed"}) == Approx(2337.0 + 600.0).epsilon(0.002));
+    CHECK(full({"Immediately starts Energy Shield Charge upon entering Low Energy Shield status"}) == Approx(2337.0 + 800.0).epsilon(0.002));
+
+    // Repeated hits: every 1 s the 2 s interval never passes.
+    const auto repeated = [](std::initializer_list<const char*> lines, double every) {
+        nlohmann::json chest = nlohmann::json::array({"+1000 Max Energy Shield"});
+        nlohmann::json build = attackBuild(false, false);
+        for (const char* l : lines) chest.push_back(l);
+        build["items"].push_back({{"slot", "Chest"}, {"name", "Test Chest"}, {"lines", chest}});
+        build["config"]["vars"] = {{"seconds between enemy hits", every}, {"fight duration", 20.0}};
+        return hitSurvival(calculateDefences(loadBuild(attackData(), build))).repeated;
+    };
+    const char* firm = "Energy Shield charge cannot be interrupted";
+    const char* onDamage = "Upon inflicting damage, Energy Shield starts charging immediately. Interval: 0.2s";
+    CHECK(repeated({}, 1.0) == Approx(2337.0 / 20));
+    CHECK(repeated({firm}, 1.0) == Approx(2337.0 / 20));   // nothing starts it, so there is none to protect
+    CHECK(repeated({onDamage}, 1.0) > repeated({}, 1.0) * 1.5);
+    // A charge made to start is protected for its line's time too (owner, 2026-12-25): started every 2 s and hit every
+    // 0.5 s, it is stopped by the next hit, or runs on.
+    const char* every2s = "Upon inflicting damage, Energy Shield starts charging immediately. Interval: 2s";
+    const char* firm1s = "Energy Shield Charge cannot be interrupted by damage for 1 s after it starts";
+    CHECK(repeated({firm1s}, 0.5) == Approx(repeated({}, 0.5)));
+    CHECK(repeated({every2s, firm1s}, 0.5) > repeated({every2s}, 0.5) * 1.2);
+    // Every 3.5 s the charge runs 1.5 s between hits, and on through them when they cannot stop it.
+    CHECK(repeated({firm}, 3.5) > repeated({}, 3.5) * 1.2);
+    CHECK(repeated({"Energy Shield Charge cannot be interrupted by damage for 1 s after it starts"}, 3.5) == Approx(repeated({}, 3.5)));
+    CHECK(repeated({"Energy Shield Charge started recently cannot be interrupted by damage"}, 3.5) > repeated({}, 3.5) * 1.2);
+}
+
+TEST_CASE("Energy Shield Charge Speed per Energy Shield owned follows what is left, and starts need the build to do them") {
+    const Defences girth = wearing({"+1000 Max Energy Shield", "-6% additional Energy Shield Charge Speed for every 5% Energy Shield currently owned"});
+    CHECK(girth.shieldCharge.speedAt(0.0) == Approx(1.0));
+    CHECK(girth.shieldCharge.speedAt(0.5) == Approx(0.4));
+    CHECK(girth.shieldCharge.speedAt(1.0) == 0.0);
+    // The max Focus Blessing stacks are known once the Blessings are.
+    const auto focus = withLines({"+1000 Max Energy Shield", "+2% Energy Shield Charge Speed for each stack of Max Focus Blessing. Stacks up to 18 time(s)"});
+    CHECK(focus.defences.shieldCharge.speed == Approx(1.08));
+    CHECK(withLines({"When Reaping, immediately starts Charging Energy Shield. Interval: 2 s"}).defences.shieldCharge.startEvery == 0.0);
+    CHECK(withLines({"When consuming Spell Burst, immediately starts Charging Energy Shield. Interval: 2 s"}).defences.shieldCharge.startEvery == 0.0);
+    CHECK(withLines({"Immediately starts Charging Energy Shield on attack Critical Strike. Interval: 2 s"}).defences.shieldCharge.startEvery > 2.0);
+    // Gemma's Chromatic Shot bursts and Tangles: both lines on its slates, at its own rates after the 2 s.
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Min_Maxed_Gemma2_Chromeshot.json");
+    const SkillDpsResult gemma = calculateMainSkillDps(loadBuild(gameData(), nlohmann::json::parse(in)));
+    REQUIRE(gemma.defences.shieldCharge.starts.size() >= 2);
+    CHECK(gemma.defences.shieldCharge.startEvery >= 2.0);
+    CHECK(gemma.defences.shieldCharge.startEvery < 3.0);
+    // Reaping with no interval: every reap; "within 2 s" also keeps it 2 s.
+    const auto& kept = parseModLine("When Reaping, Energy Shield starts charging immediately and cannot be interrupted within 2 s").mods;
+    REQUIRE(kept.size() == 2);
+    CHECK(kept[0].group == "Reaping");
+    CHECK(kept[1].stat == "ShieldChargeFirm");
+    CHECK(kept[1].value == 2.0);
+}
+
+TEST_CASE("Restores: what brings each, how much and how often, at the build's own rates") {
+    using Of = Defences::Restore::Of;
+    using Pool = Defences::Restore::Pool;
+    const auto only = [](std::initializer_list<const char*> lines, nlohmann::json vars = nlohmann::json::object()) {
+        const auto r = skillWith("Test Strike", lines, vars);
+        REQUIRE(r.defences.restores.size() == 1);
+        return std::pair{r.defences.restores[0], r};
+    };
+    const auto [crit, critRun] = only({"Restores 10% of Missing Life on Attack Critical Strike. Interval: 1 s(Max Active Divinity: 1)"});
+    CHECK(crit.of == Of::Missing);
+    CHECK(crit.amount == 10.0);
+    CHECK(crit.every == Approx(1.0 + 1.0 / (critRun.castsPerSecond * critRun.hitsPerCast * critRun.critChance)));
+    const auto [use, useRun] = only({"Restores 20 Life when using skills. Interval: 0.2 s"});
+    CHECK(use.of == Of::Flat);
+    CHECK(use.every == Approx(0.2 + 1.0 / useRun.castsPerSecond));
+    CHECK(only({"Restores 2% Life when casting a Spell Skill. Interval: 0.2 s"}).first.every == 0.0);   // an Attack
+    CHECK(only({"Restores 4% Energy Shield on Block. Interval: 0.3s"}).first.pool == Pool::Shield);
+    CHECK(only({"Restores 4% Energy Shield on Block. Interval: 0.3s"}).first.every == 0.0);   // an enemy's hit brings it
+    // The chance counts on average, for each pool.
+    const auto all = withLines({"10% chance to restore 15% of Life, Energy Shield, and Mana when Blocking(Max Active Divinity: 1)"}).defences.restores;
+    REQUIRE(all.size() == 3);
+    CHECK(all[2].pool == Pool::Mana);
+    CHECK(all[2].amount == Approx(1.5));
+    CHECK(withLines({"Restores 2% Energy Shield per second while moving"}).defences.restores.empty());   // standing still
+    // On defeat: neither the dummy nor the hits worked out have one. Still known, not an unread line.
+    CHECK(parseModLine("Restores 3% of Life on defeat").inert);
+    CHECK(withLines({"Restores 3% of Life on defeat"}).defences.restores.empty());
+}
+
+TEST_CASE("Mana recovery a second against what the main skill spends") {
+    const auto costing = withLines({"+10 Skill Cost"});
+    CHECK(costing.defences.manaSpent == Approx(10.0 * costing.castsPerSecond));
+    CHECK(costing.defences.manaRecovery == Approx(7.0 + 0.0175 * costing.defences.maxMana));
+    CHECK(withLines({"+10 Skill Cost", "Converts 100% of Mana Cost to Life Cost"}).defences.manaSpent == 0.0);
+}
+
+TEST_CASE("Recovery a second: Regeneration, Regain on the Missing Life with the sealed part, and restores") {
+    const Defences plain = wearing({});
+    CHECK(plain.lifeRecovery(0.5) == 0.0);
+    // 10% of 668.5 missing every 0.5 s, and 50 a second.
+    CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second"}).lifeRecovery(0.5) == Approx(1337.0 * 0.5 * 0.1 / 0.5 + 50.0));
+    CHECK(wearing({"+10% Life Regain", "Double Life Regain"}).lifeRegain == Approx(20.0));
+    CHECK(wearing({"+20% Life Regain", "Double Life Regain"}).lifeRegain == Approx(30.0));   // the cap
+    CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.4) == 0.0);
+    CHECK(wearing({"+10% Life Regain", "Life Regain is only effective when Life is lower than 50%"}).lifeRecovery(0.6) > 0.0);
+    CHECK(wearing({"+10% Life Regain", "Regenerates 50 Life per second", "Cannot restore Life"}).lifeRecovery(0.5) == 0.0);
+    CHECK(wearing({"Restores 15% of Missing Life and Energy Shield per second", "+1000 Max Energy Shield"}).shieldRecovery(0.5) == Approx(75.0));
+    CHECK(wearing({"+1000 Max Energy Shield", "+10% Energy Shield Regain", "Regains additional Energy Shield based on Missing Life"}).shieldRecovery(0.5) ==
+          Approx((500.0 + 668.5) * 0.1 / 0.5));
+    // Sealed Life counts as missing (tlidb Life Regain).
+    Defences sealed = wearing({"+10% Life Regain"});
+    sealed.sealedLife = 800.0;
+    sealed.unsealedLife = sealed.maxLife - 800.0;
+    CHECK(sealed.lifeRecovery(0.0) == Approx(800.0 * 0.1 / 0.5));
+}
+
+TEST_CASE("Hits survived with restores: by themselves, on Block, at Low Life and on a Severe Injury") {
+    const auto every2 = [](std::initializer_list<const char*> lines) {
+        return hitSurvival(wearing(lines, {{"seconds between enemy hits", 2.0}, {"fight duration", 60.0}})).repeated;
+    };
+    const double plain = every2({});
+    CHECK(plain == Approx(1337.0 / 30));
+    CHECK(every2({"Restores 15% Life when not at Full Life. Interval: 1s"}) > plain * 5);
+    // Blocked hits only: both Block Chances, as a hit may be either kind.
+    const char* onBlock = "Restores 4% Life on Block. Interval: 0.3s";
+    CHECK(every2({onBlock}) == Approx(plain));
+    CHECK(every2({onBlock, "+100% Attack Block Chance"}) == Approx(plain));
+    CHECK(every2({onBlock, "+100% Attack Block Chance", "+100% Spell Block Chance"}) > plain * 1.5);
+    CHECK(every2({onBlock, "+100% Attack Block Chance", "+50% Spell Block Chance"}) <
+          every2({onBlock, "+100% Attack Block Chance", "+100% Spell Block Chance"}));
+    // Low Life every 10 s: six times 534.8 in the minute.
+    CHECK(every2({"Restores 40% Max Life at Low Life. Interval: 10 s"}) > plain * 2);
+    // A Severe Injury is over half of Max Life and Energy Shield at once: only bigger hits than these set it off.
+    CHECK(every2({"Restores 15% Missing Life when suffer a Severe Injury"}) == Approx(plain));
+    const auto once = [](std::initializer_list<const char*> lines) { return hitSurvival(wearing(lines)).full; };
+    CHECK(once({"+30% Injury Buffer", "Restores 15% Missing Life when suffer a Severe Injury"}) > once({"+30% Injury Buffer"}) * 1.05);
+    CHECK(once({"+30% Injury Buffer", "Restores 40% Max Life at Low Life. Interval: 10 s"}) == Approx(1337.0 + 534.8));
+}
+
 TEST_CASE("Mana before Life reports the applied share even when Mana limits the pool") {
     auto run = [](std::initializer_list<const char*> lines) {
         nlohmann::json build = attackBuild(false, false);
@@ -1030,4 +1232,217 @@ TEST_CASE("Compensatory Life scales Mana regen with the last four seconds of spe
                                 {{"useRate per second", 2}});
     CHECK(cast.manaConsumedPerSecond == Approx(50.0));
     CHECK(manaRow(cast, "Flat Mana Regeneration per Second") == Approx(7.56));
+}
+
+// Test Strike's defences after the whole calculation, with a ring of these lines.
+static Defences defencesWith(const std::vector<std::string>& lines, const nlohmann::json& vars = nlohmann::json::object()) {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Test Strike";
+    build["skills"]["active"][0]["name"] = "Test Strike";
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+    for (const auto& [name, value] : vars.items()) build["config"]["vars"][name] = value;
+    return calculateMainSkillDps(loadBuild(attackData(), build)).defences;
+}
+
+TEST_CASE("Avoidance lines: spells, blocked damage, the evade limit, and Deflection after an evade") {
+    const auto run = [](std::vector<std::string> lines) { return defencesWith(lines); };
+    const Defences spells = run({"+10% chance to avoid damage", "+30% chance to avoid Spell Damage"});
+    CHECK(spells.avoidChance == Approx(0.1));
+    CHECK(spells.spellAvoidChance == Approx(0.4));
+    CHECK(spells.coldEhp.spellEhp == Approx(spells.coldEhp.averageHit / ((1 - spells.spellEvadeChance) * 0.6)));
+    CHECK(run({"+50% chance to avoid damage", "+50% chance to avoid Spell Damage"}).spellAvoidChance == Approx(0.6));   // the same cap
+    // Blocked damage: 40% blocked, 30% of it off by the ratio, then a tenth avoided whole.
+    const Defences block = run({"+40% Attack Block Chance", "Has a (5–10)% chance to avoid Blocked damage"});
+    CHECK(block.blockedAvoidChance == Approx(0.1));
+    CHECK(block.fireEhp.attackEhp == Approx(block.fireEhp.averageHit / ((1 - block.evadeChance) * (1 - 0.4 * (1 - 0.7 * 0.9)))));
+    CHECK(run({"+40% Attack and Spell Block Chance", "Cannot Block attacks"}).attackBlock == 0.0);
+    CHECK(run({"+40% Attack and Spell Block Chance", "Cannot Block attacks"}).spellBlock == Approx(40));
+    // Evade.
+    CHECK(run({"+100000000 Evasion", "+ (2–3)% Evade Upper limit"}).evadeChance == Approx(0.78));
+    CHECK(run({"+100000000 Evasion", "Unable to evade"}).evadeChance == 0.0);
+    CHECK(run({"+2,000 Evasion"}).evasion == Approx(run({"+2000 Evasion"}).evasion));
+    // Deflection: 6% a stack, 4 stacks (5 with Master Escapist's), on the hits after an evade.
+    const Defences plain = run({"+100000000 Evasion"}), deflect = run({"+100000000 Evasion", "Gains max stacks of Deflection on Evade"});
+    CHECK(deflect.deflectionLess == Approx(0.24));
+    CHECK(deflect.fireEhp.maxHit == Approx(plain.fireEhp.maxHit));
+    CHECK(deflect.fireEhp.attackEhp == Approx(plain.fireEhp.attackEhp / (1 - 0.24 * 0.75)));
+    CHECK(run({"+1 Max Deflection stacks", "Gains max stacks of Deflection on Evade"}).deflectionLess == Approx(0.30));
+}
+
+TEST_CASE("Ailment avoidance and immunities are listed") {
+    const auto run = [](std::vector<std::string> lines) { return defencesWith(lines); };
+    const Defences d = run({"+14% chance to avoid Elemental Ailments", "+30% Erosion Resistance",
+                            "+1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance", "Immune to Trauma, Wilt, and Ignite",
+                            "Immune to Freeze while having Energy Shield"});
+    CHECK(d.ailmentAvoidance == Approx(44));
+    CHECK(d.immunities == std::vector<std::string>{"Ignite", "Trauma", "Wilt"});   // no Energy Shield, no Freeze immunity
+    CHECK(run({"Immune to Freeze while having Energy Shield", "+100 Max Energy Shield"}).immunities == std::vector<std::string>{"Freeze"});
+    CHECK(run({"+90% chance to avoid Elemental Ailments", "+90% chance to avoid Elemental Ailments"}).ailmentAvoidance == Approx(100));
+    CHECK(run({}).immunities.empty());
+}
+
+TEST_CASE("Resistances that follow Fire Resistance or the Tenacity stacks") {
+    const auto run = [](std::vector<std::string> lines, double tenacity = 0.0) {
+        return defencesWith(lines, {{"tenacity blessing", tenacity}});
+    };
+    const Defences all = run({"+80% Fire Resistance", "+5% Cold Resistance", "Gains Cold and Lightning Resistance equal to 50% of Fire Resistance"});
+    CHECK(all.cold.total == Approx(45));   // half of Fire's 80%, past its 60% max too
+    CHECK(all.lightning.total == Approx(40));
+    CHECK(all.erosion.total == Approx(0));
+    const Defences max = run({"+4% Max Fire Resistance", "+2% Max Cold Resistance",
+                              "100% of the increase/decrease on Max Fire Resistance is also applied to Max Cold and Max Lightning Resistance"});
+    CHECK(max.fire.max == Approx(64));
+    CHECK(max.cold.max == Approx(66));
+    CHECK(max.lightning.max == Approx(64));
+    CHECK(max.erosion.max == Approx(60));
+    const std::string stacks = "1.5% Elemental Resistance and Erosion Resistance for each stack of Tenacity Blessing. Stacks up to 18 time(s)";
+    CHECK(run({stacks}).fire.total == Approx(0));
+    CHECK(run({stacks}, 4).fire.total == Approx(6));
+    CHECK(run({stacks}, 4).erosion.total == Approx(6));
+    CHECK(run({stacks, "+20 Max Tenacity Blessing Stacks"}, 20).cold.total == Approx(27));
+}
+
+TEST_CASE("The stacks a build holds reach the defences that follow them, with no Config set") {
+    const auto run = [](std::vector<std::string> lines) { return defencesWith(lines); };
+    const std::string held = "Own 4 additional stacks of Tenacity Blessing";
+    CHECK(run({held, "+1000 Armor", "+6% Armor per stack of Tenacity Blessing owned"}).armor == Approx(1240));
+    CHECK(run({held, "+10% Life Regain", "-30% additional Life Regain Interval while having at least 3 stack(s) of Tenacity Blessing"}).lifeRegainInterval ==
+          Approx(0.35));
+    CHECK(run({"+10% Life Regain", "-30% additional Life Regain Interval while having at least 3 stack(s) of Tenacity Blessing"}).lifeRegainInterval ==
+          Approx(0.5));
+    const Defences regen = run({held, "(0.2–0.3)% Life Regeneration per second per stack of Tenacity Blessing owned"});
+    CHECK(regen.lifeRegenPerSecond == Approx(regen.maxLife * 0.012));
+    // 4 Max Focus Blessing: 4% of Physical and 8% of Erosion taken as Elemental, which 60% resistances meet.
+    const std::string convert = "Converts 1% of Physical Damage taken and 2% of Erosion Damage taken to random Elemental Damage for each stack of Max Focus Blessing. Stacks up to 18 time(s)";
+    const Defences taken = run({"+60% Elemental Resistance", convert});
+    CHECK(taken.physicalEhp.taken == Approx(0.96 + 0.04 * 0.4));
+    CHECK(taken.erosionEhp.taken == Approx(0.92 + 0.08 * 0.4));
+}
+
+TEST_CASE("Damage taken by the sum of All Stats and by the Kismets installed") {
+    const auto run = [](std::vector<std::string> lines, std::map<std::string, double> vars = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        for (const auto& [name, value] : vars) build["config"]["vars"][name] = value;
+        return calculateDefences(loadBuild(attackData(), build));
+    };
+    const std::string few = "When the sum of All Stats is (280–300) or less, -20% additional Elemental Damage taken";
+    const std::map<std::string, double> at = {{"strength", 100}, {"dexterity", 100}, {"intelligence", 100}}, above = {{"strength", 101}, {"dexterity", 100}, {"intelligence", 100}};
+    CHECK(run({few}, at).fireEhp.taken == Approx(0.8 * run({}, at).fireEhp.taken));
+    CHECK(run({few}, at).physicalEhp.taken == Approx(run({}, at).physicalEhp.taken));
+    CHECK(run({few}, above).fireEhp.taken == Approx(run({}, above).fireEhp.taken));
+    CHECK(run({"Reduces your damage taken by 1% (multiplies) for every unique Kismet installed"}, {{"unique kismets installed", 5}}).coldEhp.taken ==
+          Approx(std::pow(0.99, 5) * run({}).coldEhp.taken));
+}
+
+TEST_CASE("Pools from Max Mana, additional lines for all three, and pools a line fixes") {
+    const auto run = [](std::vector<std::string> lines) { return defencesWith(lines); };
+    const Defences base = run({});
+    CHECK(run({"Adds 100% of Max Mana as Energy Shield, up to (1800–2000)"}).maxEnergyShield == Approx(base.maxMana));
+    CHECK(run({"+5000 Max Mana", "Adds 100% of Max Mana as Energy Shield, up to 2000", "Adds 2% of Max Mana as Energy Shield"}).maxEnergyShield ==
+          Approx(2000 + 0.02 * (base.maxMana + 5000)));
+    const Defences more = run({"+100 Max Energy Shield", "+(5–8)% additional Max Life, Max Mana, and Max Energy Shield"});
+    CHECK(more.maxLife == Approx(base.maxLife * 1.08));
+    CHECK(more.maxMana == Approx(base.maxMana * 1.08));
+    CHECK(more.maxEnergyShield == Approx(108));
+    CHECK(run({"+100% Max Life", "Your Max Life is set to 100(Max Active Divinity: 1)"}).maxLife == Approx(100));
+    const Defences none = run({"+100 Max Energy Shield", "+5000 Evasion", "Your Evasion and Max Energy Shield are fixed at 0"});
+    CHECK(none.maxEnergyShield == 0.0);
+    CHECK(none.evasion == 0.0);
+    // "+25% Defense from Shield": the Off Hand shield's own, as "gained from Shield".
+    nlohmann::json build = attackBuild(false, false);
+    build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+1000 gear Armor", "+25% Defense from Shield"}}});
+    CHECK(calculateDefences(loadBuild(attackData(), build)).armor == Approx(1250));
+}
+
+TEST_CASE("Bulwark: a pool of a share of Armor in front of the others, whole again every 10 s") {
+    const std::string bulwark = "Gains Bulwark equal to 1.5% of Armor and reduces 100% Non-True Damage taken every 10s. Bulwark is refreshed when gained again";
+    Defences plain = defencesWith({"+100000 Armor"}), d = defencesWith({"+100000 Armor", "[Unwavering Fortress] " + bulwark});
+    CHECK(d.bulwark == Approx(1500));
+    CHECK(d.ehpPool == Approx(plain.ehpPool + 1500));
+    CHECK(d.fireEhp.dotEhp == Approx(plain.fireEhp.dotEhp * d.ehpPool / plain.ehpPool));   // damage over time too
+    CHECK(hitSurvival(d).full == Approx(d.ehpPool));
+    // Hits of 1,400 every 12 s never get through it.
+    d.lifeRegenPerSecond = plain.lifeRegenPerSecond = 0.0;
+    d.lifeRegain = plain.lifeRegain = 0.0;
+    CHECK_FALSE(timeOfDeath(d, 1400, 12.0, 600.0));
+    CHECK(timeOfDeath(plain, 1400, 12.0, 600.0));
+    CHECK(timeOfDeath(d, 1400, 4.0, 600.0));   // three hits a Bulwark
+}
+
+TEST_CASE("Defence lines by the enemies near you: Boss, common, none, in Proximity, and Sentries") {
+    const auto with = [](std::vector<std::string> lines, nlohmann::json flags = nlohmann::json::array(), nlohmann::json vars = nlohmann::json::object()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["config"]["flags"] = flags;
+        for (const auto& [name, value] : vars.items()) build["config"]["vars"][name] = value;
+        return calculateMainSkillDps(loadBuild(attackData(), build)).defences;
+    };
+    const std::string boss = "0.8% Block Ratio when there is a Boss Nearby";
+    CHECK(with({boss}).blockRatio == Approx(30));
+    CHECK(with({boss}, {"a boss is nearby"}).blockRatio == Approx(30.8));
+    const std::string none = "+10% chance to avoid damage when there are no enemies nearby", common = "+15% chance to avoid damage, when there are common enemies Nearby";
+    CHECK(with({none, common}).avoidChance == 0.0);
+    CHECK(with({none}, {"not nearby the enemy"}).avoidChance == Approx(0.10));
+    CHECK(with({common}, {"common enemies nearby"}).avoidChance == Approx(0.15));
+    const std::string matched = "-15% additional damage taken from enemies in proximity, and this damage reduces as the distance from the enemy grows(Max Active Divinity: 1)";
+    CHECK(with({matched}).fireEhp.taken == Approx(0.85 * with({}).fireEhp.taken));
+    CHECK(with({matched}, {"not in proximity of the enemy"}).fireEhp.taken == Approx(with({}).fireEhp.taken));
+    // The Mirror: 20% less taken, and 8 stacks of the enemies' Agility Blessing at 2% more damage each.
+    CHECK(with({"(-20–-10)% additional damage taken. Nearby enemies have 8 additional stack(s) of Agility Blessing"}).fireEhp.taken ==
+          Approx(0.9 * 1.16 * with({}).fireEhp.taken));
+    const std::string sentry = "+2% Armor Effective Rate for non-Physical DMG for every nearby Sentry within 10m";
+    const Defences armor = with({"+20000 Armor"}, nlohmann::json::array(), {{"sentries", 3}});
+    CHECK(with({"+20000 Armor", sentry}, nlohmann::json::array(), {{"sentries", 3}}).armorReductionNonPhysical == Approx(armor.armorReductionNonPhysical * 66 / 60));
+    // Mouth of the Spring: only a build that bursts charges.
+    const std::string spring = "-5% additional damage taken when Spell Burst Charge is activated";
+    CHECK(with({spring}).fireEhp.taken == Approx(with({}).fireEhp.taken));
+    CHECK(with({spring, "+1 Max Spell Burst"}).fireEhp.taken == Approx(0.95 * with({}).fireEhp.taken));
+    // Born in the Breeze: every hit without Deflection; the ones after an evade have Deflection instead.
+    const std::string evasion = "+100000000 Evasion", breeze = "-24% additional damage taken when without Deflection", deflect = "Gains max stacks of Deflection on Evade";
+    const Defences plain = with({evasion}), both = with({evasion, breeze, deflect});
+    CHECK(both.fireEhp.maxHit == Approx(plain.fireEhp.maxHit / 0.76));
+    CHECK(both.fireEhp.attackEhp == Approx(plain.fireEhp.attackEhp / (0.25 * 0.76 + 0.75 * 0.76)));   // 24% either way
+}
+
+TEST_CASE("What a cast gives for some seconds counts for its share of the time") {
+    const auto with = [](const std::string& skill, const std::vector<std::string>& supports, const std::vector<std::string>& lines = {}) {
+        nlohmann::json other = {{"name", skill}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) other["supports"].push_back({{"name", s}, {"level", 20}});
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}, other}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    // All In on Frost Shield: +29.5% additional Evasion falling to 0 over 4 s, every 6 s.
+    const Defences shield = with("Frost Shield", {}, {"+10000 Evasion"}), allIn = with("Frost Shield", {"All In"}, {"+10000 Evasion"});
+    CHECK(allIn.evasion / shield.evasion == Approx(1.0 + 0.295 * 4.0 / 12.0).epsilon(0.01));
+    // Inspiring Warcry: 5 s of -4% at each cast of the Warcry.
+    const double shout = with("Fearless Warcry", {}).fireEhp.taken, inspired = with("Fearless Warcry", {"Inspiring Warcry"}).fireEhp.taken;
+    CHECK(inspired < shout);
+    CHECK(inspired >= Approx(shout * 0.95));
+    // Safeguard Ring: its Sentry stands 6.1 s of every 6 s.
+    CHECK(with("Safeguard Ring", {}).fireEhp.taken == Approx(0.92 * with("Forced Start", {}).fireEhp.taken));
+    // Forced Start starts the charge at each cast; Defense Layers keeps it for 1 s.
+    const std::string pool = "+1000 Max Energy Shield";
+    CHECK(with("Frost Shield", {}, {pool}).shieldCharge.startEvery == 0.0);
+    CHECK(with("Forced Start", {}, {pool}).shieldCharge.startEvery == Approx(6.0));
+    CHECK(with("Forced Start", {}, {pool}).shieldCharge.firmSeconds == 0.0);
+    CHECK(with("Forced Start", {"Defense Layers"}, {pool}).shieldCharge.firmSeconds == Approx(1.0));
+    // Resilient: 30% Max Life on a Severe Injury while the skill lasts, for its share of the time (5 s x 0.8 of 6 s).
+    const Defences resilient = with("Frost Shield", {"Resilient"});
+    REQUIRE(resilient.restores.size() == 1);
+    CHECK(resilient.restores[0].need == "Severe");
+    CHECK(resilient.restores[0].amount == Approx(30.0 * 4.0 / 6.0));
+    // Full Load: 6 s of doubled Regain, at the second cast of a 6 s skill (its interval is 8 s): half of the time.
+    const std::string load = "Doubles Life Regain and Shield Regain for 6 s when casting an Empower Skill or Defensive Skill. Interval: 8 s(Max Active Divinity: 1)";
+    CHECK(with("Frost Shield", {}, {"+10% Life Regain", load}).lifeRegain == Approx(15));
+    CHECK(with("Frost Shield", {}, {"+20% Life Regain", load}).lifeRegain == Approx(25));   // 30% at most while doubled
+    CHECK(with("Bull's Rage", {}, {"+10% Life Regain", load}).lifeRegain == Approx(16));      // every 10 s
+    CHECK(with("Fearless Warcry", {}, {"+10% Life Regain", load}).lifeRegain == Approx(10));   // a Warcry is neither
+    // An Empower Skill's cast: 5% Life a second falling to 0 over 3 s.
+    const std::string lung = "When casting an Empower Skill, regenerates (3–5)% Life and Mana per second. The effect gradually falls off to 0 within 3 s.";
+    CHECK(with("Frost Shield", {}, {lung}).lifeRegenPerSecond == Approx(with("Frost Shield", {}).lifeRegenPerSecond));
+    const Defences empowered = with("Bull's Rage", {}, {lung});   // every 10 s
+    CHECK(empowered.lifeRegenPerSecond == Approx(with("Bull's Rage", {}).lifeRegenPerSecond + 0.05 * 3.0 / 20.0 * empowered.maxLife));
+    CHECK(with("Bull's Rage", {"Resurgence"}).lifeRegain > 0.0);
 }

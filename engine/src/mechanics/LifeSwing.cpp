@@ -17,11 +17,12 @@ namespace tob::calc {
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
 //   (owner, ruling 15). The Seething Spirit's casts cost your Life too, as consumed (owner's recordings, 2026-11-09:
 //   Warrior's "Consumes 2% of current Life when you use Attack Skills" took 2% for its casts while you were Disarmed).
-// - Regain (owner, ruling 16; the Defences): every Regain Interval, its % of the missing Life at once, and the share
+// - Regain (owner, ruling 16; the Defences): every Regain Interval, its % of the missing Life at once (sealed Life counts
+//   as missing: tlidb Life Regain; owner, 2026-12-25), and the share
 //   turned into Restoration Over Time as that % of the missing Life over 2 s in 0.1 s ticks, the first at once (owner's
 //   clips, 2026-11-08). Regain needs a hit of yours unless Split Form makes it passive (`load.regains`).
 // - Restores of a share of the missing Life every interval ("When inflicting Numbed, restores 3% Missing Life", owner
-//   2026-12-04), the first one interval into the part.
+//   2026-12-04; sealed Life counts as missing, as for Regain, 2026-12-25), the first one interval into the part.
 // - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives 0.9 s into Berserk,
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
@@ -95,14 +96,14 @@ private:
         if (load.regains) {
             if (nextRegain_ <= t - 1.5 * kStep) nextRegain_ = t;   // waited while no hit landed: one at the first hit
             for (; nextRegain_ <= t; nextRegain_ += regainEvery_) {
-                const double missing = top_ - life_;
-                life_ += d_.lifeRegain / 100.0 * missing;
+                const double missing = maxLife_ - life_;   // sealed Life too
+                life_ = std::min(top_, life_ + d_.lifeRegain / 100.0 * missing);
                 if (d_.lifeRegainAsRestoration > 0.0)
                     restoring_.push_back({d_.lifeRegainAsRestoration / 100.0 * missing / ticks_, ticks_, nextRegain_});
             }
         }
         if (load.restoreEvery > 0.0)
-            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ += load.restoreShare / 100.0 * (top_ - life_);
+            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ = std::min(top_, life_ + load.restoreShare / 100.0 * (maxLife_ - life_));
         for (Restoration& r : restoring_)
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });

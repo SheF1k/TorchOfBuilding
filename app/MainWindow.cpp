@@ -2111,7 +2111,17 @@ void MainWindow::showDefenceRows() {
     defRow("Evasion", QString("%1 <span style='color:%2'>(%3 attacks, %4 spells)</span>")
                           .arg(QString::number(std::llround(d.evasion)), muted, pct(d.evadeChance * 100.0),
                                pct(d.spellEvadeChance * 100.0)));
-    if (d.avoidChance > 0) defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
+    if (d.avoidChance > 0 && d.avoidChance == d.spellAvoidChance)
+        defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
+    else if (d.spellAvoidChance > 0)
+        defRow("Chance to avoid damage", QString("%1 Attack, %2 Spell").arg(pct(d.avoidChance * 100.0, 0), pct(d.spellAvoidChance * 100.0, 0)));
+    if (d.deflectionLess > 0) defRow("Deflection", QString("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
+    if (d.ailmentAvoidance > 0) defRow("Chance to avoid Elemental Ailments", pct(d.ailmentAvoidance, 0));
+    if (!d.immunities.empty()) {
+        QStringList names;
+        for (const std::string& name : d.immunities) names << QString::fromStdString(name);
+        defRow("Immune to", names.join(", "));
+    }
     // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
     // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
     auto resistance = [&](const QString& name, const Defences::Resistance& res) {
@@ -2127,6 +2137,8 @@ void MainWindow::showDefenceRows() {
                                                                        d.attackBlockLucky && !d.spellBlockLucky ? " (Lucky)" : "",
                                                                        !d.spellBlockLucky ? "" : d.attackBlockLucky ? ", Lucky" : " (Lucky)"));
     defRow("Block ratio", pct(d.blockRatio, 0));
+    if (d.blockedAvoidChance > 0) defRow("Chance to avoid Blocked damage", pct(d.blockedAvoidChance * 100.0, 0));
+    if (d.bulwark > 0) defRow("Bulwark", QString("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
     // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
     auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing
         if (onHit <= 0.0 && asRestoration <= 0.0) return;
@@ -2138,10 +2150,25 @@ void MainWindow::showDefenceRows() {
     };
     regain("Life Regain", d.lifeRegain, d.lifeRegainInterval, d.lifeRegainAsRestoration);
     regain("Shield Regain", d.shieldRegain, d.shieldRegainInterval, d.shieldRegainAsRestoration);
+    // Its speed with no Energy Shield left, when a line makes it depend on how much is.
+    if (d.maxEnergyShield > 0.0)
+        defRow("Energy Shield Charge",
+               QString("%1 <span style='color:%2'>a second, %3 s after the last hit%4</span>")
+                   .arg(QString::number(std::llround(d.maxEnergyShield * 0.2 * d.shieldCharge.speedAt(0.0))), muted,
+                        QString::number(2.0 * d.energyShieldChargeIntervalMultiplier, 'g', 3),
+                        d.shieldCharge.perOwned.empty() ? "" : ", when empty"));
     if (d.lifeRegenPerSecond > 0.0)
         defRow("Life Regeneration", QString("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
                                         .arg(QString::number(d.lifeRegenPerSecond, 'f', 1), muted,
                                              pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
+    // What comes back each second, with half of the pool missing (Regain and some restores give a share of that).
+    auto recovery = [&](const QString& name, double perSecond, const QString& more) {
+        if (perSecond >= 0.5)
+            defRow(name, QString("%1 <span style='color:%2'>a second%3</span>").arg(QString::number(std::llround(perSecond)), muted, more));
+    };
+    recovery("Life recovery", d.lifeRecovery(0.5), ", with half your Life missing");
+    recovery("Energy Shield recovery", d.shieldRecovery(0.5), ", with half of it missing, before Charge");
+    recovery("Mana recovery", d.manaRecovery, d.manaSpent > 0.0 ? QString(", skills spend %1").arg(std::llround(d.manaSpent)) : QString());
     // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
     // spell hits, and damage over time.
     const QLocale numbers(QLocale::English);

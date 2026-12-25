@@ -94,6 +94,11 @@ bool isModelledStat(std::string_view stat) {
         "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
+        "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "TakenWithoutDeflection",
+        "AvoidSpellDamage", "AvoidElementalAilments", "AvoidElementalAilmentsPerErosion", "AvoidBlockedDamage", "MaxEvade", "CannotEvade",
+        "CannotBlockAttacks", "DeflectionOnEvade", "MaxDeflection", "FireResistanceToColdLightning", "MaxFireResistanceToColdLightning",
+        "ManaToEnergyShield", "EvasionFixedZero", "ImmuneToTrauma", "ImmuneToWilt", "ImmuneToFreeze", "ImmuneToTaunt",
+        "ImmuneToTraumaDamage", "ImmuneToWiltDamage", "ImmuneToIgniteDamage",
         "ArmorNonPhysicalRate", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",
         "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance", "MaxErosionResistance", "BlockRatio",
         "MaxBlockRatio", "InjuryBuffer", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "ManaBeforeLife", "TakenConversion",
@@ -106,7 +111,9 @@ bool isModelledStat(std::string_view stat) {
         "IgniteExplosion", "ExplosionDamage", "ExplosionIgniteDamageTaken", "NoExplosion", "ChannelHeldAtMax", "RippleChance", "RipplePercent",
         "MaxTenacityBlessing", "TenacityBlessingSource", "TenacityBase", "AllBlessingBase", "AllBlessingTaken", "BlessingMaxFixed",
         "MissingPoolsRestoreOnBlock",
-        "EnergyShieldChargeSpeed", "EnergyShieldChargeInterval",
+        "EnergyShieldChargeSpeed", "EnergyShieldChargeInterval", "ShieldChargeStart", "ShieldChargeOnLow", "ShieldChargeFirm",
+        "ShieldChargeFirmBelow", "FortitudeSource", "MaxFortitude", "AdditionalFortitude",
+        "Restore", "LifeRegainBelow", "LifeRegainFromShield", "ShieldRegainFromLife", "CannotRestoreLife", "ShieldChargeOnBlock",
         "CurrentPoolsLossOnCast",
         // Blessings gained only in ways a dummy test never triggers: no stacks unless set in the Config.
         "FocusBlessingSourceOffDummy", "AgilityBlessingSourceOffDummy", "TenacityBlessingSourceOffDummy",
@@ -207,6 +214,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     characterTiming();   // Context.cpp
     blessingCounts();   // Blessings.cpp
     blessingEffects();   // Blessings.cpp
+    defenceStates();   // DefenceStates.cpp
     repentanceAndProfane();   // Buffs.cpp
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
@@ -936,7 +944,7 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
 
 namespace calc {   // shared with the family files (CalcContext.h)
 
-SkillDpsResult calculateFiring(const BuildState& build) {
+static SkillDpsResult firingPasses(const BuildState& build) {
     SkillDpsResult r = calculateOnce(build);
     // Buffs gained on Critical Strike, and Numbing on crit, need the skill's crit chance and hit rate. Neither
     // depends on them, so a first pass finds both and a second uses them. ASSUMED: Keep It Up's -25% Critical Strike
@@ -1043,6 +1051,12 @@ SkillDpsResult calculateFiring(const BuildState& build) {
                                                   (1.0 - std::pow(1.0 - first.critChance, hits * secs)) * 100.0,
                                                   first.critChance * 100.0, hits));
     return second;
+}
+
+SkillDpsResult calculateFiring(const BuildState& build) {
+    SkillDpsResult r = firingPasses(build);
+    chargeStartRates(r, build);   // DefenceStates.cpp
+    return r;
 }
 
 // Every DPS figure and rate times share (the time spent firing).

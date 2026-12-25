@@ -91,9 +91,16 @@ struct CalcContext {
     // --- Context.cpp: the defences again with what the steps found (Blur, Pure Heart, Realm of Mercury...) ----
     std::vector<Mod> defenceMods;
     std::set<std::string> defenceFlags;
+    bool defenceStacks = false;     // a line reads Tenacity Blessing's stacks, Max Focus Blessing or the Sentries: again with them
     bool regenFromStacks = false;   // Life Regeneration was worked out again with the Blessing stacks
     void defenceFlag(const std::string& flag);
     void laterDefences();
+
+    // --- DefenceStates.cpp ----------------------------------------------------------------------------------
+    bool chargeKnown = false;   // the Energy Shield Charge is worked out with what the build does (shieldCharge)
+    void defenceStates();
+    void fortitude();
+    void shieldCharge();
 
     // --- SpellBurst.cpp -------------------------------------------------------------------------------------
     std::optional<double> otherUsesCache;
@@ -613,6 +620,7 @@ struct CalcContext {
     void unsulliedBlade();
     void mysticMercury();
     double skillCost();          // Context.cpp: the main skill's cost a cast (Mana, or Life with ManaCostToLife)
+    double manaSpentPerSecond(double useRate);
     double skillCostPerCast();   // Context.cpp: the main skill's Mana Cost a cast (0 when it costs Life)
     struct MercuryCycle {
         double mysticSeconds = 0.0, realmSeconds = 0.0, averagePts = 0.0;

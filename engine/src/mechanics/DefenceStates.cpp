@@ -1,0 +1,81 @@
+// What a fight adds to the defences: Fortitude's stacks, and what starts and protects the Energy Shield Charge.
+// A step of CalcContext::run (SkillDps.cpp) after the Blessings; CalcContext.h holds what the steps share.
+
+#include "CalcContext.h"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <set>
+#include <string>
+
+namespace tob::calc {
+
+namespace {
+constexpr double kFortitudePerStack = 5.0, kBaseMaxFortitude = 3.0;   // tlidb Fortitude
+}
+
+// Fortitude (tlidb): each stack 5% less Hit Damage taken for 10 s, 3 stacks at most plus "+N Max Fortitude Stacks". The
+// stacks add up to one reduction (owner, 2026-12-25: a single source, and its text has no "multiplies"). A Melee Skill
+// (or a Projectile Skill, Impending Doom) gives one each use, so they are held at max when the main skill or another one
+// ticked for Full DPS is one (owner, 2026-12-25). ASSUMED: a gain refreshes them all, and "Owns 1 additional stack" is on
+// top of the max, both as for the Blessings. Config "fortitude stacks" sets the count.
+void CalcContext::fortitude() {
+    const bool source = std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        return m.stat == "FortitudeSource" && db.applies(m, ctx) &&
+               ((s.tags | build.otherUsedTags) & bit(m.group == "Melee" ? SkillTag::Melee : SkillTag::Projectile));
+    });
+    const double held = (source ? kBaseMaxFortitude + base("MaxFortitude") : 0.0) + base("AdditionalFortitude");
+    const double stacks = std::max(0.0, cfg.varOr("fortitude stacks", held));
+    cfg.vars.try_emplace("stack of fortitude", stacks);   // "+4% additional damage per 1 stack(s) of Fortitude"
+    if (stacks <= 0.0) return;
+    const double less = std::min(100.0, kFortitudePerStack * stacks);
+    defenceMods.push_back(builtin("IncomingHitDamage", ModType::Additional, -less, "Fortitude"));
+    r.breakdown.add("Defences", std::format("Fortitude: {:g} stacks, {:g}% less Hit Damage taken", stacks, less));
+}
+
+// The defences again with the Blessings' and Fortitude's reductions, then the charge with the max Blessing stacks known
+// ("for each stack of Max Focus Blessing"); laterDefences keeps the charge from here on.
+void CalcContext::defenceStates() {
+    fortitude();
+    chargeKnown = true;
+    // Defences that follow the Blessings: "+4% additional Armor per stack of Tenacity Blessing owned" and the like.
+    static const std::set<std::string> kDefences = {"Armor", "Evasion", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",
+                                                    "LifeRegainInterval", "TakenConversion", "MaxLife", "MaxEnergyShield", "IncomingDamage"};
+    defenceStacks = tenacity > 0.0 && std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        auto stacks = [](const std::string& var) { return var == "tenacity blessing"; };
+        return kDefences.contains(m.stat) && ((m.per && stacks(m.per->var)) || std::ranges::any_of(m.conditions, [&](const Condition& c) { return stacks(c.var); }));
+    });
+    defenceStacks = defenceStacks || std::ranges::any_of(db.mods(), [](const Mod& m) { 
+        return m.per && ((m.stat == "TakenConversion" && m.per->var == "max focus blessing") || (m.stat == "ArmorNonPhysicalRate" && m.per->var == "sentries"));
+    });
+    if (defenceMods.empty() && !defenceStacks) shieldCharge();
+    else laterDefences();   // Context.cpp
+}
+
+void CalcContext::shieldCharge() {
+    setShieldCharge(r.defences, db, character);
+    setRestores(r.defences, db, character);
+}
+
+// What starts the charge and brings restores, at the rates of the finished result. ASSUMED: the calculated skill's alone;
+// with an enemy left Numbed, every hit Numbs it (as the Life swing's, SkillDps.cpp numbedRestore).
+void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
+    if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty()) return;
+    const TagMask tags = build.main.tags;
+    const double hits = r.castsPerSecond * r.hitsPerCast;
+    setFightRates(r.defences, [&](std::string_view need) {
+        if (need == "Hit") return hits;
+        if (need == "Cast") return r.castsPerSecond;
+        if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
+        if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;
+        if (need == "SentryCrit") return tags & bit(SkillTag::Sentry) ? hits * r.critChance : 0.0;
+        if (need == "Reaping") return r.reapsPerSecond;
+        if (need == "SpellBurst") return r.spellBurstsPerSecond;
+        if (need == "Tangle") return build.main.clockworkCore || build.main.spellTangle ? r.castsPerSecond : 0.0;
+        if (need == "Numbed") return std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end() ? hits : 0.0;
+        return 0.0;   // what an enemy does to you
+    });
+}
+
+} // namespace tob::calc

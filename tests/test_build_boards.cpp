@@ -467,7 +467,6 @@ TEST_CASE("Blends and core talents: Fervor sources, Origin, inert lines and line
                              "[Centralize] Gains additional Fervor Rating equal to 25% of the current Fervor Rating on hit. "
                              "Cooldown: 0.3 s",
                              "Consumes half of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed",
-                             "[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance",
                              "[Rotted Taboo] Takes 100 True Damage when casting a skill. Interval: 0.1s"}) {
         const ParseResult r = parseModLine(line, "test");
         CHECK(r.ok);

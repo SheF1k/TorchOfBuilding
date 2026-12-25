@@ -172,11 +172,15 @@ struct LoadContext {
     void passiveSkills();
     void auraCount();
     void empowerUptime();
+    // CastEffects.cpp: what a cast gives for a few seconds, averaged; called by empowerUptime with each buff's cycle.
+    void ownCastEffects(const EmpowerBuff& buff, double uptime, double cycle);
+    void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
     void focusStrikeSkills();
     void fullBurstTrigger();
     void spellBurstSkillUses();
     void fullDpsNumbed();
     void otherSkillsHits();
+    void otherUsedTags();
     void activatedSupports();
     void centralizedLoading();
     void lockOn();

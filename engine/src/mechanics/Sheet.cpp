@@ -63,6 +63,12 @@ void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
         const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / interval);
         (onHit || onUse ? restoreFlat : restorePct) += amount;
     }
+    for (const Defences::Restore& m : out.defences.restores)
+        if (m.pool == Defences::Restore::Pool::Mana && m.every > 0.0 && m.of != Defences::Restore::Of::Missing)
+            (m.of == Defences::Restore::Of::Flat ? restoreFlat : restorePct) += m.amount / m.every;
+    out.defences.manaRecovery = flat + restoreFlat + (percent + restorePct) / 100.0 * out.defences.maxMana;
+    // An attack's rate is not known where the costs are worked out on the first pass.
+    out.defences.manaSpent = build.config.var("mana consumed recently") ? out.manaConsumedPerSecond : manaSpentPerSecond(out.castsPerSecond);
     if (restoreFlat > 0.0)
         out.sheet.push_back({"Mana", "Potential Mana Restoration per Second", std::format("{:.6g}", restoreFlat), {}});
     if (restorePct > 0.0)
@@ -579,6 +585,8 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
                                                 {"SealedLifeToEnergyShield", d.sealedLife, "of Sealed Life"}})
             for (const auto& x : db.contributions(ModType::Base, {stat}, dc))
                 row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
+        for (const auto& x : db.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
+            row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
         configured(row, "max energy shield", d.maxEnergyShield);
     }
     if (appliedLineReadsVar("max mana"))

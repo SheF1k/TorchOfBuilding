@@ -2,7 +2,9 @@
 
 #include "tob/Build.h"
 
+#include <functional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -57,6 +59,23 @@ struct Defences {
     // Scale the charge rate and the delay independently at the configured shield snapshot.
     double energyShieldChargeSpeedMultiplier = 1.0;
     double energyShieldChargeIntervalMultiplier = 1.0;
+    // The Energy Shield Charge in a fight (HitSurvival.cpp), from setShieldCharge.
+    struct ShieldCharge {
+        double speed = 1.0;              // Charge Speed with no Energy Shield left
+        std::vector<double> perOwned;    // "-6% additional ... for every 5% Energy Shield currently owned": each line's % at full
+        struct Start {                   // "When Reaping, immediately starts Charging Energy Shield. Interval: 2 s"
+            std::string need;            // "Hit", "Crit", "Reaping", "SpellBurst" or "Tangle"
+            double interval = 0.0;
+        };
+        std::vector<Start> starts;
+        double startEvery = 0.0;         // the quickest of them that the build does, every this many seconds; 0: none
+        bool startsOnBlock = false;      // "when Blocking"
+        bool startsOnLow = false;        // "upon entering Low Energy Shield status"
+        double firmSeconds = 0.0;        // a hit does not stop it for this long after it starts (1e9: never)
+        double firmBelow = 0.0;          // ... nor while Energy Shield is below this share of its max
+        double speedAt(double owned) const;   // with this share (0-1) of Max Energy Shield left
+    };
+    ShieldCharge shieldCharge;
 
     double currentPoolsLossOnCast = 0.0;
     // Amounts lost for one skill cast, using the Life and Energy Shield just before that cast.
@@ -69,6 +88,11 @@ struct Defences {
     double evadeChance = 0.0;                 // 0-0.75, against attacks
     double spellEvadeChance = 0.0;            // against spells: 60% of Evasion unless a line lifts that
     double avoidChance = 0.0;                 // Chance to Avoid Damage, 0-0.6
+    double spellAvoidChance = 0.0;            // against spells: "avoid Spell Damage" added
+    double blockedAvoidChance = 0.0;          // "chance to avoid Blocked damage", 0-1
+    double deflectionLess = 0.0;              // max Deflection after an evade: this share less of the next hit
+    double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
+    std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...
     // Fire, Cold, Lightning, Erosion: the lines' total, the cap, and what applies (the lower of the two).
     struct Resistance {
         double total = 0.0;
@@ -94,6 +118,26 @@ struct Defences {
     double regainRestorationSeconds = 2.0;
     // Life Regeneration a second (Life points): % of Max Life and flat, times Life Regeneration Speed (Defence.cpp).
     double lifeRegenPerSecond = 0.0;
+    bool cannotRestoreLife = false;     // "Cannot restore Life": no Regeneration, Regain or restore of it
+    double lifeRegainBelow = 100.0;     // Life Regain works only under this % of Max Life
+    bool lifeRegainFromShield = false, shieldRegainFromLife = false;   // it reads the other pool's missing part too
+    // Restores of a share of the pool or of what is missing of it, or of points (ModParserRecovery.cpp).
+    struct Restore {
+        enum class Pool { Life, Shield, Mana } pool = Pool::Life;
+        enum class Of { Max, Missing, Flat } of = Of::Max;
+        double amount = 0.0;    // % or points
+        std::string need;       // "Time", what you do ("Cast", "Spell", "Crit", ...) or what the enemy does to you
+                                // ("Block", "HitTaken", "Low", "Severe": HitSurvival.cpp)
+        double interval = 0.0;  // s
+        double every = 0.0;     // for "Time" and what you do: once this many seconds; 0: never
+    };
+    std::vector<Restore> restores;
+    // Recovered a second with `missing` (0-1) of the pool gone: Regeneration, Regain (you keep hitting) and the restores
+    // that come by themselves or from what you do. Not the Energy Shield Charge, nor what an enemy's hit sets off.
+    double lifeRecovery(double missing) const;
+    double shieldRecovery(double missing) const;
+    // Mana regenerated and restored a second against what the main skill spends (Sheet.cpp manaRecoverySheet); 0: not known.
+    double manaRecovery = 0.0, manaSpent = 0.0;
     // Injury Buffer (rules and sources: HitSurvival.cpp): this % of each hit taken is deducted over the next 4 s. The sum
     // of the lines, at most 80. The EHP below does not read it: all of the damage still comes.
     double injuryBuffer = 0.0;
@@ -109,6 +153,8 @@ struct Defences {
     double simulatedCrit() const { return enemyCritChance >= 1.0 ? enemyCritMultiplier : 1.0; }
 
     // Effective HP by incoming damage type (see calculateDefences).
+    double bulwark = 0.0;        // Bulwark: a pool in front of the others, whole again every bulwarkEvery seconds
+    double bulwarkEvery = 0.0;
     double ehpPool = 0.0;   // damage it takes to empty Life, before mitigation
     struct TypeEhp {
         double taken = 1.0;      // damage taken per 1 hit damage of this type, after conversion and mitigation; no crit
@@ -126,7 +172,7 @@ struct Defences {
 // that level, 130 at level 1 to 680 from level 90) set the attacker.
 //
 // EHP (a model, not a game number; proposed 2026-10-28, open questions marked ASSUMED):
-//   pool       = min(x / (1 - f), x + unsealed Mana), x = unsealed Life + Max ES, or min(Life / b, Life + ES) when b of
+//   pool       = Bulwark + min(x / (1 - f), x + unsealed Mana), x = unsealed Life + Max ES, or min(Life / b, Life + ES) when b of
 //                the damage bypasses Energy Shield; f = "X% of damage is taken from Mana before Life" (at most 100%).
 //   taken(T)   = sum over the types U a hit of type T becomes ("Converts X% of Physical Damage taken to Fire Damage";
 //                "random Elemental" is a third each, owner: fair) of share x (1 - Armor reduction for U) x (1 - U's
@@ -135,7 +181,8 @@ struct Defences {
 //                Taken conversion comes before mitigation and applies to every form of damage, over 100% scaled back
 //                proportionally (tlidb Damage Type Conversion, Damage Form).
 //   attack EHP = pool / taken(T) / (1 + crit chance x (crit multiplier - 1)) / ((1 - evade) x (1 - avoid) x
-//                (1 - Attack Block chance x Block Ratio)).
+//                (1 - Attack Block chance x Block Ratio)). "Chance to avoid Blocked damage" adds to the ratio's side, and
+//                Deflection gained on an evade takes its share off the hit after one.
 //   spell EHP  = the same with Spell Block, and evade from 60% of Evasion (owner: spells reduce your Evasion by 40%
 //                unless "Spell Damage will not additionally reduce Evasion by default"; "additional Evasion on Spell
 //                Damage" multiplies it). Avoid = Chance to Avoid Damage, at most 60% (tlidb).
@@ -145,9 +192,19 @@ Defences calculateDefences(const BuildState& build);
 // A resistance as the sheet shows it: what applies, and past the max the lines' total in brackets, as the crit chance
 // row does ("75% (112%)").
 std::string resistanceText(const Defences::Resistance& res);
+// What a "of Max Mana as Energy Shield" line adds, at most its "up to" (Mod::group).
+double shieldFromMana(double maxMana, const Mod& line, double percent);
 // Life Regeneration a second (Life points) from the build's lines, read with `ctx` (Defences::lifeRegenPerSecond; the
 // calculation works it out again once Blessing stacks are known, for "per stack of Tenacity Blessing owned").
 double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife);
+// The Energy Shield Charge's speed, interval, starts and protection from the build's lines, read with `ctx`.
+void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx);
+// The build's restores (Defences::restores), read with `ctx`.
+void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx);
+// How often what you do starts the charge and brings a restore: `perSecond` says how often the build does what each needs
+// (0: never). calculateDefences knows only that you keep hitting; the calculation sets it again from its rates
+// (mechanics/DefenceStates.cpp).
+void setFightRates(Defences& d, const std::function<double(std::string_view)>& perSecond);
 
 // A sealing skill's Sealed Mana Compensation: the stats of lines naming it ("for Steadfast", also read for its Precise
 // version; "for Spirit Magus Skills" for a "Summon ... Magus" skill), and its total increased compensation asked as

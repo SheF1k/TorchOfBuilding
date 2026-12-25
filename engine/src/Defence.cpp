@@ -23,6 +23,7 @@ constexpr double kArmorCap = 0.8, kArmorNonPhysicalRate = 60.0, kArmorLevelCap =
 constexpr double kEvadeCap = 0.75;
 constexpr double kSpellEvasionShare = 0.6;   // owner: spells reduce your Evasion by 40% by default
 constexpr double kAvoidCap = 0.6;            // tlidb Chance to Avoid Damage
+constexpr double kDeflectionPerStack = 0.06, kBaseMaxDeflection = 4.0;   // tlidb Deflection
 constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
 constexpr double kBaseBlockRatio = 30.0, kBaseMaxBlockRatio = 60.0, kBlockRatioCap = 80.0, kBlockChanceCap = 100.0;
 constexpr double kRegainCap = 30.0, kBaseRegainInterval = 0.5;   // tlidb Regain
@@ -121,6 +122,7 @@ double sealedManaCompensation(const ModDB& db, const std::string& skillName, con
 // Life a second, times Life Regeneration Speed (increased, then each additional), as the Spirit Magi read it (owner,
 // 2026-11-07). Minion lines are not yours. ASSUMED: no base regeneration.
 double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife) {
+    if (db.flag("CannotRestoreLife", ctx)) return 0.0;
     double pct = 0.0, flat = 0.0, inc = 0.0, more = 1.0;
     for (const Mod& m : db.mods()) {
         if (m.stat != "LifeRegenPct" && m.stat != "LifeRegenFlat" && m.stat != "LifeRegenSpeed") continue;
@@ -132,6 +134,119 @@ double lifeRegeneration(const ModDB& db, const EvalContext& ctx, double maxLife)
         else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
     }
     return std::max(0.0, (pct / 100.0 * maxLife + flat) * (1.0 + inc / 100.0) * more);
+}
+
+double Defences::ShieldCharge::speedAt(double owned) const {
+    double out = speed;
+    for (const double atFull : perOwned) out *= std::max(0.0, 1.0 + atFull * std::clamp(owned, 0.0, 1.0) / 100.0);
+    return out;
+}
+
+void setFightRates(Defences& d, const std::function<double(std::string_view)>& perSecond) {
+    // The interval, then the next one.
+    auto every = [&](const std::string& need, double interval) {
+        const double rate = perSecond(need);
+        return rate > 0.0 ? std::max(1e-3, interval + 1.0 / rate) : 0.0;
+    };
+    Defences::ShieldCharge& charge = d.shieldCharge;
+    charge.startEvery = 0.0;
+    for (const Defences::ShieldCharge::Start& start : charge.starts)
+        if (const double s = start.need == "Time" ? start.interval : every(start.need, start.interval); s > 0.0)
+            charge.startEvery = charge.startEvery > 0.0 ? std::min(charge.startEvery, s) : s;
+    for (Defences::Restore& r : d.restores) r.every = r.need == "Time" ? r.interval : every(r.need, r.interval);
+}
+
+void setRestores(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    using Restore = Defences::Restore;
+    d.restores.clear();
+    for (const Mod& m : db.mods()) {
+        if ((m.stat != "Restore" && m.stat != "NumbedLifeRestore") || (m.requiredTags & bit(SkillTag::Minion)) || !db.applies(m, ctx)) continue;
+        const double amount = db.effectiveValue(m, ctx);
+        if (amount <= 0.0 || m.group.empty()) continue;
+        if (m.stat == "NumbedLifeRestore") {   // Backup Power: "3% Missing Life and Energy Shield", its group the interval
+            for (const Restore::Pool pool : {Restore::Pool::Life, Restore::Pool::Shield})
+                d.restores.push_back({pool, Restore::Of::Missing, amount, "Numbed", std::stod(m.group), 0.0});
+            continue;
+        }
+        const auto a = m.group.find('|'), b = m.group.find('|', a + 1), c = m.group.find('|', b + 1);
+        const std::string pool = m.group.substr(0, a), of = m.group.substr(a + 1, b - a - 1);
+        d.restores.push_back({pool == "life" ? Restore::Pool::Life : pool == "shield" ? Restore::Pool::Shield : Restore::Pool::Mana,
+                              of == "max" ? Restore::Of::Max : of == "missing" ? Restore::Of::Missing : Restore::Of::Flat, amount,
+                              m.group.substr(b + 1, c - b - 1), std::stod(m.group.substr(c + 1)), 0.0});
+    }
+}
+
+namespace {
+double restoredPerSecond(const Defences& d, Defences::Restore::Pool pool, double max, double missing) {
+    double out = 0.0;
+    for (const Defences::Restore& r : d.restores) {
+        if (r.pool != pool || r.every <= 0.0) continue;
+        out += (r.of == Defences::Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Defences::Restore::Of::Max ? max : missing)) / r.every;
+    }
+    return out;
+}
+} // namespace
+
+// Missing Life counts what is sealed (tlidb Life Regain).
+double Defences::lifeRecovery(double missing) const {
+    if (cannotRestoreLife) return 0.0;
+    const double gone = sealedLife + unsealedLife * missing;
+    const bool regains = maxLife > 0.0 && (maxLife - gone) / maxLife * 100.0 < lifeRegainBelow;
+    const double regain = regains ? (lifeRegain + lifeRegainAsRestoration) / 100.0 *
+                                        (gone + (lifeRegainFromShield ? maxEnergyShield * missing : 0.0)) / std::max(0.01, lifeRegainInterval)
+                                  : 0.0;
+    return lifeRegenPerSecond + regain + restoredPerSecond(*this, Restore::Pool::Life, maxLife, gone);
+}
+
+double Defences::shieldRecovery(double missing) const {
+    if (maxEnergyShield <= 0.0) return 0.0;
+    const double gone = maxEnergyShield * missing;
+    return (shieldRegain + shieldRegainAsRestoration) / 100.0 *
+               (gone + (shieldRegainFromLife ? sealedLife + unsealedLife * missing : 0.0)) / std::max(0.01, shieldRegainInterval) +
+           restoredPerSecond(*this, Restore::Pool::Shield, maxEnergyShield, gone);
+}
+
+void setShieldCharge(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    static const std::string kOwned = "energy shield currently";
+    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ctx));
+    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ctx));
+    Defences::ShieldCharge& c = d.shieldCharge = {};
+    Config config = *ctx.config;
+    EvalContext at = ctx;
+    at.config = &config;
+    config.vars[kOwned] = 0.0;
+    c.speed = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, at));
+    config.vars[kOwned] = 100.0;
+    for (const auto& line : db.contributions(ModType::Additional, {"EnergyShieldChargeSpeed"}, at))
+        if (line.mod->per && line.mod->per->var == kOwned) c.perOwned.push_back(line.value);
+    c.startsOnLow = db.flag("ShieldChargeOnLow", ctx);
+    c.firmBelow = std::clamp(db.sum(ModType::Base, {"ShieldChargeFirmBelow"}, ctx) / 100.0, 0.0, 1.0);
+    for (const Mod& m : db.mods()) {
+        if (m.stat == "ShieldChargeFirm" && db.applies(m, ctx)) c.firmSeconds = std::max(c.firmSeconds, m.value);
+        if (m.stat == "ShieldChargeStart" && db.applies(m, ctx)) c.starts.push_back({m.group, m.value});
+    }
+    c.startsOnBlock = db.flag("ShieldChargeOnBlock", ctx);
+}
+
+double shieldFromMana(double maxMana, const Mod& line, double percent) {
+    const double share = maxMana * percent / 100.0;
+    return line.group.empty() ? share : std::min(share, std::stod(line.group));
+}
+
+// The ailments kept off you, for the Main tab: no ailment on you is worked out.
+static void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    d.ailmentAvoidance = std::clamp(db.sum(ModType::Base, {"AvoidElementalAilments"}, ctx) +
+                                        db.sum(ModType::Base, {"AvoidElementalAilmentsPerErosion"}, ctx) * std::max(0.0, d.erosion.effective),
+                                    0.0, 100.0);
+    static constexpr std::pair<const char*, const char*> kImmunities[] = {
+        {"ImmuneToElementalAilments", "Elemental Ailments"}, {"ImmuneToIgnite", "Ignite"}, {"ImmuneToFrostbite", "Frostbite"},
+        {"ImmuneToFreeze", "Freeze"}, {"ImmuneToNumbed", "Numbed"}, {"ImmuneToTrauma", "Trauma"}, {"ImmuneToWilt", "Wilt"},
+        {"ImmuneToIgniteDamage", "Ignite Damage"}, {"ImmuneToTraumaDamage", "Trauma Damage"}, {"ImmuneToWiltDamage", "Wilt Damage"},
+        {"ImmuneToCrowdControl", "Crowd Control"}, {"ImmuneToWeaken", "Weaken"}, {"ImmuneToBlinding", "Blinding"},
+        {"ImmuneToBlindingAndWeaken", "Blinding and Weaken"}, {"ImmuneToParalysis", "Paralysis"}, {"ImmuneToSlow", "Slow"},
+        {"ImmuneToParalysisAndSlow", "Paralysis and Slow"}, {"ImmuneToTaunt", "Taunt"}, {"ImmuneToCurses", "Curses"}};
+    for (const auto& [flag, name] : kImmunities)
+        if (db.flag(flag, ctx)) d.immunities.push_back(name);
 }
 
 std::string resistanceText(const Defences::Resistance& res) {
@@ -167,6 +282,7 @@ Defences calculateDefences(const BuildState& build) {
     d.movementSpeed = config.varOr("movement speed", db.sum(ModType::Increased, {"MovementSpeed"}, ctx));
 
     d.maxLife = scaled(db, "MaxLife", kBaseLife + kLifePerLevel * levels, ctx);
+    if (const Mod* set = db.findOverride("MaxLife", ctx)) d.maxLife = set->value;   // Shell, Unwavering Fortress
     d.maxMana = scaled(db, "MaxMana", kBaseMana + kManaPerLevel * levels, ctx);
     // Off The Beaten Track: every support's Mana Multiplier is this % instead of its card's.
     const double fixedMultiplier = db.sum(ModType::Base, {"FixedSupportManaMultiplier"}, ctx);
@@ -213,6 +329,8 @@ Defences calculateDefences(const BuildState& build) {
                         d.maxLife * db.sum(ModType::Base, {"LifeToEnergyShield"}, ctx) / 100.0 +
                         d.sealedMana * db.sum(ModType::Base, {"SealedManaToEnergyShield"}, ctx) / 100.0 +
                         d.sealedLife * db.sum(ModType::Base, {"SealedLifeToEnergyShield"}, ctx) / 100.0;
+    // "Adds 100% of Max Mana as Energy Shield, up to 2000" (Cold Breath). ASSUMED: after its scaling too.
+    for (const auto& c : db.contributions(ModType::Base, {"ManaToEnergyShield"}, ctx)) d.maxEnergyShield += shieldFromMana(d.maxMana, *c.mod, c.value);
     // No Loose Ends: "Your Max Energy Shield is fixed at 0" (GRosa2_Mana, 2026-12-05).
     if (db.flag("EnergyShieldFixedZero", ctx)) d.maxEnergyShield = 0.0;
 
@@ -225,10 +343,13 @@ Defences calculateDefences(const BuildState& build) {
     d.armorReduction = std::min(kArmorCap, armorShare);
     d.armorReductionNonPhysical = std::min(
         kArmorCap, armorShare * (kArmorNonPhysicalRate + db.sum(ModType::Base, {"ArmorNonPhysicalRate"}, ctx)) / 100.0);
-    d.evasion = std::max(0.0, scaled(db, "Evasion", kEvasionPerLevel * levels, ctx));
+    d.evasion = db.flag("EvasionFixedZero", ctx) ? 0.0 : std::max(0.0, scaled(db, "Evasion", kEvasionPerLevel * levels, ctx));
+    // "+3% Evade Upper limit" (Silent Monologue) adds to the 75%; Hidden Mastery's "Unable to evade".
+    const double evadeCap =
+        db.flag("CannotEvade", ctx) ? 0.0 : std::clamp(kEvadeCap + db.sum(ModType::Base, {"MaxEvade"}, ctx) / 100.0, 0.0, 1.0);
     auto evade = [&](double evasion) {
         return accuracy > 0.0
-                   ? std::clamp(1.0 - accuracy * 1.15 / (accuracy + 0.5 * std::pow(evasion, 0.75)), 0.0, kEvadeCap)
+                   ? std::clamp(1.0 - accuracy * 1.15 / (accuracy + 0.5 * std::pow(evasion, 0.75)), 0.0, evadeCap)
                    : 0.0;
     };
     d.evadeChance = evade(d.evasion);
@@ -239,7 +360,9 @@ Defences calculateDefences(const BuildState& build) {
         d.evadeChance *= d.evadeChance;
         d.spellEvadeChance *= d.spellEvadeChance;
     }
+    // ASSUMED: "+4% chance to avoid Spell Damage" adds to it against spells, under the same 60%.
     d.avoidChance = std::clamp(db.sum(ModType::Base, {"AvoidDamage"}, ctx) / 100.0, 0.0, kAvoidCap);
+    d.spellAvoidChance = std::clamp(db.sum(ModType::Base, {"AvoidDamage", "AvoidSpellDamage"}, ctx) / 100.0, 0.0, kAvoidCap);
 
     // "0.5% Elemental Resistance per 3000 Armor" reads the Armor and Evasion above.
     Config withDefences = config;
@@ -259,6 +382,15 @@ Defences calculateDefences(const BuildState& build) {
     d.cold = resistance("Cold");
     d.lightning = resistance("Lightning");
     d.erosion = resistance("Erosion");
+    // One For All: Cold and Lightning Resistance gain a share of Fire's. ASSUMED: of the lines' total, past the max too (where
+    // the game means what applies it writes "effective"). A keystone's: the lines on Max Fire Resistance reach their max too.
+    const double fireShare = d.fire.total * db.sum(ModType::Base, {"FireResistanceToColdLightning"}, resistCtx) / 100.0;
+    const double maxShare = db.sum(ModType::Base, {"MaxFireResistance"}, ctx) * db.sum(ModType::Base, {"MaxFireResistanceToColdLightning"}, ctx) / 100.0;
+    for (auto* res : {&d.cold, &d.lightning}) {
+        res->total += fireShare;
+        res->max = std::min(kMaxResistanceCap, res->max + maxShare);
+        res->effective = std::min(res->total, res->max);
+    }
 
     // Dual wielding's +30% Attack Block (SkillDps adds it for the calculation; Build.cpp sets the switch from the weapons),
     // unless Twinblade Onslaught replaces it.
@@ -266,8 +398,19 @@ Defences calculateDefences(const BuildState& build) {
     const double dualWield = dualWielding && !db.flag("NoDualWieldBlock", ctx) ? constants::kDualWieldAttackBlock : 0.0;
     // Regain, and Twinblade Onslaught's share of it as Restoration Over Time.
     const double toRestoration = std::clamp(db.sum(ModType::Base, {"RegainToRestoration"}, ctx), 0.0, 100.0) / 100.0;
-    const double lifeRegain = std::clamp(db.sum(ModType::Base, {"LifeRegain"}, ctx), 0.0, kRegainCap);
-    const double shieldRegain = std::clamp(db.sum(ModType::Base, {"ShieldRegain"}, ctx), 0.0, kRegainCap);
+    // "Double Life Regain". ASSUMED: the 30% cap comes after it.
+    d.cannotRestoreLife = db.flag("CannotRestoreLife", ctx);
+    // Full Load doubles both for a share of the time (load/CastEffects.cpp): the average, each part under the cap.
+    const double doubled = std::clamp(db.sum(ModType::Base, {"RegainDoubled"}, ctx) / 100.0, 0.0, 1.0);
+    auto regain = [&](const char* stat) {
+        const double value = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx);
+        return (1.0 - doubled) * std::clamp(value, 0.0, kRegainCap) + doubled * std::clamp(2.0 * value, 0.0, kRegainCap);
+    };
+    const double lifeRegain = d.cannotRestoreLife ? 0.0 : regain("LifeRegain");
+    const double shieldRegain = regain("ShieldRegain");
+    if (const double below = db.sum(ModType::Base, {"LifeRegainBelow"}, ctx); below > 0.0) d.lifeRegainBelow = below;
+    d.lifeRegainFromShield = db.flag("LifeRegainFromShield", ctx);
+    d.shieldRegainFromLife = db.flag("ShieldRegainFromLife", ctx);
     d.lifeRegain = lifeRegain * (1.0 - toRestoration);
     d.shieldRegain = shieldRegain * (1.0 - toRestoration);
     d.lifeRegainAsRestoration = lifeRegain * toRestoration;
@@ -276,6 +419,7 @@ Defences calculateDefences(const BuildState& build) {
     d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
+    if (db.flag("CannotBlockAttacks", ctx)) d.attackBlock = 0.0;   // Arcane Shield
     // "100% of Attack Block Chance bonuses also applies to Spell Block Chance" (The Brave, Prophecy of Revelation): the
     // Attack Block lines, not dual wielding's.
     d.spellBlock = std::clamp(db.sum(ModType::Base, {"SpellBlock"}, ctx) +
@@ -301,7 +445,7 @@ Defences calculateDefences(const BuildState& build) {
     Config cfg = config;
     for (const auto& [var, value] : {std::pair{"armor", d.armor}, {"evasion", d.evasion}, {"max life", d.maxLife},
                                      {"max mana", d.maxMana}, {"max energy shield", d.maxEnergyShield},
-                                     {"block ratio", d.blockRatio}})
+                                     {"block ratio", d.blockRatio}, {"max spell burst", std::floor(db.sum(ModType::Base, {"MaxSpellBurst"}, ctx))}, {"sum of all stats", d.strength + d.dexterity + d.intelligence}})
         if (!cfg.var(var)) cfg.vars[var] = value;
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
 
@@ -322,10 +466,22 @@ Defences calculateDefences(const BuildState& build) {
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
 
+    // Bulwark (Unwavering Fortress; tlidb's Chinese page: "every 10 s, gains protection equal to 1.5% of Armor, absorbing 100% of
+    // the non-True Damage taken; gained again, it is refreshed"): a pool in front of all the others. ASSUMED: it stays until
+    // spent, takes damage after its mitigation, damage over time too, and a new one replaces what is left.
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "BulwarkFromArmor" || !db.applies(m, ectx)) continue;
+        d.bulwark = std::max(d.bulwark, d.armor * m.value / 100.0);
+        d.bulwarkEvery = std::stod(m.group);
+    }
+    d.ehpPool += d.bulwark;
+
     d.missingPoolsRestoreOnBlock = std::clamp(db.sum(ModType::Base, {"MissingPoolsRestoreOnBlock"}, ectx), 0.0, 100.0);
 
-    d.energyShieldChargeSpeedMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeSpeed", 1.0, ectx));
-    d.energyShieldChargeIntervalMultiplier = std::max(0.0, scaled(db, "EnergyShieldChargeInterval", 1.0, ectx));
+    setAilmentAvoidance(d, db, ectx);
+    setShieldCharge(d, db, ectx);
+    setRestores(d, db, ectx);
+    setFightRates(d, [](std::string_view need) { return need == "Hit" ? std::numeric_limits<double>::infinity() : 0.0; });
 
     d.currentPoolsLossOnCast = std::clamp(db.sum(ModType::Base, {"CurrentPoolsLossOnCast"}, ectx), 0.0, 100.0);
 
@@ -346,7 +502,7 @@ Defences calculateDefences(const BuildState& build) {
         const double originMitigation = std::clamp(db.sum(ModType::Base, {origin}, tctx), 0.0, 50.0) / 100.0;
         const double resistance = resistances[u] - (u == Physical ? 0.0 : db.sum(ModType::Base, {"MonsterPenetration"}, tctx));   // a Netherrealm map's
         return (1.0 - armor) * (1.0 - resistance / 100.0) * std::max(0.0, plain) *
-               db.more({"IncomingDamage", specific}, tctx) * (1.0 - originMitigation);
+               db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation);
     };
     // Where 1 damage of type t goes: "Converts X% of Physical Damage taken to Fire Damage". Over 100% in total is
     // scaled down to 100%.
@@ -383,10 +539,25 @@ Defences calculateDefences(const BuildState& build) {
         const double miss = 1.0 - percent / 100.0;
         return 1.0 - (lucky ? miss * miss : miss);
     };
-    const double attackAvoid =
-        (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * d.blockRatio / 100.0);
-    const double spellAvoid =
-        (1.0 - d.spellEvadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * d.blockRatio / 100.0);
+    // What a block takes off on average: the Block Ratio, and "Has a 10% chance to avoid Blocked damage" of the rest. ASSUMED:
+    // a chance of its own, outside Chance to Avoid Damage's 60%.
+    d.blockedAvoidChance = std::clamp(db.sum(ModType::Base, {"AvoidBlockedDamage"}, ectx) / 100.0, 0.0, 1.0);
+    const double blockTakes = 1.0 - (1.0 - d.blockRatio / 100.0) * (1.0 - d.blockedAvoidChance);
+    // Deflection (tlidb): 6% less damage taken a stack, up to 4, all used up by the next hit; stacks of one source add (owner,
+    // 2026-12-25, for Fortitude). "Gains max stacks of Deflection on Evade": a hit that lands meets them when the one before
+    // it was evaded, so for the evade chance's share of hits. Averages only: the biggest hit survived is without them.
+    // ASSUMED: any hit you do not evade uses them up; Master Escapist's 0.5 s longer is not counted.
+    const double deflected =
+        db.flag("DeflectionOnEvade", ectx) ? std::min(1.0, kDeflectionPerStack * (kBaseMaxDeflection + db.sum(ModType::Base, {"MaxDeflection"}, ectx))) : 0.0;
+    d.deflectionLess = deflected;
+    // Born in the Breeze's "-24% additional damage taken when without Deflection" is in every hit's size; the hits after an evade
+    // have Deflection in its place.
+    const double without = db.more({"TakenWithoutDeflection"}, ectx);
+    auto afterEvade = [&](double evade) { return deflected > 0.0 && without > 0.0 ? 1.0 + evade * ((1.0 - deflected) / without - 1.0) : 1.0; };
+    const double attackAvoid = (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * blockTakes) *
+                               afterEvade(d.evadeChance);
+    const double spellAvoid = (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance) *
+                              (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes) * afterEvade(d.spellEvadeChance);
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);

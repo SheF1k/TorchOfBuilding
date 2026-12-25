@@ -9,13 +9,27 @@
 // before Life, then Energy Shield, then Life).
 //
 // Recovery meanwhile: Life Regeneration; Energy Shield's base charge, 20% of its max a second from 2 s after the last hit
-// (tlidb Shield; charge speed and interval lines are not read yet); Regain and its Restoration Over Time, once an interval.
+// (tlidb Shield), sped up and brought forward by Charge Speed and Charge Interval lines, the ones per Energy Shield owned by
+// what is left (Defences::shieldCharge); Regain and its Restoration Over Time, once an interval.
 // ASSUMED: you keep hitting, so Regain comes every interval, the first one interval after the first hit.
+// ASSUMED (tlidb gives no rules): a hit stops the charge and the interval starts over; a line that starts it at once skips
+// the interval; something the build does "every X s" first happens X s after the first hit; Low Energy Shield is under
+// 35%, as Low Life is.
+// "Cannot be interrupted" protects only a charge that is already running, for the time its line gives from the start,
+// whether the charge started by itself or was made to (owner, 2026-12-25).
 // Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. Barrier is not counted.
+//
+// Restores (Defences::restores): those that come by themselves or from what you do, each at its own pace; when a hit lands,
+// those "when taking Hit Damage", on a Severe Injury (over half of Max Life and Energy Shield at once, tlidb) and on Block;
+// those at Low Life (under 35%, tlidb) as you get there. Missing Life counts sealed Life (tlidb Life Regain). ASSUMED: a
+// Block's comes in the Block Chance's share at each hit, and "starts to Charge when Blocking" needs every hit blocked;
+// restores of a % are of Max Life, and Missing Life is the same for them as for Regain. Left out: Mana's restores (what
+// your skills spend is not played), your own Life costs, and Restoration Skills.
 #include "tob/HitSurvival.h"
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 #include <vector>
 
 namespace tob {
@@ -23,8 +37,8 @@ namespace {
 constexpr int kStepsPerSecond = 100;
 constexpr int kBufferTickSteps = kStepsPerSecond / 2, kBufferTicks = 8;   // every 0.5 s for 4 s
 constexpr int kRestorationTickSteps = kStepsPerSecond / 10;               // Defences::regainRestorationSeconds
-constexpr int kChargeDelaySteps = 2 * kStepsPerSecond;
-constexpr double kChargeShare = 0.2;
+constexpr double kChargeDelaySeconds = 2.0, kChargeShare = 0.2, kLowShield = 0.35;
+constexpr double kLowLife = 0.35, kSevereInjury = 0.5;   // tlidb Low Life, Severe Injury
 
 int toSteps(double seconds) { return std::max(1, static_cast<int>(std::lround(seconds * kStepsPerSecond))); }
 
@@ -46,24 +60,39 @@ double due(std::vector<Parts>& parts, int step) {
     return sum;
 }
 
+// The share of the hits you block, the lower of the Attack and Spell Block Chance: the hits are not said to be either.
+double blockChance(const Defences& d) {
+    const auto chance = [](double percent, bool lucky) {
+        const double miss = 1.0 - percent / 100.0;
+        return 1.0 - (lucky ? miss * miss : miss);
+    };
+    return std::min(chance(d.attackBlock, d.attackBlockLucky), chance(d.spellBlock, d.spellBlockLucky));
+}
+
 class Fight {
 public:
     explicit Fight(const Defences& d)
         : d_(d), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(topLife_),
-          shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)) {}
+          shield_(topShield_), mana_(std::max(0.0, d.unsealedMana)),
+          chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
+          chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
+          maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), bulwark_(d.bulwark), ready_(d.restores.size(), 0) {}
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
         const int lifeRegain = toSteps(d_.lifeRegainInterval), shieldRegain = toSteps(d_.shieldRegainInterval);
         for (int step = 0; step <= last + kBufferTickSteps * kBufferTicks; ++step) {
             if (step > 0) recover(step);
-            take(due(delayed_, step));
+            take(due(delayed_, step), step);
             if (step <= last && (step == 0 || step % every == 0)) land(hit, step);
             if (life_ <= 0.0) return static_cast<double>(step) / kStepsPerSecond;
-            if (step > 0 && step % lifeRegain == 0)
-                regain(life_, topLife_, d_.lifeRegain, d_.lifeRegainAsRestoration, restoringLife_, step);
+            if (life_ < kLowLife * maxLife_) react("Low", step);
+            if (step > 0 && step % lifeRegain == 0 && life_ < d_.lifeRegainBelow / 100.0 * maxLife_)
+                regain(life_, topLife_, missingLife() + (d_.lifeRegainFromShield ? missingShield() : 0.0), d_.lifeRegain,
+                       d_.lifeRegainAsRestoration, restoringLife_, step);
             if (step > 0 && step % shieldRegain == 0)
-                regain(shield_, topShield_, d_.shieldRegain, d_.shieldRegainAsRestoration, restoringShield_, step);
+                regain(shield_, topShield_, missingShield() + (d_.shieldRegainFromLife ? missingLife() : 0.0), d_.shieldRegain,
+                       d_.shieldRegainAsRestoration, restoringShield_, step);
         }
         return std::nullopt;
     }
@@ -71,28 +100,84 @@ public:
 private:
     void land(double hit, int step) {
         const double held = hit * d_.injuryBuffer / 100.0;
-        take(hit - held);
+        if (charging_ && !firm(step)) charging_ = false;
+        take(hit - held, step);
         if (held > 0.0) delayed_.push_back({held / kBufferTicks, kBufferTicks, step + kBufferTickSteps, kBufferTickSteps});
         lastHit_ = step;
+        if (life_ <= 0.0) return;
+        react("HitTaken", step);
+        if (hit - held > kSevereInjury * (maxLife_ + topShield_)) react("Severe", step);
+        if (blocks_ <= 0.0) return;
+        react("Block", step, blocks_);
+        if (!d_.cannotRestoreLife) life_ = std::min(topLife_, life_ + blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * (topLife_ - life_));
+        shield_ += blocks_ * d_.missingPoolsRestoreOnBlock / 100.0 * missingShield();
+        if (d_.shieldCharge.startsOnBlock && blocks_ >= 1.0) startCharge(step);
     }
     // The pool's order (Defences::ehpPool): Mana's share while it lasts, then Energy Shield but for what bypasses it.
-    void take(double amount) {
+    void take(double amount, int step) {
         if (amount <= 0.0) return;
+        const double absorbed = std::min(bulwark_, amount);   // Bulwark first, all of it (Defence.cpp)
+        bulwark_ -= absorbed;
+        amount -= absorbed;
+        const double low = kLowShield * topShield_;
+        const bool wasLow = shield_ < low;
         const double fromMana = std::min(mana_, amount * d_.manaBeforeLife);
         mana_ -= fromMana;
         amount -= fromMana;
         const double fromShield = std::min(shield_, amount * (1.0 - d_.energyShieldBypass));
         shield_ -= fromShield;
         life_ -= amount - fromShield;
+        if (d_.shieldCharge.startsOnLow && !wasLow && shield_ < low) startCharge(step);
+    }
+    void startCharge(int step) {
+        charging_ = true;
+        chargeStart_ = step;
+    }
+    // Whether a hit leaves the charge going.
+    bool firm(int step) const {
+        const Defences::ShieldCharge& c = d_.shieldCharge;
+        return step - chargeStart_ < c.firmSeconds * kStepsPerSecond || shield_ < c.firmBelow * topShield_;
+    }
+    double charge(int step) {
+        if (shield_ >= topShield_) {
+            charging_ = false;
+            return 0.0;
+        }
+        if (chargeStarts_ > 0 && step % chargeStarts_ == 0) startCharge(step);
+        else if (!charging_ && step > lastHit_ + chargeDelay_) startCharge(step);
+        return charging_ ? kChargeShare * topShield_ * d_.shieldCharge.speedAt(shield_ / topShield_) / kStepsPerSecond : 0.0;
     }
     void recover(int step) {
+        if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
+        for (const Defences::Restore& r : d_.restores)
+            if (r.every > 0.0 && step % toSteps(r.every) == 0) restore(r);
         life_ = std::min(topLife_, life_ + d_.lifeRegenPerSecond / kStepsPerSecond + due(restoringLife_, step));
-        const double charge = step > lastHit_ + kChargeDelaySteps ? kChargeShare * topShield_ / kStepsPerSecond : 0.0;
-        shield_ = std::min(topShield_, shield_ + charge + due(restoringShield_, step));
+        shield_ = std::min(topShield_, shield_ + charge(step) + due(restoringShield_, step));
     }
-    void regain(double& pool, double top, double percent, double asRestoration, std::vector<Parts>& restoring, int step) {
-        const double missing = top - pool;
-        pool += missing * percent / 100.0;
+    double missingLife() const { return maxLife_ - life_; }   // sealed Life counts (tlidb Life Regain)
+    double missingShield() const { return topShield_ - shield_; }
+    // A restore, for `share` of it (Block's chance).
+    void restore(const Defences::Restore& r, double share = 1.0) {
+        using Of = Defences::Restore::Of;
+        if (r.pool == Defences::Restore::Pool::Mana) return;
+        const bool ofLife = r.pool == Defences::Restore::Pool::Life;
+        if (ofLife && d_.cannotRestoreLife) return;
+        const double of = r.of == Of::Max ? (ofLife ? maxLife_ : topShield_) : ofLife ? missingLife() : missingShield();
+        const double amount = share * (r.of == Of::Flat ? r.amount : r.amount / 100.0 * of);
+        double& pool = ofLife ? life_ : shield_;
+        pool = std::min(ofLife ? topLife_ : topShield_, pool + amount);
+    }
+    // The restores an enemy's hit sets off, each at most once an interval.
+    void react(std::string_view need, int step, double share = 1.0) {
+        for (std::size_t i = 0; i < d_.restores.size(); ++i) {
+            const Defences::Restore& r = d_.restores[i];
+            if (r.need != need || step < ready_[i]) continue;
+            ready_[i] = step + (r.interval > 0.0 ? toSteps(r.interval) : 1);
+            restore(r, share);
+        }
+    }
+    void regain(double& pool, double top, double missing, double percent, double asRestoration, std::vector<Parts>& restoring, int step) {
+        pool = std::min(top, pool + missing * percent / 100.0);
         if (asRestoration <= 0.0 || missing <= 0.0) return;
         const int ticks = std::max(1, toSteps(d_.regainRestorationSeconds) / kRestorationTickSteps);
         const double each = missing * asRestoration / 100.0 / ticks;
@@ -102,7 +187,12 @@ private:
 
     const Defences& d_;
     double topLife_, topShield_, life_, shield_, mana_;
-    int lastHit_ = 0;
+    int chargeDelay_, chargeStarts_;   // steps: from the last hit, and between what starts it at once (0: nothing does)
+    int lastHit_ = 0, chargeStart_ = 0;
+    bool charging_ = false;
+    double maxLife_, blocks_;
+    double bulwark_;   // what is left of it
+    std::vector<int> ready_;   // when each restore a hit sets off can come again
     std::vector<Parts> delayed_, restoringLife_, restoringShield_;
 };
 
