@@ -452,8 +452,9 @@ void NetherrealmPage::showMap() {
         else if (line.kind == Kind::Counted && share) {
             effect = effectOf(share->damage, share->toughness, line.lifeFactor);
             const bool better = share->damage + share->toughness > 0;
-            effect = effect.isEmpty() ? QString(!line.immunities.empty() && share->line.lines.empty() ? "Immune" : share->other ? "Changes below" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
+            effect = effect.isEmpty() ? QString(!line.ailments.empty() && share->line.lines.empty() ? "Immune" : share->other ? "Changes below" : "No change") : coloured(effect, better ? panelGain() : panelLoss()).replace("\n", "<br>");
         }
+        if (line.elites && share && (line.ailments.empty() || !share->line.lines.empty())) effect += "<br><small>Against Elites</small>";
         row->setEffect(effect, line.kind != Kind::Counted, QString::fromStdString(share ? share->line.note : line.note));
         connect(row, &AffixRow::removed, this, [this, i] {
             QTimer::singleShot(0, this, [this, i] {   // after the click: the row is made again

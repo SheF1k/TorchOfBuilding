@@ -29,8 +29,13 @@ struct MapLine {
     std::vector<std::string> lines;   // what the build gets, in the parser's wording
     double damageFactor = 1.0;        // "monsters take -30% additional damage": all your damage, minions' too
     double lifeFactor = 1.0;          // "+10% additional Max Life" of the monsters
-    // It puts an ailment on you: the stats that make a build immune to it, which takes `lines` away (netherrealmReport).
-    std::vector<std::string> immunities;
+    // The ailments it puts on you, whose lines are in `lines`: netherrealmReport takes out those the build is immune to.
+    struct Ailment {
+        std::vector<std::string> lines;
+        std::vector<std::string> immunities;   // the stats that make a build immune to it
+    };
+    std::vector<Ailment> ailments;
+    bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
     std::string note;
 };
 MapLine readMapLine(const std::string& text);

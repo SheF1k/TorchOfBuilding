@@ -142,7 +142,6 @@ TEST_CASE("Netherrealm: the modifiers of the owner's second and third maps (game
     // Not in the calculation: each said.
     for (const char* text : {"You lose 4 stacks of Blessing every 2 s",
                              "Rare monsters take -40% additional damage for every 40% Energy Shield and Life lost. Takes effect up to 1 time(s)",
-                             "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently",
                              "-35% additional damage taken for all Non-Elite enemies within 8 m of a Rare monster.",
                              "When Rare monsters hit a target, they reduce the target's Fervor Rating by 50",
                              "Upon receiving damage, Rare monsters have a 50% chance to gain +77% Attack, Cast, and Movement Speed. Interval: 0.2s.",
@@ -202,7 +201,8 @@ TEST_CASE("Netherrealm: Low and Full Life and Mana lines go by what the build se
 TEST_CASE("Netherrealm: the immunities that keep a map's ailments off count as modelled") {
     const std::pair<const char*, const char*> kLines[] = {
         {"Immune to Frostbite", "ImmuneToFrostbite"}, {"Immune to Numbed", "ImmuneToNumbed"}, {"Immune to Weaken", "ImmuneToWeaken"},
-        {"Immune to both Blinding and Weaken", "ImmuneToWeaken"}, {"Immune to Elemental Ailments", "ImmuneToElementalAilments"},
+        {"Immune to Blinding", "ImmuneToBlinding"}, {"Immune to Paralysis", "ImmuneToParalysis"}, {"Immune to Paralysis and Slow", "ImmuneToParalysis"},
+        {"Immune to both Blinding and Weaken", "ImmuneToBlindingAndWeaken"}, {"Immune to Elemental Ailments", "ImmuneToElementalAilments"},
         {"Immune to Ailments", "ImmuneToElementalAilments"}, {"Immune to crowd control effects", "ImmuneToCrowdControl"}};
     for (const auto& [line, stat] : kLines) {
         INFO(line);
@@ -314,7 +314,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 28);
+    CHECK(counted >= 32);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -329,6 +329,47 @@ TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one t
     CHECK_FALSE(r.rows[1].other);
     // Nothing to slow on a build with no Regain.
     CHECK_FALSE(netherrealmReport(attackData(), attackBuild(false, false), {0, {"+29% additional Life Regain and Energy Shield Regain Interval for you"}}).rows[0].other);
+}
+
+TEST_CASE("Netherrealm: Blind costs all damage and Paralysis has you take more, each with its own immunity (owner, 2026-12-25)") {
+    const GameData data = attackData();
+    const std::string map = "Rare monsters will be forced to Blink near you when they are within 8m of you; +50% chance for Magic and Rare monsters to inflict Blind and Paralysis for 4 s on hit";
+    auto run = [&](const std::vector<std::string>& own, const std::string& line) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& l : own) build["extra_lines"].push_back(l);
+        return netherrealmReport(data, build, {0, {line}}).rows[0];
+    };
+    struct Case { const char* line; double damage, toughness; };
+    const double less = 1.0 / 1.15 - 1.0;
+    for (const Case& c : {Case{"Immune to Ignite", -0.2, less}, Case{"Immune to Blinding", 0.0, less}, Case{"Immune to both Blinding and Weaken", 0.0, less},
+                          Case{"Immune to Paralysis", -0.2, 0.0}, Case{"Immune to crowd control effects", 0.0, 0.0}}) {
+        INFO(c.line);
+        const MapReport::Row row = run({c.line}, map);
+        CHECK(row.line.elites);
+        CHECK(row.damage == Approx(c.damage).margin(1e-9));
+        CHECK(row.toughness == Approx(c.toughness).margin(1e-9));
+    }
+    CHECK(run({}, "You will be Blinded for 8 s when you have lost 20% of Life or taken damage greater than 20% of the sum of Life and Energy Shield recently").damage == Approx(-0.2));
+}
+
+TEST_CASE("Netherrealm: Rare monsters under control effects, on a build that uses them") {
+    const GameData data = attackData();
+    auto damage = [&](const std::vector<std::string>& flags) {
+        nlohmann::json build = attackBuild(false, false);
+        for (const std::string& f : flags) build["config"]["flags"].push_back(f);
+        return netherrealmReport(data, build, {0, {"-35% additional damage taken for Rare monsters affected by control effects"}}).rows[0].damage;
+    };
+    CHECK(damage({}) == Approx(0.0).margin(1e-9));
+    CHECK(damage({"slowed"}) == Approx(-0.35));
+    CHECK(damage({"frostbitten"}) == Approx(-0.35));
+}
+
+TEST_CASE("Netherrealm: which counted affixes are only Elites' doing") {
+    CHECK(readMapLine("Rare monsters inflict 3 Affliction inflicted per second").elites);
+    CHECK(readMapLine("+25% Erosion Resistance Penetration for Rare monsters").elites);
+    CHECK_FALSE(readMapLine("+30% additional Fire Damage for monsters").elites);
+    CHECK_FALSE(readMapLine("When Magic and Rare monsters are defeated, there is a 30% chance to inflict Frosted on you. Lasts for 5s").elites);
+    CHECK_FALSE(readMapLine("Rare monsters gain 50% Damage Avoidance Chance for 4 s when entering the Low Life status for the first time.").elites);   // not counted
 }
 
 TEST_CASE("Netherrealm: Monster Fire Resistance lowers fire hits only, by the resistance") {

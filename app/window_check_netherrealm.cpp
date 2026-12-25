@@ -147,6 +147,11 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     bool same = listed.size() == 6;
     for (int i = 0; same && i < 6; ++i) same = listed[i].startsWith(inGame[i]);
     check(same, "Netherrealm: the affixes stand in the game's order, with its amber and red");
+    // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
+    if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
+        windowcheck::wait(200);
+        tab.page->grab().save(shot);
+    }
     // A map with a game activity (netherrealm_tarot.log): its line is not an affix (owner).
     QFile fourth(QFileInfo(fixture).dir().filePath("netherrealm_tarot.log"));
     check(fourth.open(QIODevice::ReadOnly), "Netherrealm: the activity fixture is found");
@@ -158,11 +163,6 @@ void following(MainWindow& w, const Tab& tab, const windowcheck::Check& check, Q
     const QStringList seen = QSettings().value("netherrealm/seen").toStringList();
     check(seen.size() == 23 && seen.filter(QRegularExpression("^3500302\\|2\\|12\\|When Magic and Rare")).size() == 1,
           "Netherrealm: every base affix of the four maps is remembered once, with its id and colour (" + QString::number(seen.size()) + ")");
-    // Dev: TOB_NETHERREALM_SHOT=<png> saves the tab as shown.
-    if (const QString shot = qEnvironmentVariable("TOB_NETHERREALM_SHOT"); !shot.isEmpty()) {
-        windowcheck::wait(200);
-        tab.page->grab().save(shot);
-    }
     tab.timemark->setCurrentText("TM7");
     log.close();
     settings.setValue("gameLogDir", folderBefore);
