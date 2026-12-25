@@ -209,7 +209,7 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"inflicts cold infiltration when this skill hits", "InflictColdInfiltration"},
         // Spell Tangle: the main skill is cast as Tangles (Build.cpp, SkillDps).
         {"is cast as a spell tangle", "SpellTangle"},
-        // What keeps a Netherrealm map's Frosted, Numbed, Weakened, Blind, Paralysis, Scorch and Slow off you (owner, 2026-12-25; which stops which: Netherrealm.cpp).
+        // What keeps a Netherrealm map's Frosted, Numbed, Weakened, Blind, Paralysis, Scorch, Slow and Curses off you (owner, 2026-12-25; which stops which: Netherrealm.cpp).
         {"immune to frostbite", "ImmuneToFrostbite"},
         {"immune to numbed", "ImmuneToNumbed"},
         {"immune to weaken", "ImmuneToWeaken"},
@@ -220,6 +220,8 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"immune to paralysis and slow", "ImmuneToParalysisAndSlow"},
         {"immune to slow", "ImmuneToSlow"},
         {"immune to ignite", "ImmuneToIgnite"},   // Scorch is an Ignite (tlidb)
+        {"immune to curse", "ImmuneToCurses"},
+        {"immune to curses", "ImmuneToCurses"},
         {"immune to elemental ailment", "ImmuneToElementalAilments"},
         {"immune to elemental ailments", "ImmuneToElementalAilments"},
         {"immune to ailment", "ImmuneToElementalAilments"},

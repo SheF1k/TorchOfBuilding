@@ -29,14 +29,19 @@ struct MapLine {
     std::vector<std::string> lines;   // what the build gets, in the parser's wording
     double damageFactor = 1.0;        // "monsters take -30% additional damage": all your damage, minions' too
     double lifeFactor = 1.0;          // "+10% additional Max Life" of the monsters
-    // The ailments it puts on you, whose lines are in `lines`: netherrealmReport takes out those the build is immune to.
+    // The ailments and Curses it puts on you, whose lines are in `lines`: netherrealmReport takes out those the build is
+    // immune to, and all but the strongest of the same one from several lines.
     struct Ailment {
         std::vector<std::string> lines;
         std::vector<std::string> immunities;   // the stats that make a build immune to it
         std::string state;                     // what it leaves you ("Blinded"), for the lines that need it
+        double strength = 0.0;                 // the same state from two lines: the stronger one counts
+        std::vector<std::string> extra;        // "gains an additional effect: ...": counts beside a stronger one too
+        bool curse = false;
     };
     std::vector<Ailment> ailments;
-    std::string needs;                // counts only while another line keeps you so ("Upon being Blinded, ..."): an Ailment's state
+    std::string needs;                // counts only while another line keeps you so ("Upon being Blinded, ..."): an Ailment's state, or "Cursed"
+    double perCurse = 0.0;            // "-17% additional damage for each Curse effect you have received"
     bool elites = false;              // counted, but only Rare (or Magic and Rare) monsters do it
     std::string note;
 };
