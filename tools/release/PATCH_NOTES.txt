@@ -36,6 +36,10 @@ Defences and recovery
   that need a Barrier or an active Elixir Skill count.
 - Stasis Vault's delayed damage has its own max hits. Hits over time play what saves you from Fatal Damage: Ajax and
   Spacetime Inversion. The Main tab lists these, and Determined's chance.
+- Resilient Moss lowers the damage you take with a Minion out, 60% at most after Elixir Skill Effect. This can more than
+  double a Sage's max hit.
+- Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The
+  Brave's Dirge, and Ancestral Hate's extra damage taken lowers your max hit.
 - Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.
 - Resistances from Tenacity stacks or Fire Resistance, Energy Shield from Max Mana, and pools fixed at a value count.
 - These lines count now: Fire Resistance fixed at a value, Defense from all Armor, resistances at a minimum Armor, Block

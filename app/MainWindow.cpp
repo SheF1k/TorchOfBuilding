@@ -2147,10 +2147,13 @@ void MainWindow::showDefenceRows() {
         defRow("Stoneskin", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
+    if (d.temporaryLife >= 0.5) defRow("Temporary Life", QString::number(std::llround(d.temporaryLife)));
     if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of the damage you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
     for (const Defences::FatalSave& s : d.fatalSaves) {
         QString shown = s.restores <= 0.0 ? QString("%1 chance to keep 1 Life").arg(pct(s.chance, 0))
                                           : QString("restores %1 of Max Life%2").arg(pct(s.restores, 0), s.everything ? ", Energy Shield and Mana" : "");
+        if (s.temporary > 0.0)
+            shown = QString("Temporary Life of %1 of Max Life, lost over %2 s").arg(pct(s.temporary, 0), QString::number(s.lostOver, 'g', 3));
         if (s.takenLess > 0.0) shown += QString(", then -%1 damage taken for %2 s").arg(pct(s.takenLess, 0), QString::number(s.seconds, 'g', 3));
         if (s.interval > 0.0) shown += QString(" <span style='color:%1'>every %2 s</span>").arg(muted, QString::number(s.interval, 'g', 3));
         defRow("On Fatal Damage", shown);

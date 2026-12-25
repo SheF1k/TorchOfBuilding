@@ -6,6 +6,7 @@
 
 #include "ModParserInternal.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -207,6 +208,52 @@ void addTakenLines(std::vector<Rule>& r) {
                      }});
 }
 
+// Temporary Life (tlidb Life: extra Life, taken first when you are damaged; Defence.cpp setTemporaryLife) and lines whose
+// size follows a count or a limit of their own.
+void addTemporaryLines(std::vector<Rule>& r) {
+    auto grouped = [](const char* stat, ModType type, double value, const std::string& group) {
+        Mod mod = make(stat, type, value);
+        mod.group = group;
+        return mod;
+    };
+    // Siegfried: Vessel of Sin (follower): the share of the time it is up; its group is the interval.
+    r.push_back(Rule{re(kStart + R"(every ([\d.]+) ?s, lets out a warcry if there are enemies within [\d.]+ ?m of you\. for each enemy affected, grants you )"
+                                 "temporary life equal to " + kValue + R"(% of current life for ([\d.]+) ?s\. stacks up to (\d+) time(?:s|\(s\))?)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double every = std::stod(m[1].str());
+                         out.push_back(grouped("TemporaryLife", ModType::Base, std::stod(m[2].str()) * std::min(1.0, std::stod(m[3].str()) / every), m[1].str()));
+                         out.back().per = PerStat{.var = "enemies affected by warcry", .maxSteps = std::stod(m[4].str())};
+                         return true;
+                     }});
+    // Elixir of Immortality; its group is the most, in % of Max Life.
+    r.push_back(Rule{re(kStart + R"(every (\d+) recent excess life restoration is converted to (\d+) temporary life, up to )" + kValue + "% of base max life" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(grouped("ExcessToTemporaryLife", ModType::Base, 100.0 * std::stod(m[2].str()) / std::stod(m[1].str()), m[3].str()));
+                         return true;
+                     }});
+    // Resilient Moss, an Elixir's Ingredient (tlidb's Chinese page: "this effect is at most -60%"): the limit comes after
+    // Elixir Skill Effect (mechanics/Elixirs.cpp).
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken when any minion exists \\(up to -" + kValue + "% additional damage\\)" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(grouped("ElixirTakenLess", ModType::Base, std::stod(m[1].str()), m[2].str()));
+                         out.back().conditions.push_back({"summons minions"});
+                         return true;
+                     }});
+    // Ancestral Hate (SkillDps.cpp spiritToll): "<seconds>|<at most, %>".
+    r.push_back(Rule{re(kStart + "for every attack skill used by seething spirit within ([\\d.]+) ?s, \\+?" + kValue + "% additional hit damage taken by you, up to " + kValue + "%" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(grouped("TakenPerSpiritUse", ModType::Base, std::stod(m[2].str()), m[1].str() + "|" + m[3].str()));
+                         return true;
+                     }});
+    // The Brave's Dirge (HitSurvival.cpp); its group is for how long.
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken for ([\\d.]+) ?s upon leaving low life" + kEnd),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(grouped("TakenLessLeavingLow", ModType::Base, std::stod(m[1].str()), m[2].str()));
+                         return true;
+                     }});
+    r.push_back(valueRule(R"(^\+?)" + kValue + "% additional life", "MaxLife", ModType::Additional));   // Anthem
+}
+
 // Stasis Vault's delay and what a hit that would kill you sets off (HitSurvival.cpp).
 void addFatalLines(std::vector<Rule>& r) {
     r.push_back(Rule{re(kStart + "stasis vault gains an additional base effect: while stasis vault is active, " + kValue +
@@ -219,7 +266,8 @@ void addFatalLines(std::vector<Rule>& r) {
                          return true;
                      }});
     // "FatalSave": its value is the chance, %; the group "<Life left or restored, %>|<also the other pools and the held hits: 0 or
-    // 1>|<less damage taken after it, %>|<for, s>|<interval, s>".
+    // 1>|<less damage taken after it, %>|<for, s>|<interval, s>",
+    // then "|<Temporary Life, % of Max Life>|<the same amount is lost over, s>" for the one that gives it.
     auto save = [](double chance, const std::string& group) {
         Mod mod = make("FatalSave", ModType::Base, chance);
         mod.group = group;
@@ -237,6 +285,13 @@ void addFatalLines(std::vector<Rule>& r) {
                         R"(% additional damage taken for ([\d.]+) ?s when you take fatal damage)" + kEnd),
                      [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(save(100.0, m[1].str() + "|0|" + m[2].str() + "|" + m[3].str() + "|60"));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "upon taking fatal damage, gains temporary life equal to " + kValue + "% of max life and loses " + kValue +
+                        R"(% max life over the next ([\d.]+) ?s\. interval: ([\d.]+) ?s)" + kEnd),   // Indomitable (slates)
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         if (m[1].str() != m[2].str()) return false;
+                         out.push_back(save(100.0, "0|0|0|0|" + m[4].str() + "|" + m[1].str() + "|" + m[3].str()));
                          return true;
                      }});
     r.push_back(Rule{re(kStart + "upon taking fatal damage, you have a " + kValue + "% chance to keep at least 1 life" + kEnd),   // Determined
@@ -325,6 +380,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addFollowingLines(r);
     addNearbyLines(r);
     addTakenLines(r);
+    addTemporaryLines(r);
     addFatalLines(r);
     addCastEffects(r);
     // Avoidance. tlidb writes "avoidElemental".

@@ -30,6 +30,8 @@
 // ASSUMED: you live, what is left of that hit is gone, and it comes again once its interval is over. Only over many hits:
 // against one hit it would make every hit survivable. Only certain ones: no dice are rolled here, as for the enemy's
 // crits (owner, 2026-12-22), so Determined's 50% is shown and not played.
+// Indomitable leaves 1 Life and gives Temporary Life of all of Max Life, lost again evenly over 4 s (ASSUMED: every 0.1 s).
+// The Brave's Dirge: less damage from the moment Low Life is left.
 //
 // Restores (Defences::restores): those that come by themselves or from what you do, each at its own pace; when a hit lands,
 // those "when taking Hit Damage", on a Severe Injury (over half of Max Life and Energy Shield at once, tlidb) and on Block;
@@ -99,7 +101,10 @@ public:
             take(due(delayed_, step) + due(held_, step), step);
             if (step <= last && (step == 0 || step % every == 0)) land(hit, step);
             if (life_ <= 0.0 && !saved(step)) return static_cast<double>(step) / kStepsPerSecond;
-            if (life_ < kLowLife * maxLife_) react("Low", step);
+            if (life_ < kLowLife * maxLife_) {
+                react("Low", step);
+                low_ = life_ < kLowLife * maxLife_;
+            }
             if (step > 0 && step % lifeRegain == 0 && life_ < d_.lifeRegainBelow / 100.0 * maxLife_)
                 regain(life_, topLife_, missingLife() + (d_.lifeRegainFromShield ? missingShield() : 0.0), d_.lifeRegain,
                        d_.lifeRegainAsRestoration, restoringLife_, step);
@@ -144,6 +149,9 @@ private:
         const double absorbed = std::min(bulwark_, amount);   // Bulwark first, all of it (Defence.cpp)
         bulwark_ -= absorbed;
         amount -= absorbed;
+        const double extra = std::min(temporary_, amount);   // Temporary Life goes before the rest (tlidb Life)
+        temporary_ -= extra;
+        amount -= extra;
         const double low = kLowShield * topShield_;
         const bool wasLow = shield_ < low;
         const double fromMana = std::min(mana_, amount * d_.manaBeforeLife);
@@ -167,13 +175,26 @@ private:
                 mana_ = std::max(0.0, d_.unsealedMana);
                 held_.clear();
             }
-            if (s.takenLess > 0.0) {
-                less_ = 1.0 - s.takenLess / 100.0;
-                lessUntil_ = step + toSteps(s.seconds);
+            if (s.takenLess > 0.0) takeLess(s.takenLess, s.seconds, step);
+            if (s.temporary > 0.0) {   // Indomitable: as much is lost again, in equal parts
+                const int ticks = std::max(1, toSteps(s.lostOver) / kRestorationTickSteps);
+                temporary_ += s.temporary / 100.0 * maxLife_;
+                losing_.push_back({s.temporary / 100.0 * maxLife_ / ticks, ticks, step + kRestorationTickSteps, kRestorationTickSteps});
             }
             return true;
         }
         return false;
+    }
+    void takeLess(double percent, double seconds, int step) {
+        const double less = 1.0 - percent / 100.0;
+        less_ = step < lessUntil_ ? std::min(less_, less) : less;
+        lessUntil_ = std::max(lessUntil_, step + toSteps(seconds));
+    }
+    // Life lost, not damage: Temporary Life first, then Life.
+    void lose(double amount) {
+        const double extra = std::min(temporary_, amount);
+        temporary_ -= extra;
+        life_ -= amount - extra;
     }
     void startCharge(int step) {
         charging_ = true;
@@ -194,8 +215,14 @@ private:
         return charging_ ? kChargeShare * topShield_ * d_.shieldCharge.speedAt(shield_ / topShield_) / kStepsPerSecond : 0.0;
     }
     void recover(int step) {
+        if (low_ && life_ >= kLowLife * maxLife_) {   // The Brave's Dirge
+            low_ = false;
+            if (d_.leaveLowLess > 0.0) takeLess(d_.leaveLowLess, d_.leaveLowSeconds, step);
+        }
         if (d_.stoneskinEvery > 0.0 && step % toSteps(d_.stoneskinEvery) == 0) stoneskin_ = d_.stoneskin;
         if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
+        if (d_.temporaryLifeEvery > 0.0 && step % toSteps(d_.temporaryLifeEvery) == 0) temporary_ = std::max(temporary_, d_.temporaryLife);
+        lose(due(losing_, step));
         for (const Defences::Restore& r : d_.restores)
             if (r.every > 0.0 && step % toSteps(r.every) == 0) restore(r);
         life_ = std::min(topLife_, life_ + d_.lifeRegenPerSecond / kStepsPerSecond + due(restoringLife_, step));
@@ -244,7 +271,9 @@ private:
     std::vector<int> saveReady_;   // ... and each of d_.fatalSaves
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
     int lessUntil_ = 0;
-    std::vector<Parts> held_, delayed_, restoringLife_, restoringShield_;
+    bool low_ = false;             // at Low Life when last looked at
+    double temporary_ = d_.temporaryLife;
+    std::vector<Parts> losing_, held_, delayed_, restoringLife_, restoringShield_;
 };
 
 // The biggest hit, up to `most`, that does not kill.

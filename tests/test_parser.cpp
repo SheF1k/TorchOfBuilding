@@ -2607,7 +2607,7 @@ TEST_CASE("Damage lines no rule reads are reported, not passed over for a word i
     CHECK(parseModLine("Generates 2 additional Steep Strikes when the supported skill launches a Steep Strike", "test").inert);
     // What enemies deal and what you take stays without effect on damage.
     CHECK(parseModLine("-12% additional damage dealt by Blinded enemies", "test").inert);
-    CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").inert);
+    CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").mods.at(0).stat == "ElixirTakenLess");
 }
 
 TEST_CASE("Defence lines read whole keep their conditions, ranges and a core talent's name in front") {

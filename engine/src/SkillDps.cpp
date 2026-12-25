@@ -91,7 +91,7 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
-        "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
+        "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
         "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "StoneskinShield", "StoneskinAbsorption", "StoneskinEvery", "TakenWithoutDeflection",
@@ -1401,6 +1401,18 @@ struct ComboShares {
     double you = 1.0, spirit = 1.0;
 };
 } // namespace
+// Ancestral Hate: "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
+// for the share of the time the Spirit is out. ASSUMED: each of its casts is one use.
+TOB_NOINLINE static void spiritToll(Defences& d, const ModDB& db, const EvalContext& ctx, TagMask tags, double casts, double share) {
+    if (!(tags & bit(SkillTag::Attack))) return;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "TakenPerSpiritUse" || !db.applies(m, ctx)) continue;
+        const auto bar = m.group.find('|');
+        const double percent = std::min(std::stod(m.group.substr(bar + 1)), m.value * casts * std::stod(m.group.substr(0, bar)));
+        scaleHitsTaken(d, 1.0 + percent / 100.0 * share);
+    }
+}
+
 TOB_NOINLINE static ComboShares sharedCombo(const SkillDpsResult::ComboPlan& you, const SkillDpsResult::ComboPlan& spirit) {
     auto usable = [](const SkillDpsResult::ComboPlan& p) {
         return !p.stages.empty() && !p.order.empty() && !p.chains.empty() && !p.countMultiplier.empty();
@@ -1837,6 +1849,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     }
     if (spirit) {
         r.seethingSpiritDps = uptime * spirit->dps;
+        spiritToll(r.defences, db, berserkCtx, build.seethingSpirit->main.tags, spirit->castsPerSecond, uptime * spiritShare);
         auto shown = std::make_shared<SkillDpsResult>(*spirit);
         scaleDps(*shown, uptime);
         // Its own group on its Sheet (owner, ruling 14): the skill it casts and its rates.

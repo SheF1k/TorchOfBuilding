@@ -2354,7 +2354,7 @@ TEST_CASE("Memory of Origin: +80% additional Ingredient Effect on every Basic Sc
     // Owner, 2026-12-07: not an Elixir effect, so the Ingredients "not affected by the effects of Elixir Skills" too.
     std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
     nlohmann::json mia = nlohmann::json::parse(in);
-    // Spectral Stamen in place of Resilient Moss (inert): a base effect that is part of the Elixir Effect.
+    // Spectral Stamen in place of Resilient Moss: a base effect that is part of the Elixir Effect.
     mia["skills"]["active"][1]["ingredients"] = {"Scattered Spore", "Spectral Stamen", "Husk"};
     auto stinger = [](const BuildState& s) {
         const auto e = std::ranges::find_if(s.elixirs, [](const auto& x) { return x.name == "Scorpion Stinger Distillate"; });

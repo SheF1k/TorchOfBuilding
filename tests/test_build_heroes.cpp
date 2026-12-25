@@ -585,6 +585,14 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         REQUIRE(r.seethingSpirit);
         CHECK(r.seethingSpiritDps == Approx(up * berserk * 1.4));
         CHECK(r.dps == Approx((1.0 - up) * building + up * berserk * 1.4));
+        // Ancestral Hate: +3% Hit Damage taken for each of its attacks in 2 s (2.52 a second: 15.12%), while it is out.
+        const char* toll = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%";
+        const SkillDpsResult hated = rehan({"Seething Silhouette", "Ritual of Offering"}, {toll});
+        CHECK(hated.dps == Approx(r.dps));
+        CHECK(hated.defences.fireEhp.maxHit == Approx(r.defences.fireEhp.maxHit / (1.0 + 0.1512 * up)));
+        CHECK(hated.defences.fireEhp.dotEhp == Approx(r.defences.fireEhp.dotEhp));
+        const char* few = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 10%";
+        CHECK(rehan({"Seething Silhouette", "Ritual of Offering"}, {few}).defences.fireEhp.taken == Approx(r.defences.fireEhp.taken * (1.0 + 0.10 * up)));
     }
     // Disarmed: no Dual Wielding for the Spirit either (Fury's Onslaught leaves you armed, so the line counts there).
     {

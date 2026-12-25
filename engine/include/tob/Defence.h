@@ -153,8 +153,12 @@ struct Defences {
         bool everything = false;      // Spacetime Inversion: Energy Shield and Mana too, and the held hits are gone
         double takenLess = 0.0, seconds = 0.0;   // % less damage taken, for this long after it
         double interval = 0.0;        // s
+        double temporary = 0.0, lostOver = 0.0;   // Temporary Life, % of Max Life, and the seconds the same amount is lost over
     };
     std::vector<FatalSave> fatalSaves;
+    double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
+    // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
+    double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
     double toMinion = 0.0;   // "X% of damage taken is transferred to a random Minion": the share (0-1), in TypeEhp::taken
     double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
@@ -198,7 +202,7 @@ struct Defences {
 // that level, 130 at level 1 to 680 from level 90) set the attacker.
 //
 // EHP (a model, not a game number; proposed 2026-10-28, open questions marked ASSUMED):
-//   pool       = Bulwark + min(x / (1 - f), x + unsealed Mana), x = unsealed Life + Max ES, or min(Life / b, Life + ES) when b of
+//   pool       = Bulwark + Temporary Life + min(x / (1 - f), x + unsealed Mana), x = unsealed Life + Max ES, or min(Life / b, Life + ES) when b of
 //                the damage bypasses Energy Shield; f = "X% of damage is taken from Mana before Life" (at most 100%).
 //   taken(T)   = sum over the types U a hit of type T becomes ("Converts X% of Physical Damage taken to Fire Damage";
 //                "random Elemental" is a third each, owner: fair) of share x (1 - Armor reduction for U) x (1 - U's
@@ -215,6 +219,8 @@ struct Defences {
 //   DoT EHP    = pool / taken(T) without Armor: no Armor, Block, Evade, Avoid or crit (tlidb Damage
 //                Form; only Hit Damage crits, tlidb Critical Strike).
 Defences calculateDefences(const BuildState& build);
+// The hits taken are `factor` as big: every hit survived shrinks by it, damage over time does not.
+void scaleHitsTaken(Defences& d, double factor);
 // A resistance as the sheet shows it: what applies, and past the max the lines' total in brackets, as the crit chance
 // row does ("75% (112%)").
 std::string resistanceText(const Defences::Resistance& res);

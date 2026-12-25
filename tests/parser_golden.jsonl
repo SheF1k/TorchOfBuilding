@@ -2189,7 +2189,7 @@
 {"in":"-80% additional damage taken by Spirit Magi(Max Active Divinity: 1)","inert":true,"ok":true}
 {"in":"-9% additional Physical Damage taken","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-9.0}],"ok":true}
 {"in":"-9% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":-9.0}],"ok":true,"supportScoped":true}
-{"in":"-9% additional damage taken when any Minion exists (up to -60% additional damage)","inert":true,"ok":true}
+{"in":"-9% additional damage taken when any Minion exists (up to -60% additional damage)","mods":[{"conditions":[{"atLeast":0.0,"flag":"summons minions","negate":false,"var":""}],"group":"60","stat":"ElixirTakenLess","type":"Base","value":9.0}],"ok":true}
 {"effectStat":"OriginEffect","in":"-9.15% additional Damage Over Time taken, up to -50% additional damage","mods":[{"stat":"OriginDotMitigation","type":"Base","value":9.15}],"ok":true}
 {"in":"-90 Max Command","mods":[{"stat":"MaxCommand","type":"Base","value":-90.0}],"ok":true}
 {"in":"-90% additional Sweep Slash Damage; +160% additional Steep Strike Damage","mods":[{"stat":"SweepSlashDamage","type":"Additional","value":-90.0},{"stat":"SteepStrikeDamage","type":"Additional","value":160.0}],"ok":true}

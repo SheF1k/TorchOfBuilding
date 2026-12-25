@@ -48,7 +48,7 @@ void CalcContext::defenceStates() {
     });
     defenceStacks = defenceStacks || std::ranges::any_of(db.mods(), [](const Mod& m) { 
         return m.per && ((m.stat == "TakenConversion" && m.per->var == "max focus blessing") || (m.stat == "ArmorNonPhysicalRate" && m.per->var == "sentries") ||
-                         (m.stat == "IncomingDamage" && m.per->var == "enemies affected by warcry"));
+                         ((m.stat == "IncomingDamage" || m.stat == "TemporaryLife") && m.per->var == "enemies affected by warcry"));
     });
     if (defenceMods.empty() && !defenceStacks) shieldCharge();
     else laterDefences();   // Context.cpp

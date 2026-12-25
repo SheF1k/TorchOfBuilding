@@ -285,6 +285,10 @@ static void setFatalSaves(Defences& d, const ModDB& db, const EvalContext& ctx) 
         return out;
     };
     for (const Mod& m : db.mods()) {
+        if (m.stat == "TakenLessLeavingLow" && db.applies(m, ctx)) {
+            d.leaveLowLess = m.value;
+            d.leaveLowSeconds = std::stod(m.group);
+        }
         if ((m.stat != "HitsHeld" && m.stat != "FatalSave") || !db.applies(m, ctx)) continue;
         const std::vector<double> part = numbers(m.group);
         if (m.stat == "HitsHeld") {
@@ -292,8 +296,33 @@ static void setFatalSaves(Defences& d, const ModDB& db, const EvalContext& ctx) 
             d.heldTaken = part.at(0) / 100.0;
             d.heldSeconds = part.at(1);
         } else {
-            d.fatalSaves.push_back({m.value, part.at(0), part.at(1) > 0.0, part.at(2), part.at(3), part.at(4)});
+            d.fatalSaves.push_back({m.value, part.at(0), part.at(1) > 0.0, part.at(2), part.at(3), part.at(4),
+                                    part.size() > 6 ? part[5] : 0.0, part.size() > 6 ? part[6] : 0.0});
         }
+    }
+}
+
+// Temporary Life (tlidb Life: "extra Life, taken first when you take damage, and counted in current and Max Life"). Vessel of
+// Sin's follows the unsealed Life at full, for its share of the time, as other buffs after a cast. Elixir of Immortality's
+// comes from the Life restored in the last 4 s at Full Life, where all of it is excess. ASSUMED: Regeneration counts as
+// restored, "Current Life" leaves the sealed part out, and what follows Max Life elsewhere does not see it.
+static void setTemporaryLife(Defences& d, const ModDB& db, const EvalContext& ctx) {
+    for (const Mod& m : db.mods()) {
+        if (m.stat == "TemporaryLife" && db.applies(m, ctx)) {
+            d.temporaryLife += std::max(0.0, d.unsealedLife) * db.effectiveValue(m, ctx) / 100.0;
+            d.temporaryLifeEvery = std::stod(m.group);
+        }
+        if (m.stat == "ExcessToTemporaryLife" && db.applies(m, ctx))
+            d.temporaryLife += std::min(d.maxLife * std::stod(m.group) / 100.0, constants::kRecentlySeconds * d.lifeRecovery(0.0) * m.value / 100.0);
+    }
+    d.ehpPool += d.temporaryLife;
+}
+
+void scaleHitsTaken(Defences& d, double factor) {
+    if (factor <= 0.0) return;
+    for (Defences::TypeEhp* e : {&d.physicalEhp, &d.fireEhp, &d.coldEhp, &d.lightningEhp, &d.erosionEhp}) {
+        e->taken *= factor;
+        for (double* hit : {&e->maxHit, &e->maxCritHit, &e->averageHit, &e->attackEhp, &e->spellEhp}) *hit /= factor;
     }
 }
 
@@ -542,6 +571,7 @@ Defences calculateDefences(const BuildState& build) {
     setShieldCharge(d, db, ectx);
     setRestores(d, db, ectx);
     setFightRates(d, [](std::string_view need) { return need == "Hit" ? std::numeric_limits<double>::infinity() : 0.0; });
+    setTemporaryLife(d, db, ectx);
 
     d.manaRegenSpeedMultiplier = std::max(0.0, scaled(db, "ManaRegenSpeed", 1.0, ectx));
 

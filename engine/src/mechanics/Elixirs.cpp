@@ -102,6 +102,15 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         for (Mod m : e.effects) {
             // Razor Leaf's copy for your minions: given to them, your own copy is theirs already.
             if (m.stat == "CritHitDamage" && (m.requiredTags & bit(SkillTag::Minion)) && db.flag("ElixirsToMinions", character)) continue;
+            if (m.stat == "ElixirTakenLess") {   // Resilient Moss: the limit on the scaled effect, then its share of the time
+                m.value = -std::min(std::stod(m.group), m.value * scale) * uptime;
+                m.stat = "IncomingDamage";
+                m.type = ModType::Additional;
+                m.group.clear();
+                if (db.flag("ElixirsToMinions", character)) m.requiredTags |= bit(SkillTag::Minion);
+                out.push_back(std::move(m));
+                continue;
+            }
             // An on/off effect given as a percent of the time: no Elixir Skill Effect.
             m.value *= m.stat == "InflictAllInfiltrations" ? uptime : scale * uptime;
             if (db.flag("ElixirsToMinions", character)) m.requiredTags |= bit(SkillTag::Minion);

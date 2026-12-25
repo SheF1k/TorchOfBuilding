@@ -1600,3 +1600,59 @@ TEST_CASE("Fatal hits: what keeps you alive works once an interval, over many hi
     CHECK(half.fatalSaves[0].chance == 50.0);
     CHECK(timeOfDeath(half, hit, 2.0, 60.0) == 2.0);
 }
+
+TEST_CASE("Resilient Moss: less damage taken with a Minion out, 60% at most after Elixir Skill Effect") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    nlohmann::json mia = nlohmann::json::parse(in);
+    const auto taken = [&](const std::vector<std::string>& ingredients) {
+        nlohmann::json b = mia;
+        b["skills"]["active"][1]["ingredients"] = ingredients;
+        return calculateMainSkillDps(loadBuild(gameData(), b)).defences.fireEhp.taken;
+    };
+    // Her Elixir Skill Effect is about x7, and her Elixirs are up all the time: past the limit.
+    CHECK(taken({"Scattered Spore", "Resilient Moss", "Husk"}) == Approx(0.4 * taken({"Scattered Spore", "Husk"})).epsilon(1e-6));
+}
+
+TEST_CASE("Temporary Life is lost first: a follower's Warcry and what is restored at Full Life") {
+    const Defences plain = defencesWith({});
+    // Vessel of Sin: 2% for each of 5 enemies (the Elite dummy), up half of the time.
+    const std::string warcry = "Every 10s, lets out a Warcry if there are enemies within 8m of you. For each enemy affected, grants you Temporary Life "
+                               "equal to 2% of current Life for 5s. Stacks up to 8 time(s)";
+    const Defences vessel = defencesWith({warcry});
+    CHECK(vessel.temporaryLife == Approx(0.05 * plain.unsealedLife));
+    CHECK(vessel.ehpPool == Approx(plain.ehpPool + vessel.temporaryLife));
+    CHECK(hitSurvival(vessel).full == Approx(vessel.ehpPool));
+    CHECK(vessel.maxLife == Approx(plain.maxLife));
+    CHECK(defencesWith({warcry}, {{"enemies affected by warcry", 20.0}}).temporaryLife == Approx(0.08 * plain.unsealedLife));
+    // Before Energy Shield and Mana, and whole again with the next Warcry.
+    CHECK_FALSE(timeOfDeath(vessel, vessel.temporaryLife, 10.0, 6000.0));
+    CHECK(timeOfDeath(plain, vessel.temporaryLife, 10.0, 6000.0));
+    // Elixir of Immortality: 2 for every 3 restored in 4 s, half of Max Life at most.
+    const std::string excess = "Every 3 recent excess Life Restoration is converted to 2 Temporary Life, up to 50% of Base Max Life";
+    CHECK(defencesWith({excess}).temporaryLife == 0.0);
+    CHECK(defencesWith({excess, "Regenerates 90 Life per second"}).temporaryLife == Approx(240.0));
+    CHECK(defencesWith({excess, "Regenerates 9000 Life per second"}).temporaryLife == Approx(0.5 * plain.maxLife));
+}
+
+TEST_CASE("Indomitable and The Brave's Dirge over many hits; Anthem's additional Life") {
+    const Defences plain = defencesWith({});
+    const std::string indomitable = "Upon taking Fatal Damage, gains Temporary Life equal to 100% of Max Life and loses 100% Max Life over the next 4s. Interval: 20s";
+    const Defences d = defencesWith({indomitable});
+    REQUIRE(d.fatalSaves.size() == 1);
+    CHECK(d.fatalSaves[0].temporary == 100.0);
+    CHECK(d.fatalSaves[0].lostOver == 4.0);
+    CHECK(d.ehpPool == Approx(plain.ehpPool));
+    // Dies at 2 s without it. With it: 1 Life and all of Max Life more, half of that lost by 4 s, when the next hit comes.
+    const double hit = 0.6 * plain.ehpPool;
+    CHECK(timeOfDeath(plain, hit, 2.0, 60.0) == 2.0);
+    CHECK(timeOfDeath(d, hit, 2.0, 60.0) == 4.0);
+    CHECK_FALSE(timeOfDeath(defencesWith({indomitable, "Regenerates 100 Life per second"}), hit, 2.0, 4.0));   // both hits lived through
+    // The Brave's Dirge: Life regenerated past 35% makes the next hits 20% smaller for 2 s.
+    const std::string dirge = "-20% additional damage taken for 2s upon leaving Low Life", regen = "Regenerates 200 Life per second";
+    const double big = 0.7 * plain.ehpPool;
+    const Defences without = defencesWith({regen}), with = defencesWith({regen, dirge});
+    CHECK(with.fireEhp.maxHit == Approx(without.fireEhp.maxHit));
+    CHECK(timeOfDeath(without, big, 2.0, 60.0) == 2.0);
+    CHECK(timeOfDeath(with, big, 2.0, 60.0).value_or(1e9) > 2.0);
+    CHECK(defencesWith({"+14% additional Life"}).maxLife == Approx(1.14 * plain.maxLife));
+}
