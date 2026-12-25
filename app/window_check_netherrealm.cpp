@@ -114,6 +114,10 @@ void byHand(const Tab& tab, const windowcheck::Check& check, QStringList& lines)
     check(tab.page->slotNames() == QStringList{"Alert Outlaw Compass", "Sinful Plunder Compass", "Sinful Plunder Compass (Artifact)"},
           "Netherrealm: a slot's own Compass may change to another of its activity, and general ones go together");
     tab.clear->click();
+    const QStringList trials{"War Compass", "Might Compass", "Mystery Treasure Gods Compass", "Flourishing Gods Compass"};
+    for (int i = 0; i < 4; ++i) tab.page->setSlot(P::kFirstCompass + i, trials[i]);
+    check(tab.page->slotNames() == trials, "Netherrealm: Compasses of the gods' trials go together (owner, 2026-12-25)");
+    tab.clear->click();
     check(tab.page->affixes().isEmpty() && tab.page->slotNames().isEmpty(), "Netherrealm: Clear empties the map");
 }
 

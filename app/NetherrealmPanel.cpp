@@ -193,9 +193,8 @@ PickPopup::PickPopup(const QString& hint, const std::vector<Entry>& entries, boo
     list_->setSpacing(3);
     list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     for (const Entry& e : entries) {
-        const QString& detail = e.blocked.isEmpty() ? e.detail : e.blocked;
-        auto* item = new QListWidgetItem(e.icon, detail.isEmpty() ? e.name : e.name + "\n" + detail);
-        if (!e.blocked.isEmpty()) {
+        auto* item = new QListWidgetItem(e.icon, e.detail.isEmpty() ? e.name : e.name + "\n" + e.detail);
+        if (e.blocked) {
             item->setFlags(Qt::NoItemFlags);
             item->setForeground(theme::current().muted);
         }

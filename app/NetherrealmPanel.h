@@ -79,7 +79,7 @@ public:
     struct Entry {
         QString name, detail;
         QIcon icon;
-        QString blocked = {};   // why it cannot be picked now: greyed, with the reason in place of `detail`
+        bool blocked = false;   // it cannot be picked now: greyed
     };
     // `typed`: text that is no entry may be taken too (a map affix not seen yet).
     PickPopup(const QString& hint, const std::vector<Entry>& entries, bool typed, std::function<void(const QString&)> picked,

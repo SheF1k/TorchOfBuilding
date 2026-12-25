@@ -61,8 +61,8 @@ private:
     void changed(bool byHand);   // the map changed: kept, and worked out again soon
     int level() const;
     const nlohmann::json* item(const QString& name) const;   // a Compass or Probe
-    // Why the game does not take it in this slot, with the others as they are; empty when it does.
-    QString blocked(int slot, const nlohmann::json& item) const;
+    // Whether the game takes it in this slot, with the others as they are.
+    bool fits(int slot, const nlohmann::json& item) const;
     QString probesHere() const;   // the Probes the Timemark takes: "Profound", "Deep Space", or none
     void fitProbe();              // locks or opens the Probe's slot, and takes out one that no longer fits
     std::vector<std::string> fightLines(const nlohmann::json& item) const;

@@ -291,9 +291,9 @@ void NetherrealmPage::pickItem(int slot) {
         for (const std::string& l : fightLines(i)) lines << QString::fromStdString(l).remove("In Netherrealm stages, ");
         if (lines.isEmpty()) continue;
         for (QString& l : lines) l = wording::capital(l);
-        entries.push_back({text(i, "name"), lines.join("\n"), QIcon(mapItemImage(i.value("image", ""))), blocked(slot, i)});
+        entries.push_back({text(i, "name"), lines.join("\n"), QIcon(mapItemImage(i.value("image", ""))), !fits(slot, i)});
     }
-    std::ranges::stable_partition(entries, [](const PickPopup::Entry& e) { return e.blocked.isEmpty(); });
+    std::ranges::stable_partition(entries, [](const PickPopup::Entry& e) { return !e.blocked; });
     auto* popup = new PickPopup("Search " + QString::fromStdString(kind == "Probe" ? "Probes" : "Compasses"), entries, false,
                                 [this, slot](const QString& name) { setSlot(slot, name); }, this);
     popup->openAt(tiles_[slot]);
@@ -320,33 +320,29 @@ QString NetherrealmPage::probesHere() const {
 
 void NetherrealmPage::fitProbe() {
     tiles_[kProbe]->setLocked(probesHere().isEmpty() ? "Probes only go into Profound and Deep Space maps" : QString());
-    if (const json* i = item(slots_[kProbe]); i && !blocked(kProbe, *i).isEmpty()) slots_[kProbe].clear();
+    if (const json* i = item(slots_[kProbe]); i && !fits(kProbe, *i)) slots_[kProbe].clear();
 }
 
 // The game's rules (owner, 2026-12-25): no Compass twice, and one Compass of an activity (Bounty Outlaw or Alert Outlaw);
-// general ones go together (Sinful Plunder with its Artifact).
-QString NetherrealmPage::blocked(int slot, const json& i) const {
-    if (slot == kSeason || i.value("kind", "") != (slot == kProbe ? "Probe" : "Compass")) return "Does not go in this slot";
+// general ones go together (Sinful Plunder with its Artifact), and so do the gods' trials, whose activities differ.
+bool NetherrealmPage::fits(int slot, const json& i) const {
+    if (slot == kSeason || i.value("kind", "") != (slot == kProbe ? "Probe" : "Compass")) return false;
     if (slot == kProbe) {
         const QString here = probesHere();
-        if (here.isEmpty()) return "Probes only go into Profound and Deep Space maps";
-        if (!text(i, "name").contains(here)) return here == "Profound" ? "Only on Deep Space maps" : "Only on Profound maps";
-        return {};
+        return !here.isEmpty() && text(i, "name").contains(here);
     }
     const std::string activity = i.value("activity", "");
     for (int s = kFirstCompass; s < kSlots; ++s) {
         const json* other = s == slot || slots_[s].isEmpty() ? nullptr : item(slots_[s]);
         if (!other) continue;
-        if (slots_[s] == text(i, "name")) return "Already on the map";
-        if (!activity.empty() && other->value("activity", "") == activity)
-            return "Not with " + slots_[s] + ": one Compass of an activity at a time";
+        if (slots_[s] == text(i, "name") || (!activity.empty() && other->value("activity", "") == activity)) return false;
     }
-    return {};
+    return true;
 }
 
 void NetherrealmPage::setSlot(int slot, const QString& name) {
     const json* i = item(name);
-    if (i && !blocked(slot, *i).isEmpty()) return;
+    if (i && !fits(slot, *i)) return;
     slots_[slot] = i ? name : QString();
     changed(true);
 }
@@ -452,7 +448,7 @@ void NetherrealmPage::takeGameMap() {
             return true;
         });
         const auto slot = std::find(slots_.begin() + first, slots_.begin() + end, QString());
-        if (!all || slot == slots_.begin() + end || !blocked(static_cast<int>(slot - slots_.begin()), *i).isEmpty()) continue;
+        if (!all || slot == slots_.begin() + end || !fits(static_cast<int>(slot - slots_.begin()), *i)) continue;
         *slot = text(*i, "name");
         others = std::move(rest);
     }
@@ -705,7 +701,7 @@ void NetherrealmPage::restore() {
         const json& items = listIn(kept, "slots");
         for (std::size_t s = 0; s < slots_.size() && s < items.size(); ++s)
             if (const QString name = QString::fromStdString(items[s].get<std::string>()); const json* i = item(name))
-                if (blocked(static_cast<int>(s), *i).isEmpty()) slots_[s] = name;   // an older version took two Probes
+                if (fits(static_cast<int>(s), *i)) slots_[s] = name;   // an older version took two Probes
     } catch (const json::exception&) {   // settings of another version: start empty
         affixes_.clear();
         slots_.fill({});
