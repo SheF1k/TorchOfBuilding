@@ -105,6 +105,7 @@ void CalcContext::laterDefences() {
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
     for (const std::string& f : defenceFlags) later.config.flags[f] = true;
+    if (defenceFlags.contains("blur")) later.config.vars["blur rating"] = cfg.varOr("blur rating", 0.0);
     if (defenceStacks) {
         if (tenacity > 0.0) later.config.vars["tenacity blessing"] = tenacity;
         if (const auto shouted = cfg.var("enemies affected by warcry")) later.config.vars["enemies affected by warcry"] = *shouted;

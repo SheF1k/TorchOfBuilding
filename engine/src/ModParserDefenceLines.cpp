@@ -373,6 +373,58 @@ void addCastEffects(std::vector<Rule>& r) {
                      }});
 }
 
+// Block, avoidance and resistance lines that change how a hit is mitigated.
+void addMitigationLines(std::vector<Rule>& r) {
+    // Castling. tlidb's Chinese page: Block Chance is the Block Ratio, and against each damage form the ratio is that form's
+    // Block Chance. Its second line, "Blocking is not guaranteed", says a block is never certain.
+    r.push_back(flagRule("^block chance equals block ratio\\. the block ratio for a corresponding damage type equals its block chance", {"BlockChanceIsRatio"}));
+    // Gargoyle Horn (Licorice Tincture Blend): "Additionally" is an additional bonus (tlidb /cn/), the True Damage lasts 4 s.
+    r.push_back(Rule{re(kStart + "additionally increases block chance by " + kValue + "% ?, but you take true damage equal to " + kValue +
+                        "% of the mitigated damage every second after each successful block" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BlockChance", ModType::Additional, std::stod(m[1].str())));
+                         out.push_back(make("BlockedTakenBack", ModType::Base, 4.0 * std::stod(m[2].str())));
+                         return true;
+                     }});
+    // Reactive Rainbow's first line: a chance at each hit, from the avoidance past 100%.
+    r.push_back(Rule{re(kStart + "for every " + kValue + "% excess chance to avoid elemental ailments, \\+" + kValue +
+                        "% chance to deem your max elemental resistance as the effective elemental resistance when taking elemental damage" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxResistancePerExcessAvoidance", ModType::Base, std::stod(m[2].str()) / std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(valueRule("^when taking damage, \\+?" + kValue + "% chance to count max elemental and erosion resistance as effective elemental and erosion resistance",
+                          "MaxResistanceAsEffective"));   // Origin Tartarus: Frost Shield
+    // Revealed Truth (the New God): Blur is devoured every 4 s, so while you gain it you never avoid damage. ASSUMED: with no Blur
+    // the line does nothing. Its chances to avoid ailments and crowd control are not counted.
+    r.push_back(Rule{re("^after blur is devoured, cannot avoid damage for the next 4 ?s\\..*$"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("CannotAvoidDamage", ModType::Flag, 1.0);
+                         mod.conditions.push_back({"blur"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^after barrier is devoured, barrier absorption rate is fixed at 0\b.*$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierAbsorbsNothing", ModType::Flag, 1.0));   // Ruined City, every 4 s too
+                         return true;
+                     }});
+    // Magister's Dirge: each loss of 40% at Full Energy Shield is a stack for the 4 s of "recently" (Defence.cpp fullShieldStacks).
+    r.push_back(Rule{re(kStart + "\\+" + kValue + "% additional max energy shield when losing full energy shield recently\\. stacks up to (\\d+) times?(?: \\(multiplies\\))?" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ShieldPerFullLoss", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Emergency Aid.
+    r.push_back(Rule{re("^(?:the supported skill )?gains " + kValue + " charging progress when suffering a severe injury(?:\\. interval: ?([\\d.]+) ?s)?" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("SevereChargingProgress", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].matched ? m[2].str() : "0";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+}
+
 } // namespace
 
 void addDefenceLineRules(std::vector<Rule>& r) {
@@ -380,6 +432,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addFollowingLines(r);
     addNearbyLines(r);
     addTakenLines(r);
+    addMitigationLines(r);
     addTemporaryLines(r);
     addFatalLines(r);
     addCastEffects(r);

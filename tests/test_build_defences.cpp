@@ -1852,3 +1852,81 @@ TEST_CASE("Costs at a full pool, Bull's Rage's Life and Trouble Maker's explosio
     CHECK(bull.lifeLoss(0.5) == Approx(0.15 * bull.maxLife / 10.0));
     CHECK(rage({{{"name", "Emergency restoration"}}}).lifeLoss(0.5) == Approx(1.1 * bull.lifeLoss(0.5)));
 }
+
+TEST_CASE("Blur's Rating avoids damage") {   // tlidb: +0.25% chance a point
+    const auto with = [](const std::vector<std::string>& lines, double rating) {
+        nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}}}}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                {"config", {{"vars", {{"blur rating", rating}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    };
+    const Defences none = with({}, 0.0), full = with({}, 100.0);
+    CHECK(none.avoidChance == 0.0);
+    CHECK(full.avoidChance == Approx(0.25));
+    CHECK(full.blurAvoid == Approx(0.25));
+    CHECK(full.spellAvoidChance == Approx(0.25));
+    CHECK(full.physicalEhp.attackEhp == Approx(none.physicalEhp.attackEhp / 0.75));
+    CHECK(full.physicalEhp.maxHit == Approx(none.physicalEhp.maxHit));
+    CHECK(with({"+50% chance to avoid damage"}, 100.0).avoidChance == Approx(0.6));   // under the 60%
+    // Revealed Truth: devoured every 4 s, for 4 s.
+    const std::string truth = "After Blur is devoured, cannot avoid damage for the next 4s. 1.5% chance to avoid Ailments, and 1.5% chance to avoid Crowd Control Effects for every 1 Blur Rating devoured";
+    CHECK(with({"+50% chance to avoid damage", truth}, 100.0).avoidChance == 0.0);
+    CHECK(with({"+50% chance to avoid damage", truth}, 0.0).avoidChance == Approx(0.5));
+}
+
+TEST_CASE("Castling and Gargoyle Horn: Block Chance") {
+    const std::string castling = "Block Chance equals Block Ratio. The Block Ratio for a corresponding damage type equals its Block Chance";
+    const Defences plain = defencesWith({"+80% Attack Block Chance", "+20% Spell Block Chance", "+10% Block Ratio"});
+    const Defences swapped = defencesWith({"+80% Attack Block Chance", "+20% Spell Block Chance", "+10% Block Ratio", castling});
+    CHECK(swapped.attackBlock == Approx(40.0));
+    CHECK(swapped.spellBlock == Approx(40.0));
+    CHECK(swapped.blockRatio == Approx(80.0));
+    CHECK(swapped.spellBlockRatio == Approx(20.0));
+    CHECK(swapped.physicalEhp.attackEhp == Approx(plain.physicalEhp.attackEhp));   // 80% x 40% either way
+    CHECK(swapped.physicalEhp.spellEhp == Approx(plain.physicalEhp.spellEhp));
+
+    const std::string horn = "Additionally increases Block Chance by 70% , but you take True Damage equal to 6% of the mitigated damage every second after each successful block";
+    const Defences blocked = defencesWith({"+40% Attack Block Chance", "+80% Spell Block Chance", horn}), bare = defencesWith({});
+    CHECK(blocked.attackBlock == Approx(68.0));
+    CHECK(blocked.spellBlock == Approx(100.0));
+    CHECK(blocked.physicalEhp.attackEhp == Approx(bare.physicalEhp.attackEhp / (1.0 - 0.68 * 0.3 * 0.76)));   // 24% of it comes back
+}
+
+TEST_CASE("Max Resistance counted as the effective one") {
+    const std::string rainbow = "For every 2% excess chance to avoid Elemental Ailments, +0.7% chance to deem your Max Elemental Resistance as the effective Elemental Resistance when taking Elemental Damage";
+    const Defences bare = defencesWith({}), some = defencesWith({"+140% chance to avoid Elemental Ailments", rainbow});
+    CHECK(some.excessAilmentAvoidance == Approx(40.0));   // 14%, of 60% Resistance
+    CHECK(some.fireEhp.attackEhp == Approx(bare.fireEhp.attackEhp / (1.0 - 0.14 * 0.6)));
+    CHECK(some.fireEhp.maxHit == Approx(bare.fireEhp.maxHit));   // a chance: not in the biggest hit
+    CHECK(some.erosionEhp.attackEhp == Approx(bare.erosionEhp.attackEhp));
+    const Defences shield = defencesWith({"When taking damage, +100% chance to count Max Elemental and Erosion Resistance as Effective Elemental and Erosion Resistance",
+                                          "-10% Max Elemental and Erosion Resistance"});
+    CHECK(shield.coldEhp.maxHit == Approx(bare.coldEhp.maxHit / 0.5));
+    CHECK(shield.erosionEhp.maxHit == Approx(bare.erosionEhp.maxHit / 0.5));
+}
+
+TEST_CASE("Magister's Dirge: Max Energy Shield for each loss at full") {
+    const std::string shield = "+1000 Max Energy Shield", lost = "At Full Energy Shield, loses 40% of Max Energy Shield",
+                      gained = "+6% additional Max Energy Shield when losing Full Energy Shield recently. Stacks up to 4 times (multiplies)";
+    CHECK(defencesWith({shield, gained}).maxEnergyShield == Approx(1000.0));   // nothing takes it
+    CHECK(defencesWith({shield, gained, lost}).maxEnergyShield == Approx(1000.0 * 1.06 * 1.06));   // 40% back in 2 s
+    CHECK(defencesWith({shield, gained, lost, "+300% Energy Shield Charge Speed"}).maxEnergyShield == Approx(1000.0 * std::pow(1.06, 4)));
+}
+
+TEST_CASE("Emergency Aid: a Severe Injury charges a Tonic") {
+    nlohmann::json build = {{"skills", {{"main", "Frost Spike"}, {"active", {{{"name", "Frost Spike"}},
+        {{"name", "Life Tonic"}, {"level", 20}, {"supports", {{{"name", "Emergency Aid"}, {"level", 20}}}}}}}}}};
+    const Defences read = calculateMainSkillDps(loadBuild(gameData(), build)).defences;
+    REQUIRE(read.restorationSkills.size() == 1);
+    CHECK(read.restorationSkills[0].severeCharge == Approx(15.7 / 15.0));
+    CHECK(read.restorationSkills[0].severeEvery == Approx(4.0));
+    // Hits of 70% of the pool every 4 s: one charge lasts to 8 s; a charge from each hit keeps the Tonic going.
+    Defences d = defencesWith({});
+    const double hit = 0.7 * d.ehpPool;
+    d.restorationSkills.push_back({"Life Tonic", d.maxLife, 2.0, 0.0, 1.0, 35.0});
+    CHECK(timeOfDeath(d, hit, 4.0, 600.0) == 8.0);
+    d.restorationSkills[0].severeCharge = 1.0;
+    d.restorationSkills[0].severeEvery = 4.0;
+    CHECK_FALSE(timeOfDeath(d, hit, 4.0, 600.0));
+    CHECK(timeOfDeath(d, 0.45 * d.ehpPool, 1.0, 600.0).has_value());   // no Severe Injury
+}

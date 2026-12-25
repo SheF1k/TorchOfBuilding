@@ -249,9 +249,11 @@ void CalcContext::blur() {
 
 // Night Feather Entanglement (Witch of the Night): one stack per active Tangle, max 2.
 // The defences were worked out before Blur was known: again with it, when a line reads it ("[Stealth Stab] -15% additional
-// damage taken while Blur is active", issue #11).
+// damage taken while Blur is active", issue #11) and for the damage its Rating avoids.
 void CalcContext::blurDefences() {
-    if (cfg.flag("blur")) defenceFlag("blur");   // Context.cpp
+    if (!cfg.flag("blur")) return;
+    defenceFlags.insert("blur");
+    laterDefences();   // Context.cpp
 }
 
 void CalcContext::nightFeather() {

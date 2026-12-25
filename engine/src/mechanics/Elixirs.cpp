@@ -102,6 +102,11 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
             heal.seconds = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
             heal.every = casts[i] > 0.0 ? 1.0 / casts[i] : 0.0;
+            for (const Mod& m : db.mods())
+                if (m.stat == "SevereChargingProgress" && db.applies(m, ectx)) {
+                    heal.severeCharge += m.value / (15.0 * (1.0 - std::clamp(db.sum(ModType::Base, {"ElixirChargeRefund"}, ectx) / 100.0, 0.0, 0.95)));
+                    heal.severeEvery = std::stod(m.group);
+                }
             heal.charges = 1.0 + db.sum(ModType::Base, {"MaxRestorationCharges"}, ectx);
             heal.trigger = e.restoresOn;
             heal.cooldown = std::max(e.cooldown, db.sum(ModType::Base, {"PrepareInterval"}, ectx));

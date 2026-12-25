@@ -2140,7 +2140,8 @@ void MainWindow::showDefenceRows() {
     defRow("Block chance", QString("%1 Attack%3, %2 Spell%4").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0),
                                                                        d.attackBlockLucky && !d.spellBlockLucky ? " (Lucky)" : "",
                                                                        !d.spellBlockLucky ? "" : d.attackBlockLucky ? ", Lucky" : " (Lucky)"));
-    defRow("Block ratio", pct(d.blockRatio, 0));
+    defRow("Block ratio", d.blockRatio == d.spellBlockRatio ? pct(d.blockRatio, 0)
+                                                            : QString("%1 Attack, %2 Spell").arg(pct(d.blockRatio, 0), pct(d.spellBlockRatio, 0)));
     if (d.blockedAvoidChance > 0) defRow("Chance to avoid Blocked damage", pct(d.blockedAvoidChance * 100.0, 0));
     if (d.bulwark > 0) defRow("Bulwark", QString("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
     if (d.stoneskin > 0.0)
@@ -2189,7 +2190,8 @@ void MainWindow::showDefenceRows() {
         if (s.on == On::Ready) more += QString(", whatever your Life");
         const bool ready = s.on == On::Ready;   // its charges are used up before the fight
         if (s.every > 0.0) more += QString(", every %1 s").arg(QString::number(ready ? std::max(s.every, s.cooldown) : s.every, 'f', 1));
-        else more += ready ? QString(", no charge left for a fight") : QString(", once a fight");
+        else if (s.severeCharge <= 0.0) more += ready ? QString(", no charge left for a fight") : QString(", once a fight");
+        if (s.severeCharge > 0.0) more += QString(", charged by Severe Injuries");
         if (s.charges > 1.0) more += QString(", %1 charges").arg(s.charges);
         const double low = s.on == On::Life && s.below <= 35.0 ? s.atLowLife : 1.0;
         defRow(QString::fromStdString(s.name), QString("%1 Life <span style='color:%2'>%3</span>").arg(QString::number(std::llround(s.life * low)), muted, more));

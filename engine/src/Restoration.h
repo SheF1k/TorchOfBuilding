@@ -21,6 +21,7 @@ struct RestorationHeal {
     double atLowLife = 1.0;     // times as much when cast at Low Life
     bool sticky = false;        // goes on at full Life
     double moreTaken = 0.0;     // % additional damage taken meanwhile
+    double severeCharge = 0.0, severeEvery = 0.0;   // Emergency Aid: charges from a Severe Injury, at most once so many s
     double cooldown = 0.0;      // the least s between two casts, however many charges are left
 
     Mod mod() const {
@@ -29,8 +30,8 @@ struct RestorationHeal {
         m.type = ModType::Base;
         m.value = amount;
         m.source = name;
-        m.group = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", flat ? 1 : 0, seconds, every, charges, trigger.below, atLowLife,
-                              sticky ? 1 : 0, moreTaken, static_cast<int>(trigger.on), cooldown, trigger.medium);
+        m.group = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", flat ? 1 : 0, seconds, every, charges, trigger.below, atLowLife,
+                              sticky ? 1 : 0, moreTaken, static_cast<int>(trigger.on), cooldown, severeCharge, severeEvery, trigger.medium);
         return m;
     }
 };

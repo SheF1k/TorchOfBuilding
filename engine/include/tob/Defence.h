@@ -94,6 +94,7 @@ struct Defences {
     double blockedAvoidChance = 0.0;          // "chance to avoid Blocked damage", 0-1
     double deflectionLess = 0.0;              // max Deflection after an evade: this share less of the next hit
     double ailmentAvoidance = 0.0;            // chance to avoid Elemental Ailments, %
+    double excessAilmentAvoidance = 0.0;      // the lines' total past 100%
     std::vector<std::string> immunities;      // "Trauma", "Crowd Control", ...
     // Fire, Cold, Lightning, Erosion: the lines' total, the cap, and what applies (the lower of the two).
     struct Resistance {
@@ -106,7 +107,9 @@ struct Defences {
     double spellBlock = 0.0;
     bool blockLucky = false;    // Crosser: both chances rolled twice
     bool attackBlockLucky = false, spellBlockLucky = false;   // which are (Cause Without Effect: the higher one)
-    double blockRatio = 30.0;   // %
+    double blockRatio = 30.0;   // %, against attacks; Castling's is each form's own Block Chance
+    double spellBlockRatio = 30.0;
+    double blurAvoid = 0.0;     // of avoidChance, what Blur gives (0-1)
     // Regain (tlidb Regain manual): on hit, this % of missing Life / Energy Shield at once, at most 30%, once per interval
     // (base 0.5 s, each its own). Twinblade Onslaught (owner, 2026-11-08) turns a share of both into Restoration Over Time,
     // in place of dual wielding's Attack Block: what is left as Regain, and that share. The shares add (Rebirth's too), up to
@@ -181,6 +184,7 @@ struct Defences {
         RestorationTrigger::On on = RestorationTrigger::On::Life;   // On::Shield: `below` is Energy Shield's
         double cooldown = 0.0;    // the least s between two casts: its own, Preparation's timer or an event Medium's events
         std::string medium;
+        double severeCharge = 0.0, severeEvery = 0.0;   // Emergency Aid: charges a Severe Injury gives, at most once so many s
     };
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life

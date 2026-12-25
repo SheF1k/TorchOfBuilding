@@ -95,6 +95,9 @@ double blockChance(const Defences& d) {
 
 class Fight {
     using On = RestorationTrigger::On;
+    // The charges of a Restoration Skill.
+    // `aided`: the step from which a Severe Injury charges it again, `share`: what those gave of the next charge.
+    struct Stock { int charges, next, ready, aided; double share; };   // next: the step the next charge comes at, 0 when full or never; ready: castable from it
 
 public:
     Fight(const Defences& d, bool saves)
@@ -105,7 +108,7 @@ public:
           maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
           fullReady_(d.losses.size(), 0) {
         for (const Defences::RestorationSkill& s : d.restorationSkills)
-            stock_.push_back(s.on == On::Ready ? Stock{0, s.every > 0.0 ? toSteps(s.every) : 0, toSteps(s.cooldown)} : Stock{static_cast<int>(s.charges), 0, 0});
+            stock_.push_back(s.on == On::Ready ? Stock{0, s.every > 0.0 ? toSteps(s.every) : 0, toSteps(s.cooldown), 0, 0.0} : Stock{static_cast<int>(s.charges), 0, 0, 0, 0.0});
     }
 
     std::optional<double> run(double hit, int every, int hits) {
@@ -213,6 +216,8 @@ private:
                 ++stock_[i].charges;
                 stock_[i].next = stock_[i].charges < static_cast<int>(d_.restorationSkills[i].charges) ? step + toSteps(d_.restorationSkills[i].every) : 0;
             }
+        if (severe_ == step)
+            for (std::size_t i = 0; i < stock_.size(); ++i) aid(stock_[i], d_.restorationSkills[i], step);
         bool active = !healing_.empty();
         for (const Healing& h : healing_) life_ = std::min(topLife_, life_ + h.each);
         std::erase_if(healing_, [&](const Healing& h) { return step >= h.until || (life_ >= topLife_ && !h.skill->sticky); });
@@ -232,6 +237,13 @@ private:
             std::erase_if(healing_, [&](const Healing& h) { return h.skill == &s; });
             if (life_ < topLife_ || s.sticky) healing_.push_back({&s, amount / toSteps(s.seconds), step + toSteps(s.seconds)});
         }
+    }
+    // Emergency Aid: a Severe Injury's Charging Progress. ASSUMED: none is kept with all the charges there.
+    static void aid(Stock& stock, const Defences::RestorationSkill& s, int step) {
+        if (s.severeCharge <= 0.0 || step < stock.aided) return;
+        stock.aided = step + (s.severeEvery > 0.0 ? toSteps(s.severeEvery) : 1);
+        for (stock.share += s.severeCharge; stock.share >= 1.0 && stock.charges < static_cast<int>(s.charges); stock.share -= 1.0) ++stock.charges;
+        if (stock.charges >= static_cast<int>(s.charges)) stock.share = stock.next = 0;
     }
     // Whether what casts the skill does so now; `active`: a Restoration Skill is.
     bool wanted(const Defences::RestorationSkill& s, int step, bool active) const {
@@ -360,7 +372,6 @@ private:
     std::vector<int> saveReady_, fullReady_;   // ... and each of d_.fatalSaves, and of the losses at a full pool
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save
     int lessUntil_ = 0;
-    struct Stock { int charges, next, ready; };   // next: the step the next charge comes at, 0 when full or never; ready: castable from it
     std::vector<Stock> stock_;
     struct Healing {
         const Defences::RestorationSkill* skill;

@@ -23,6 +23,8 @@ constexpr double kEvasionPerLevel = 2.0;
 constexpr double kArmorCap = 0.8, kArmorNonPhysicalRate = 60.0, kArmorLevelCap = 90.0;
 constexpr double kEvadeCap = 0.75;
 constexpr double kSpellEvasionShare = 0.6;   // owner: spells reduce your Evasion by 40% by default
+constexpr double kAvoidPerBlurRating = 0.25;   // % (tlidb)
+constexpr double kShieldChargePerSecond = 0.2;   // of Max Energy Shield (tlidb), as HitSurvival.cpp plays it
 constexpr double kAvoidCap = 0.6;            // tlidb Chance to Avoid Damage
 constexpr double kDeflectionPerStack = 0.06, kBaseMaxDeflection = 4.0;   // tlidb Deflection
 constexpr double kBaseMaxResistance = 60.0, kMaxResistanceCap = 90.0;
@@ -268,11 +270,24 @@ double shieldFromMana(double maxMana, const Mod& line, double percent) {
     return line.group.empty() ? share : std::min(share, std::stod(line.group));
 }
 
+// Magister's Dirge: each time Energy Shield is full it loses 40%, and each loss is a stack for the 4 s of "recently". The stacks held
+// on average, at the Charge Speed near full. ASSUMED: your damage keeps it charging, and no hit takes more.
+static double fullShieldStacks(const ModDB& db, const EvalContext& ctx, double most) {
+    double lost = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "PoolLoss" && m.group.starts_with("shield|max|Full") && db.applies(m, ctx)) lost = std::max(lost, m.value / 100.0);
+    Defences d;
+    setShieldCharge(d, db, ctx);
+    const double each = lost > 0.0 ? lost / (kShieldChargePerSecond * std::max(1e-9, d.shieldCharge.speedAt(1.0 - lost / 2.0))) : 0.0;
+    return each > 0.0 ? std::min(most, constants::kRecentlySeconds / each) : 0.0;
+}
+
 // The ailments kept off you, for the Main tab: no ailment on you is worked out.
 static void setAilmentAvoidance(Defences& d, const ModDB& db, const EvalContext& ctx) {
-    d.ailmentAvoidance = std::clamp(db.sum(ModType::Base, {"AvoidElementalAilments"}, ctx) +
-                                        db.sum(ModType::Base, {"AvoidElementalAilmentsPerErosion"}, ctx) * std::max(0.0, d.erosion.effective),
-                                    0.0, 100.0);
+    const double avoidance = db.sum(ModType::Base, {"AvoidElementalAilments"}, ctx) +
+                             db.sum(ModType::Base, {"AvoidElementalAilmentsPerErosion"}, ctx) * std::max(0.0, d.erosion.effective);
+    d.ailmentAvoidance = std::clamp(avoidance, 0.0, 100.0);
+    d.excessAilmentAvoidance = std::max(0.0, avoidance - 100.0);
     static constexpr std::pair<const char*, const char*> kImmunities[] = {
         {"ImmuneToElementalAilments", "Elemental Ailments"}, {"ImmuneToIgnite", "Ignite"}, {"ImmuneToFrostbite", "Frostbite"},
         {"ImmuneToFreeze", "Freeze"}, {"ImmuneToNumbed", "Numbed"}, {"ImmuneToTrauma", "Trauma"}, {"ImmuneToWilt", "Wilt"},
@@ -324,7 +339,8 @@ static void setRestorationSkills(Defences& d, const ModDB& db, const EvalContext
         const std::vector<double> part = numbers(m.group.substr(0, last));
         d.restorationSkills.push_back({m.source, part.at(0) > 0.0 ? m.value : m.value / 100.0 * d.maxLife, part.at(1), part.at(2), part.at(3), part.at(4),
                                        part.at(5), part.at(6) > 0.0, part.at(7),
-                                       static_cast<RestorationTrigger::On>(static_cast<int>(part.at(8))), part.at(9), m.group.substr(last + 1)});
+                                       static_cast<RestorationTrigger::On>(static_cast<int>(part.at(8))), part.at(9), m.group.substr(last + 1),
+                                       part.at(10), part.at(11)});
     }
 }
 
@@ -445,7 +461,10 @@ Defences calculateDefences(const BuildState& build) {
 
     // "Adds 20% of Max Life to Energy Shield" and Ward's "Adds 13% of Sealed Mana/Life as Energy Shield": shares of
     // the final values, added after Energy Shield's own scaling (ASSUMED for Ward).
-    d.maxEnergyShield = scaled(db, "MaxEnergyShield", 0.0, ctx) +
+    double lossStacks = 1.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "ShieldPerFullLoss" && db.applies(m, ctx)) lossStacks *= std::pow(1.0 + m.value / 100.0, fullShieldStacks(db, ctx, std::stod(m.group)));
+    d.maxEnergyShield = scaled(db, "MaxEnergyShield", 0.0, ctx) * lossStacks +
                         d.maxLife * db.sum(ModType::Base, {"LifeToEnergyShield"}, ctx) / 100.0 +
                         d.sealedMana * db.sum(ModType::Base, {"SealedManaToEnergyShield"}, ctx) / 100.0 +
                         d.sealedLife * db.sum(ModType::Base, {"SealedLifeToEnergyShield"}, ctx) / 100.0;
@@ -481,8 +500,15 @@ Defences calculateDefences(const BuildState& build) {
         d.spellEvadeChance *= d.spellEvadeChance;
     }
     // ASSUMED: "+4% chance to avoid Spell Damage" adds to it against spells, under the same 60%.
-    d.avoidChance = std::clamp(db.sum(ModType::Base, {"AvoidDamage"}, ctx) / 100.0, 0.0, kAvoidCap);
-    d.spellAvoidChance = std::clamp(db.sum(ModType::Base, {"AvoidDamage", "AvoidSpellDamage"}, ctx) / 100.0, 0.0, kAvoidCap);
+    // Blur (tlidb /cn/Tip: "each point of Blur Rating is +0.25% chance to avoid damage"), at its average Rating. ASSUMED: under
+    // the same 60%, and a fixed Rating past 100 gives its points too.
+    if (!db.flag("CannotAvoidDamage", ctx)) {
+        const double blur = config.flag("blur") ? kAvoidPerBlurRating * config.varOr("blur rating", 0.0) : 0.0;
+        const double lines = db.sum(ModType::Base, {"AvoidDamage"}, ctx);
+        d.avoidChance = std::clamp((lines + blur) / 100.0, 0.0, kAvoidCap);
+        d.blurAvoid = d.avoidChance - std::clamp(lines / 100.0, 0.0, kAvoidCap);
+        d.spellAvoidChance = std::clamp((lines + blur + db.sum(ModType::Base, {"AvoidSpellDamage"}, ctx)) / 100.0, 0.0, kAvoidCap);
+    }
 
     // "0.5% Elemental Resistance per 3000 Armor" reads the Armor and Evasion above.
     Config withDefences = config;
@@ -545,6 +571,21 @@ Defences calculateDefences(const BuildState& build) {
     d.spellBlock = std::clamp(db.sum(ModType::Base, {"SpellBlock"}, ctx) +
                                   db.sum(ModType::Base, {"AttackBlock"}, ctx) * db.sum(ModType::Base, {"AttackBlockToSpell"}, ctx) / 100.0,
                               0.0, kBlockChanceCap);
+    const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
+    withDefences.vars.try_emplace("life lost", d.sealedLifePercent);
+    const EvalContext blockCtx{0, 0, &withDefences, "", &resolver};
+    const double ratioLines = kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, blockCtx);
+    const Mod* setRatio = db.findOverride("BlockRatio", ctx);   // Last Stand
+    auto ratio = [&](bool equal) { return std::clamp(setRatio ? setRatio->value : ratioLines + (equal ? db.sum(ModType::Base, {"BlockRatioWhenEqual"}, ctx) : 0.0), 0.0, maxRatio); };
+    // Gargoyle Horn: additional Block Chance, after the lines and dual wielding's.
+    for (double* chance : {&d.attackBlock, &d.spellBlock}) *chance = std::clamp(*chance * db.more({"BlockChance"}, ctx), 0.0, kBlockChanceCap);
+    // Castling: chance and ratio change places, so a block is rare and big or often and small, the same on average. ASSUMED: the
+    // Block Ratio limit still holds for what becomes the chance, not for the ratio; both chances are then equal.
+    if (db.flag("BlockChanceIsRatio", ctx)) {
+        d.blockRatio = d.attackBlock;
+        d.spellBlockRatio = d.spellBlock;
+        d.attackBlock = d.spellBlock = ratio(true);
+    }
     // Crosser: "Block Lucky when Tenacity Blessing is active": the block chance is rolled twice (owner, 2026-12-23). ASSUMED: up,
     // since blocking itself gives the Blessing; Config "tenacity blessing" at 0 turns it off.
     d.blockLucky = db.sum(ModType::Base, {"BlockLucky"}, ctx) > 0.0 && config.varOr("tenacity blessing", 1.0) > 0.0;
@@ -553,19 +594,13 @@ Defences calculateDefences(const BuildState& build) {
     const bool higherLucky = !equalBlock && db.sum(ModType::Base, {"HigherBlockLucky"}, ctx) > 0.0;
     d.attackBlockLucky = d.blockLucky || (higherLucky && d.attackBlock > d.spellBlock);
     d.spellBlockLucky = d.blockLucky || (higherLucky && d.spellBlock > d.attackBlock);
-    const double maxRatio = std::min(kBlockRatioCap, kBaseMaxBlockRatio + db.sum(ModType::Base, {"MaxBlockRatio"}, ctx));
-    withDefences.vars.try_emplace("life lost", d.sealedLifePercent);
-    const EvalContext blockCtx{0, 0, &withDefences, "", &resolver};
-    d.blockRatio = std::clamp(kBaseBlockRatio + db.sum(ModType::Base, {"BlockRatio"}, blockCtx) +
-                                  (equalBlock ? db.sum(ModType::Base, {"BlockRatioWhenEqual"}, ctx) : 0.0),
-                              0.0, maxRatio);
-    if (const Mod* set = db.findOverride("BlockRatio", ctx)) d.blockRatio = std::clamp(set->value, 0.0, maxRatio);   // Last Stand
+    if (!db.flag("BlockChanceIsRatio", ctx)) d.blockRatio = d.spellBlockRatio = ratio(equalBlock);
 
     // EHP. Lines that read the character's defences ("when having at least 50000 Armor") see the values above.
     Config cfg = config;
     for (const auto& [var, value] : {std::pair{"armor", d.armor}, {"evasion", d.evasion}, {"max life", d.maxLife},
                                      {"max mana", d.maxMana}, {"max energy shield", d.maxEnergyShield},
-                                     {"block ratio", d.blockRatio}, {"max spell burst", std::floor(db.sum(ModType::Base, {"MaxSpellBurst"}, ctx))}, {"sum of all stats", d.strength + d.dexterity + d.intelligence}})
+                                     {"block ratio", ratio(equalBlock)}, {"max spell burst", std::floor(db.sum(ModType::Base, {"MaxSpellBurst"}, ctx))}, {"sum of all stats", d.strength + d.dexterity + d.intelligence}})
         if (!cfg.var(var)) cfg.vars[var] = value;
     const EvalContext ectx{0, 0, &cfg, "", nullptr};
 
@@ -636,7 +671,11 @@ Defences calculateDefences(const BuildState& build) {
     const double resistances[kTypes] = {0.0, d.fire.effective, d.cold.effective, d.lightning.effective, d.erosion.effective};
 
     // Damage taken per 1 damage of type u, after mitigation: hits meet Armor, damage over time does not.
-    auto mitigated = [&](int u, bool hit) {
+    // Counted as Max Resistance (Frost Shield: up its share of the time) and, on average only, Reactive Rainbow's chance at each hit.
+    const double asMax = std::clamp(db.sum(ModType::Base, {"MaxResistanceAsEffective"}, ectx) / 100.0, 0.0, 1.0);
+    const double rainbow = std::clamp(d.excessAilmentAvoidance * db.sum(ModType::Base, {"MaxResistancePerExcessAvoidance"}, ectx) / 100.0, 0.0, 1.0);
+    const double maxResistances[kTypes] = {0.0, d.fire.max, d.cold.max, d.lightning.max, d.erosion.max};
+    auto mitigated = [&](int u, bool hit, bool average) {
         EvalContext tctx = ectx;
         tctx.damageTypes = bit(kDamage[u]);
         const double armor = !hit ? 0.0 : u == Physical ? d.armorReduction : d.armorReductionNonPhysical;
@@ -644,7 +683,8 @@ Defences calculateDefences(const BuildState& build) {
         const double plain = 1.0 + db.sum(ModType::Increased, {"IncomingDamage", specific}, tctx) / 100.0;
         const char* origin = hit ? "OriginHitMitigation" : "OriginDotMitigation";
         const double originMitigation = std::clamp(db.sum(ModType::Base, {origin}, tctx), 0.0, 50.0) / 100.0;
-        const double resistance = resistances[u] - (u == Physical ? 0.0 : db.sum(ModType::Base, {"MonsterPenetration"}, tctx));   // a Netherrealm map's
+        const double chance = average && u != Erosion ? 1.0 - (1.0 - asMax) * (1.0 - rainbow) : asMax;
+        const double resistance = resistances[u] + chance * (maxResistances[u] - resistances[u]) - (u == Physical ? 0.0 : db.sum(ModType::Base, {"MonsterPenetration"}, tctx));   // a Netherrealm map's
         return (1.0 - armor) * (1.0 - resistance / 100.0) * std::max(0.0, plain) *
                db.more({"IncomingDamage", "TakenWithoutDeflection", specific}, tctx) * (1.0 - originMitigation) * (1.0 - d.toMinion);
     };
@@ -671,12 +711,11 @@ Defences calculateDefences(const BuildState& build) {
         to[t] += std::max(0.0, 1.0 - moved);
         return to;
     };
-    auto taken = [&](int t, bool hit, bool convert) {
-        if (!convert) return mitigated(t, hit);
+    auto taken = [&](int t, bool hit, bool average) {
         const auto to = shares(t);
         double sum = 0.0;
         for (int u = 0; u < kTypes; ++u)
-            if (to[u] > 0.0) sum += to[u] * mitigated(u, hit);
+            if (to[u] > 0.0) sum += to[u] * mitigated(u, hit, average);
         return sum;
     };
     auto blocked = [](double percent, bool lucky) {   // the chance a hit is blocked
@@ -686,7 +725,10 @@ Defences calculateDefences(const BuildState& build) {
     // What a block takes off on average: the Block Ratio, and "Has a 10% chance to avoid Blocked damage" of the rest. ASSUMED:
     // a chance of its own, outside Chance to Avoid Damage's 60%.
     d.blockedAvoidChance = std::clamp(db.sum(ModType::Base, {"AvoidBlockedDamage"}, ectx) / 100.0, 0.0, 1.0);
-    const double blockTakes = 1.0 - (1.0 - d.blockRatio / 100.0) * (1.0 - d.blockedAvoidChance);
+    // Gargoyle Horn gives a share of it back as True Damage. ASSUMED: of what the block took off after the rest of your mitigation,
+    // several blocks' side by side; "mitigated" is not said to be more.
+    const double back = std::clamp(db.sum(ModType::Base, {"BlockedTakenBack"}, ectx) / 100.0, 0.0, 1.0);
+    auto blockTakes = [&](double percent) { return (1.0 - (1.0 - percent / 100.0) * (1.0 - d.blockedAvoidChance)) * (1.0 - back); };
     // Deflection (tlidb): 6% less damage taken a stack, up to 4, all used up by the next hit; stacks of one source add (owner,
     // 2026-12-25, for Fortitude). "Gains max stacks of Deflection on Evade": a hit that lands meets them when the one before
     // it was evaded, so for the evade chance's share of hits. Averages only: the biggest hit survived is without them.
@@ -698,21 +740,22 @@ Defences calculateDefences(const BuildState& build) {
     // have Deflection in its place.
     const double without = db.more({"TakenWithoutDeflection"}, ectx);
     auto afterEvade = [&](double evade) { return deflected > 0.0 && without > 0.0 ? 1.0 + evade * ((1.0 - deflected) / without - 1.0) : 1.0; };
-    const double attackAvoid = (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * blockTakes) *
+    const double attackAvoid = (1.0 - d.evadeChance) * (1.0 - d.avoidChance) * (1.0 - blocked(d.attackBlock, d.attackBlockLucky) * blockTakes(d.blockRatio)) *
                                afterEvade(d.evadeChance);
     const double spellAvoid = (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance) *
-                              (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes) * afterEvade(d.spellEvadeChance);
+                              (1.0 - blocked(d.spellBlock, d.spellBlockLucky) * blockTakes(d.spellBlockRatio)) * afterEvade(d.spellEvadeChance);
     // The biggest normal hit and the biggest one that crits, whatever the chance (the Main tab's button picks, owner
     // 2026-12-22); many hits take the average.
     const double critAverage = 1.0 + d.enemyCritChance * (d.enemyCritMultiplier - 1.0);
     auto ehp = [&](int t) {
         Defences::TypeEhp e;
-        e.taken = taken(t, true, true);
+        e.taken = taken(t, true, false);
+        const double usual = e.taken > 0.0 ? taken(t, true, true) / e.taken : 1.0;   // an average hit against the biggest one's
         e.maxHit = e.taken > 0.0 ? d.withBarrier(d.ehpPool) / e.taken : std::numeric_limits<double>::infinity();
         e.maxCritHit = e.maxHit / d.enemyCritMultiplier;
         e.averageHit = e.maxHit / critAverage;
-        e.attackEhp = attackAvoid > 0.0 ? e.maxHit / critAverage / attackAvoid : std::numeric_limits<double>::infinity();
-        e.spellEhp = spellAvoid > 0.0 ? e.maxHit / critAverage / spellAvoid : std::numeric_limits<double>::infinity();
+        e.attackEhp = attackAvoid * usual > 0.0 ? e.maxHit / critAverage / (attackAvoid * usual) : std::numeric_limits<double>::infinity();
+        e.spellEhp = spellAvoid * usual > 0.0 ? e.maxHit / critAverage / (spellAvoid * usual) : std::numeric_limits<double>::infinity();
         const double dot = taken(t, false, true);
         e.dotEhp = dot > 0.0 ? d.ehpPool / dot : std::numeric_limits<double>::infinity();
         return e;
