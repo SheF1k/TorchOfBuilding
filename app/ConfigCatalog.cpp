@@ -82,6 +82,7 @@ const Row kRows[] = {
     {"skill casts recently", "Skills cast recently", G::Combat, K::Count, true},
     {"hits recently", "Hits recently", G::Combat, K::Count, true},
     {"life consumed recently", "Life consumed recently", G::Combat, K::Number},
+    {"entered low life uptime", "Time after entering Low Life (0 to 1)", G::Combat, K::Number},
     {"life points consumed recently", "Life points consumed recently", G::Combat, K::Number},
     {"mana consumed recently", "Mana consumed recently", G::Combat, K::Number},
     {"focus pts gained recently", "Focus Pts gained recently", G::Combat, K::Count},

@@ -969,6 +969,15 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     const double life = r.defences.maxLife * (1.0 - row(r, "Berserk", nullptr) / 100.0);
     const double share = (r.berserkDuration - 0.9) / r.berserkDuration;
     CHECK(row(r, "Berserk", "Life consumed a second") / (0.1 * life) == Approx(uses + spirit * share).epsilon(0.04));
+    // The Brave's Dirge (owner, 2026-12-25): its damage follows the cycle's falls into Low Life. Berserk takes Life to under
+    // 35%, the build-up brings it back; a swing that stays above it never gives any.
+    const char* dirge = "+30% additional damage for 2s upon entering Low Life";
+    const char *heavy = "Consumes 30% of current Life on skill use", *quick = "Regenerates 60% Life per second";
+    const double gain = rehan({heavy, quick, dirge}).uncappedDps / rehan({heavy, quick}).uncappedDps;
+    CAPTURE(gain);
+    CHECK(gain > 1.01);
+    CHECK(gain < 1.299);
+    CHECK(rehan({regen, dirge}).uncappedDps == Approx(rehan({regen}).uncappedDps));
 }
 
 TEST_CASE("Seething Silhouette: the Seething Spirit continues your combo (owner's clip, 2026-12-04)") {

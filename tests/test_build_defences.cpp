@@ -1,6 +1,8 @@
 // Build tests: defences, Sealed Mana and EHP.
 #include "build_fixtures.h"
 
+#include "../engine/src/CalcPasses.h"
+
 #include "tob/Constants.h"
 #include "tob/HitSurvival.h"
 
@@ -1969,6 +1971,35 @@ TEST_CASE("Elixir of Immortality: damage for the Temporary Life held") {
     CHECK(some.uncappedDps == Approx(plain.uncappedDps * 1.016));   // 8% of Max Life held
     CHECK(most.uncappedDps == Approx(plain.uncappedDps * 1.04));    // 20%, the most
     CHECK(spellWith({damage}).uncappedDps == Approx(plain.uncappedDps));
+}
+
+TEST_CASE("The Brave's Dirge: damage after falling into Low Life, by the Life cycle") {   // owner, 2026-12-25
+    const std::string dirge = "+30% additional damage for 2s upon entering Low Life", loses = "Loses 70% of max Life and max Energy Shield every second";
+    const double plain = spellWith({}).uncappedDps;
+    // 70% lost each second and all of it back before the next: Low Life is entered every second, so the 2 s never run out.
+    CHECK(spellWith({loses, "Restores 100% Max Life per second"}).uncappedDps == Approx(plain));
+    CHECK(spellWith({dirge, loses, "Regenerates 90% Life per second"}).uncappedDps == Approx(plain * 1.3).epsilon(0.002));
+    // Nothing takes Life, or it falls once and stays there: never entered again.
+    CHECK(spellWith({dirge}).uncappedDps == Approx(plain));
+    CHECK(spellWith({dirge, loses}).uncappedDps == Approx(plain));
+    CHECK(spellWith({dirge}, {{"entered low life uptime", 0.5}}).uncappedDps == Approx(plain * 1.15));   // Config's own
+    // The quick DPS (hovers, Upgrades) counts it too.
+    const nlohmann::json build = {{"skills", {{"main", "Chain Lightning"}, {"active", {{{"name", "Chain Lightning"}}}}}},
+                                  {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {dirge, loses, "Regenerates 90% Life per second"}}}}}};
+    CHECK(buildDps(gameData(), build) == Approx(plain * 1.3).epsilon(0.002));
+    // Low Life entered every 4 s: half of the time.
+    Defences d = spellWith({}).defences;
+    d.losses.clear();
+    d.restores.clear();
+    d.lifeRegenPerSecond = 0.5 * d.maxLife;
+    d.losses.push_back({Defences::Loss::Pool::Life, Defences::Loss::Of::Max, 70.0, "Time", 4.0, 4.0});
+    calc::LifeLoad load;
+    load.rates = &d;
+    load.lowWindow = 2.0;
+    load.regains = false;
+    CHECK(calc::lifeSwing(d, load).enteredShare == Approx(0.5).epsilon(0.03));
+    d.unsealedLife = 0.3 * d.maxLife;   // always low
+    CHECK(calc::lifeSwing(d, load).enteredShare == 0.0);
 }
 
 TEST_CASE("Ice Pulse: part of the Mana Cost is Life") {

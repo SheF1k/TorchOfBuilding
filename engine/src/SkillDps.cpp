@@ -1267,12 +1267,22 @@ void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDps
 
 static SkillDpsResult mainSkillDpsOnce(const BuildState& build);
 
+// The Brave's Dirge: "+30% additional damage for 2s upon entering Low Life" (owner, 2026-12-25: by the Life cycle). The share of the
+// time (0-1) within those seconds, from the Life swing; Config can set it.
+static constexpr const char* kLowLifeEntries = "entered low life uptime";
+static void lowLifeWindow(LifeLoad& load, const ModDB& db, const EvalContext& ctx) {
+    for (const Mod& m : db.mods())
+        if (m.per && m.per->var == kLowLifeEntries && !m.group.empty()) load.lowWindow = std::max(load.lowWindow, std::stod(m.group));
+    if (db.flag("NonFullLifeIsLow", ctx)) load.lowBelow = 95.0;
+}
+
 // Seething Silhouette's Life (owner, 2026-11-09, rulings 9, 15-17): Life swings under self-damage and Life costs, and
 // Regain gives it back (LifeSwing.cpp). Run when something takes Life (self-damage, "Consumes X% of current Life") or a
 // line reads it (Hysteria's Rage, "per 1% Missing Life", "per X Life consumed recently", a Life consumed threshold).
 static bool swingsLife(const ModDB& db) {
     auto readsLife = [](const std::string& var) {
-        return var == "missing life" || var == "life lost" || var == "life consumed recently" || var == "life points consumed recently";
+        return var == "missing life" || var == "life lost" || var == "life consumed recently" || var == "life points consumed recently" ||
+               var == kLowLifeEntries;
     };
     return std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return m.stat == "SelfDamageCurrentLife" || m.stat == "RagePerDamageTaken" || m.stat == "RagePerLifeConsumed" ||
@@ -1311,6 +1321,7 @@ static LifeLoad berserkLifeLoad(const BuildState& build, const SkillDpsResult& p
     load.perCastShare = pass.lifeConsumedPerCast;
     load.perSecondShare = pass.lifeConsumedPerSecond;
     load.regains = hits || db.flag("PassiveLifeRegain", ctx);
+    lowLifeWindow(load, db, ctx);
     numbedRestore(load, db, ctx, pass, hits ? casts * std::max(1.0, pass.hitsPerCast) : 0.0);
     return load;
 }
@@ -1572,8 +1583,29 @@ SkillDpsResult calculateMainSkillDps(const BuildState& build) {
     return r;
 }
 
+// Without a Berserk cycle: the Life swings under every loss and restore of Life the finished defences hold (your costs, your lines,
+// Regain, Regeneration), then the calculation runs again with the share of the time after a fall into Low Life. ASSUMED: one more
+// pass is enough (the damage does not change how often you lose Life); Tonics are not played.
+static SkillDpsResult withLowLifeEntries(const BuildState& build) {
+    SkillDpsResult r = mainSkillDpsOnce(build);
+    const bool reads = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.per && m.per->var == kLowLifeEntries; });
+    if (!reads || build.config.var(kLowLifeEntries)) return r;
+    const EvalContext character{0, 0, &build.config, "", nullptr};
+    LifeLoad load;
+    load.rates = &r.defences;
+    load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
+    lowLifeWindow(load, build.mods, character);
+    const double share = lifeSwing(r.defences, load).enteredShare;
+    if (share <= 0.0) return r;
+    BuildState on = build;
+    on.config.vars[kLowLifeEntries] = share;
+    r = mainSkillDpsOnce(on);
+    r.breakdown.add("Buffs", std::format("Entering Low Life: within its {:g} s {:.0f}% of the time", load.lowWindow, share * 100.0));
+    return r;
+}
+
 static SkillDpsResult mainSkillDpsCycled(const BuildState& build) {
-    if (!build.berserkCycle) return commandTimeline(build, mainSkillDpsOnce(build));
+    if (!build.berserkCycle) return commandTimeline(build, withLowLifeEntries(build));
     CycleLife life;
     SkillDpsResult r = berserkCycle(build, life);
     if (!life.known) return r;   // no line reads the Life swing
@@ -1611,6 +1643,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
             const LifeSwing& part = berserk ? life.berserk : life.building;
             for (const char* var : {"missing life", "life lost"})
                 if (!build.config.var(var)) s.config.vars[var] = part.missingPercent;
+            s.config.vars[kLowLifeEntries] = build.config.varOr(kLowLifeEntries, part.enteredShare);
             const LifeSwing& other = berserk ? life.building : life.berserk;
             const double seconds = berserk ? life.duration : life.buildUp, otherSeconds = berserk ? life.buildUp : life.duration;
             if (!build.config.var("life consumed recently") && life.maxLife > 0.0)
@@ -1824,6 +1857,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
             if (swinging) {
                 for (const char* var : {"missing life", "life lost"})
                     if (!build.config.var(var)) s.config.vars[var] = life.missingPercent;
+                s.config.vars[kLowLifeEntries] = build.config.varOr(kLowLifeEntries, life.enteredShare);
                 if (!build.config.var("life consumed recently") && defences.maxLife > 0.0)
                     s.config.vars["life consumed recently"] =
                         recentAcrossCycle(life.consumedPerSecond, always ? 0.0 : seconds, other.consumedPerSecond, always ? 0.0 : otherSeconds) /

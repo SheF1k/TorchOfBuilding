@@ -389,6 +389,15 @@ void addDefenceDamageLines(std::vector<Rule>& r) {
                          out.back().group = m[3].str();
                          return true;
                      }});
+    // The Brave's Dirge: for its share of the time, from the Life swing (SkillDps.cpp kLowLifeEntries).
+    r.push_back(Rule{re(kStart + "\\+" + kValue + "% additional damage for ([\\d.]+) ?s upon entering low life" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.per = PerStat{.var = "entered low life uptime", .per = 1.0, .exact = true};
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Elixir of Immortality. ASSUMED: the Temporary Mana part is not counted (what fills it is not worked out).
     r.push_back(Rule{re(kStart + "for every temporary life equal to " + kValue + "% of base max life or temporary mana equal to (?:[\\d.]+% of )?base max mana, \\+?" + kValue +
                         "% additional damage, up to \\+?" + kValue + "%" + kEnd),
