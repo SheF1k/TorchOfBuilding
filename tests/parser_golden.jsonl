@@ -2130,7 +2130,7 @@
 {"in":"-40% additional Attack Speed for the Combo Finisher of this skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo finisher","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":-40.0}],"ok":true,"selfScoped":true}
 {"in":"-40% additional Attack Speed for the Combo Starter 2 of this skill","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo starter 2","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":-40.0}],"ok":true,"selfScoped":true}
 {"in":"-40% additional Spirit Magus Skill Damage","mods":[{"requiredTags":1099511627776,"stat":"Damage","type":"Additional","value":-40.0}],"ok":true}
-{"in":"-40% additional damage taken by Synthetic Troop Minions","inert":true,"ok":true}
+{"in":"-40% additional damage taken by Synthetic Troop Minions","mods":[{"requiredTags":35734127902720,"stat":"IncomingDamage","type":"Additional","value":-40.0}],"ok":true}
 {"in":"-42% additional damage taken if more than 15000 Life has been consumed recently","mods":[{"conditions":[{"atLeast":15000.000001,"flag":"","negate":false,"var":"life points consumed recently"}],"stat":"IncomingDamage","type":"Additional","value":-42.0}],"ok":true}
 {"in":"-45% Numbed Effect received","inert":true,"ok":true}
 {"in":"-45% Paralysis Effect received","inert":true,"ok":true}
@@ -2185,15 +2185,15 @@
 {"in":"-80% Demolisher Charge Restoration Speed","mods":[{"stat":"DemolisherRestorationSpeed","type":"Increased","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for manually used Main Skills while Incisive is active","mods":[{"conditions":[{"atLeast":0.0,"flag":"skill triggered","negate":true,"var":""}],"per":{"exact":true,"multiplies":false,"per":1.0,"var":"incisive uptime"},"requiredTags":70368744177664,"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
 {"in":"-80% additional damage for non-Burst skills","mods":[{"conditions":[{"atLeast":0.0,"flag":"burst skill","negate":true,"var":""}],"stat":"Damage","type":"Additional","value":-80.0}],"ok":true}
-{"in":"-80% additional damage taken by Spirit Magi","inert":true,"ok":true}
-{"in":"-80% additional damage taken by Spirit Magi(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"-80% additional damage taken by Spirit Magi","mods":[{"requiredTags":36283883716608,"stat":"IncomingDamage","type":"Additional","value":-80.0}],"ok":true}
+{"in":"-80% additional damage taken by Spirit Magi(Max Active Divinity: 1)","mods":[{"requiredTags":36283883716608,"stat":"IncomingDamage","type":"Additional","value":-80.0}],"ok":true}
 {"in":"-9% additional Physical Damage taken","mods":[{"damageTypes":1,"stat":"IncomingDamage","type":"Additional","value":-9.0}],"ok":true}
 {"in":"-9% additional damage for the supported skill","mods":[{"stat":"Damage","type":"Additional","value":-9.0}],"ok":true,"supportScoped":true}
 {"in":"-9% additional damage taken when any Minion exists (up to -60% additional damage)","mods":[{"conditions":[{"atLeast":0.0,"flag":"summons minions","negate":false,"var":""}],"group":"60","stat":"ElixirTakenLess","type":"Base","value":9.0}],"ok":true}
 {"effectStat":"OriginEffect","in":"-9.15% additional Damage Over Time taken, up to -50% additional damage","mods":[{"stat":"OriginDotMitigation","type":"Base","value":9.15}],"ok":true}
 {"in":"-90 Max Command","mods":[{"stat":"MaxCommand","type":"Base","value":-90.0}],"ok":true}
 {"in":"-90% additional Sweep Slash Damage; +160% additional Steep Strike Damage","mods":[{"stat":"SweepSlashDamage","type":"Additional","value":-90.0},{"stat":"SteepStrikeDamage","type":"Additional","value":160.0}],"ok":true}
-{"in":"-90% additional damage taken by Minions","inert":true,"ok":true}
+{"in":"-90% additional damage taken by Minions","mods":[{"requiredTags":35184372088832,"stat":"IncomingDamage","type":"Additional","value":-90.0}],"ok":true}
 {"in":"-95% Curse effect against you","inert":true,"ok":true}
 {"in":"-99% additional damage for Minions summoned by the supported skill","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":-99.0}],"ok":true}
 {"in":"0.017% additional damage for every 1 point(s) of Growth Minions summoned by the supported skill have","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"spirit magus growth"},"requiredTags":36283883716608,"stat":"Damage","type":"Additional","value":0.017}],"ok":true,"supportScoped":true}
@@ -3264,14 +3264,14 @@
 {"in":"Minion Damage penetrates 15% Elemental Resistance","inert":true,"ok":true}
 {"in":"Minions +20% Attack and Cast Speed when they have Overload","mods":[{"stat":"OverloadSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"Minions +6% additional damage for each type of Aura they are affected by","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":6.0}],"ok":true}
-{"in":"Minions are immune to Cold Damage","inert":true,"ok":true}
-{"in":"Minions are immune to Fire Damage","inert":true,"ok":true}
+{"in":"Minions are immune to Cold Damage","mods":[{"group":"cold","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
+{"in":"Minions are immune to Fire Damage","mods":[{"group":"fire","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
 {"in":"Minions are immune to Frostbite and Freeze","inert":true,"ok":true}
 {"in":"Minions are immune to Frostbite and Freeze(Max Active Divinity: 1)","inert":true,"ok":true}
-{"in":"Minions are immune to Physical Damage(Max Active Divinity: 1)","inert":true,"ok":true}
+{"in":"Minions are immune to Physical Damage(Max Active Divinity: 1)","mods":[{"group":"physical","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
 {"in":"Minions deal 8% additional damage to Life","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":8.0}],"ok":true}
 {"in":"Minions gain Lucky upon a Critical Strike","mods":[{"requiredTags":35184372088832,"stat":"MinionLuckyOnCrit","type":"Flag","value":1.0}],"ok":true}
-{"in":"Minions summoned by the supported skill are immune to damage","inert":true,"ok":true}
+{"in":"Minions summoned by the supported skill are immune to damage","mods":[{"group":"all","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
 {"in":"Minions summoned by the supported skill prepare the Empower Skill every 5 s","inert":true,"ok":true}
 {"in":"Minions summoned by this skill grant +10% Elemental Resistance to you and allies","mods":[{"stat":"ColdResistance","type":"Base","value":10.0},{"stat":"FireResistance","type":"Base","value":10.0},{"stat":"LightningResistance","type":"Base","value":10.0}],"ok":true}
 {"in":"Minions summoned by this skill grant +20% Movement Speed to you and allies","mods":[{"stat":"MovementSpeed","type":"Increased","value":20.0}],"ok":true}
@@ -3432,7 +3432,7 @@
 {"in":"Spell Damage will not additionally reduce Evasion by default","mods":[{"stat":"NoSpellEvasionPenalty","type":"Base","value":1.0}],"ok":true}
 {"in":"Spider Tank Summoning:","inert":true,"ok":true}
 {"in":"Spirit Magi +30% additional Empower Skill Effect","mods":[{"requiredTags":36283883716608,"stat":"EmpowerEffect","type":"Additional","value":30.0}],"ok":true}
-{"in":"Spirit Magi are immune to Elemental Damage","inert":true,"ok":true}
+{"in":"Spirit Magi are immune to Elemental Damage","mods":[{"group":"elemental","requiredTags":36283883716608,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
 {"in":"Spirit Magi become undefeatable","inert":true,"ok":true}
 {"in":"Spirit Magi cannot use the Ultimate. -45% additional Ultimate Damage","mods":[{"requiredTags":36283883716608,"stat":"MagiCannotUseUltimate","type":"Base","value":1.0},{"requiredTags":36283917271040,"stat":"Damage","type":"Additional","value":-45.0}],"ok":true}
 {"in":"Spirit Magi do not lose Nourishment when casting non-Ultimates but do not gain Nourishment bonuses","mods":[{"requiredTags":36283883716608,"stat":"NoNourishmentBonus","type":"Base","value":1.0}],"ok":true}

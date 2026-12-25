@@ -227,6 +227,7 @@ struct LoadContext {
     // --- Minions.cpp ----------------------------------------------------------------------------------------
     void bond();
     void syntheticTroops();
+    void minionStats();
     void mergingStream();
     void spiritMagusTypes();   // Config "spirit magus types": the kinds of Spirit Magus summoned
     void naturesPartyNumbed();

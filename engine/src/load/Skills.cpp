@@ -742,6 +742,7 @@ bool loadAura(BuildState& b, const GameData& data, const std::string& name, int 
     nlohmann::json shared = nlohmann::json::array();
     for (const auto& l : levelText(*card, level)) {
         if (l.is_string() && rxSearch(l.get<std::string>(), kOwnAuraEffect)) addLine(b, l.get<std::string>(), source, {.scope = auraName});
+        else if (l.is_string() && l.get<std::string>().ends_with("Minion Max Life (Not affected by Aura Effects)")) addLine(b, l.get<std::string>(), source);
         else shared.push_back(l);
     }
     for (auto [it, end] = b.auraExtras.equal_range(looseKey(auraName)); it != end; ++it) shared.push_back(it->second);

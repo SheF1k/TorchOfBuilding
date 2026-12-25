@@ -428,6 +428,16 @@ struct BuildState {
         std::vector<double> supportMultipliers;   // 1.1 for "110.0%"
     };
     std::vector<SealedSkill> sealedSkills;
+    // Each skill that summons Synthetic Troops (Modules too) or Spirit Magi, active or passive, with tlidb's Minion stats at its
+    // level, for their defences (MinionDefence.h).
+    struct Summon {
+        std::string name;
+        TagMask tags = 0;
+        bool magus = false;
+        int level = 0, count = 1;
+        double life = 0.0, shield = 0.0, armor = 0.0, resistance = 0.0;   // resistance: %, the same to every type
+    };
+    std::vector<Summon> summons;
     struct Enemy {
         double resistance = 30.0;
         double armorPhysical = 50.0;

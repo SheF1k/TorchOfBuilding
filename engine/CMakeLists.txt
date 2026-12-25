@@ -31,6 +31,7 @@ add_library(tob_engine_objects OBJECT
     src/FullDps.cpp
     src/Defence.cpp
     src/HitSurvival.cpp
+    src/MinionDefence.cpp
     src/Dummy.cpp
     src/DummyColdStart.cpp
     src/DummyChance.cpp

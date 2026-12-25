@@ -518,6 +518,7 @@ struct CalcContext {
     std::vector<double> sheetCritMultiplier;
     SkillDpsResult troopsAndMagi();
     void troopMods();
+    void minionArmor();
     void commandSteps();
     void troopUses();
     void recentlySummoned();

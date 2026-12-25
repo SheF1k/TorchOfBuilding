@@ -1,0 +1,152 @@
+// A Minion's Life and defences: tlidb's Minion stat table at the skill's level (data/json/minions.json: Life 1,500 for a Synthetic
+// Troop and 4,500 for a Spirit Magus from Lv. 20, Armor up to 85,714 at Lv. 30, 60% to every resistance) with the lines that reach
+// Minions: those that name them, their supports', and your auras (owner, 2026-11-07), as in the DPS (mechanics/Troops.cpp).
+//
+// - Max Life = base x increased x additional, as any Life (owner, 2026-11-03).
+// - Armor, resistances and damage-taken lines work as yours. ASSUMED; the table bears it out for Armor: its highest value is
+//   exactly the 80% cap against a level 90 enemy, and Lv. 20's exactly 60%.
+// - Command: -2% additional damage taken a point (tlidb), one multiplier as its damage is (owner, 2026-11-03), at its average.
+// - Bond: -50% additional damage taken a stack (tlidb /cn/). ASSUMED: one source's stacks add (owner's rule for Fortitude,
+//   2026-12-25), so two stacks take no damage.
+// - A Merged Magus' own Life regeneration, 4% (owner, 2026-11-07), is every Magus'. ASSUMED.
+//
+// Not counted: Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
+// known), "removes X% Max Life from Spirit Magi", and enemy penetration or map lines.
+#include "tob/MinionDefence.h"
+
+#include "CalcPasses.h"
+#include "tob/Build.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <string_view>
+
+namespace tob {
+
+namespace {
+
+constexpr double kMaxResistance = 60.0, kResistanceCap = 90.0, kNonPhysicalRate = 60.0, kArmorCap = 0.8, kEnemyLevel = 90.0;   // as yours (Defence.cpp)
+constexpr double kCommandTakenLess = 2.0, kBondTakenLess = 50.0;   // % a point, % a stack
+constexpr double kEnemyCrit = 150.0;                               // %, tlidb "All units"
+
+bool aboutDefence(std::string_view stat) {
+    static constexpr std::string_view kStats[] = {
+        "MaxLife", "MaxEnergyShield", "LifeToEnergyShield", "Armor", "ArmorNonPhysicalRate", "FireResistance", "ColdResistance",
+        "LightningResistance", "ErosionResistance", "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance",
+        "MaxErosionResistance", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "LifeRegenPct", "LifeRegenFlat",
+        "LifeRegenSpeed", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions"};
+    return std::ranges::find(kStats, stat) != std::end(kStats);
+}
+
+// The defence lines that reach the Minions of `s`.
+ModDB reaching(const BuildState& build, const BuildState::Summon& s, const EvalContext& you) {
+    ModDB out;
+    for (const Mod& m : build.mods.mods()) {
+        if (!aboutDefence(m.stat)) continue;
+        if (m.requiredTags & (bit(SkillTag::Minion) | bit(s.magus ? SkillTag::SpiritMagus : SkillTag::SyntheticTroop))) {
+            out.add(m);
+        } else if (m.effectStat == "AuraEffect" && m.skillScope.empty() && build.mods.applies(m, you)) {
+            Mod own = m;   // at your Aura Effect, in full where you take less of it yourself
+            const double received = build.mods.auraReceivedScale(m, you);
+            own.value = received > 0.0 ? build.mods.effectiveValue(m, you) / received : 0.0;
+            own.effectStat.clear();
+            own.per = {};
+            own.conditions.clear();
+            out.add(std::move(own));
+        }
+    }
+    return out;
+}
+
+double scaled(const ModDB& db, const char* stat, double base, const EvalContext& ctx) {
+    return (base + db.sum(ModType::Base, {stat}, ctx)) * (1.0 + db.sum(ModType::Increased, {stat}, ctx) / 100.0) * db.more({stat}, ctx);
+}
+
+// "Minions are immune to Fire Damage", "... to Elemental Damage", "... immune to damage".
+bool immuneTo(const ModDB& db, const EvalContext& ctx, std::string_view type, bool elemental) {
+    return std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        return m.stat == "MinionImmune" && db.applies(m, ctx) && (m.group == "all" || m.group == type || (elemental && m.group == "elemental"));
+    });
+}
+
+MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, const Defences& yours) {
+    MinionDefences d;
+    d.skill = s.name;
+    d.magus = s.magus;
+    d.level = s.level;
+    d.count = s.count;
+    const EvalContext you{0, 0, &build.config, "", nullptr};
+    const ModDB db = reaching(build, s, you);
+    const EvalContext ctx{s.tags | bit(SkillTag::Minion), 0, &build.config, s.name, nullptr};
+    auto base = [&](const char* stat) { return db.sum(ModType::Base, {stat}, ctx); };
+
+    d.maxLife = scaled(db, "MaxLife", s.life + base("PlayerLifeToMinions") / 100.0 * yours.maxLife, ctx);
+    d.maxEnergyShield = scaled(db, "MaxEnergyShield", s.shield + base("PlayerShieldToMinions") / 100.0 * yours.maxEnergyShield, ctx) +
+                        d.maxLife * base("LifeToEnergyShield") / 100.0;
+
+    // Stone Refinement: "100% of the bonus and additional bonus to the Summoner's Armor is also applied". Your flat Armor is not.
+    const double share = base("SummonerArmorShare") / 100.0;
+    const double increased = db.sum(ModType::Increased, {"Armor"}, ctx) + share * build.mods.sum(ModType::Increased, {"Armor"}, you);
+    d.armor = std::max(0.0, (s.armor + base("Armor")) * (1.0 + increased / 100.0) * db.more({"Armor"}, ctx) *
+                                (1.0 + share * (build.mods.more({"Armor"}, you) - 1.0)));
+    const double level = std::min(build.config.varOr("enemy level", kEnemyLevel), kEnemyLevel);
+    const double reduction = d.armor / (0.9 * d.armor + 3000.0 + 300.0 * level);
+    d.armorReduction = std::min(kArmorCap, reduction);
+    d.armorReductionNonPhysical = std::min(kArmorCap, reduction * (kNonPhysicalRate + base("ArmorNonPhysicalRate")) / 100.0);
+
+    auto resistance = [&](const std::string& kind) {
+        Defences::Resistance r;
+        r.total = s.resistance + base((kind + "Resistance").c_str());
+        r.max = std::min(kResistanceCap, kMaxResistance + base(("Max" + kind + "Resistance").c_str()));
+        r.effective = std::min(r.total, r.max);
+        return r;
+    };
+    d.fire = resistance("Fire");
+    d.cold = resistance("Cold");
+    d.lightning = resistance("Lightning");
+    d.erosion = resistance("Erosion");
+
+    double states = 1.0;
+    if (!s.magus) states *= 1.0 - std::clamp(build.config.varOr("command", 0.0) * kCommandTakenLess / 100.0, 0.0, 1.0);
+    if (build.config.flag("having bond")) states *= 1.0 - std::clamp(build.config.varOr("stack of bond", 0.0) * kBondTakenLess / 100.0, 0.0, 1.0);
+    auto lines = [&](const char* specific, DamageType type) {
+        EvalContext typed = ctx;
+        typed.damageTypes = bit(type);
+        return states * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"IncomingDamage", specific}, typed) / 100.0) *
+               db.more({"IncomingDamage", specific}, typed);
+    };
+    const double pool = d.maxLife + d.maxEnergyShield;
+    const double crit = build.config.varOr("enemy critical strike damage", kEnemyCrit) / 100.0;
+    auto survived = [&](double taken) { return taken > 0.0 ? pool / taken : std::numeric_limits<double>::infinity(); };
+    const struct { std::string_view name; DamageType type; double resistance; bool elemental; } kTypes[] = {
+        {"physical", DamageType::Physical, 0.0, false}, {"fire", DamageType::Fire, d.fire.effective, true},
+        {"cold", DamageType::Cold, d.cold.effective, true}, {"lightning", DamageType::Lightning, d.lightning.effective, true},
+        {"erosion", DamageType::Erosion, d.erosion.effective, false}};
+    d.takenLess = 1.0;
+    for (std::size_t i = 0; i < d.types.size(); ++i) {
+        const auto& t = kTypes[i];
+        const double passes = immuneTo(db, ctx, t.name, t.elemental) ? 0.0 : 1.0 - t.resistance / 100.0;
+        const double hit = lines("IncomingHitDamage", t.type);
+        d.takenLess = std::min(d.takenLess, 1.0 - hit);
+        d.types[i].taken = passes * hit * (1.0 - (t.type == DamageType::Physical ? d.armorReduction : d.armorReductionNonPhysical));
+        d.types[i].maxHit = survived(d.types[i].taken);
+        d.types[i].maxCritHit = d.types[i].maxHit / std::max(1.0, crit);
+        d.types[i].dot = survived(passes * lines("IncomingDotDamage", t.type));
+    }
+
+    const double speed = (1.0 + db.sum(ModType::Increased, {"LifeRegenSpeed"}, ctx) / 100.0) * db.more({"LifeRegenSpeed"}, ctx);
+    const double regen = d.maxLife * ((s.magus ? calc::kMagusLifeRegen : 0.0) + base("LifeRegenPct")) / 100.0 + base("LifeRegenFlat");
+    d.lifePerSecond = std::max(0.0, regen * speed) + d.maxLife * base("MinionRestore") / 100.0;
+    return d;
+}
+
+} // namespace
+
+std::vector<MinionDefences> minionDefences(const BuildState& build, const Defences& yours) {
+    std::vector<MinionDefences> out;
+    for (const BuildState::Summon& s : build.summons) out.push_back(ofSummon(build, s, yours));
+    return out;
+}
+
+} // namespace tob

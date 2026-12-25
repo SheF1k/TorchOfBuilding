@@ -8,6 +8,7 @@
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
 
+#include "tob/MinionDefence.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/HitSurvival.h"
@@ -336,6 +337,12 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
     if (const tob::HitSurvival s = tob::hitSurvival(d); d.injuryBuffer > 0.0 || d.held > 0.0 || d.enemyHitEvery > 0.0)
         std::cout << "  Injury Buffer " << d.injuryBuffer << "%: hits survived after mitigation " << s.impact << " on impact, " << s.full
                   << " in full, " << s.repeated << " every " << d.enemyHitEvery << " s\n";
+    for (const tob::MinionDefences& m : tob::minionDefences(b, d)) {
+        std::cout << "  Minions of " << m.skill << " (" << m.count << ", Lv. " << m.level << "): Life " << m.maxLife << ", Energy Shield " << m.maxEnergyShield
+                  << ", Armor " << m.armor << " (" << m.armorReduction * 100 << "%), Life a second " << m.lifePerSecond << ", max hits";
+        for (const auto& t : m.types) std::cout << " " << t.maxHit;
+        std::cout << "\n";
+    }
     for (const tob::Defences::Seal& seal : d.seals)
         std::cout << "  seal " << seal.skill << ": " << seal.percent << "% of " << (seal.life ? "Life" : "Mana") << "\n";
     for (const tob::AilmentDps& a : r.ailments) std::cout << "  ailment " << a.name << ": " << a.dps << "\n";

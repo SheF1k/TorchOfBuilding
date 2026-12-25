@@ -178,6 +178,10 @@ static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, cons
           "the button turns Max hit to hits that crit");
     button->click();
     check(grid() == normal, "and back to normal hits");
+    // Her Module's Minions are immune to damage (Modularization: Sever).
+    const QString all = normal.join('\n');
+    check(all.contains("Your Minions: the biggest hit each survives") && all.contains("Ratlin Stormer Captain<") && all.contains(">Immune<"),
+          "your Minions' Life and max hits show under yours");
 }
 
 // The hero trait's figures: the same rows on Main and in the Sheet (the check's build is a Sage: her Elixirs' uptimes).

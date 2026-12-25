@@ -47,6 +47,9 @@ Defences and recovery
 - Defences that also change DPS count: Witch's Cauldron, Elixir of Immortality's damage, Preparation's Max Energy Shield, Ice
   Pulse's Life cost, Obscure's Blur Rating, Blur from the Energy Shield Charge, and Ghost Slaughter's Fervor for Life.
 - The Brave's Dirge's damage after entering Low Life counts for as often as your own costs and recovery take your Life there.
+- The Main tab shows what your Synthetic Troops and Spirit Magi survive: their Life, Energy Shield, recovery and biggest hit
+  of each type, with Command, Bond, their supports, your auras and the lines that name Minions.
+- Peril of Synthetic Troops, Synthetic Troop: Force Field and Stone Refinement's damage for a Rock Magus' Armor count.
 - Interlocking Soul's Life for each Minion attack counts in what you spend.
 - Life and Energy Shield your own skills and gear take count in the hits over time, and the Main tab shows them a second.
 - With Magister's Dirge, max hit counts the 60% of Energy Shield that is always there. Strange Snow's Life likewise.

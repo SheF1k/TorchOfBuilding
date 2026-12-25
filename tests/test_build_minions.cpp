@@ -1,6 +1,8 @@
 // Build tests: Synthetic Troops, Modules, Spirit Magi and the follower.
 #include "build_fixtures.h"
 
+#include "tob/MinionDefence.h"
+
 #include <optional>
 
 using namespace tob;
@@ -1423,4 +1425,108 @@ TEST_CASE("Origin of Thunder gains an additional effect: yours and your Minions'
     const double magus = run("Summon Thunder Magus", "", {}).dps;
     REQUIRE(magus > 0.0);
     CHECK(run("Summon Thunder Magus", "Summon Thunder Magus", {line}).dps == Approx(run("Summon Thunder Magus", "Summon Thunder Magus", {}).dps * 1.12));
+}
+
+TEST_CASE("Minions' own Life and defences") {
+    const GameData& data = gameData();
+    auto summon = [](const char* name, int level = 20, std::vector<std::string> supports = {}) {
+        nlohmann::json skill = {{"name", name}, {"level", level}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) skill["supports"].push_back({{"name", s}, {"level", 20}});
+        return skill;
+    };
+    auto load = [&](std::vector<nlohmann::json> active, std::vector<std::string> lines = {}, nlohmann::json config = nlohmann::json::object(),
+                    std::vector<nlohmann::json> passive = {}) {
+        return loadBuild(data, {{"skills", {{"main", active[0]["name"]}, {"active", active}, {"passive", passive}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                {"config", config}});
+    };
+    auto of = [](const BuildState& b, std::size_t i = 0) { return minionDefences(b, calculateDefences(b)).at(i); };
+    enum { Physical, Fire, Cold, Lightning, Erosion };
+    const nlohmann::json guard = summon("Summon Machine Guard");
+
+    // tlidb's table: 1,500 Life, 39,130 Armor (60% against a level 90 enemy), 60% to every resistance; no Regeneration.
+    const MinionDefences plain = of(load({guard}));
+    CHECK(plain.skill == "Summon Machine Guard");
+    CHECK(plain.count == 4);
+    CHECK(plain.maxLife == 1500.0);
+    CHECK(plain.armorReduction == Approx(0.6).epsilon(0.001));
+    CHECK(plain.fire.effective == 60.0);
+    CHECK(plain.types[Physical].maxHit == Approx(1500 / 0.4).epsilon(0.001));
+    CHECK(plain.types[Fire].maxHit == Approx(1500 / (0.4 * (1 - 0.36))).epsilon(0.001));
+    CHECK(plain.types[Fire].dot == Approx(1500 / 0.4));
+    CHECK(plain.types[Fire].maxCritHit == Approx(plain.types[Fire].maxHit / 1.5));
+    CHECK(plain.lifePerSecond == 0.0);
+    // Levels past 20 give Armor, not Life: the 80% cap at Lv. 30. A Spirit Magus has three times the Life, and regenerates 4%.
+    const MinionDefences high = of(load({summon("Summon Machine Guard", 30)}));
+    CHECK(high.maxLife == 1500.0);
+    CHECK(high.armorReduction == Approx(0.8).epsilon(0.0001));
+    const MinionDefences magus = of(load({guard}, {}, nlohmann::json::object(), {summon("Summon Frost Magus")}), 1);
+    CHECK(magus.magus);
+    CHECK(magus.maxLife == 4500.0);
+    CHECK(magus.lifePerSecond == Approx(180.0));
+
+    // Only lines that name Minions reach them, each kind its own.
+    auto with = [&](std::string line) { return of(load({guard}, {std::move(line)})); };
+    CHECK(with("+50% Max Life").maxLife == 1500.0);
+    CHECK(with("+50% Armor").armor == plain.armor);
+    CHECK(with("-20% additional damage taken").types[Fire].maxHit == Approx(plain.types[Fire].maxHit));
+    CHECK(with("+20% Minion Max Life").maxLife == Approx(1800.0));
+    CHECK(with("-90% additional damage taken by Minions").types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 10));
+    CHECK(with("-40% additional damage taken by Synthetic Troop Minions").types[Cold].maxHit == Approx(plain.types[Cold].maxHit / 0.6));
+    CHECK(with("-80% additional damage taken by Spirit Magi").types[Cold].maxHit == Approx(plain.types[Cold].maxHit));
+    CHECK(std::isinf(with("Minions are immune to Fire Damage").types[Fire].maxHit));
+    CHECK(with("Minions are immune to Fire Damage").types[Cold].maxHit == Approx(plain.types[Cold].maxHit));
+    CHECK(with("Adds 14% of Max Life to Minion Energy Shield").maxEnergyShield == Approx(210.0));
+    CHECK(with("3% Minion Life Regeneration per second").lifePerSecond == Approx(45.0));
+    const MinionDefences resisting = with("+20% Minion Elemental Resistance");   // past the 60% max: no use
+    CHECK(resisting.fire.total == 80.0);
+    CHECK(resisting.fire.effective == 60.0);
+    // None of them is yours.
+    const Defences yours = calculateDefences(load({guard}, {"-90% additional damage taken by Minions", "+20% Minion Elemental Resistance", "Adds 14% of Max Life to Minion Energy Shield"}));
+    CHECK(yours.fire.total == calculateDefences(load({guard})).fire.total);
+    CHECK(yours.maxEnergyShield == 0.0);
+    CHECK(yours.fireEhp.maxHit == Approx(calculateDefences(load({guard})).fireEhp.maxHit));
+
+    // Command: -2% additional damage taken a point; Bond: -50% a stack.
+    const nlohmann::json command = {{"vars", {{"command", 30}}}};
+    CHECK(of(load({guard}, {}, command)).types[Physical].maxHit == Approx(plain.types[Physical].maxHit / 0.4));
+    CHECK(of(load({guard}, {}, {{"vars", {{"stack of bond", 1}}}, {"flags", {"having bond"}}})).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 2));
+
+    // Supports, for their own skill's Minions only, on a skill that is not the main one too.
+    const BuildState two = load({guard, summon("Summon Spider Tank", 20, {"Defense Form"})});
+    CHECK(of(two, 0).maxLife == 1500.0);
+    CHECK(of(two, 1).maxLife == Approx(1500 * 1.1475));
+    CHECK(of(two, 1).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 1.1475 / 0.855));
+    nlohmann::json field = guard;
+    field["supports"] = {{{"name", "Synthetic Troop: Force Field (Magnificent)"}, {"stars", 1},
+                          {"lines", {"+90% Max Life as Energy Shield for Minions summoned by the supported skill when having at least 30 Command"}}}};
+    CHECK(of(load({field}, {}, command)).maxEnergyShield == Approx(1350.0));
+    CHECK(of(load({field})).maxEnergyShield == 0.0);
+}
+
+TEST_CASE("Minions' Life and Armor in their damage") {
+    const GameData& data = gameData();
+    // Peril of Synthetic Troops: shares of your own Max Life and Energy Shield on their base.
+    nlohmann::json build = {{"skills", {{"main", "Summon Machine Guard"}, {"active", {{{"name", "Summon Machine Guard"}}}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                        {"lines", {"+1000 Max Energy Shield", "[Peril of Synthetic Troops] Adds 9% of the player's Max Life to the Base Life of Synthetic Troop Minions",
+                                                   "Adds 6% of the player's Max Energy Shield to the Base Energy Shield of Synthetic Troop", "+20% Minion Max Life"}}}}}};
+    const BuildState peril = loadBuild(data, build);
+    CHECK(peril.config.varOr("synthetic troop max life", 0.0) == Approx((1500 + 0.09 * calculateDefences(peril).maxLife) * 1.2));
+    CHECK(peril.config.varOr("synthetic troop max energy shield", 0.0) == Approx(60.0));
+
+    // Stone Refinement: +1% damage for every 2300 Armor the Magus has, your Armor bonuses on it as well (a line its card always gives).
+    auto rock = [&](std::vector<std::string> lines, std::vector<std::string> gear) {
+        nlohmann::json skill = {{"name", "Summon Rock Magus"}, {"level", 20},
+                                {"supports", {{{"name", "Summon Rock Magus: Stone Refinement (Noble)"}, {"stars", 1}, {"lines", lines}}}}};
+        nlohmann::json b = {{"skills", {{"main", "Summon Rock Magus"}, {"active", {skill}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", gear}}}}};
+        return calculateMainSkillDps(loadBuild(data, b)).uncappedDps;
+    };
+    const std::string shared = "100% of the bonus and additional bonus to the Summoner's Armor is also applied to Minions summoned by the supported skill",
+                      damage = "+1% additional damage for Minions summoned by the supported skill for every 2300 Armor they have, up to 75%";
+    const double none = rock({shared}, {});
+    REQUIRE(none > 0.0);
+    CHECK(rock({shared, damage}, {}) == Approx(none * (1 + std::floor(39130 / 2300.0) / 100)).epsilon(0.001));
+    CHECK(rock({shared, damage}, {"+100% Armor"}) == Approx(none * (1 + std::floor(2 * 39130 / 2300.0) / 100)).epsilon(0.001));
 }

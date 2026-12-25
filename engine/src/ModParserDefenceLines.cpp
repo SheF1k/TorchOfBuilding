@@ -502,6 +502,73 @@ void addMitigationLines(std::vector<Rule>& r) {
                      }});
 }
 
+// The Minions' own defences (MinionDefence.cpp). Lines "for Minions summoned by the supported skill" come here without those words
+// (ModParser.cpp minionLine), which gives them the Minion tag.
+void addMinionDefences(std::vector<Rule>& r) {
+    using Out = std::vector<Mod>;
+    auto minions = [](Mod mod, const std::string& who = "minion") {
+        mod.requiredTags |= bit(SkillTag::Minion);
+        if (who.starts_with("synthetic")) mod.requiredTags |= bit(SkillTag::SyntheticTroop);
+        if (who.starts_with("spirit")) mod.requiredTags |= bit(SkillTag::SpiritMagus);
+        return mod;
+    };
+    const std::string who = "(minions|synthetic troop minions|spirit magi)";
+    r.push_back(Rule{re(kStart + "-" + kValue + "% additional damage taken by " + who + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("IncomingDamage", ModType::Additional, -std::stod(m[1].str())), m[2].str()));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + who + " are immune to (physical|fire|cold|lightning|erosion|elemental) damage" + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("MinionImmune", ModType::Base, 1.0), m[1].str()));
+                         out.back().group = m[2].str();
+                         return true;
+                     }});
+    r.push_back(Rule{re("^minions summoned by the supported skill are immune to damage" + kEnd), [=](const std::smatch&, Out& out, std::string&) {
+                         out.push_back(minions(make("MinionImmune", ModType::Base, 1.0)));   // Modularization: Sever
+                         out.back().group = "all";
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "\\+?" + kValue + "% minion elemental resistance" + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         for (const char* stat : {"FireResistance", "ColdResistance", "LightningResistance"})
+                             out.push_back(minions(make(stat, ModType::Base, std::stod(m[1].str()))));
+                         return true;
+                     }});
+    r.push_back(Rule{re(kStart + "adds " + kValue + "% of max life to minion energy shield" + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("LifeToEnergyShield", ModType::Base, std::stod(m[1].str()))));
+                         return true;
+                     }});
+    // Synthetic Troop: Force Field.
+    r.push_back(Rule{re("^\\+?" + kValue + "% max life as energy shield for minions summoned by the supported skill when having at least (\\d+) command" + kEnd),
+                     [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("LifeToEnergyShield", ModType::Base, std::stod(m[1].str()))));
+                         out.back().conditions.push_back({{}, false, "command", std::stod(m[2].str())});
+                         return true;
+                     }});
+    // Peril of Synthetic Troops.
+    r.push_back(Rule{re(kStart + "adds " + kValue + "% of the player's max (life|energy shield) to the base (?:life|energy shield) of synthetic troop(?: minions)?" + kEnd),
+                     [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make(m[2].str() == "life" ? "PlayerLifeToMinions" : "PlayerShieldToMinions", ModType::Base, std::stod(m[1].str())), "synthetic"));
+                         return true;
+                     }});
+    // Prayer, for its share of the time (LoadContext::readDefensive).
+    r.push_back(Rule{re("^synthetic troop minions restore \\+?" + kValue + "% of max life per second(?: while the skill lasts)?" + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("MinionRestore", ModType::Base, std::stod(m[1].str())), "synthetic"));
+                         return true;
+                     }});
+    // Stone Refinement: its Magi's Armor, and the damage it gives them.
+    r.push_back(Rule{re("^" + kValue + "% of the bonus and additional bonus to the summoner's armor is also applied to minions summoned by the supported skill" + kEnd),
+                     [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("SummonerArmorShare", ModType::Base, std::stod(m[1].str()))));
+                         return true;
+                     }});
+    r.push_back(Rule{re("^\\+?" + kValue + "% additional damage for every " + kValue + " armor they have, up to \\+?([\\d.]+)%" + kEnd), [=](const std::smatch& m, Out& out, std::string&) {
+                         out.push_back(minions(make("Damage", ModType::Additional, std::stod(m[1].str()))));
+                         PerStat per{"minion armor", std::stod(m[2].str())};
+                         per.limit = std::stod(m[3].str());
+                         out.back().per = per;
+                         return true;
+                     }});
+}
+
 } // namespace
 
 void addDefenceLineRules(std::vector<Rule>& r) {
@@ -511,6 +578,7 @@ void addDefenceLineRules(std::vector<Rule>& r) {
     addTakenLines(r);
     addMitigationLines(r);
     addDefenceDamageLines(r);
+    addMinionDefences(r);
     addTemporaryLines(r);
     addFatalLines(r);
     addCastEffects(r);

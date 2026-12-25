@@ -4,6 +4,7 @@
 #include "CalcContext.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
+#include "tob/MinionDefence.h"
 
 namespace tob::calc {
 
@@ -39,6 +40,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
+    minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
     troopSkillMods();   // Troops.cpp
     fullBloom();   // Magi.cpp
@@ -49,6 +51,13 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopAilments();   // Troops.cpp
     troopSheet();   // Troops.cpp
     return r;
+}
+
+// "+1% additional damage for every 2300 Armor they have" (Stone Refinement).
+void CalcContext::minionArmor() {
+    if (cfg.var("minion armor") || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "minion armor"; })) return;
+    for (const MinionDefences& d : minionDefences(build, r.defences))
+        if (d.skill == s.name) cfg.vars["minion armor"] = d.armor;
 }
 
 void CalcContext::troopMods() {

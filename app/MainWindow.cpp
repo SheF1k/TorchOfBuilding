@@ -34,6 +34,7 @@
 #include "Wording.h"
 #include "StatRows.h"
 
+#include "tob/MinionDefence.h"
 #include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
@@ -2032,6 +2033,38 @@ void MainWindow::openAdvancedDummy() {
     }
 }
 
+// What your Synthetic Troops and Spirit Magi live through (tob/MinionDefence.h), three summon skills side by side.
+static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& minions, bool crit) {
+    if (minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("Immune"); };
+    rows->addNote(QString("<span style='color:%1'>Your Minions: the biggest %2 each survives</span>")
+                      .arg(theme::css(theme::current().muted), crit ? "hit, before its Critical Strike," : "hit"));
+    constexpr std::size_t kSideBySide = 3;
+    for (std::size_t from = 0; from < minions.size(); from += kSideBySide) {
+        const std::size_t to = std::min(minions.size(), from + kSideBySide);
+        QStringList header{""};
+        std::vector<QStringList> grid;
+        auto row = [&](const QString& name, auto value) {
+            QStringList cells{name};
+            for (std::size_t i = from; i < to; ++i) cells << value(minions[i]);
+            grid.push_back(cells);
+        };
+        auto any = [&](double tob::MinionDefences::*what) {
+            return std::any_of(minions.begin() + from, minions.begin() + to, [&](const tob::MinionDefences& m) { return m.*what >= 0.5; });
+        };
+        for (std::size_t i = from; i < to; ++i)
+            header << QString::fromStdString(minions[i].skill).remove(QRegularExpression("^(Summon |Module: )"));
+        row("Life", [&](const auto& m) { return whole(m.maxLife); });
+        if (any(&tob::MinionDefences::maxEnergyShield)) row("Energy Shield", [&](const auto& m) { return whole(m.maxEnergyShield); });
+        if (any(&tob::MinionDefences::lifePerSecond)) row("Life a second", [&](const auto& m) { return whole(m.lifePerSecond); });
+        const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
+        for (std::size_t t = 0; t < std::size(types); ++t)
+            row(types[t], [&](const auto& m) { return whole(crit ? m.types[t].maxCritHit : m.types[t].maxHit); });
+        rows->addGrid(header, grid);
+    }
+}
+
 // Hits taken with Injury Buffer (tob/HitSurvival.h): the biggest one of each type you live through at the moment it lands,
 // and once its delayed part is spent; with the Config's enemy hit interval, also the biggest one taken again and again.
 static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
@@ -2225,6 +2258,7 @@ void MainWindow::showDefenceRows() {
         ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
     defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
     addHitSurvival(defenceStats_, d);
+    addMinions(defenceStats_, tob::minionDefences(state_, d), critHit);
     defenceStats_->end();
 }
 
