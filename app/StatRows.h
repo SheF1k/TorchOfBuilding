@@ -3,6 +3,7 @@
 #include <QFrame>
 #include <QStringList>
 
+#include <functional>
 #include <vector>
 
 class QLabel;
@@ -27,6 +28,7 @@ public:
     // A paragraph of rich text (a caption, the headline figure, a note); setHtml clears first.
     void addNote(const QString& html);
     void setHtml(const QString& html);
+    std::function<void(const QString& href)> onLink;   // a link in a note was clicked
     // A row: name and value (shown bold).
     void addRow(const QString& name, const QString& value);
     // A table: a muted header row, then rows in boxes; the first column left, the others right, the second bold.

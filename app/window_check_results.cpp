@@ -1,10 +1,10 @@
-// The window check's results area: the numbers Calcs shows, and the search boxes of the Sheet and the Affixes tab.
+// The window check's results area: the numbers Calcs shows, the Sheet's search box and Main's list of affixes left out.
 #include "window_check.h"
 
 #include "MainWindow.h"
 
 #include <QApplication>
-#include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QFrame>
 #include <QLabel>
@@ -22,7 +22,7 @@
 #include <functional>
 #include <utility>
 
-// Opens a results tab; the Sheet, Calcs and Affixes are filled as they are opened.
+// Opens a results tab; the Sheet and Calcs are filled as they are opened.
 static void openResults(MainWindow& w, const QString& title) {
     if (auto* tabs = w.findChild<QTabWidget*>("resultTabs"))
         for (int i = 0; i < tabs->count(); ++i)
@@ -119,24 +119,44 @@ static void checkSearches(MainWindow& w, const std::function<void(bool, const QS
         sheetSearch->clear();
         check(visibleLeaves().second == 0, "clearing the Sheet search shows every row again");
     }
-    openResults(w, "Affixes");
-    QLineEdit* lineSearch = windowcheck::searchBox(w, "Search affixes");
-    QTableWidget* table = lineSearch ? lineSearch->parentWidget()->findChild<QTableWidget*>() : nullptr;
-    if (lineSearch && table) {
-        for (QComboBox* c : lineSearch->parentWidget()->findChildren<QComboBox*>()) c->setCurrentText("All");
-        const int all = table->rowCount();
-        lineSearch->setText("Spell Damage");
-        bool every = table->rowCount() > 0;
-        for (int r = 0; r < table->rowCount(); ++r)
-            every = every && (table->item(r, 1)->text().contains("Spell Damage", Qt::CaseInsensitive) ||
-                              table->item(r, 2)->text().contains("Spell Damage", Qt::CaseInsensitive) ||
-                              table->item(r, 3)->text().contains("Spell Damage", Qt::CaseInsensitive));
-        check(every && table->rowCount() < all,
-              QString("Affixes search keeps %1 of %2 affixes, all matching").arg(table->rowCount()).arg(all));
-    } else {
-        check(false, "the Affixes tab has a search box");
-    }
     openResults(w, "Main");
+}
+
+// Main's note of affixes left out: there only when some are, and its link lists them with their source and reason.
+static void checkUnsupported(windowcheck::Run& run) {
+    MainWindow& w = run.w;
+    auto settle = [&w] {
+        windowcheck::wait(50);
+        while (w.recalculationWaits()) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    auto note = [&w]() -> QLabel* {
+        for (QLabel* l : w.findChildren<QLabel*>())
+            if (l->isVisibleTo(&w) && l->text().contains("href='unsupported'")) return l;
+        return nullptr;
+    };
+    openResults(w, "Main");
+    run.check(!note(), "no note of affixes left out while every affix is read");
+    const QString before = run.box->toPlainText(), line = "+5% Unreadable Line";
+    run.box->setPlainText(before + "\n" + line);
+    settle();
+    QLabel* label = note();
+    run.check(label && label->text().contains("1 affix is"), "an affix that is not read gives Main its note");
+    if (label) {
+        emit label->linkActivated("unsupported");
+        auto* dialog = w.findChild<QDialog*>("unsupportedAffixes");
+        auto* table = dialog ? dialog->findChild<QTableWidget*>() : nullptr;
+        run.check(table && table->rowCount() == 1 && table->item(0, 0)->text() == line && !table->item(0, 1)->text().isEmpty() &&
+                      !table->item(0, 2)->text().isEmpty(),
+                  "its link lists the affix with its source and reason");
+        if (const QString dir = qEnvironmentVariable("TOB_RESULTS_SHOTS"); dialog && !dir.isEmpty()) {
+            w.grab().save(QDir(dir).filePath("note.png"));
+            dialog->grab().save(QDir(dir).filePath("unsupported.png"));
+        }
+        if (dialog) dialog->close();
+    }
+    run.box->setPlainText(before);
+    settle();
+    run.check(!note(), "the note goes once the affix does");
 }
 
 // The Max hit (crit) button: off at the start, and it turns the Max hit column to crits and back.
@@ -218,5 +238,6 @@ void windowcheck::results(Run& run) {
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);
+    checkUnsupported(run);
     checkHiddenTabs(run);
 }
