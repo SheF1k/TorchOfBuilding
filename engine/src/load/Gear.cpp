@@ -19,12 +19,12 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
     double speedBase = 0.0, speedInc = 0.0, critBase = 0.0, critInc = 0.0;
     // The weapon's implicit crit is written without a sign ("500 Critical Strike Rating"); global
     // crit rating on the same item always has one ("+55 Spell Critical Strike Rating").
-    static const std::regex kBaseCrit(R"(^\s*(\d+(?:\.\d+)?) critical strike rating\s*$)", std::regex::icase);
+    static const Re kBaseCrit(R"(^\s*(\d+(?:\.\d+)?) critical strike rating\s*$)", Re::NoCase);
 
     for (const auto& l : lines) {
         const std::string line = l.get<std::string>();
         std::smatch m;
-        if (std::regex_match(line, m, kBaseCrit)) {
+        if (rxMatch(line, m, kBaseCrit)) {
             critBase += std::stod(m[1].str());
             b.lines.push_back({source, line, true, false, ""});
             continue;
@@ -73,36 +73,38 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
 // range text ("+1% additional damage per (2–3) Fervor Rating") with any number in each range.
 std::vector<std::vector<std::size_t>> graftLines(const nlohmann::json& item) {
     std::vector<std::vector<std::size_t>> out;
-    const nlohmann::json organ = item.value("craft", nlohmann::json::object()).value("organ", nlohmann::json::object());
+    const nlohmann::json& organ = obj(obj(item, "craft"), "organ");
     if (!organ.is_object()) return out;
-    const nlohmann::json lines = arr(item, "lines");
+    const nlohmann::json& lines = arr(item, "lines");
     std::vector<bool> taken(lines.size(), false);
-    static const std::regex kRange(R"(\(([+-]?[\d.]+)(?:–|-)([+-]?[\d.]+)\))");
-    static const std::regex kSpecial(R"([.^$|()\[\]{}*+?\\])");
+    static const Re kRange(R"(\(([+-]?[\d.]+)(?:–|-)([+-]?[\d.]+)\))");
+    static const Re kSpecial(R"([.^$|()\[\]{}*+?\\])");
     for (const auto& graft : arr(organ, "lines")) {
-        std::vector<std::regex> wanted;
+        std::vector<std::function<bool(const std::string&)>> wanted;
         if (graft.contains("resolved"))
-            for (const auto& r : graft["resolved"]) wanted.emplace_back(std::regex_replace(r.get<std::string>(), kSpecial, "\\$&"));
+            for (const auto& r : graft["resolved"]) wanted.push_back([text = r.get<std::string>()](const std::string& line) { return line == text; });
         else {
             std::string text = graft.value("text", "");
             for (std::size_t bar; !text.empty();) {
                 bar = text.find(" | ");
                 const std::string part = text.substr(0, bar);
                 std::string pattern;
-                std::sregex_iterator it(part.begin(), part.end(), kRange), end;
+                std::sregex_iterator it(part.begin(), part.end(), kRange.regex()), end;
                 std::size_t last = 0;
                 for (; it != end; ++it) {
-                    pattern += std::regex_replace(part.substr(last, it->position() - last), kSpecial, "\\$&") + R"([+-]?[\d.]+)";
+                    pattern += rxReplace(part.substr(last, it->position() - last), kSpecial, "\\$&") + R"([+-]?[\d.]+)";
                     last = it->position() + it->length();
                 }
-                wanted.emplace_back(pattern + std::regex_replace(part.substr(last), kSpecial, "\\$&"));
+                wanted.push_back([whole = std::regex(pattern + rxReplace(part.substr(last), kSpecial, "\\$&"))](const std::string& line) {
+                    return std::regex_match(line, whole);
+                });
                 text = bar == std::string::npos ? std::string() : text.substr(bar + 3);
             }
         }
         std::vector<std::size_t> found;
-        for (const std::regex& w : wanted)
+        for (const auto& w : wanted)
             for (std::size_t i = 0; i < lines.size(); ++i)
-                if (!taken[i] && lines[i].is_string() && std::regex_match(lines[i].get<std::string>(), w)) {
+                if (!taken[i] && lines[i].is_string() && w(lines[i].get_ref<const std::string&>())) {
                     taken[i] = true;
                     found.push_back(i);
                     break;
@@ -122,7 +124,7 @@ void LoadContext::weaponConditions() {
     bool offHandWorn = false;
     std::set<std::string> weaponTypes;   // Bladerunner's Dirge: "each unique type of weapon equipped" (owner, 2026-11-07)
     std::vector<std::string> handTypes;  // Feline Fury: both hands' weapon types (shields left out)
-    for (const auto& item : build.value("items", nlohmann::json::array())) {
+    for (const auto& item : arr(build, "items")) {
         const std::string slot = item.value("slot", "");
         if (slot != "Main Hand" && slot != "Off Hand") continue;
         offHandWorn = offHandWorn || slot == "Off Hand";
@@ -154,7 +156,7 @@ void LoadContext::weaponConditions() {
                                                                               : "dual wielding different types of weapons"] = true;
     if (!offHandWorn) b.config.flags["off-hand slot empty"] = true;   // "when your off-hand weapon slot is empty"
     // Lonesome: "If only 1 Ring is equipped".
-    if (std::ranges::count_if(build.value("items", nlohmann::json::array()), [](const nlohmann::json& item) {
+    if (std::ranges::count_if(arr(build, "items"), [](const nlohmann::json& item) {
             return item.value("slot", "").starts_with("Ring");
         }) == 1)
         b.config.flags["only 1 ring equipped"] = true;
@@ -169,11 +171,10 @@ void LoadContext::wornGear() {
     // "+5 Max Life per 1 levels" (Born in Fire) is read wherever a sum is asked, also without the calculation's
     // resolver (the defences, a Magus's owner): the level is a value every query sees.
     b.config.vars["character level"] = b.characterLevel;
-    wornItems = build.value("items", nlohmann::json::array());
     int plainRings = 0;
     for (const auto& item : wornItems) {
         // Almighty ("Own massive Energy"): the chest's Energy at its max (owner, 2026-11-05).
-        const nlohmann::json itemLines = item.value("lines", nlohmann::json::array());
+        const nlohmann::json& itemLines = arr(item, "lines");
         const bool almighty = std::ranges::any_of(itemLines, [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>() == "Almighty"; });
         energy += almighty ? kMaxChestEnergy : item.value("energy", 0.0);
         const std::string slot = item.value("slot", "");
@@ -183,9 +184,7 @@ void LoadContext::wornGear() {
         // A belt's Blending Ritual named after a core talent ("[Bunch] +1 to Max Focus Blessing Stacks | +3% ...") is
         // that core talent: its lines (the labelled one and the parts after it) drop out when it is already in effect.
         std::size_t skipFrom = 0, skipCount = 0;
-        const std::string blend = item.value("craft", nlohmann::json::object())
-                                      .value("blending", nlohmann::json::object())
-                                      .value("text", "");
+        const std::string blend = obj(obj(item, "craft"), "blending").value("text", "");
         std::string blendCore;
         if (blend.starts_with("[") && blend.find(']') != std::string::npos) {
             const std::string core = blend.substr(1, blend.find(']') - 1);
@@ -241,17 +240,17 @@ void LoadContext::wornGear() {
             }
             // A Corroded Pantheon's Elegy names its Dirge and adds a line after it ("God of War's Dirge +18% additional
             // damage on Critical Strike", as the game log has it): the Dirge's lines, then that line.
-            static const std::regex kDirgeAndLine(R"(^(.+?'s Dirge) (.+)$)");
+            static const Re kDirgeAndLine(R"(^(.+?'s Dirge) (.+)$)");
             const std::string text = labelled;
             std::smatch dm;
             nlohmann::json expanded = nlohmann::json::array();
             if (const nlohmann::json* k = data.keystone(text)) {
                 expanded = *k;
-            } else if (std::regex_match(text, dm, kDirgeAndLine) && data.keystone(dm[1].str())) {
+            } else if (rxMatch(text, dm, kDirgeAndLine) && data.keystone(dm[1].str())) {
                 expanded = *data.keystone(dm[1].str());
                 expanded.push_back(dm[2].str());
-            } else if (static const std::regex kAndGains(R"(^(.+)\. Gains (.+)$)");
-                       std::regex_match(text, dm, kAndGains) && data.keystone(dm[2].str())) {
+            } else if (static const Re kAndGains(R"(^(.+)\. Gains (.+)$)");
+                       rxMatch(text, dm, kAndGains) && data.keystone(dm[2].str())) {
                 // Law of Greed: "Seals 10% Max Mana. Gains Insatiable Greed": the line, then the named effect's lines.
                 expanded.push_back(dm[1].str());
                 for (const auto& k : *data.keystone(dm[2].str())) expanded.push_back(k);
@@ -264,18 +263,18 @@ void LoadContext::wornGear() {
             }
             // "... when equipped in the right Ring slot" (Folklore of Locking Fingers): only in that slot. ASSUMED: Ring 1
             // is the left ring and Ring 2 the right (two plain "Ring" slots: the first is the left).
-            static const std::regex kRingSide(R"(^(.+?) when equipped in the (left|right) ring slot$)", std::regex::icase);
+            static const Re kRingSide(R"(^(.+?) when equipped in the (left|right) ring slot$)", Re::NoCase);
             // Legless Bird's Lament: "... when equipped with Boots" counts only with Boots worn.
-            static const std::regex kWithBoots(R"(^(.+?) when equipped with boots$)", std::regex::icase);
+            static const Re kWithBoots(R"(^(.+?) when equipped with boots$)", Re::NoCase);
             for (const auto& e : expanded) {
                 const std::string line = e.get<std::string>();
-                if (std::smatch rm; std::regex_match(line, rm, kWithBoots)) {
+                if (std::smatch rm; rxMatch(line, rm, kWithBoots)) {
                     const bool boots = std::ranges::any_of(wornItems, [](const nlohmann::json& w) { return w.value("slot", "") == "Boots"; });
                     if (boots) lines.push_back(rm[1].str());
                     else b.lines.push_back({source, line, true, true, "inactive: only with Boots equipped"});
                     continue;
                 }
-                if (std::smatch rm; std::regex_match(line, rm, kRingSide)) {
+                if (std::smatch rm; rxMatch(line, rm, kRingSide)) {
                     const bool right = normalizeText(rm[2].str()) == "right";
                     if (ringSlotSide != (right ? 2 : 1)) {
                         b.lines.push_back({source, line, true, true, std::format("inactive: only in the {} ring slot", rm[2].str())});
@@ -386,9 +385,9 @@ void LoadContext::realmBeyondReach() {
         constexpr double kMaxConstellationStacks = 10.0, kFlashLevel = 20.0;
         double purple = 0.0;
         for (const auto& item : wornItems) {
-            const nlohmann::json legendary = item.value("craft", nlohmann::json::object()).value("legendary", nlohmann::json::object());
+            const nlohmann::json& legendary = obj(obj(item, "craft"), "legendary");
             for (const char* part : {"lines", "choices"})
-                for (const auto& line : legendary.value(part, nlohmann::json::array()))
+                for (const auto& line : arr(legendary, part))
                     if (line.is_object() && line.value("corroded", false)) purple += 1.0;
         }
         b.config.vars.try_emplace("corrosion affixes", purple);
@@ -396,7 +395,7 @@ void LoadContext::realmBeyondReach() {
         auto flash = [&](const char* tag, double interval) {
             for (const auto& [key, card] : data.skills.items()) {
                 const std::string name = card.value("name", key);
-                const nlohmann::json cardTagNames = arr(card, "tags");
+                const nlohmann::json& cardTagNames = arr(card, "tags");
                 if (std::ranges::find(cardTagNames, nlohmann::json(tag)) == cardTagNames.end() || (cardTags(card) & bit(SkillTag::Support)) ||
                     name.find("Tartarus") != std::string::npos)
                     continue;
@@ -417,7 +416,7 @@ void LoadContext::realmBeyondReach() {
                 addLine(b, "-7% additional Elixir Skill Effect", "Aquarius", {.multiplier = stacks});
                 if (stacks < threshold) continue;
                 constexpr double kDewInterval = 6.0;
-                static const std::regex kLasts(R"(^Lasts for ([\d.]+) ?s\.?$)");
+                static const Re kLasts(R"(^Lasts for ([\d.]+) ?s\.?$)");
                 const EvalContext elixir{bit(SkillTag::Elixir), 0, &b.config};
                 const double longer = (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, elixir) / 100.0) *
                                       b.mods.more({"SkillEffectDuration"}, elixir);
@@ -429,7 +428,7 @@ void LoadContext::realmBeyondReach() {
                     double lasts = 0.0;
                     std::smatch dm;
                     for (const auto& l : text)
-                        if (const std::string line = l.is_string() ? l.get<std::string>() : ""; std::regex_match(line, dm, kLasts)) lasts = std::stod(dm[1].str());
+                        if (const std::string line = l.is_string() ? l.get<std::string>() : ""; rxMatch(line, dm, kLasts)) lasts = std::stod(dm[1].str());
                     const double up = std::min(1.0, lasts * longer / kDewInterval);
                     for (const auto& l : text) {
                         // The Elixir Effect's lines: those of its "+N" or "-N" form.

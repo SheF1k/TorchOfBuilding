@@ -309,10 +309,12 @@ std::vector<std::string> defaultUpgradeLines() {
     };
 }
 
-std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines) {
+std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines,
+                                    const std::atomic<bool>* cancel) {
     const double base = buildDps(data, build);
     std::vector<StatWeight> out;
     for (const std::string& line : lines) {
+        if (cancel && *cancel) break;
         StatWeight w;
         w.line = line;
         const ParseResult pr = parseModLine(line, "Upgrade");
@@ -328,10 +330,11 @@ std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& 
     return out;
 }
 
-std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build) {
+std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build, const std::atomic<bool>* cancel) {
     const double base = buildDps(data, build);
     std::vector<Contribution> out;
     auto add = [&](std::string group, std::string name, const nlohmann::json& changed) {
+        if (cancel && *cancel) return;
         Contribution c;
         c.group = std::move(group);
         c.name = std::move(name);

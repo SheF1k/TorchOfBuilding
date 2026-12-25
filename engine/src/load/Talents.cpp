@@ -13,8 +13,8 @@ namespace {
 // talent_boards.json "prophecy_mods"; only those gods' profession trees have them); the rest of the page is as usual
 // (owner, 2026-11-10).
 bool prophecyOfRevelation(const nlohmann::json& build) {
-    const nlohmann::json traits = build.value("traits", nlohmann::json::object());
-    for (const auto& n : traits.value("nodes", nlohmann::json::array()))
+    const nlohmann::json& traits = obj(build, "traits");
+    for (const auto& n : arr(traits, "nodes"))
         if (n.value("name", "") == "Prophecy of Revelation") return true;
     return false;
 }
@@ -31,17 +31,17 @@ struct Mutation {
 // (issue #27; no mutation's own text holds a ";"). Prisms saved before 0.12.11 can hold Effortless Command's as the bare
 // id tlidb prints for it. nullopt for any other text.
 std::optional<Mutation> mutationOf(const std::string& text) {
-    static const std::regex kSplit(R"(\s*(?:\||;)\s+)");
-    static const std::regex kLabel(R"(^Mutated Core Talents no longer replace.*?: ?(?:\[[^\]]+\] ?)?(.*)$)");
+    static const Re kSplit(R"(\s*(?:\||;)\s+)");
+    static const Re kLabel(R"(^Mutated Core Talents no longer replace.*?: ?(?:\[[^\]]+\] ?)?(.*)$)");
     if (text.find("Mutated Core Talents no longer replace") == std::string::npos) return std::nullopt;
     Mutation out;
     bool labelled = false;
-    for (std::sregex_token_iterator it(text.begin(), text.end(), kSplit, -1), end; it != end; ++it) {
+    for (std::sregex_token_iterator it(text.begin(), text.end(), kSplit.regex(), -1), end; it != end; ++it) {
         const std::string part = it->str();
         std::smatch m;
         if (labelled) {
             out.effect.push_back(part);
-        } else if (std::regex_match(part, m, kLabel)) {
+        } else if (rxMatch(part, m, kLabel)) {
             labelled = true;
             out.bareId = m[1].str() == "1204411023";
             out.effect.push_back(out.bareId ? "+1000 Max Energy" : m[1].str());
@@ -63,8 +63,8 @@ nlohmann::json numberless(const nlohmann::json& mods) {
 }
 
 void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& talents, bool revelation) {
-    static const std::regex kWithinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
-    static const std::regex kActivating(R"(^When activating (\d+) Legendary Medium Talent within the area, (.*)$)");
+    static const Re kWithinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
+    static const Re kActivating(R"(^When activating (\d+) Legendary Medium Talent within the area, (.*)$)");
     for (std::size_t page = 0; page < talents.size(); ++page) {
         const nlohmann::json& panel = talents[page];
         const bool alternates = revelation && page == 3;
@@ -90,7 +90,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
         int areaPoints[5] = {};
         int areaLegendaryActive = 0;
 
-        for (const auto& n : panel.value("nodes", nlohmann::json::array())) {
+        for (const auto& n : arr(panel, "nodes")) {
             const Cell cell{n[0].get<int>(), n[1].get<int>()};
             const int points = n[2];
             if (cell == prism || cell == inverse) continue;
@@ -112,9 +112,9 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
             }
         }
 
-        const nlohmann::json p = panel.value("prism", nlohmann::json::object());
+        const nlohmann::json& p = obj(panel, "prism");
         const bool replaced = p.contains("core_replace");
-        for (const auto& core : panel.value("core", nlohmann::json::array())) {
+        for (const auto& core : arr(panel, "core")) {
             const std::string name = core.get<std::string>();
             if (replaced) continue;   // the prism's core talent takes its place
             if (!firstCore(b, name, "Core talent: " + name)) continue;
@@ -123,8 +123,8 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
         }
         if (panel.contains("prism")) {
             const std::string prismSource = "Prism: " + p.value("name", "");
-            const bool coreChosen = !panel.value("core", nlohmann::json::array()).empty();   // the core talent needs its points too
-            for (const auto& line : p.value("lines", nlohmann::json::array())) {
+            const bool coreChosen = !arr(panel, "core").empty();   // the core talent needs its points too
+            for (const auto& line : arr(p, "lines")) {
                 const std::optional<Mutation> typed = mutationOf(line.is_string() ? line.get<std::string>() : std::string());
                 if (!typed) {
                     addLines(b, nlohmann::json::array({line}), prismSource);
@@ -135,12 +135,12 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
                     for (const std::string& l : typed->effect) addLine(b, l, prismSource);
             }
             if (coreChosen) {
-                addLines(b, p.value("core_add", nlohmann::json::array()), prismSource);
-                addLines(b, p.value("core_replace", nlohmann::json::array()), prismSource);
+                addLines(b, arr(p, "core_add"), prismSource);
+                addLines(b, arr(p, "core_replace"), prismSource);
             }
             std::smatch m;
             const std::string slot2 = p.value("slot2", "");
-            if (std::regex_match(slot2, m, kWithinArea)) {
+            if (rxMatch(slot2, m, kWithinArea)) {
                 const std::string kind = m[1].str();
                 const int points = areaPoints[kind == "Micro" ? 1 : kind == "Medium" ? 3 : 4];
                 const double scale = points;
@@ -154,7 +154,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
                 }
             }
             const std::string slot3 = p.value("slot3", "");
-            if (std::regex_match(slot3, m, kActivating)) {
+            if (rxMatch(slot3, m, kActivating)) {
                 // Multi-line effects split at " | " ("Inflicts Cold Infiltration on hit | +100% Cold Infiltration Effect").
                 if (areaLegendaryActive >= std::stoi(m[1].str())) {
                     std::string rest = m[2].str();
@@ -175,7 +175,7 @@ void loadTalents(BuildState& b, const GameData& data, const nlohmann::json& tale
 } // namespace
 
 void LoadContext::talentTrees() {
-    loadTalents(b, data, build.value("talents", nlohmann::json::array()), prophecyOfRevelation(build));
+    loadTalents(b, data, arr(build, "talents"), prophecyOfRevelation(build));
 }
 
 } // namespace tob::load

@@ -229,6 +229,28 @@ TEST_CASE("Extra modifier lines count like any other source") {
     CHECK(std::any_of(b.lines.begin(), b.lines.end(), [](const LineReport& l) { return l.source == "Extra modifiers" && l.ok; }));
 }
 
+// The Upgrades tab's searches ask for a build's defences and DPS from one load, and can do without the DPS.
+TEST_CASE("buildDps shows the build's defences first, and stops when they are not wanted") {
+    for (const char* name : {"Girth_Rosa", "Mia_Sage_2"}) {
+        CAPTURE(name);
+        std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/" + name + ".json");
+        REQUIRE(in);
+        const nlohmann::json build = nlohmann::json::parse(in);
+        const Defences alone = calculateDefences(loadBuild(gameData(), build));
+        int looks = 0;
+        Defences seen;
+        const auto look = [&](bool wanted) { return [&, wanted](const Defences& d) { ++looks; seen = d; return wanted; }; };
+        CHECK(buildDps(gameData(), build, look(true)) == buildDps(gameData(), build));
+        CHECK(looks == 1);
+        CHECK(seen.maxLife == alone.maxLife);
+        CHECK(seen.maxEnergyShield == alone.maxEnergyShield);
+        CHECK(seen.cold.total == alone.cold.total);
+        CHECK(seen.physicalEhp.maxHit == alone.physicalEhp.maxHit);
+        CHECK(std::isnan(buildDps(gameData(), build, look(false))));
+        CHECK(looks == 2);
+    }
+}
+
 // Full DPS works its skills out side by side (FullDps.cpp): the Config tab must still see what each of them read, and as
 // what, as if they had been worked out one after another; the numbers are the ones each skill has alone.
 TEST_CASE("Full DPS skills worked out side by side read and give the same as one by one") {

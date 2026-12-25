@@ -12,7 +12,7 @@ void LoadContext::followerLines() {
         // share of its value: the time-averaged effect of an independent multiplier. One on its skill's cycle (skill,
         // duration, cooldown) is a timed buff of that skill: the Dummy turns it on and off on the cycle (owner,
         // 2026-12-05) through Config "<skill> uptime", which sets the share for all of the skill's lines.
-        for (const auto& l : f.value("player_lines", nlohmann::json::array())) {
+        for (const auto& l : arr(f, "player_lines")) {
             if (l.is_string()) {
                 addLine(b, l.get<std::string>(), "Follower: " + f.value("name", ""));
                 continue;
@@ -37,7 +37,7 @@ void LoadContext::followerLines() {
             b.config.vars.try_emplace("follower sweep slashes recently", f["sweep_slashes_recently"].get<double>());
         if (f.contains("max_spell_burst") && !b.config.var("follower max spell burst"))
             b.config.vars["follower max spell burst"] = f["max_spell_burst"].get<double>();
-        for (const auto& a : f.value("ailments", nlohmann::json::array())) b.externalAilments.push_back(a.get<std::string>());
+        for (const auto& a : arr(f, "ailments")) b.externalAilments.push_back(a.get<std::string>());
     }
 }
 

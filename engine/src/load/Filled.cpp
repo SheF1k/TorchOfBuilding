@@ -22,16 +22,16 @@ void gemLevel(BuildState& b, const nlohmann::json& entry, const std::string& fie
 } // namespace
 
 void LoadContext::filledValues() {
-    const nlohmann::json skills = build.value("skills", nlohmann::json::object());
+    const nlohmann::json& skills = obj(build, "skills");
     if (!skills.is_object()) return;
     for (const char* group : {"active", "passive"}) {
-        const nlohmann::json slots = skills.value(group, nlohmann::json::array());
+        const nlohmann::json& slots = arr(skills, group);
         if (!slots.is_array()) continue;
         for (std::size_t i = 0; i < slots.size(); ++i) {
             const std::string field = std::string("skills.") + group + "[" + std::to_string(i) + "]";
             gemLevel(b, slots[i], field);
             if (!slots[i].is_object()) continue;
-            const nlohmann::json supports = slots[i].value("supports", nlohmann::json::array());
+            const nlohmann::json& supports = arr(slots[i], "supports");
             if (!supports.is_array()) continue;
             for (std::size_t k = 0; k < supports.size(); ++k)
                 gemLevel(b, supports[k], field + ".supports[" + std::to_string(k) + "]");

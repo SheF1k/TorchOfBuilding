@@ -6,6 +6,7 @@
 // mod): docs/engine/load-pipeline.md lists what each step reads and writes.
 
 #include "NoInline.h"
+#include "ParserRegex.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 
@@ -24,6 +25,12 @@
 #include <stdexcept>
 
 namespace tob::load {
+
+// Every line of a build is asked by each of these patterns on every load, and most cannot match it (ParserRegex.h).
+using parser::Re;
+using parser::rxMatch;
+using parser::rxReplace;
+using parser::rxSearch;
 
 constexpr int kBaseSkillLevel = 20;
 // Canvas (Noble/Magnificent) supports: separate additional damage by star level 1..5 (confirmed).
@@ -117,7 +124,7 @@ struct LoadContext {
 
     // --- Gear.cpp -------------------------------------------------------------------------------------------
     double energy{};
-    nlohmann::json wornItems;
+    const nlohmann::json& wornItems = arr(build, "items");
     // Each worn item's own gear defences, by slot (gearSlotDefence).
     struct GearDefence {
         std::string source;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <mutex>
+#include <shared_mutex>
 #include <optional>
 #include <regex>
 #include <string>
@@ -535,7 +536,7 @@ namespace {
 // Parsing is a pure function of the line text, and the UI reloads the whole build on every edit, so
 // results are cached by line; only the source label differs between uses.
 struct ParseCache {
-    std::mutex mutex;
+    std::shared_mutex mutex;   // shared to read: a pass on every core asks for lines all the time
     std::unordered_map<std::string, ParseResult> results;
 };
 
@@ -558,13 +559,13 @@ bool commentLine(std::string_view line) {
 }
 
 ParseResult parseModLine(std::string_view line, const std::string& source) {
-    std::mutex& mutex = parseCache().mutex;
+    std::shared_mutex& mutex = parseCache().mutex;
     std::unordered_map<std::string, ParseResult>& cache = parseCache().results;
     ParseResult result;
     const std::string key(line);
     bool cached = false;
     {
-        std::lock_guard lock(mutex);
+        std::shared_lock lock(mutex);
         if (const auto it = cache.find(key); it != cache.end()) {
             result = it->second;
             cached = true;
