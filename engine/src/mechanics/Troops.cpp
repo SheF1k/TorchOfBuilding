@@ -328,6 +328,7 @@ void CalcContext::troopOverload() {
         } else if (period > 0.0 && spawn <= 0.0 && life <= 0.0) {
             r.overload = OverloadCycle{cycles, names, cooldown, kOverloadSeconds * durationScale, false};
         }
+        overloadShare = first + later;
         const double effect = grants * (1.0 + db.sum(ModType::Increased, {"OverloadEffect", "EmpowerEffect"}, ctx) / 100.0) *
                               db.more({"OverloadEffect", "EmpowerEffect"}, ctx) * machinesJoy(cooldown, kOverloadSeconds * durationScale);
         const double firstEffect = effect * db.more({"OverloadFirstEffect"}, ctx);

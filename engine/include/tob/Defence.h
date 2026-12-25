@@ -199,6 +199,8 @@ struct Defences {
     std::vector<RestorationSkill> restorationSkills;
     double leaveLowLess = 0.0, leaveLowSeconds = 0.0;   // The Brave's Dirge: % less damage taken for a while after Low Life
     // Temporary Life (tlidb Life: extra Life, taken first), in the pool below; whole again every so many seconds (0: once).
+    double temporaryMana = 0.0;    // Elixir of Immortality's: more Mana for the damage taken from Mana first
+    double troopOverload = 0.0;    // the share of the time (0-1) your Synthetic Troops have Overload
     double temporaryLife = 0.0, temporaryLifeEvery = 0.0;
     // "X% of damage taken is transferred to a random Minion": of hits, not of damage over time (tlidb Damage Transfer: "Hit
     // Damage and Secondary Damage"); a line at most 60%, all at most 90%. The sum (0-1) is in TypeEhp::taken; what kills the
@@ -223,6 +225,9 @@ struct Defences {
     // Barrier (tlidb: a Shield of 20% of the sum of Max Life and Max Energy Shield, absorbing 50% of the Hit Damage taken): up on
     // a build with a source of it (owner, 2026-12-25), both 0 without one. Once a hit, or once for many hits (ASSUMED).
     double barrierShield = 0.0, barrierAbsorption = 0.0;   // absorption: 0-1
+    // Over many hits: gained again this many seconds apart once it is gone (0: not by itself; "Cannot gain another Barrier when a
+    // Barrier is present", tlidb). Webbed Arcane Headscarf's is gone after barrierBreaks hits under barrierBreaksBelow Energy Shield.
+    double barrierEvery = 0.0, barrierBreaks = 0.0, barrierBreaksBelow = 0.0;
     // Stoneskin: the same with 70%, in front of the Barrier, whole again every stoneskinEvery seconds (Defence.cpp).
     double stoneskin = 0.0, stoneskinAbsorption = 0.0, stoneskinEvery = 0.0;
     // The Hit Damage taken that empties `pool` behind a shield, and behind both.

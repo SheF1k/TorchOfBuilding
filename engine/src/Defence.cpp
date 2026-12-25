@@ -371,6 +371,12 @@ static void setBarrier(Defences& d, const ModDB& db, const Config& config, const
     if (!config.flag("barrier is active") || db.flag("BarrierAbsorbsNothing", ctx)) return;   // on with a source of it (load/Config.cpp)
     d.barrierShield = std::max(0.0, (kShare * (d.maxLife + d.maxEnergyShield) + d.armor * db.sum(ModType::Base, {"ArmorToBarrier"}, ctx) / 100.0) *
                                         (1.0 + db.sum(ModType::Increased, {"BarrierShield"}, ctx) / 100.0) * db.more({"BarrierShield"}, ctx));
+    d.barrierEvery = d.barrierBreaks = d.barrierBreaksBelow = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat == "BarrierSource" && !m.group.empty() && db.applies(m, ctx))
+            d.barrierEvery = d.barrierEvery > 0.0 ? std::min(d.barrierEvery, std::stod(m.group)) : std::stod(m.group);
+        if (m.stat == "BarrierBreaks" && db.applies(m, ctx)) d.barrierBreaks = m.value, d.barrierBreaksBelow = std::stod(m.group);
+    }
     d.barrierAbsorption = std::clamp(kAbsorbs + db.sum(ModType::Base, {"BarrierAbsorption"}, ctx), 0.0, 100.0) / 100.0;
 }
 
@@ -797,7 +803,8 @@ Defences calculateDefences(const BuildState& build) {
     setFatalSaves(d, db, ectx);
     setRestorationSkills(d, db, ectx);
     setTransfers(d, build, ectx);
-    const double mana = std::max(0.0, d.unsealedMana);
+    d.temporaryMana = db.sum(ModType::Base, {"TemporaryMana"}, ectx);   // DefenceStates.cpp
+    const double mana = std::max(0.0, d.unsealedMana) + d.temporaryMana;
     d.ehpPool = manaFirst >= 1.0 ? beforeMana + mana
                                  : std::min(beforeMana / (1.0 - manaFirst), beforeMana + mana);
 

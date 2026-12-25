@@ -178,6 +178,11 @@ void addEquippedLines(std::vector<Rule>& r) {
                          return true;
                      }});
     // Webbed Arcane Headscarf ("aborbs", as the game writes it).
+    r.push_back(Rule{re(kStart + "when the energy shield is lower than " + kValue + " ?, barrier breaks after blocking hit damage " + kValue + " times" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierBreaks", ModType::Base, std::stod(m[2].str())));
+                         out.back().group = m[1].str();   // under this much Energy Shield
+                         return true;
+                     }});
     r.push_back(Rule{re(kStart + "when max life is higher than " + kValue + " ?, creates a barrier that abs?orbs " + kValue + "% damage" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("BarrierAbsorbs", ModType::Base, std::stod(m[2].str())));
                          out.back().conditions.push_back({{}, false, "max life", std::stod(m[1].str()) + 1e-6});
@@ -479,7 +484,7 @@ void addTakenLines(std::vector<Rule>& r) {
                      }});
 }
 
-// Temporary Life (tlidb Life: extra Life, taken first when you are damaged; Defence.cpp setTemporaryLife) and lines whose
+// Temporary Life and Mana (tlidb Life: extra Life, taken first when you are damaged; Defence.cpp setTemporaryLife) and lines whose
 // size follows a count or a limit of their own.
 void addTemporaryLines(std::vector<Rule>& r) {
     auto grouped = [](const char* stat, ModType type, double value, const std::string& group) {
@@ -669,7 +674,13 @@ void addDefenceDamageLines(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Elixir of Immortality. ASSUMED: the Temporary Mana part is not counted (what fills it is not worked out).
+    // Elixir of Immortality. ASSUMED: "Temporary Mana equal to Base Max Mana" misses the 5% its Life half has.
+    r.push_back(Rule{re(kStart + "every " + kValue + " recent excess mana restoration is converted to " + kValue + " temporary mana, up to " + kValue + "% of base max mana" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ExcessToTemporaryMana", ModType::Base, 100.0 * std::stod(m[2].str()) / std::stod(m[1].str())));
+                         out.back().group = m[3].str();
+                         return true;
+                     }});
     r.push_back(Rule{re(kStart + "for every temporary life equal to " + kValue + "% of base max life or temporary mana equal to (?:[\\d.]+% of )?base max mana, \\+?" + kValue +
                         "% additional damage, up to \\+?" + kValue + "%" + kEnd),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -777,6 +788,26 @@ void addMitigationLines(std::vector<Rule>& r) {
 // (ModParser.cpp minionLine), which gives them the Minion tag.
 // What costs Minions Life ("MinionLifeLoss", its group what and how often; MinionDefence.cpp lifeLost), and damage of one ailment on you.
 void addLifeLossLines(std::vector<Rule>& r) {
+    // Block Protocol (Module).
+    r.push_back(Rule{re("^\\+?" + kValue + "% attack and spell block chance for minions summoned by this skill(?:\\. minions taunt enemies when blocking)?" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionBlock", ModType::Base, std::stod(m[1].str())));
+                         out.back().requiredTags = bit(SkillTag::Minion);
+                         return true;
+                     }});
+    // Self-Reconstruct.
+    r.push_back(Rule{re(kStart + "minions with overload regenerate " + kValue + "% max life per second for every (\\d+) command owned" + kEnd), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("OverloadLifeRegen", ModType::Base, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SyntheticTroop);
+                         mod.per = PerStat{.var = "command", .per = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Nurturing Breeze.
+    r.push_back(Rule{re(kStart + kValue + "% of the bonus and additional bonus to life regain, shield regain, life regain interval, and shield regain interval is also applied to merged spirit magi" + kEnd),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MergedRegainShare", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     auto magi = [](const char* what) {   // Friend Nemesis
         return [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
             Mod mod = make("MinionLifeLoss", ModType::Base, std::stod(m[1].str()));

@@ -3278,7 +3278,7 @@
 {"in":"Minions summoned by this skill grant +30% Attack and Cast Speed to you and allies","mods":[{"stat":"AttackSpeed","type":"Increased","value":30.0},{"stat":"CastSpeed","type":"Increased","value":30.0}],"ok":true}
 {"in":"Minions summoned by this skill grant +45% Projectile Speed to you and allies","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":45.0}],"ok":true}
 {"in":"Minions summoned by this skill grant a Lv. 1 Precise: Charged Flames to you and allies","mods":[{"group":"precise: charged flames","stat":"GrantSkill","type":"Flag","value":1.0}],"ok":true}
-{"in":"Minions with Overload regenerate 1% Max Life per second for every 5 Command owned","inert":true,"ok":true}
+{"in":"Minions with Overload regenerate 1% Max Life per second for every 5 Command owned","mods":[{"per":{"exact":false,"multiplies":false,"per":5.0,"var":"command"},"requiredTags":35734127902720,"stat":"OverloadLifeRegen","type":"Base","value":1.0}],"ok":true}
 {"in":"Minions' Area Skills deal up to 32% additional damage to enemies at the center","mods":[{"conditions":[{"atLeast":0.0,"flag":"ailment damage","negate":true,"var":""}],"requiredTags":35184372088864,"stat":"Damage","type":"Additional","value":32.0}],"ok":true}
 {"in":"Minions' Multistrikes deal 50% increasing damage","mods":[{"requiredTags":35184372088832,"stat":"MultistrikeIncrement","type":"Base","value":50.0}],"ok":true}
 {"in":"Minions' Multistrikes deal 55% increasing damage(Max Active Divinity: 1)","mods":[{"requiredTags":35184372088832,"stat":"MultistrikeIncrement","type":"Base","value":55.0}],"ok":true}

@@ -13,8 +13,11 @@
 //   Energy Shield. Nothing of the Minion's lowers it again, but one immune to all damage takes none (owner, 2026-12-25).
 //   ASSUMED: one Minion can get every line's share of the same hit; a Barrier's part is not taken off first.
 //
-// Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, Module Minions' Block Chance, Minion Regain (its base is not
-// known), and enemy penetration or map lines.
+// - Block and Regain work as yours, from the same base: 30% Block Ratio, no Regain, 0.5 s between two. ASSUMED. A Block counts in the
+//   biggest hits only at 100% Block Chance.
+//
+// Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, and
+// enemy penetration or map lines.
 #include "tob/MinionDefence.h"
 
 #include "CalcPasses.h"
@@ -38,7 +41,7 @@ bool aboutDefence(std::string_view stat) {
         "MaxLife", "MaxEnergyShield", "LifeToEnergyShield", "Armor", "ArmorNonPhysicalRate", "FireResistance", "ColdResistance",
         "LightningResistance", "ErosionResistance", "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance",
         "MaxErosionResistance", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "LifeRegenPct", "LifeRegenFlat",
-        "LifeRegenSpeed", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions"};
+        "LifeRegenSpeed", "LifeRegain", "ShieldRegain", "RegainInterval", "LifeRegainInterval", "ShieldRegainInterval", "MinionBlock", "OverloadLifeRegen", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions"};
     return std::ranges::find(kStats, stat) != std::end(kStats);
 }
 
@@ -93,6 +96,24 @@ double lifeLost(const BuildState& build, const MinionDefences& d, const EvalCont
     return out;
 }
 
+// Whether you are Merged with this Magus (Iris's Vigilant), as load/Minions.cpp decides it.
+bool mergedWith(const BuildState& build, const BuildState::Summon& s, const EvalContext& you) {
+    return s.magus && build.magi.vigilant && !build.config.flag("magus not merged") &&
+           (build.magi.merged.empty() || build.magi.merged == s.name || build.mods.sum(ModType::Base, {"AllMerged"}, you) > 0.0);
+}
+
+// Its Regain a second with half of each pool gone. Nurturing Breeze gives a Merged Magus a share of your bonuses.
+double regained(const BuildState& build, const BuildState::Summon& s, const ModDB& db, const EvalContext& ctx, const EvalContext& you, double life, double shield) {
+    constexpr double kCap = 30.0, kInterval = 0.5;   // tlidb Regain, as yours (Defence.cpp)
+    const double share = mergedWith(build, s, you) ? build.mods.sum(ModType::Base, {"MergedRegainShare"}, you) / 100.0 : 0.0;
+    auto of = [&](const char* stat, const char* interval, double pool) {
+        const double percent = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx) + share * build.mods.sum(ModType::Base, {stat}, you) * build.mods.more({stat}, you);
+        const double seconds = kInterval * db.more({"RegainInterval", interval}, ctx) * (1.0 + share * (build.mods.more({"RegainInterval", interval}, you) - 1.0));
+        return std::clamp(percent, 0.0, kCap) / 100.0 * pool / 2.0 / std::max(0.01, seconds);
+    };
+    return of("LifeRegain", "LifeRegainInterval", life) + of("ShieldRegain", "ShieldRegainInterval", shield);
+}
+
 MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, const Defences& yours) {
     MinionDefences d;
     d.skill = s.name;
@@ -139,6 +160,9 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
         return states * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"IncomingDamage", specific}, typed) / 100.0) *
                db.more({"IncomingDamage", specific}, typed);
     };
+    constexpr double kBlockRatio = 0.3;   // yours without lines (Defence.cpp)
+    d.block = std::clamp(base("MinionBlock"), 0.0, 100.0);
+    const double blocked = d.block >= 100.0 ? 1.0 - kBlockRatio : 1.0;
     const double pool = d.maxLife + d.maxEnergyShield;
     const double crit = build.config.varOr("enemy critical strike damage", kEnemyCrit) / 100.0;
     auto survived = [&](double taken) { return taken > 0.0 ? pool / taken : std::numeric_limits<double>::infinity(); };
@@ -152,7 +176,7 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
         const double passes = immuneTo(db, ctx, t.name, t.elemental) ? 0.0 : 1.0 - t.resistance / 100.0;
         const double hit = lines("IncomingHitDamage", t.type);
         d.takenLess = std::min(d.takenLess, 1.0 - hit);
-        d.types[i].taken = passes * hit * (1.0 - (t.type == DamageType::Physical ? d.armorReduction : d.armorReductionNonPhysical));
+        d.types[i].taken = blocked * passes * hit * (1.0 - (t.type == DamageType::Physical ? d.armorReduction : d.armorReductionNonPhysical));
         d.types[i].maxHit = survived(d.types[i].taken);
         d.types[i].maxCritHit = d.types[i].maxHit / std::max(1.0, crit);
         d.types[i].dot = survived(passes * lines("IncomingDotDamage", t.type));
@@ -166,7 +190,8 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
         d.yourHit[i] = immune ? std::numeric_limits<double>::infinity() : survived(d.transferred * yourTaken[i] / (1.0 - yours.toMinion));
 
     const double speed = (1.0 + db.sum(ModType::Increased, {"LifeRegenSpeed"}, ctx) / 100.0) * db.more({"LifeRegenSpeed"}, ctx);
-    const double regen = d.maxLife * ((s.magus ? calc::kMagusLifeRegen : 0.0) + base("LifeRegenPct")) / 100.0 + base("LifeRegenFlat");
+    const double regen = d.maxLife * ((s.magus ? calc::kMagusLifeRegen : 0.0) + base("LifeRegenPct") + yours.troopOverload * base("OverloadLifeRegen")) / 100.0 + base("LifeRegenFlat");
+    d.regainPerSecond = regained(build, s, db, ctx, you, d.maxLife, d.maxEnergyShield);
     d.lifeLostPerSecond = lifeLost(build, d, ctx, yours.enemyHitEvery);
     d.lifePerSecond = std::max(0.0, regen * speed) + d.maxLife * base("MinionRestore") / 100.0;
     return d;

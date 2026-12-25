@@ -82,6 +82,10 @@ Defences and recovery
 - Restores on an enemy under 3 Crowd Control effects, Crossing the Divine Threshold's immunities, and Restoration Protocol's
   Life Regeneration for you count.
 - Speed "when Energy Shield is not full" has a Config switch. Minion Damage "when Life or Energy Shield is 50% or higher" counts.
+- Minions: Block Protocol's Block Chance, Regain (Restoration Protocol, and Nurturing Breeze's share of yours for a Merged
+  Magus) and Self-Reconstruct's Life Regeneration with Overload count.
+- Elixir of Immortality's Temporary Mana counts, in its additional damage too.
+- Over many hits, a Barrier gained by itself comes back once it is gone, and Webbed Arcane Headscarf's breaks after its hits.
 - The follower's Emergency Evasion and the Evasion for each stack of Deflection count.
 - Minions show the Life they lose a second to Friend Nemesis and Mind Control: Enthrall. Enthrall's additional damage for each
   Minion it links to counts in DPS.

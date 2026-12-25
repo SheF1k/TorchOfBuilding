@@ -18,7 +18,7 @@
 // "Cannot be interrupted" protects only a charge that is already running, for the time its line gives from the start,
 // whether the charge started by itself or was made to (owner, 2026-12-25).
 // Every hit lands: Evade, Block and Avoid are the averages in Defences::TypeEhp. A Barrier
-// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED); Stoneskin
+// (Defences::withBarrier) absorbs its share before Injury Buffer splits the rest, once for the whole fight (ASSUMED) but for one gained by itself; Stoneskin
 // before it, renewed by each cast.
 //
 // Stasis Vault (I See No Doomsday Today, tlidb: "70% of Hit Damage taken is not settled immediately, but is settled as 50% of that
@@ -102,7 +102,7 @@ class Fight {
 public:
     Fight(const Defences& d, bool saves)
         : d_(d), saves_(saves), topLife_(std::max(0.0, d.unsealedLife)), topShield_(std::max(0.0, d.maxEnergyShield)), life_(std::max(0.0, topLife_ - d.lostAtFull(Defences::Loss::Pool::Life) * d.maxLife)),
-          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana)),
+          shield_(topShield_ * (1.0 - d.lostAtFull(Defences::Loss::Pool::Shield))), mana_(std::max(0.0, d.unsealedMana) + d.temporaryMana),
           chargeDelay_(static_cast<int>(std::lround(kChargeDelaySeconds * d.energyShieldChargeIntervalMultiplier * kStepsPerSecond))),
           chargeStarts_(d.shieldCharge.startEvery > 0.0 ? toSteps(d.shieldCharge.startEvery) : 0),
           maxLife_(std::max(0.0, d.maxLife)), blocks_(blockChance(d)), barrier_(d.barrierShield), stoneskin_(d.stoneskin), bulwark_(d.bulwark), ready_(d.restores.size(), 0), saveReady_(d.fatalSaves.size(), 0),
@@ -144,7 +144,10 @@ private:
         };
         if (saves_) hit *= d_.deflectedHits;
         absorb(stoneskin_, d_.stoneskinAbsorption);
-        absorb(barrier_, d_.barrierAbsorption);
+        if (const bool up = barrier_ > 0.0; up) {
+            absorb(barrier_, d_.barrierAbsorption);
+            if (d_.barrierBreaks > 0.0 && shield_ < d_.barrierBreaksBelow && ++barrierHits_ >= d_.barrierBreaks) barrier_ = 0.0;
+        }
         for (const Healing& h : healing_) hit *= 1.0 + h.skill->moreTaken / 100.0;
         if (step < lessUntil_) hit *= less_;
         if (const double vault = hit * d_.held; vault > 0.0) {
@@ -325,6 +328,7 @@ private:
             low_ = false;
             if (d_.leaveLowLess > 0.0) takeLess(d_.leaveLowLess, d_.leaveLowSeconds, step);
         }
+        if (d_.barrierEvery > 0.0 && barrier_ <= 0.0 && step % toSteps(d_.barrierEvery) == 0) barrier_ = d_.barrierShield, barrierHits_ = 0;
         if (d_.stoneskinEvery > 0.0 && step % toSteps(d_.stoneskinEvery) == 0) stoneskin_ = d_.stoneskin;
         if (d_.bulwarkEvery > 0.0 && step % toSteps(d_.bulwarkEvery) == 0) bulwark_ = d_.bulwark;
         if (d_.temporaryLifeEvery > 0.0 && step % toSteps(d_.temporaryLifeEvery) == 0) temporary_ = std::max(temporary_, d_.temporaryLife);
@@ -374,6 +378,7 @@ private:
     bool charging_ = false;
     double maxLife_, blocks_;
     double barrier_, stoneskin_, bulwark_;   // what is left of them
+    int barrierHits_ = 0;      // taken by this one while the Energy Shield was low
     std::vector<int> ready_;   // when each restore a hit sets off can come again
     std::vector<int> saveReady_, fullReady_;   // ... and each of d_.fatalSaves, and of the losses at a full pool
     double less_ = 1.0;            // the hits' size until lessUntil_ (steps), after a save

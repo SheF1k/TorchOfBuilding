@@ -507,6 +507,7 @@ struct CalcContext {
     std::vector<double> speeds;
     std::vector<double> magusCycle;
     double overloadUp{};          // troopOverload: the share of the time Overload is up
+    double overloadShare = 0.0;   // ... with or without a speed bonus, for the Minions' own defences
     double overloadSpeed{};       // troopOverload: its increased speed while up (averaged into troopDb as overloadUp x it)
     double overloadUpDamage = 1.0;    // troopOverload: its damage multiplier while up, and on average (troopDb holds the average)
     double overloadAverageDamage = 1.0;
@@ -692,6 +693,10 @@ struct CalcContext {
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------
     void fillSheet();
+    // What comes back of Mana a second, as points and as % of Max Mana, at this many uses and hits a second of the main skill.
+    struct ManaRates { double regenFlat = 0.0, regenPct = 0.0, restoreFlat = 0.0, restorePct = 0.0; };
+    ManaRates manaRates(const Defences& d, double uses, double hits);
+    double temporaryMana();
     void manaRecoverySheet(SkillDpsResult& out);
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.

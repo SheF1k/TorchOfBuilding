@@ -54,9 +54,31 @@ void CalcContext::defenceStates() {
     else laterDefences();   // Context.cpp
 }
 
+// Elixir of Immortality: 2 Temporary Mana for every 3 Mana restored too much in 4 s, up to its share of Max Mana. ASSUMED: Mana
+// stays full while more comes back than your skills spend (the first pass's), and what is over is the excess; Regeneration counts
+// as restored, as for its Temporary Life. Restores that your casts or hits bring are left out here.
+double CalcContext::temporaryMana() {
+    double held = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "ExcessToTemporaryMana" || !db.applies(m, character)) continue;
+        const auto spent = cfg.var("mana consumed per second");
+        if (!spent || flagSet("MysticMercurySource")) return 0.0;
+        Defences d = r.defences;
+        setFightRates(d, [](std::string_view) { return 0.0; });   // only what comes by itself
+        const ManaRates back = manaRates(d, 0.0, 0.0);
+        const double excess = back.regenFlat + back.restoreFlat + (back.regenPct + back.restorePct) / 100.0 * d.maxMana - *spent - d.manaLoss();
+        held += std::clamp(kRecentlySeconds * excess * m.value / 100.0, 0.0, d.maxMana * std::stod(m.group) / 100.0);
+    }
+    return held;
+}
+
 // Damage from the defences (owner, 2026-12-25): Witch's Cauldron's for its share of the time, and Elixir of Immortality's for the
-// Temporary Life held. "Per X%" steps count fractions (owner, 2026-10-31).
+// Temporary Life and Mana held. "Per X%" steps count fractions (owner, 2026-10-31).
 void CalcContext::defenceDamage() {
+    if (const double held = temporaryMana(); held > 0.0) {
+        defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
+        laterDefences();   // Context.cpp
+    }
     const Defences& d = r.defences;
     std::vector<Mod> added;   // db.add may move the mods the loop reads
     for (const Mod& m : db.mods()) {
@@ -67,9 +89,9 @@ void CalcContext::defenceDamage() {
             added.back().requiredTags = bit(SkillTag::Spell);
             r.breakdown.add("Buffs", std::format("Energy Shield full every {:.2f} s, then gone: its buff is up {:.0f}% of the time", d.shieldFullEvery, up * 100.0));
         }
-        if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife > 0.0 && d.maxLife > 0.0) {
+        if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife + d.temporaryMana > 0.0 && d.maxLife > 0.0 && d.maxMana > 0.0) {
             const auto bar = m.group.find('|');
-            const double steps = d.temporaryLife / d.maxLife * 100.0 / std::stod(m.group.substr(0, bar));
+            const double steps = (d.temporaryLife / d.maxLife + d.temporaryMana / d.maxMana) * 100.0 / std::stod(m.group.substr(0, bar));
             added.push_back(builtin("Damage", ModType::Additional, std::min(std::stod(m.group.substr(bar + 1)), m.value * steps), m.source));
         }
     }

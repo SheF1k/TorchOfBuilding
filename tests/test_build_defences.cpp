@@ -2085,6 +2085,24 @@ TEST_CASE("Elixir of Immortality: damage for the Temporary Life held") {
     CHECK(spellWith({damage}).uncappedDps == Approx(plain.uncappedDps));
 }
 
+TEST_CASE("Elixir of Immortality: Temporary Mana from the Mana restored past full") {
+    const std::string mana = "Every 3 recent excess Mana restoration is converted to 2 Temporary Mana, up to 50% of Base Max Mana",
+                      damage = "For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional damage, up to +25%",
+                      restore = "Restores 10% Max Mana per second";
+    const SkillDpsResult plain = spellWith({}), some = spellWith({mana, damage, restore}), most = spellWith({mana, damage, "Restores 90% Max Mana per second"});
+    const Defences& d = some.defences;
+    // 4 s of what comes back past what the skill spends, 2 for every 3.
+    CHECK(d.temporaryMana == Approx(4.0 * (d.manaRecovery - d.manaSpent) * 2 / 3).epsilon(0.01));
+    CHECK(some.uncappedDps == Approx(plain.uncappedDps * (1 + 0.03 * d.temporaryMana / d.maxMana / 0.05)).epsilon(0.001));
+    CHECK(most.defences.temporaryMana == Approx(0.5 * d.maxMana));
+    CHECK(most.uncappedDps == Approx(plain.uncappedDps * 1.25));
+    CHECK(spellWith({mana, damage, restore, "+500 Skill Cost"}).defences.temporaryMana == 0.0);   // all of it spent
+    // More Mana only where damage is taken from it.
+    CHECK(some.defences.ehpPool == Approx(plain.defences.ehpPool));
+    const std::vector<std::string> taken = {"90% of damage is taken from Mana before Life", restore};
+    CHECK(spellWith({taken[0], restore, mana}).defences.ehpPool > spellWith(taken).defences.ehpPool + 1);
+}
+
 TEST_CASE("The Brave's Dirge: damage after falling into Low Life, by the Life cycle") {   // owner, 2026-12-25
     const std::string dirge = "+30% additional damage for 2s upon entering Low Life", loses = "Loses 70% of max Life and max Energy Shield every second";
     const double plain = spellWith({}).uncappedDps;
@@ -2221,6 +2239,23 @@ TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enam
     const std::string gains = "Gains Barrier while standing still. Interval: 0.5 s.", web = "When Max Life is higher than 1800 , creates a Barrier that aborbs 63% damage";
     CHECK(of({gains, web}).barrierAbsorption == Approx(0.5));
     CHECK(of({gains, web, life}).barrierAbsorption == Approx(0.63));
+    // Over many hits a Barrier that comes back by itself does so once it is gone. The Headscarf's breaks after some hits at a low
+    // Energy Shield, so a new one comes sooner than when it lasts until it is used up.
+    const Defences back = of({gains, life});
+    CHECK(back.barrierEvery == Approx(0.5));
+    CHECK(of({"Gains Barrier every 1s"}).barrierEvery == Approx(1.0));
+    CHECK(of({"100% chance to gain a Barrier for every 5 m you move"}).barrierEvery == 0.0);
+    auto repeated = [](Defences d, double every, double breaks, double below) {
+        d.enemyHitEvery = 1.0, d.barrierEvery = every, d.barrierBreaks = breaks, d.barrierBreaksBelow = below;
+        return hitSurvival(d).repeated;
+    };
+    CHECK(repeated(back, 0.5, 0, 0) > repeated(back, 0, 0, 0));
+    CHECK(repeated(back, 0, 1, 5000) <= repeated(back, 0, 0, 0));
+    CHECK(repeated(back, 0.5, 1, 5000) >= repeated(back, 0.5, 0, 0));
+    CHECK(repeated(back, 0, 1, 0) == Approx(repeated(back, 0, 0, 0)));   // the Energy Shield is not under 0
+    const Defences breaks = of({gains, "When the Energy Shield is lower than (2000–4000) , Barrier breaks after blocking Hit Damage (2–6) times"});
+    CHECK(breaks.barrierBreaks == 6.0);
+    CHECK(breaks.barrierBreaksBelow == 4000.0);
     // Piece for the Crown: Lucky Evading, its limit 10 lower.
     const std::string crown = "While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s";
     CHECK(of({"+200000 Evasion"}).evadeChance == Approx(0.75));

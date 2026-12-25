@@ -1569,6 +1569,49 @@ TEST_CASE("What costs Minions Life: Friend Nemesis, and Mind Control: Enthrall w
     CHECK(calculateMainSkillDps(mind(true, false)).dps == Approx(dps(0)));
 }
 
+TEST_CASE("Minions' Block, Regain and Life while they have Overload") {
+    auto load = [](nlohmann::json active, std::vector<std::string> lines = {}, nlohmann::json passive = nlohmann::json::array(), nlohmann::json config = nlohmann::json::object()) {
+        return loadBuild(gameData(), {{"skills", {{"main", active["name"]}, {"active", {active}}, {"passive", passive}}},
+                                      {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}, {"config", config}});
+    };
+    auto of = [](const BuildState& b) { return minionDefences(b, calculateDefences(b)).at(0); };
+    nlohmann::json module = {{"name", "Module: Ratlin Stormer Captain"}, {"level", 20}};
+    const MinionDefences plain = of(load(module));
+    CHECK(plain.block == 0.0);
+    CHECK(plain.regainPerSecond == 0.0);
+    // Block Protocol: every hit blocked, 30% off it; damage over time is not.
+    module["module_affixes"] = {"Block Protocol"};
+    const MinionDefences blocks = of(load(module));
+    CHECK(blocks.block == 100.0);
+    CHECK(blocks.types[1].maxHit == Approx(plain.types[1].maxHit / 0.7));
+    CHECK(blocks.types[1].dot == Approx(plain.types[1].dot));
+    // Restoration Protocol: 10% of what is missing each 0.5 s.
+    module["module_affixes"] = {"Restoration Protocol"};
+    CHECK(of(load(module)).regainPerSecond == Approx(0.1 * (plain.maxLife + plain.maxEnergyShield) / 2 / 0.5));
+    // Nurturing Breeze: your Regain bonuses, twice, on the Magus you are Merged with only.
+    const nlohmann::json magus = {{"name", "Summon Rock Magus"}, {"level", 20}};
+    const std::string merge = "Merges with Spirit Magi after casting the Trait Skill, entering the Vigilant state. Merged Spirit Magi gain 5 stack(s) of "
+                              "Breeze. Casting the Trait Skill again will remove the Vigilant state";
+    const std::vector<std::string> regain = {"+4% Life Regain and Energy Shield Regain", "-20% additional Life Regain Interval",
+                                             "200% of the bonus and additional bonus to Life Regain, Shield Regain, Life Regain Interval, and Shield Regain Interval is also applied to Merged Spirit Magi"};
+    CHECK(of(load(magus, regain)).regainPerSecond == 0.0);
+    std::vector<std::string> merged = regain;
+    merged.push_back(merge);
+    const MinionDefences rock = of(load(magus, merged));
+    CHECK(rock.regainPerSecond == Approx(0.08 * rock.maxLife / 2 / (0.5 * 0.6)));
+
+    // Self-Reconstruct: 1% a second for every 5 Command, for the share of the time Overload is up.
+    const nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}};
+    std::vector<std::string> overload = {"Minions with Overload regenerate 1% Max Life per second for every 5 Command owned", "Overload grants +60% additional damage"};
+    auto regen = [&](double command, double up) {
+        const BuildState b = load(guard, overload, nlohmann::json::array(), {{"vars", {{"command", command}, {"overload up", up}}}});
+        return minionDefences(b, calculateMainSkillDps(b).defences).at(0).lifePerSecond;
+    };
+    CHECK(regen(50, 1) == Approx(0.10 * 1500));
+    CHECK(regen(50, 0.5) == Approx(0.05 * 1500));
+    CHECK(regen(50, 0) == 0.0);
+}
+
 TEST_CASE("Damage transferred to a Minion: the hit on you that kills it") {
     auto run = [](std::vector<std::string> lines, std::vector<std::string> supports = {}) {
         nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}}, magus = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", nlohmann::json::array()}};

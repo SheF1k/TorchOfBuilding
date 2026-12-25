@@ -418,7 +418,12 @@ TOB_NOINLINE std::optional<ParseResult> rawRulingLines(const std::string& whole,
     // Config has enemies defeated.
     static const Re kBarrierSource = re(
         R"(^(?:\[[^\]]+\] )?(?:\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier (?:for every [\d.]+ ?m you move|upon casting a defensive skill|when taking damage\. interval: [\d.]+ ?s)|gains barrier every [\d.]+ ?s|every \d+ times?(?:\(s\))? the supported skill is used, gains a barrier if there's no barrier\. interval: [\d.]+ ?s|gains barrier while standing still\. interval: [\d.]+ ?s|if you have recently moved more than \(?(?:[\d.]+–)?[\d.]+\)? ?m, gains barrier when using a mobility skill)\.?$)");
-    if (rxMatch(whole, nm, kBarrierSource)) return single(make("BarrierSource", ModType::Flag, 1.0));
+    if (rxMatch(whole, nm, kBarrierSource)) {
+        Mod mod = make("BarrierSource", ModType::Flag, 1.0);
+        static const Re kEvery = re(R"(gains barrier (?:every|while standing still\. interval:) ([\d.]+) ?s)");   // by itself, each time it is gone
+        if (std::smatch em; rxSearch(whole, em, kEvery)) mod.group = em[1].str();
+        return single(std::move(mod));
+    }
     static const Re kBarrierOnDefeat = re(R"(^\+?\(?(?:[\d.]+–)?[\d.]+\)?% chance to gain a barrier on defeat\.?$)");
     if (rxMatch(whole, nm, kBarrierOnDefeat)) return single(make("BarrierOnDefeat", ModType::Flag, 1.0));
     // A map's "-60% Duration for Damage Over Time effects received by Rare monsters", as readMapLine writes it.

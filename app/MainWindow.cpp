@@ -2084,6 +2084,8 @@ static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& m
         row("Life", [&](const auto& m) { return whole(m.maxLife); });
         if (any(&tob::MinionDefences::maxEnergyShield)) row("Energy Shield", [&](const auto& m) { return whole(m.maxEnergyShield); });
         if (any(&tob::MinionDefences::lifePerSecond)) row("Life a second", [&](const auto& m) { return whole(m.lifePerSecond); });
+        if (any(&tob::MinionDefences::regainPerSecond)) row("Regain a second, at half", [&](const auto& m) { return whole(m.regainPerSecond); });
+        if (any(&tob::MinionDefences::block)) row("Block Chance", [&](const auto& m) { return QString("%1%").arg(std::llround(m.block)); });
         if (any(&tob::MinionDefences::lifeLostPerSecond)) row("Life lost a second", [&](const auto& m) { return whole(m.lifeLostPerSecond); });
         const char* const types[] = {"Physical", "Fire", "Cold", "Lightning", "Erosion"};
         for (std::size_t t = 0; t < std::size(types); ++t)
@@ -2214,6 +2216,7 @@ void MainWindow::showDefenceRows() {
         defRow("Stoneskin", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
     if (d.barrierShield > 0.0)
         defRow("Barrier", QString("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
+    if (d.temporaryMana >= 0.5) defRow("Temporary Mana", QString::number(std::llround(d.temporaryMana)));
     if (d.temporaryLife >= 0.5) defRow("Temporary Life", QString::number(std::llround(d.temporaryLife)));
     if (d.toMinion > 0.0) defRow("Taken by your Minions", QString("%1 <span style='color:%2'>of each hit you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
     for (const Defences::FatalSave& s : d.fatalSaves) {
