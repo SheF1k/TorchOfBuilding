@@ -1,0 +1,100 @@
+# Adds a Linux x64 build of tob_coverage to a release: TorchOfBuilding-<version>-linux-x64.zip and its .sha256.
+# Runs when a release or pre-release is published; to repeat one, run it by hand with the tag.
+name: Linux tob_coverage
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.12.16-alpha
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-coverage-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      # Linked statically, so the tool needs no C++ runtime or particular glibc where it runs.
+      - name: Build
+        run: |
+          cmake --preset engine-only -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build --preset engine-release
+
+      # -LE single: the same tests once more, one process each.
+      - name: Test
+        run: ctest --preset engine-release -LE single
+
+      - name: Pack
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "unexpected tag name"; exit 1; }
+          name="TorchOfBuilding-${TAG#v}-linux-x64"
+          mkdir -p "dist/$name/data/json"
+          cp build/engine/tools/coverage/Release/tob_coverage "dist/$name/"
+          strip "dist/$name/tob_coverage"
+          find data/json -maxdepth 1 -name '*.json' ! -name '*_failures.json' -exec cp {} "dist/$name/data/json/" \;
+          cp LICENSE "dist/$name/LICENSE.txt"
+          echo "TorchOfBuilding $TAG, commit $(git rev-parse HEAD)" > "dist/$name/VERSION.txt"
+          cd dist
+          zip -q -r "$name.zip" "$name"
+          sha256sum "$name.zip" > "$name.zip.sha256"
+
+      # The zip as downloaded, in an older distribution with nothing installed.
+      - name: Run the packed tool in a plain container
+        run: |
+          mkdir unpacked
+          unzip -q dist/*.zip -d unpacked
+          docker run --rm --network none -v "$PWD/unpacked:/tool:ro" -v "$PWD/data/builds:/builds:ro" \
+            debian:bullseye-slim@sha256:e5b6442dd2e9684cf5e87d8338b5968f3b348636fc0be6d7850a381e3731a2bd \
+            sh -c '/tool/*/tob_coverage /tool/*/data --build /builds/youga_ultimate_one.json' > sample.txt
+          grep '^Main skill DPS: [1-9]' sample.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x64
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can write, and it runs none of the project's code.
+  upload:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Attach to the release
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name linux-x64 --dir out
+          cd out
+          sha256sum -c ./*.sha256
+          replace=()
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && replace=(--clobber)
+          gh release upload "$TAG" ./*.zip ./*.sha256 "${replace[@]}"
