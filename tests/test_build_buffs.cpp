@@ -1398,16 +1398,7 @@ TEST_CASE("What a Netherrealm map takes from Blessings, Fervor and Blur (owner, 
     CHECK(skillWith("Test Bolt", {every5, shorter}).hitDps == held(0.84));
     CHECK(skillWith("Test Bolt", {every5, "-60% Tenacity Blessing Duration for you"}).hitDps == held(4.0));
     CHECK(parseModLine("+20% Blessing Duration").inert);   // an item's
-    // Fervor: 20 a second lost from 70 up. A fixed rating never goes, a gain with no number is fast enough.
-    const char* drain = "When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second";
     const SkillDpsResult plain = skillWith("Test Bolt", {"Have Fervor"});
-    CHECK(skillWith("Test Bolt", {"Have Fervor", drain}).critChance == Approx(plain.critChance));
-    const double hits = plain.castsPerSecond;
-    REQUIRE(2.0 * hits < 20.0);
-    CHECK(skillWith("Test Bolt", {"Have Fervor", "Gains 2 Fervor Rating when the supported skill hits an enemy", drain}).critChance ==
-          Approx(skillWith("Test Bolt", {"Have Fervor"}, {{"fervor rating", 70.0}}).critChance));
-    const char* fixed = "Has 80 point(s) of fixed Fervor Rating";
-    CHECK(skillWith("Test Bolt", {"Have Fervor", fixed, drain}).critChance == Approx(skillWith("Test Bolt", {"Have Fervor", fixed}).critChance));
     // No Fervor for 1.5 s after it is consumed: here devoured every 4 s.
     const char* wait = "Unable to gain Fervor for 1.5 s after losing it";
     CHECK(skillWith("Test Bolt", {"Have Fervor", wait}).critChance == Approx(plain.critChance));

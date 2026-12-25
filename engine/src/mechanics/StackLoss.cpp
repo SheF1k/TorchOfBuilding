@@ -1,7 +1,8 @@
 // What a Netherrealm map's affixes take from your stacks (another player's logs, shared with the owner; rulings by the owner,
 // 2026-12-25). Blessings.cpp and Buffs.cpp call these where their stacks and ratings are set. As for every other loss, what the
 // Config sets stays, permanent "additional" stacks and a fixed Fervor Rating stay ("Permanent Fervor never goes"), and a source
-// with no stated rate gives everything back at once. Losses that wait for a monster's hit are not counted (owner: too conditional).
+// with no stated rate gives everything back at once. Losses that wait for a monster's hit are not counted (owner: too conditional), nor is
+// "at least 70 Fervor Rating, you lose 20 every second" (owner: you keep gaining Rating on a map).
 
 #include "CalcContext.h"
 
@@ -51,17 +52,6 @@ void CalcContext::loseBlessings(const std::string& t, double rate, double gains,
         regular = rate * period >= taken ? regular - taken * (taken / rate) / (2.0 * period) : rate * period / 2.0;
         r.breakdown.add("Buffs", std::format("{} Blessing: {:g} stacks lost every {:g} s on this map, {:.2f}/s gained, {:.2f} held on average", t, lost, period, rate, regular));
     }
-}
-
-// "When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second": gained slower than that, the Rating stays
-// around 70. Gained with no number stated: fast enough.
-double CalcContext::drainFervor(double rating, double perSecond, bool fixed) {
-    if (fixed || cfg.var("fervor rating")) return rating;
-    for (const Mod& m : db.mods()) {
-        if (m.stat != "FervorDrain" || !db.applies(m, ctx)) continue;
-        if (perSecond > 0.0 && perSecond < m.value) rating = std::min(rating, std::stod(m.group));
-    }
-    return rating;
 }
 
 } // namespace tob::calc

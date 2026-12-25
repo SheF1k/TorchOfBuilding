@@ -320,7 +320,7 @@ TEST_CASE("Netherrealm: every affix of the owner's maps is read, or said not to 
         if (line.kind == Kind::NotCounted) CHECK_FALSE(line.note.empty());
         counted += line.kind == Kind::Counted;
     }
-    CHECK(counted >= 116);
+    CHECK(counted >= 115);
 }
 
 TEST_CASE("Netherrealm: an affix that only slows Regain is told apart from one that changes nothing") {
@@ -625,7 +625,7 @@ TEST_CASE("Netherrealm: Blessings and Fervor lost by the clock count, those lost
     for (const char* text : {"You lose 4 stacks of Blessing every 2 s", "You lose 4 stacks of Tenacity Blessing every 2 s", "-58% Blessing Duration for you",
                              "-60% Tenacity Blessing Duration for you", "Every 3 stack(s) of Tenacity Blessing removes 1 stack(s) of Tenacity Blessing.",
                              "Every 3 stack(s) of Agility Blessing or Focus Blessing removes 2 stack(s) of this blessing.",
-                             "When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second", "Unable to gain Fervor for 1.5 s after losing it",
+                             "Unable to gain Fervor for 1.5 s after losing it",
                              "You lose 12 Blur Rating every second"}) {
         INFO(text);
         CHECK(readMapLine(text).kind == Kind::Counted);
@@ -637,6 +637,8 @@ TEST_CASE("Netherrealm: Blessings and Fervor lost by the clock count, those lost
         CHECK(readMapLine(text).kind == Kind::NotCounted);
         CHECK(readMapLine(text).note == "Only when a monster hits you");
     }
+    // You keep gaining Rating on a map (owner).
+    CHECK(readMapLine("When having at least 70 Fervor Rating, you lose 20 Fervor Rating every second").kind == Kind::NotCounted);
     const MapReport r = onDeepSpace({"You lose 4 stacks of Blessing every 2 s"}, "Gains a stack of Focus Blessing per 2 s while standing still");
     CHECK(r.rows[0].damage == Approx(1.025 / 1.2 - 1.0));
 }

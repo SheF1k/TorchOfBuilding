@@ -165,13 +165,6 @@ static void addMapStackLossRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    r.push_back(Rule{re(R"(^when having at least (\d+) fervor rating, you lose (\d+) fervor rating every second\.?$)"),
-                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
-                         Mod mod = make("FervorDrain", ModType::Base, std::stod(m[2].str()));
-                         mod.group = m[1].str();
-                         out.push_back(std::move(mod));
-                         return true;
-                     }});
     r.push_back(Rule{re(R"(^unable to gain fervor for ([\d.]+) ?s after losing it\.?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("FervorGainWait", ModType::Base, std::stod(m[1].str())));

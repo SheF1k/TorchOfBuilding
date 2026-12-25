@@ -497,7 +497,7 @@ std::optional<MapLine> stackLossLine(const MapLine& line) {
     if (has(line.text, kEvery)) return asMod(line, line.text, "By how fast this build gains them back");
     if (has(line.text, kGained)) return asMod(line, line.text, "Lost as they are gained: only on a build that uses them up or loses them");
     if (has(line.text, kDuration)) return asMod(line, line.text, "Only on a build whose gains come further apart than they last");
-    if (has(line.text, kDrain)) return asMod(line, line.text, "Only on a build that gains Fervor Rating slower than that; a fixed Rating stays");
+    if (has(line.text, kDrain)) return notCounted(line, "You keep gaining Fervor Rating while you fight");   // owner, 2026-12-25
     if (has(line.text, kWait)) return asMod(line, line.text, "Only on a build whose Fervor is consumed");
     if (has(line.text, kBlur)) return asMod(line, line.text, "On top of the 10 it loses by itself");
     return std::nullopt;
