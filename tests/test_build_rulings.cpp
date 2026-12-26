@@ -514,6 +514,28 @@ TEST_CASE("Owner's rulings of 2026-11-03: fixed values, restrictions, returning 
     const double rot = calculateMainSkillDps(run("Test Rot", {}, {"ignited"})).hitDps;
     CHECK(calculateMainSkillDps(run("Test Rot", {"Inflicts Scorch instead of Ignite"}, {"ignited"})).hitDps ==
           Approx(rot * 0.9 / 0.7));
+    // Fire's Allure (2026-12-26): 10% less Fire Resistance for each Scorch stack, one when the Ignite is not yours; Fire only.
+    const char* allure = "Nearby enemies within 10m -10% Fire Resistance for each stack of Scorch on them";
+    CHECK(calculateMainSkillDps(run("Test Rot", {"Inflicts Scorch instead of Ignite", allure}, {"ignited"})).hitDps == Approx(rot * 0.9 / 0.7));
+    CHECK(calculateMainSkillDps(run("Test Rot", {allure}, {"ignited"})).hitDps == Approx(rot));   // no Scorch
+    const auto fire = [&](const char* first, const char* second) {
+        return calculateMainSkillDps(run("Test Strike", {"+100% Ignite chance", "Adds 50 - 50 Base Ignite Damage", "Converts 100% of Physical Damage to Fire Damage",
+                                                         "Inflicts Scorch instead of Ignite", "+300% Attack Speed", first, second})).hitDps;
+    };
+    const char* nothing = "+1 Dexterity";
+    CHECK(fire(allure, nothing) == Approx(fire(nothing, nothing) * 1.0 / 0.9));
+    CHECK(fire(allure, "+2 Ignite limit") > fire(allure, nothing) * 1.15);   // three stacks, or close to it
+    // Bubo Plague: +1% Non-Erosion Damage taken for each Wilt stack of the follower's, multiplying (owner, 2026-12-26).
+    const auto plague = [&](const char* skill, double stacks) {
+        BuildState b = run(skill, {"Inflicted Wilt gains an additional effect: +1% additional Non-Erosion Damage taken (multiplies)"}, {});
+        b.config.vars["follower wilt stacks"] = stacks;
+        return calculateMainSkillDps(b).hitDps;
+    };
+    CHECK(plague("Test Strike", 7.5) == Approx(plague("Test Strike", 0.0) * std::pow(1.01, 7.5)));
+    CHECK(plague("Test Rot", 7.5) == Approx(plague("Test Rot", 0.0)));
+    // Robin Hood Rampaging Rat's debuff.
+    CHECK(calculateMainSkillDps(run("Test Rot", {"+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike"}, {})).hitDps ==
+          Approx(calculateMainSkillDps(run("Test Rot", {}, {})).hitDps * 1.12));
 }
 
 // The owner's answers of 2026-11-03 to the open coverage questions.

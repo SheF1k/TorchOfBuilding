@@ -147,6 +147,14 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
               shared(fortify, "United Front : Fortify gains an additional effect: +2% Attack and Cast Speed") != fortify.end() &&
               shared(fortify, "Fortify affects Followers as well") == fortify.end(),
           "Focused Slash's Fortify and United Front reach the player");
+    // Bubo Plague (owner, 2026-12-26): its Wilt stacks from its hit rate: Ice Lances at 3 casts a second for 1.5 s x 0.7.
+    nlohmann::json plague = {{"follower", {{"letter", {{"title", "Bubo Plague"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                           {"innate", {{"name", "Tartarus: Ice Lances III"}, {"supports", {"Improved Corrosion"}}}}}}};
+    FollowerEditor::writeLines(plague, followers, skills);
+    check(std::abs(plague["follower"].value("wilt_stacks", 0.0) - 3.0 * 1.5 * 0.7) < 1e-9 &&
+              shared(plague["follower"]["player_lines"], "Inflicted Wilt gains an additional effect: +1% additional Non-Erosion Damage taken (multiplies)") !=
+                  plague["follower"]["player_lines"].end(),
+          "Bubo Plague's Wilt stacks come from the follower's hit rate");
     nlohmann::json tonic = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
                                           {"innate", {{"name", "Tartarus: Life Tonic III"}}}}}};
     FollowerEditor::writeLines(tonic, followers, skills);

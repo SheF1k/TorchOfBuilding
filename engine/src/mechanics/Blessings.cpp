@@ -526,6 +526,16 @@ void CalcContext::blessingEffects() {
                                           std::format("Blessings, Divine Grace ({:g} stacks)", stacks)));
             laterDefences();
         }
+    } else if (const Mod* mana = db.findOverride("FocusBase", ctx); mana && focus > 0) {
+        // "Changes the base effect of Focus Blessing to: Adds Physical Damage equal to 1% of Max Mana to Attacks and Spells". ASSUMED:
+        // for each stack, as every Blessing's base effect, and scaled by Blessing Effect.
+        const double added = mana->value / 100.0 * r.defences.maxMana * focus * blessingEffect("focus");
+        for (const char* stat : {"AddedDamageMin", "AddedDamageMax"}) {
+            Mod m = builtin(stat, ModType::Base, added, "Focus Blessing");
+            m.damageTypes = bit(DamageType::Physical);
+            db.add(std::move(m));
+        }
+        r.breakdown.add("Hit", std::format("Focus Blessing, {:.3g} stacks: {:.4g} Physical Damage added", focus, added));
     } else if (focus > 0) {
         db.add(builtin("Damage", ModType::Additional, 5.0 * focus * blessingEffect("focus"), "Focus Blessing"));
     }

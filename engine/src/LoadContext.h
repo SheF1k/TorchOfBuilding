@@ -145,6 +145,7 @@ struct LoadContext {
     void gearSlotDefence();
     void fixedWeaponStats();
     void realmBeyondReach();
+    void grantedDews();
 
     // --- Skills.cpp -----------------------------------------------------------------------------------------
     nlohmann::json skills;

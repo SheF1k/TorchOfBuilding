@@ -1540,6 +1540,87 @@ TEST_CASE("Commander's Gambit: Minions hold three times your Blessings, at the n
     CHECK(quick.first < plain.first * 1.24 * 1.6);
 }
 
+TEST_CASE("Minions' Spell Burst works as yours: the charges and one more cast, each full recharge (owner, 2026-12-26)") {
+    const auto with = [](const char* skill, std::vector<std::string> lines, nlohmann::json vars = nlohmann::json::object()) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}}}},
+                                                            {"config", {{"vars", vars}}}})).dps;
+    };
+    // Machine Guards attack: nothing. A Goblin Priest or a Phantom casts Spells.
+    CHECK(with("Summon Machine Guard", {"+4 Minion Max Spell Burst"}) == Approx(with("Summon Machine Guard", {})));
+    const double plain = with("Summon Grim Phantom", {});
+    REQUIRE(plain > 0.0);
+    CHECK(with("Summon Grim Phantom", {"+4 Max Spell Burst"}) == Approx(plain));   // yours is not theirs
+    // The Phantom casts its cannon (1 s) with each cast of your summon, 0.2 a second, and beams (0.8 s) in the 0.8 s left: 1 a second.
+    const double cannon = 0.2 * 157.0 / (0.2 * 157.0 + 46.0), beam = 1.0 - cannon;   // their shares of the damage
+    // Both burst, 0.833 s a cast: every second one, x3 with 4 charges. The second cast times come out of the beams.
+    const double t = 1.0 / 1.2, kept = (0.8 - t * 0.1) / (0.8 + t * 0.5);
+    CHECK(with("Summon Grim Phantom", {"+4 Minion Max Spell Burst"}) == Approx(plain * 3.0 * (cannon + beam * kept)));
+    // Charged in half the time: every cast.
+    const double fast = (0.8 - t * 0.2) / (0.8 + t);
+    CHECK(with("Summon Grim Phantom", {"+4 Minion Max Spell Burst", "+100% Minion Spell Burst Charge Speed"}) == Approx(plain * 5.0 * (cannon + beam * fast)));
+    // Golden Rein: +2 for each Summon Skill cast recently, up to 4.
+    const char* rein = "+2 to Minion Max Spell Burst every time a Summon Skill is cast recently, up to +4";
+    CHECK(with("Summon Grim Phantom", {rein}) == Approx(plain * 3.0 * (cannon + beam * kept)));
+    CHECK(with("Summon Grim Phantom", {rein}, {{"summon skills cast recently", 1.0}}) == Approx(plain * 2.0 * (cannon + beam * kept)));
+    CHECK(with("Summon Grim Phantom", {rein}, {{"summon skills cast recently", 0.0}}) == Approx(plain));
+    // Undercurrent bars the beam: each cannon is a burst, x5, and takes 1 s more from the beams every 5 s.
+    CHECK(with("Summon Grim Phantom", {rein, "The High Energy Beam cast by Minions can't activate Spell Burst"}) == Approx(plain * (cannon * 5.0 + beam * 0.75)));
+    // The cannon barred: a beam's burst takes 1.6 s of the beams' 0.8 s a second, one each 2 s: 2.5 casts a second.
+    CHECK(with("Summon Grim Phantom", {rein, "The Destructive Light Cannon cast by Minions can't activate Spell Burst"}) == Approx(plain * (cannon + beam * 2.5)));
+    // Aflame bars a Magus' Enhanced Skill only.
+    const char* chance = "+50% chance for Spirit Magi to use an Enhanced Skill";
+    const double both = with("Summon Fire Magus", {rein, chance});
+    const double basic = with("Summon Fire Magus", {rein, chance, "The Enhanced Skills of Minions can't activate Spell Burst"});
+    CHECK(basic < both);
+    CHECK(basic > with("Summon Fire Magus", {chance}));
+}
+
+TEST_CASE("Isomorphic Arms: Minions gain the main-hand weapon's damage and affixes, not its base speed or crit (tlidb's hover)") {
+    const char* arms = "Minions gain the Main-Hand Weapon's bonuses.";
+    const auto with = [](const char* skill, const char* slot, std::vector<std::string> weapon, std::vector<std::string> belt) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", slot}, {"name", "Test Wand"}, {"type", "Wand"}, {"lines", weapon}},
+                                                                       {{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", belt}}}}})).dps;
+    };
+    const std::vector<std::string> base{"100 - 200 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed"};
+    const auto and_ = [&](std::vector<std::string> more) {
+        more.insert(more.begin(), base.begin(), base.end());
+        return more;
+    };
+    for (const char* skill : {"Summon Grim Phantom", "Summon Machine Guard", "Summon Fire Magus"}) {
+        INFO(skill);
+        const double none = with(skill, "Main Hand", base, {});
+        REQUIRE(none > 0.0);
+        const double armed = with(skill, "Main Hand", base, {arms});
+        CHECK(armed > none);
+        CHECK(with(skill, "Off Hand", base, {arms}) == Approx(none));
+        // The weapon's own % Physical Damage is part of its damage; its gear crit and speed are its base's.
+        CHECK(with(skill, "Main Hand", and_({"+100% gear Physical Damage"}), {arms}) - none == Approx(2.0 * (armed - none)));
+        CHECK(with(skill, "Main Hand", and_({"+50% gear Attack Speed", "+100 gear Critical Strike Rating"}), {arms}) == Approx(armed));
+        // An affix counts as a Minion line of the same text would; without the talent it is yours alone, and a Minion line counts once.
+        CHECK(with(skill, "Main Hand", and_({"+50% additional damage"}), {}) == Approx(none));
+        CHECK(with(skill, "Main Hand", and_({"+50% additional damage"}), {arms}) == Approx(armed * 1.5));
+        CHECK(with(skill, "Main Hand", and_({"+50% additional Minion Damage"}), {arms}) == Approx(armed * 1.5));
+        CHECK(with(skill, "Main Hand", base, {arms, "+50% additional damage"}) == Approx(armed));
+    }
+    // A Physical weapon on Physical skills, Spells as Attacks (owner's clip, 2026-12-26): 300 Base Damage and 150 more.
+    CHECK(with("Summon Machine Guard", "Main Hand", base, {arms}) == Approx(with("Summon Machine Guard", "Main Hand", base, {}) * 1.5));
+    const double none = with("Summon Grim Phantom", "Main Hand", base, {});
+    // The weapon's damage is dealt as the skill's type (Blazing Dance: "Deals Spell Fire Damage equal to 111% of Base Damage"): a
+    // Physical sword's gains from Fire lines in full, and a Fire one's does as much.
+    const double fire = with("Summon Fire Magus", "Main Hand", base, {arms});
+    CHECK(fire == Approx(with("Summon Fire Magus", "Main Hand", base, {}) * 1.5));
+    CHECK(with("Summon Fire Magus", "Main Hand", base, {arms, "+50% additional Minion Fire Damage"}) == Approx(fire * 1.5));
+    CHECK(with("Summon Fire Magus", "Main Hand", {"100 - 200 Fire Damage", "500 Critical Strike Rating", "1.5 Attack Speed"}, {arms}) == Approx(fire));
+    // Affixes keep their tags.
+    const double armed = with("Summon Grim Phantom", "Main Hand", base, {arms});
+    CHECK(armed == Approx(none * 1.5));
+    CHECK(with("Summon Grim Phantom", "Main Hand", and_({"+50% additional Spell Damage"}), {arms}) == Approx(armed * 1.5));
+    CHECK(with("Summon Grim Phantom", "Main Hand", and_({"+50% additional Attack Damage"}), {arms}) == Approx(armed));
+    CHECK(with("Summon Grim Phantom", "Main Hand", base, {arms, "+30% additional Spell Damage for Minions when wielding a Wand or Tin Staff"}) == Approx(armed * 1.3));
+}
+
 TEST_CASE("Minions' Life and Armor in their damage") {
     const GameData& data = gameData();
     // Peril of Synthetic Troops: shares of your own Max Life and Energy Shield on their base.

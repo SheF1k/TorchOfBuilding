@@ -231,6 +231,8 @@ const Row kRows[] = {
     {"mystic spread stacks", QT_TRANSLATE_NOOP("ConfigPage", "Mystic Spread stacks"), G::Skills, K::Count},
     {"follower fearless warcry stacks", QT_TRANSLATE_NOOP("ConfigPage", "Follower's Fearless Warcry stacks"), G::Skills, K::Count},
     {"stealth stacks", QT_TRANSLATE_NOOP("ConfigPage", "Stealth stacks"), G::Skills, K::Count},
+    {"follower wilt stacks", QT_TRANSLATE_NOOP("ConfigPage", "Follower's Wilt stacks"), G::Debuffs, K::Number},
+    {"summon skills cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Summon Skills cast recently"), G::Skills, K::Count},
     {"fortify stacks", QT_TRANSLATE_NOOP("ConfigPage", "Fortify stacks"), G::Skills, K::Count},
     {"traumatized", QT_TRANSLATE_NOOP("ConfigPage", "Enemy has Trauma"), G::Debuffs, K::Flag},
     {"remaining forks", QT_TRANSLATE_NOOP("ConfigPage", "Forks left on hit"), G::Skills, K::Count},

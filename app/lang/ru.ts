@@ -2341,6 +2341,14 @@
         <source>Fortify stacks</source>
         <translation type="unfinished">Слои отпора</translation>
     </message>
+    <message>
+        <source>Follower&apos;s Wilt stacks</source>
+        <translation type="unfinished">Слои увядания от последователя</translation>
+    </message>
+    <message>
+        <source>Summon Skills cast recently</source>
+        <translation type="unfinished">Применений призыва недавно</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7244,6 +7252,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Minions&apos; Blessings: %1 Focus, %2 Agility, %3 Tenacity</source>
         <translation type="unfinished">Благословения миньонов: концентрация %1, ловкость %2, упорство %3</translation>
+    </message>
+    <message>
+        <source>Fire&apos;s Allure: %1 Scorch stacks, %2 enemy Fire Resistance</source>
+        <translation type="unfinished">Вызвать огонь на себя (слоев ожога: %1): сопротивление огню врага %2</translation>
+    </message>
+    <message>
+        <source>Fire&apos;s Allure</source>
+        <translation type="unfinished">Вызвать огонь на себя</translation>
+    </message>
+    <message>
+        <source>Focus Blessing, %1 stacks: %2 Physical Damage added</source>
+        <translation type="unfinished">Благословение концентрации (слоев: %1): добавлено физического урона: %2</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Spell Burst: %1 charges, full every %2 s: %3 casts</source>
+        <translation type="unfinished">Запуск заклинания миньонов (зарядов: %1), полный заряд каждые %2 с: применений %3</translation>
+    </message>
+    <message>
+        <source>Main-Hand Weapon</source>
+        <translation type="unfinished">Основное оружие</translation>
+    </message>
+    <message>
+        <source>Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage</source>
+        <translation type="unfinished">Изоморфное оружие: основное оружие добавляет базовый урон: %1</translation>
     </message>
 </context>
 <context>

@@ -136,7 +136,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
         "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
-        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "FortifyGain", "FortifyLoss", "FortifySpeed", "FortifyKept", "MinionsGainBlessings", "MinionMaxBlessings", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "FortifyGain", "FocusBase", "MinionNoSpellBurst", "MinionsGainMainHand", "ScorchFireResistance", "SupportMainSkillInTurn", "GrantDew", "FortifyLoss", "FortifySpeed", "FortifyKept", "MinionsGainBlessings", "MinionMaxBlessings", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -1035,9 +1035,10 @@ static SkillDpsResult firingPasses(const BuildState& build) {
     }
     // Husk gives Elixirs Charging Progress on Critical Strike.
     const bool husk = std::any_of(build.elixirs.begin(), build.elixirs.end(), [](const auto& e) { return e.huskProgress > 0.0; });
-    // Debuffs per stack of Trauma or Wilt on the enemy scale the hits, but the stacks are worked out with the ailments
+    // Debuffs per stack of Trauma, Wilt or Scorch (an Ignite) on the enemy scale the hits, but the stacks are worked out with the ailments
     // after them: the second pass takes the first one's (owner, 2026-11-02: the engine's own counts; Config sets them).
     const bool ailmentStacks = std::ranges::any_of(build.mods.mods(), [&](const Mod& m) {
+        if (m.stat == "ScorchFireResistance") return !build.config.var("ignite stacks");
         return m.per && (m.per->var == "wilt stacks" || m.per->var == "trauma stacks") && !build.config.var(m.per->var);
     });
     if (critBuffs.empty() && !numbOnCrit && !husk && !ailmentStacks) return r;

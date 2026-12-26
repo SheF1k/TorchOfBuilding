@@ -1454,6 +1454,37 @@ TEST_CASE("Legendary rulings of 2026-11-07") {
     CHECK(skillWith("Test Terra", {mist, "+40% Beam Length", link}).dps == Approx(plain * 1.10));
 }
 
+// Damage lines once passed over as "no effect" (2026-12-26).
+TEST_CASE("Wriggling Tango: two pairs of supports on the Main Skill in turn") {
+    const auto run = [](const char* skill, std::vector<std::string> lines, std::vector<std::string> supports = {}) {
+        nlohmann::json socketed = nlohmann::json::array();
+        for (const std::string& s : supports) socketed.push_back({{"name", s}, {"level", 20}});
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", socketed}}}}}},
+                                                            {"items", {{{"slot", "Main Hand"}, {"name", "Test Wand"}, {"type", "Wand"},
+                                                                        {"lines", {"100 - 100 Physical Damage", "500 Critical Strike Rating", "1.5 Attack Speed"}}},
+                                                                       {{"slot", "Boots"}, {"name", "Wriggling Tango"}, {"lines", lines}}}}}));
+    };
+    const std::string tango = "Every 10 s, gains the following effects in turn: The Main Skill is supported by Lv. 20 Blind and Wind Projectiles. "
+                              "Main Skill is supported by Lv. 20 Increased Area and Slow Projectile.";
+    // Chromatic Shot is a Projectile and an Area Skill: +25% half the time, +19.8% and +28% the other half.
+    const double shot = run("Chromatic Shot", {}).hitDps;
+    CHECK(run("Chromatic Shot", {tango}).hitDps / shot == Approx(0.5 * 1.25 + 0.5 * 1.198 * 1.28).epsilon(1e-4));
+    // Wind Projectiles already on the skill: only the other pair adds.
+    CHECK(run("Chromatic Shot", {tango}, {"Wind Projectiles"}).hitDps / run("Chromatic Shot", {}, {"Wind Projectiles"}).hitDps ==
+          Approx(0.5 + 0.5 * 1.198 * 1.28).epsilon(1e-4));
+}
+
+TEST_CASE("Steel Vanguard's Dirge: Lv. 20 Swiftness Dew and Resistance Dew are always up") {
+    const auto with = [](std::vector<std::string> lines) {
+        const BuildState b = loadBuild(gameData(), {{"character_level", 90}, {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}});
+        return std::pair{b.mods.sum(ModType::Increased, {"MovementSpeed"}, EvalContext{0, 0, &b.config}), calculateDefences(b).fire.total};
+    };
+    const auto none = with({}), dews = with({"Steel Vanguard's Dirge"}), half = with({"Steel Vanguard's Dirge", "+50% Elixir Skill Effect"});
+    CHECK(dews.first == Approx(none.first + 32.0));
+    CHECK(dews.second == Approx(none.second + 16.0));
+    CHECK(half.first == Approx(none.first + 48.0));
+}
+
 TEST_CASE("Alloy Covenant grants minion damage only at max Bond stacks") {
     const char* grant = "+25% additional Minion Damage at Max Bond stacks";
     const char* source = "Can obtain Bond";

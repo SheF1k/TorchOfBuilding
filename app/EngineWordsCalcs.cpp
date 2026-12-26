@@ -466,6 +466,11 @@ const char* const kFromMainFollowersTanglesStorms[] = {   // from main: follower
     QT_TRANSLATE_NOOP("EngineWords", "Stealth (%1 stacks)"),
     QT_TRANSLATE_NOOP("EngineWords", "Fortify: %1 stacks, %2 Attack and Cast Speed"),
     QT_TRANSLATE_NOOP("EngineWords", "Fortify"),
+    QT_TRANSLATE_NOOP("EngineWords", "Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage"),
+    QT_TRANSLATE_NOOP("EngineWords", "Minions' Spell Burst: %1 charges, full every %2 s: %3 casts"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fire's Allure: %1 Scorch stacks, %2 enemy Fire Resistance"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fire's Allure"),
+    QT_TRANSLATE_NOOP("EngineWords", "Focus Blessing, %1 stacks: %2 Physical Damage added"),
     QT_TRANSLATE_NOOP("EngineWords", "Minions' Blessings: %1 Focus, %2 Agility, %3 Tenacity"),
     QT_TRANSLATE_NOOP("EngineWords", "Follower's Raging Warcry"),
 };

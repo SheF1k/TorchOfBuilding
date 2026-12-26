@@ -86,6 +86,7 @@ public:
         double steepsRecently = 0.0;   // the follower's Steep Strikes in the last 4 s, every skill
         double sweepsRecently = 0.0;   // Sweep Slashes of the skills whose lines count their own
     };
+    static double wiltStacks(const nlohmann::json& follower, const nlohmann::json& followers, const nlohmann::json& skills);
     static SlashCounts slashCounts(const nlohmann::json& follower, const nlohmann::json& followers, const nlohmann::json& skills);
     // followers: {"letters": followers.json, "mods": follower_mods.json {skill: {drop, temper}}}.
     // Every line the follower's letter, skills, supports and tempering bring, in order.

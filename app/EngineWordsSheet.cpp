@@ -337,6 +337,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "%1 of Base Damage a second, after every bonus and the enemy"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 of Base Damage, with crit and Double Damage, after the enemy"),
     QT_TRANSLATE_NOOP("EngineWords", "Minion base"),
+    QT_TRANSLATE_NOOP("EngineWords", "Main-Hand Weapon"),
     QT_TRANSLATE_NOOP("EngineWords", "Minion base rating"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 of your rating"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 of yours"),
