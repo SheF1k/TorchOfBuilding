@@ -193,7 +193,7 @@ namespace {
     QT_TRANSLATE_NOOP("ConfigPage", "Shadow shot hits recently"),
     QT_TRANSLATE_NOOP("ConfigPage", "Skill area"),
     QT_TRANSLATE_NOOP("ConfigPage", "Skill area of minions summoned by this skill"),
-    QT_TRANSLATE_NOOP("ConfigPage", "Skill buff stacks"),
+    QT_TRANSLATE_NOOP("ConfigPage", "Skill area buff stacks"), QT_TRANSLATE_NOOP("ConfigPage", "Skill buff stacks"),
     QT_TRANSLATE_NOOP("ConfigPage", "Skill triggered"),
     QT_TRANSLATE_NOOP("ConfigPage", "Spell block chance"),
     QT_TRANSLATE_NOOP("ConfigPage", "Spell burst charge speed"),

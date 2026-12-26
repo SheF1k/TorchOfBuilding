@@ -1,6 +1,7 @@
 // Build tests: whole builds against their dummy runs and hand calculations, the character sheet, Full DPS.
 // The other areas are in test_build_*.cpp, their helpers in build_fixtures.h. A new test goes in its area's file.
 #include "build_fixtures.h"
+#include "tob/Defence.h"
 
 using namespace tob;
 using namespace buildtest;

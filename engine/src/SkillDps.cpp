@@ -1,3 +1,4 @@
+#include "tob/Defence.h"
 #include "tob/SkillDps.h"
 #include "tob/GameData.h"
 #include "CalcContext.h"

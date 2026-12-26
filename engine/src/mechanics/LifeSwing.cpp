@@ -2,6 +2,7 @@
 // docs/review/seething-silhouette-questions.md 9, 15-17). Most Seething Spirit builds swing from low to high Life all the
 // time: self-damage and Life costs take it, Regain gives it back. The "per 1% Missing Life" lines read the average.
 #include "CalcPasses.h"
+#include "tob/Defence.h"
 
 #include <algorithm>
 #include <cmath>

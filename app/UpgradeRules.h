@@ -5,6 +5,7 @@
 #include <QFrame>
 #include <QStringList>
 
+#include <array>
 #include <functional>
 #include <set>
 #include <string>
@@ -31,9 +32,17 @@ struct UpgradeRules {
     QStringList inWords() const;            // "Elemental Resistance at the cap": the ones set
     bool restricts() const;                 // any set but the kinds of change added
     std::set<std::string> kept() const;     // for UpgradeOptions
+    // What the rules read of a build's defences: small, so the Upgrades tab can remember it for each build it tried.
+    struct Kept {
+        double sealed = 0.0, maxLife = 0.0, maxEnergyShield = 0.0, movementSpeed = 0.0;
+        tob::Defences::Resistance fire, cold, lightning, erosion;
+        std::array<double, 5> maxHits{};   // hitsOf's order
+        Kept() = default;
+        explicit Kept(const tob::Defences& d);
+    };
     // How far a build is above each rule (tob::UpgradeSearch::margins), `now` the build as it is. Always there: passive
     // skills must not seal more than all Mana or Life, unless they do now.
-    std::function<std::vector<double>(const tob::Defences&)> margins(const tob::Defences& now) const;
+    std::function<std::vector<double>(const Kept&)> margins(const Kept& now) const;
 
     // The damage type with the smallest Max hit, and that hit.
     static std::pair<const char*, double> weakest(const tob::Defences& d);

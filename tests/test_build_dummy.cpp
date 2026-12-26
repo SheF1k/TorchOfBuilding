@@ -2,6 +2,7 @@
 // game's damage meter reads it, and many runs averaging the app's long-run DPS.
 #include "build_fixtures.h"
 
+#include "tob/Defence.h"
 #include "tob/Dummy.h"
 
 #include <numeric>

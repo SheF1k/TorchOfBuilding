@@ -138,7 +138,15 @@ if ($Full) {
     # The Crafter self-check's areas (app\craft_selftest.h) in processes of about the same length; the last one takes every
     # area the others do not name, so a new area is never left out.
     $selftest = "build\msvc\app\Release\tob_craft_selftest.exe data"
-    $groups = @("mods"), @("moremods", "hero"), @("gear", "skills"), @("builds", "talents", "undo"), @("upgrades")
+    $groups = @("gear"), @("mods"), @("moremods", "talents"), @("builds", "undo", "skills"), @("upgradeitems"), @("upgradeitems2"), @("moreitems"),
+              @("upgrades", "moreupgrades")   # its searches use every core: one after another
+    # The upgrade searches in part (owner, 2026-12-26), all of them when this branch changes the Upgrades tab's code or its
+    # checks: against main, or on main itself against what is pushed. All as well when git cannot tell.
+    $base = if ((git -C $root branch --show-current) -eq "main") { "origin/main" } else { "main" }
+    $changed = @(git -C $root -c core.safecrlf=false diff --name-only $base)   # commits and edits not committed yet
+    $partly = $LASTEXITCODE -eq 0 -and -not ($changed | Where-Object { $_ -match 'upgrade|CraftCost' })
+    if ($partly) { $qt["TOB_UPGRADES_PART"] = "1" }
+    Write-Host ("note  upgrade searches: {0}" -f $(if ($partly) { "in part (their code did not change)" } else { "all" }))
     $crafter = @($groups | ForEach-Object { @{ name = "Crafter self-check: $($_ -join ', ')"; command = "$selftest $($_ -join ' ')"; needs = $build; env = $qt } })
     $crafter += @{ name = "Crafter self-check: the other areas"; command = "$selftest --but $(($groups | ForEach-Object { $_ }) -join ' ')"; needs = $build; env = $qt }
     # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.

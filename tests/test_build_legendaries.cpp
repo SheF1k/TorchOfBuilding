@@ -1,5 +1,6 @@
 // Build tests: legendaries, Vorax grafts and Pantheon's Elegy.
 #include "build_fixtures.h"
+#include "tob/Defence.h"
 
 #include <regex>
 

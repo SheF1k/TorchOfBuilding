@@ -2,9 +2,9 @@
 
 #include "tob/Build.h"
 #include "tob/Calc.h"
-#include "tob/Defence.h"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -132,7 +132,28 @@ namespace calc {
 struct LifeLoad;
 }
 
-struct SkillDpsResult {
+struct Defences;
+
+// A SkillDpsResult's defences: its own copy, made with it, read as r.defences. Behind a pointer so this header need not
+// include tob/Defence.h, which changes often (2026-12-26: 76 files compiled again for each edit); a .cpp that reads one
+// includes it. Never bind a reference to a temporary result's defences (`const auto& d = calculateMainSkillDps(b).defences`):
+// it goes with the result.
+struct OwnDefences {
+    OwnDefences();
+    OwnDefences(const OwnDefences& other);
+    OwnDefences(OwnDefences&& other);
+    OwnDefences& operator=(const OwnDefences& other);
+    OwnDefences& operator=(OwnDefences&& other);
+    ~OwnDefences();
+
+private:
+    std::unique_ptr<Defences> own_;
+
+public:
+    Defences& defences;   // Max Life, Mana, Energy Shield and seals, resistances, EHP
+};
+
+struct SkillDpsResult : OwnDefences {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
     std::vector<SheetStat> gearStats;    // a worn legendary's own figures, shown the same way (kSaintsGroup)
@@ -332,7 +353,6 @@ struct SkillDpsResult {
     double blurDecay = 0.0;       // Rating lost a second, for the Dummy's Blur row (0: not stepped)
     std::vector<DpsFactor> factors; // every multiplier on the hit, for breakdowns and tests
     Breakdown breakdown;
-    Defences defences;   // Max Life, Mana, Energy Shield and seals (not shown in the app yet)
 };
 
 // Rehan's Berserk cycle, part by part (calculateMainSkillDps), for the Dummy simulator (tob/Dummy.h): the build-up's

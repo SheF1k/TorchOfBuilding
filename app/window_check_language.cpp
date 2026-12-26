@@ -1524,18 +1524,24 @@ void checkConfig(MainWindow& w, const Check& check, QStringList& lines, const QS
 
 } // namespace
 
-// The run's second half (TOB_UITEST_LANGUAGE=tabs): the tabs with a build of their own to go through.
+// The run's middle parts: the tabs with a build of their own to go through, two in each (TOB_UITEST_LANGUAGE=tabs: Hero and
+// Talents, =slates: Slates and Pactspirits, =follower: Follower and Config).
 void windowcheck::languageTabs(MainWindow& w, const Check& check, QStringList& lines) {
     check(lang::running() == qEnvironmentVariable("TOB_LANG") && !lang::english(), "the app runs in the language asked for: " + lang::running());
     const QString dir = qEnvironmentVariable("TOB_LANGUAGE_SHOT");   // as in language()
     const nlohmann::json build = openedBuild();
     if (!dir.isEmpty()) useRealFonts(w);
-    checkHero(w, build, check, lines, dir);
-    checkTalents(w, build, check, lines, dir);
-    checkSlates(w, build, check, lines, dir);
-    checkPacts(w, build, check, lines, dir);
-    checkFollower(w, build, check, lines, dir);
-    checkConfig(w, check, lines, dir);   // last: it edits the open build
+    const QString part = qEnvironmentVariable("TOB_UITEST_LANGUAGE");
+    if (part == "slates") {
+        checkSlates(w, build, check, lines, dir);
+        checkPacts(w, build, check, lines, dir);
+    } else if (part == "follower") {
+        checkFollower(w, build, check, lines, dir);
+        checkConfig(w, check, lines, dir);   // last: it edits the open build
+    } else {
+        checkHero(w, build, check, lines, dir);
+        checkTalents(w, build, check, lines, dir);
+    }
 }
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {

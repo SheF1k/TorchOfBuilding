@@ -1978,6 +1978,10 @@
         <translation type="unfinished">Область навыка миньонов этого навыка</translation>
     </message>
     <message>
+        <source>Skill area buff stacks</source>
+        <translation type="unfinished">Слои баффа области навыка</translation>
+    </message>
+    <message>
         <source>Skill buff stacks</source>
         <translation type="unfinished">Слои баффа навыка</translation>
     </message>

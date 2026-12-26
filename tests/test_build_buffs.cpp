@@ -1,5 +1,6 @@
 // Build tests: buffs, debuffs, curses, Blessings, Elixirs and the conditions they read (Recently, movement, enemy counts).
 #include "build_fixtures.h"
+#include "tob/Defence.h"
 
 #include <fstream>
 #include <functional>

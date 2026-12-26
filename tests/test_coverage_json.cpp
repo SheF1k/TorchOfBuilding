@@ -1,6 +1,7 @@
 // tob_coverage --json (tools/coverage/json_report.h).
 #include "build_fixtures.h"
 #include "json_report.h"
+#include "tob/Defence.h"
 
 #include <limits>
 

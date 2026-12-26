@@ -2,6 +2,7 @@
 // Steps of CalcContext::runSteps (SkillDps.cpp); CalcContext.h holds what they share.
 
 #include "../CalcContext.h"
+#include "tob/Defence.h"
 
 #include <algorithm>
 #include <cmath>

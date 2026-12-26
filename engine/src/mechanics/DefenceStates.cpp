@@ -3,6 +3,7 @@
 
 #include "CalcContext.h"
 #include "SkillUse.h"
+#include "tob/Defence.h"
 
 #include <algorithm>
 #include <cmath>

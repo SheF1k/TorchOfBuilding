@@ -44,8 +44,8 @@ struct Tabs {
 
 // Each changed item, made again by the Crafter from its craft block, has the same lines and the same block. A Crafter
 // window takes ~0.2 s, so only every 37th affix and 23rd legendary is made; dev: TOB_UPGRADES_SLICE=<k>/<n> makes slice k
-// of n of them all (0/8 to 7/8 side by side).
-void checkItems(const Selftest& self, const char* file, bool hasSupports) {
+// of n of them all (0/8 to 7/8 side by side). `half` 0 or 1: every other one of those made, -1: all of them.
+void checkItems(const Selftest& self, const char* file, bool hasSupports, int half) {
     Tabs tabs(self, file);
     QElapsedTimer clock;
     clock.start();
@@ -70,7 +70,7 @@ void checkItems(const Selftest& self, const char* file, bool hasSupports) {
         slice = kn.value(0).toULong();
         slices = kn.value(1).toULong();
     }
-    std::size_t affixes = 0, legendaries = 0, supports = 0, wrong = 0, tried = 0;
+    std::size_t affixes = 0, legendaries = 0, supports = 0, wrong = 0, tried = 0, picked = 0;
     for (std::size_t i = 0; i < options.changes().size(); ++i) {
         const UpgradeChange& c = options.changes()[i];
         const bool isAffix = c.kind == UpgradeChange::Kind::Affix;
@@ -78,6 +78,7 @@ void checkItems(const Selftest& self, const char* file, bool hasSupports) {
         ++count;
         if (c.kind == UpgradeChange::Kind::Support) continue;
         if (slices > 0 ? i % slices != slice : (isAffix ? count % 37 : count % 23) != 0) continue;
+        if (half >= 0 && picked++ % 2 != static_cast<std::size_t>(half)) continue;
         const auto build = options.with({static_cast<int>(i)});
         if (!build) continue;
         for (const auto& item : (*build)["items"]) {
@@ -101,10 +102,15 @@ void checkItems(const Selftest& self, const char* file, bool hasSupports) {
     check(affixes > 50 && legendaries > 20 && (supports > 20) == hasSupports, std::string("it tries affixes, legendaries and supports (") + file + ")");
 }
 
-void checkFind(const Selftest& self, const char* file) {
-    Tabs tabs(self, file);
-    UpgradesPage page(self.game, self.data, tabs.supports());
-    page.setBuild(&tabs.build);
+// A build and the page that looks for its upgrades. One for all the searches of a build: it remembers the builds worked out.
+struct Search {
+    Tabs tabs;
+    UpgradesPage page;
+    Search(const Selftest& self, const char* file) : tabs(self, file), page(self.game, self.data, tabs.supports()) { page.setBuild(&tabs.build); }
+};
+
+void checkFind(const Selftest& self, const char* file, Search& search) {
+    auto& [tabs, page] = search;
     QElapsedTimer clock;
     clock.start();
     page.findUpgrades();
@@ -217,9 +223,9 @@ void checkCosts() {
 }
 
 // The rules (owner, 2026-12-25): every set given keeps them in the build it makes, and a stronger change is used with one that
-// makes up for what it takes.
-void checkRules(const Selftest& self, const char* file) {
-    Tabs tabs(self, file);
+// makes up for what it takes. `part`: only the rules that need changes to make up for each other.
+void checkRules(const Selftest& self, const char* file, Search& search, bool part) {
+    auto& [tabs, page] = search;
     const auto defences = [&](const nlohmann::json& b) { return tob::buildDefences(self.game, b); };
     const tob::Defences was = defences(tabs.build);
     const auto lowest = [](const tob::Defences& d) {   // of the elemental ones, below (-) or above their max
@@ -228,8 +234,6 @@ void checkRules(const Selftest& self, const char* file) {
     std::printf("    %s: Fire %.0f/%.0f, Cold %.0f/%.0f, Lightning %.0f/%.0f, Erosion %.0f/%.0f, Life %.0f, Mana sealed %.0f%%\n", file, was.fire.total,
                 was.fire.max, was.cold.total, was.cold.max, was.lightning.total, was.lightning.max, was.erosion.total, was.erosion.max, was.maxLife,
                 was.manaSealNeeded);
-    UpgradesPage page(self.game, self.data, tabs.supports());
-    page.setBuild(&tabs.build);
     const auto find = [&](const char* name, const UpgradeRules& rules) {
         page.setRules(rules);
         QElapsedTimer clock;
@@ -253,13 +257,15 @@ void checkRules(const Selftest& self, const char* file) {
     const double free = page.sets().empty() ? 0.0 : page.sets()[0].set.dps;
     check(each(seals), std::string("no set seals more Mana than there is (") + file + ")");
     UpgradeRules rules;
-    rules.elemental = rules.erosion = UpgradeRules::NotLower;
-    find("resistances no lower", rules);
-    check(each([&](const tob::Defences& d) {
-              return d.fire.effective > was.fire.effective - 0.1 && d.cold.effective > was.cold.effective - 0.1 &&
-                     d.lightning.effective > was.lightning.effective - 0.1 && d.erosion.effective > was.erosion.effective - 0.1;
-          }) && page.sets()[0].set.dps <= free * (1 + 1e-9),
-          std::string("with resistances no lower, no set lowers one (") + file + ")");
+    if (!part) {
+        rules.elemental = rules.erosion = UpgradeRules::NotLower;
+        find("resistances no lower", rules);
+        check(each([&](const tob::Defences& d) {
+                  return d.fire.effective > was.fire.effective - 0.1 && d.cold.effective > was.cold.effective - 0.1 &&
+                         d.lightning.effective > was.lightning.effective - 0.1 && d.erosion.effective > was.erosion.effective - 0.1;
+              }) && page.sets()[0].set.dps <= free * (1 + 1e-9),
+              std::string("with resistances no lower, no set lowers one (") + file + ")");
+    }
     rules = {};
     rules.elemental = UpgradeRules::Capped;
     rules.life = 0;
@@ -275,6 +281,7 @@ void checkRules(const Selftest& self, const char* file) {
     check(each([&](const tob::Defences& d) { return UpgradeRules::weakest(d).second >= rules.maxHit * 0.999; }) &&
               page.sets()[0].set.dps <= free * (1 + 1e-9),
           std::string("with a minimum max hit, every set survives that hit of every type (") + file + ")");
+    if (part) return;
     rules = {};
     rules.legendaries = rules.supports = false;
     rules.keepResistanceAffixes = true;
@@ -399,20 +406,42 @@ void checkRoyalCycle(const Selftest& self) {
 
 } // namespace
 
+// Areas of their own, side by side in tools\check.ps1 -Full: upgrades searches (every core), the two
+// upgradeitems make Crafter windows (one core each).
 void selftestUpgrades(const Selftest& self) {
     std::cout << "upgrades\n";
-    if (const char* file = env("TOB_UPGRADES_RULES")) return checkRules(self, file);   // dev: another build under the rules
-    if (const char* file = env("TOB_UPGRADES_BUILD")) return checkFind(self, file);   // dev: another build's sets and time
+    if (const char* file = env("TOB_UPGRADES_RULES")) {   // dev: another build under the rules
+        Search search(self, file);
+        return checkRules(self, file, search, false);
+    }
+    if (const char* file = env("TOB_UPGRADES_BUILD")) {   // dev: another build's sets and time
+        Search search(self, file);
+        return checkFind(self, file, search);
+    }
     checkCosts();
     checkRoyalCycle(self);
     checkAlternatives(self);
-    checkItems(self, "Mia_Sage_2.json", false);   // True Flame Immolation without supports
-    checkItems(self, "youga_myth_test.json", true);
-    if (env("TOB_UPGRADES_SLICE")) return;
-    checkFind(self, "Mia_Sage_2.json");
-    checkRules(self, "Mia_Sage_2.json");
-    checkRules(self, "youga_myth_test.json");
-    checkSupportCard(self);
+    Search mia(self, "Mia_Sage_2.json");
+    checkFind(self, "Mia_Sage_2.json", mia);
+    // TOB_UPGRADES_PART (tools\check.ps1 -Full, when the upgrade code did not change; owner, 2026-12-26): one build's searches.
+    const bool part = env("TOB_UPGRADES_PART") != nullptr;
+    checkRules(self, "Mia_Sage_2.json", mia, part);
     checkStop(self);
+    if (!part) {
+        Search myth(self, "youga_myth_test.json");
+        checkRules(self, "youga_myth_test.json", myth, false);
+    }
+    checkSupportCard(self);
     checkTables(self);
+}
+
+void selftestUpgradeItems(const Selftest& self) {
+    std::cout << "upgradeitems\n";
+    checkItems(self, "Mia_Sage_2.json", false, -1);   // True Flame Immolation without supports
+    checkItems(self, "youga_myth_test.json", true, 0);
+}
+
+void selftestUpgradeItems2(const Selftest& self) {
+    std::cout << "upgradeitems2\n";
+    checkItems(self, "youga_myth_test.json", true, 1);
 }

@@ -18,6 +18,7 @@
 #include <QBuffer>
 #include <QCheckBox>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFrame>
 #include <QHeaderView>
@@ -37,6 +38,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <map>
+#include <mutex>
+#include <optional>
 #include <tuple>
 
 namespace {
@@ -92,6 +97,58 @@ QLabel* note(const QString& text) {
 // At low priority (beginPassThread), and not every thread: the app, and a game beside it, stay quick while it looks.
 int searchThreads() { return std::clamp(static_cast<int>(std::thread::hardware_concurrency()) * 3 / 4, 2, 16); }
 
+} // namespace
+
+// The builds worked out so far, by a hash of all of the build, so a search after a rule changed, or after a set was applied
+// and undone, does not work the same ones out again. A build's numbers never change while the app runs, so nothing in here
+// goes stale; it only starts over when it holds a lot. Used by the search's threads at once.
+class KnownBuilds {
+public:
+    void startSearch() {
+        const std::lock_guard lock(mutex_);
+        if (known_.size() > kMost) known_.clear();
+    }
+    // buildDps, `look` called first with what the rules read: NaN without the DPS when it returns false.
+    double dps(const tob::GameData& data, const nlohmann::json& build, const std::function<bool(const UpgradeRules::Kept&)>& look) {
+        const QByteArray key = keyOf(build);
+        std::optional<Known> known;
+        {
+            const std::lock_guard lock(mutex_);
+            if (const auto it = known_.find(key); it != known_.end()) known = it->second;
+        }
+        if (known) {
+            if (!look(known->kept)) return std::numeric_limits<double>::quiet_NaN();
+            if (known->dps) return *known->dps;
+        }
+        std::optional<UpgradeRules::Kept> kept;
+        bool wanted = true;
+        const double dps = tob::buildDps(data, build, [&](const tob::Defences& d) {
+            kept.emplace(d);
+            return wanted = known || look(*kept);
+        });
+        if (kept) {   // else it has no main skill: nothing to look at
+            const std::lock_guard lock(mutex_);
+            known_[key] = {*kept, wanted ? std::optional(dps) : std::nullopt};
+        }
+        return dps;
+    }
+
+private:
+    struct Known {
+        UpgradeRules::Kept kept;
+        std::optional<double> dps;   // none: a rule it broke stopped it there
+    };
+    static constexpr std::size_t kMost = 50000;   // ~20 MB
+    static QByteArray keyOf(const nlohmann::json& build) {
+        const std::vector<std::uint8_t> bytes = nlohmann::json::to_msgpack(build);
+        return QCryptographicHash::hash(QByteArrayView(bytes.data(), static_cast<qsizetype>(bytes.size())), QCryptographicHash::Blake2b_160);
+    }
+    std::mutex mutex_;
+    std::map<QByteArray, Known> known_;
+};
+
+namespace {
+
 std::optional<tob::Defences> defencesOf(const tob::GameData& data, const nlohmann::json& build) {
     try {
         return tob::buildDefences(data, build);
@@ -127,7 +184,7 @@ QString colourOf(double change) {
 } // namespace
 
 UpgradesPage::UpgradesPage(const tob::GameData& data, const CraftData& craftData, UpgradeOptions::Supports supports, QWidget* parent)
-    : QWidget(parent), data_(data), craftData_(craftData), supports_(std::move(supports)) {
+    : QWidget(parent), data_(data), craftData_(craftData), supports_(std::move(supports)), known_(std::make_shared<KnownBuilds>()) {
     auto* layout = new QVBoxLayout(this);
     auto* tabs = new QTabWidget;
     tabs->setObjectName("upgradeTabs");
@@ -555,6 +612,7 @@ void UpgradesPage::waitForTest() {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    QCoreApplication::processEvents();   // new cards are shown by a queued call, which a busy machine had not reached yet
 }
 
 namespace {
@@ -581,14 +639,16 @@ void UpgradesPage::findUpgrades() {
         QElapsedTimer clock;
         clock.start();
         const auto was = defencesOf(data_, options->build());
-        const std::size_t prepared = options->prepare({[this, margins = rules.margins(was.value_or(tob::Defences{})), ruled = was.has_value()](const nlohmann::json& b) {
+        known_->startSearch();
+        const UpgradeRules::Kept rulesNow(was.value_or(tob::Defences{}));
+        const std::size_t prepared = options->prepare({[this, margins = rules.margins(rulesNow), ruled = was.has_value()](const nlohmann::json& b) {
                               // What breaks a rule counts against it, as another change would have to mend it.
                               double missing = 0.0;
-                              const auto look = [&](const tob::Defences& d) {
+                              const auto look = [&](const UpgradeRules::Kept& d) {
                                   for (double m : margins(d)) missing -= std::min(m, 0.0);
                                   return true;
                               };
-                              const double dps = ruled ? tob::buildDps(data_, b, look) : tob::buildDps(data_, b);
+                              const double dps = ruled ? known_->dps(data_, b, look) : tob::buildDps(data_, b);
                               return std::log(std::max(dps, 1e-9)) - kMissingPoint * missing;
                           },
                           searchThreads(), &cancel});
@@ -603,8 +663,8 @@ void UpgradesPage::findUpgrades() {
         };
         search.without = [&](const std::string& place) { return options->without(place); };
         search.rules = was.has_value();
-        search.dps = [this, margins = rules.margins(was.value_or(tob::Defences{})), ruled = search.rules](const nlohmann::json& b, const auto& look) {
-            return ruled ? tob::buildDps(data_, b, [&](const tob::Defences& d) { return look(margins(d)); }) : tob::buildDps(data_, b);
+        search.dps = [this, margins = rules.margins(rulesNow), ruled = search.rules](const nlohmann::json& b, const auto& look) {
+            return ruled ? known_->dps(data_, b, [&](const UpgradeRules::Kept& d) { return look(margins(d)); }) : tob::buildDps(data_, b);
         };
         search.maxChanges = most;
         search.threads = searchThreads();

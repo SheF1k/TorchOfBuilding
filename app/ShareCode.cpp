@@ -3,6 +3,7 @@
 #include "ShareIds.h"
 
 #include "tob/Build.h"
+#include "tob/Defence.h"
 #include "tob/GameData.h"
 #include "tob/Loadouts.h"
 #include "tob/SkillDps.h"
