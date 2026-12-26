@@ -4091,7 +4091,7 @@
     </message>
     <message>
         <source>next Main Skill</source>
-        <translation type="unfinished">下一个主技能</translation>
+        <translation type="unfinished">下一次主技能</translation>
     </message>
     <message>
         <source>up %1</source>
@@ -4647,7 +4647,7 @@
     </message>
     <message>
         <source>Chest Armor</source>
-        <translation type="unfinished">胸甲</translation>
+        <translation type="unfinished">胸部</translation>
     </message>
     <message>
         <source>Boots</source>
@@ -4680,6 +4680,1622 @@
     <message>
         <source>Chest</source>
         <translation type="unfinished">胸部</translation>
+    </message>
+    <message>
+        <source>Skill level %1: %2</source>
+        <translation type="unfinished">技能等级 %1：%2</translation>
+    </message>
+    <message>
+        <source>Skill level %1</source>
+        <translation type="unfinished">技能等级 %1</translation>
+    </message>
+    <message>
+        <source>Increased damage (%1)</source>
+        <translation type="unfinished">伤害提高（%1）</translation>
+    </message>
+    <message>
+        <source>Conversion and damage gained as other types</source>
+        <translation type="unfinished">转化及获得的其他类型伤害</translation>
+    </message>
+    <message>
+        <source>Crit (%1 chance, %2, %3 on crit)</source>
+        <translation type="unfinished">暴击（%1 几率，%2，暴击时 %3）</translation>
+    </message>
+    <message>
+        <source>Double Damage</source>
+        <translation type="unfinished">双倍伤害</translation>
+    </message>
+    <message>
+        <source>Triple Damage</source>
+        <translation type="unfinished">三倍伤害</translation>
+    </message>
+    <message>
+        <source>Enemy armor mitigation %1</source>
+        <translation type="unfinished">敌人护甲减伤 %1</translation>
+    </message>
+    <message>
+        <source>Enemy resistance %1</source>
+        <translation type="unfinished">敌人抗性 %1</translation>
+    </message>
+    <message>
+        <source>Extra hit chance (once per cast, Frost-Sealed %1 of the time)</source>
+        <translation type="unfinished">额外击中几率（每次施放一次，冰冻占 %1 的时间）</translation>
+    </message>
+    <message>
+        <source>Frostbite (%1 rating, %2 effect)</source>
+        <translation type="unfinished">冰结（冰结值 %1，效果 %2）</translation>
+    </message>
+    <message>
+        <source>%1: one Elemental type a hit</source>
+        <translation type="unfinished">%1：每次击中只有一种元素类型</translation>
+    </message>
+    <message>
+        <source>%1 (Critical Strikes only)</source>
+        <translation type="unfinished">%1（仅暴击）</translation>
+    </message>
+    <message>
+        <source>Ash explosion %1</source>
+        <translation type="unfinished">余烬爆炸 %1</translation>
+    </message>
+    <message>
+        <source>Flat damage of other types in the hit: %1</source>
+        <translation type="unfinished">击中中其他类型的固定伤害：%1</translation>
+    </message>
+    <message>
+        <source>%1 Focus and Tenacity Blessing stacks consumed per cast (%2 of max refilled by %3 Cooldown Recovery Speed)</source>
+        <translation type="unfinished">每次施放消耗 %1 层聚能祝福和坚韧祝福（%3 冷却回复速度补充上限的 %2）</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3&apos;s %4 Damage Over Time taken: %5 additional Fire Hit Damage</source>
+        <translation type="unfinished">%1：%3的 %4 受到的持续伤害中的 %2：额外 %5 火焰击中伤害</translation>
+    </message>
+    <message>
+        <source>Affliction</source>
+        <translation type="unfinished">加剧</translation>
+    </message>
+    <message>
+        <source>%1: %2 at %3 levels, picked %4 of the time</source>
+        <translation type="unfinished">%1：%2（%3 级），%4 的时间被选中</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Attack Speed bonuses: %3 additional Hit Damage</source>
+        <translation type="unfinished">%2 攻击速度加成的 %1：额外 %3 击中伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 m/s x %3 s = %4 m moved a trigger, %5 additional damage</source>
+        <translation type="unfinished">%1：%2 米/秒 x %3 秒 = 每次触发移动 %4 米，额外 %5 伤害</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Projectile Speed: %3 additional damage</source>
+        <translation type="unfinished">%2 投射物速度的 %1：额外 %3 伤害</translation>
+    </message>
+    <message>
+        <source>The main skill cannot inflict Ignite, Frostbite or Numbed; only other sources apply them</source>
+        <translation type="unfinished">主技能无法造成点燃、冰结或麻痹，只能由其他来源施加</translation>
+    </message>
+    <message>
+        <source>Frostbite from another skill: rating %1</source>
+        <translation type="unfinished">来自其他技能的冰结：冰结值 %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks of %3 additional Cold Damage taken for %4 s after the prison, every %5 s, up %6 of the time</source>
+        <translation type="unfinished">%1：冰狱结束后 %4 秒内受到 %2 层、每层额外 %3 冰冷伤害，每 %5 秒一次，覆盖率 %6</translation>
+    </message>
+    <message>
+        <source>%1 in place of Ignite: %2 enemy resistances</source>
+        <translation type="unfinished">%1取代点燃：敌人抗性 %2</translation>
+    </message>
+    <message>
+        <source>Ablaze: %1 additional Fire Damage taken from this skill</source>
+        <translation type="unfinished">灼燃：受到该技能的额外 %1 火焰伤害</translation>
+    </message>
+    <message>
+        <source>Feline Figure with %1: %2 Numbed stacks</source>
+        <translation type="unfinished">猫猫灵影（%1）：%2 层麻痹</translation>
+    </message>
+    <message>
+        <source>Numbed: %1 stacks (%2)</source>
+        <translation type="unfinished">麻痹：%1 层（%2）</translation>
+    </message>
+    <message>
+        <source>%1 shared at %2</source>
+        <translation type="unfinished">%1 层来自其他技能（每层 %2）</translation>
+    </message>
+    <message>
+        <source>%1 shared at %2, %3 this skill&apos;s own at %4</source>
+        <translation type="unfinished">%1 层来自其他技能（每层 %2），%3 层由该技能施加（每层 %4）</translation>
+    </message>
+    <message>
+        <source>%1 this skill&apos;s own at %2</source>
+        <translation type="unfinished">%1 层由该技能施加（每层 %2）</translation>
+    </message>
+    <message>
+        <source>%1 %2&apos;s own at %3</source>
+        <translation type="unfinished">%1 层由%2施加（每层 %3）</translation>
+    </message>
+    <message>
+        <source>Numbed over its %1 s cycle: %2</source>
+        <translation type="unfinished">%1 秒循环中的麻痹：%2</translation>
+    </message>
+    <message>
+        <source>%1 stacks %2 of the time</source>
+        <translation type="unfinished">%2 的时间为 %1 层</translation>
+    </message>
+    <message>
+        <source>Other ways of Numbing: %1 stacks</source>
+        <translation type="unfinished">其他麻痹来源：%1 层</translation>
+    </message>
+    <message>
+        <source>%1: Feline Figure crits %2, its %3 up %4 of the time on %5 of %6 stacks</source>
+        <translation type="unfinished">%1：猫猫灵影暴击率 %2，其 %3 在 %6 层中的 %5 层上覆盖 %4 的时间</translation>
+    </message>
+    <message>
+        <source>%1 ailment types on the enemy: %2</source>
+        <translation type="unfinished">敌人身上有 %1 种异常状态：%2</translation>
+    </message>
+    <message>
+        <source>Reaping removes %1 Affliction: %2 s to build up again, %3 on average</source>
+        <translation type="unfinished">收割移除 %1 加剧值：重新积攒需 %2 秒，平均 %3</translation>
+    </message>
+    <message>
+        <source>%1: base %2/s, %3 stacks, %4 inc, %5 additional, affliction %6 -&gt; %7 DPS</source>
+        <translation type="unfinished">%1：基础每秒 %2，%3 层，提高 %4，额外 %5，加剧 %6 -&gt; %7 DPS</translation>
+    </message>
+    <message>
+        <source>Blast: %1 crits at %2: %3</source>
+        <translation type="unfinished">爆破：%1 暴击，暴击伤害 %2：%3</translation>
+    </message>
+    <message>
+        <source>%1: a second ring at %2+ Terra Charges, its Voltage worth %3 of one: %4</source>
+        <translation type="unfinished">%1：%2 层以上地面蓄能时产生第二环，其电势相当于一次的 %3：%4</translation>
+    </message>
+    <message>
+        <source>%1: %2/s, %3 inc, %4 additional, affliction %5 -&gt; %6 DPS</source>
+        <translation type="unfinished">%1：每秒 %2，提高 %3，额外 %4，加剧 %5 -&gt; %6 DPS</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Ignite DPS, %3 additional, %4 explosions/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%2 点燃 DPS 的 %1，额外 %3，每秒 %4 次爆炸 -&gt; %5 DPS</translation>
+    </message>
+    <message>
+        <source>%1 chance to Reap 2 times</source>
+        <translation type="unfinished">%1 几率收割 2 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 s of %3 DoT/s (after Reaping Duration), %4 reaps/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%1：%2 秒、每秒 %3 的持续伤害（已计收割时间），每秒收割 %4 次 -&gt; %5 DPS</translation>
+    </message>
+    <message>
+        <source>%1 (follower): %2 s of %3 DoT/s, %4 reaps/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%1（追随者）：%2 秒、每秒 %3 的持续伤害，每秒收割 %4 次 -&gt; %5 DPS</translation>
+    </message>
+    <message>
+        <source>%1 erosion hit DPS %2 stacks/hit x 60% %3 = %4 DPS (%5 active stacks)</source>
+        <translation type="unfinished">腐蚀击中 DPS %1，每次击中层数 %2 x 60% %3 = %4 DPS（%5 层生效）</translation>
+    </message>
+    <message>
+        <source>%1 erosion hit DPS x %2 stacks/hit x 60% x %3 = %4 DPS (%5 active stacks)</source>
+        <translation type="unfinished">腐蚀击中 DPS %1 x 每次击中 %2 层 x 60% x %3 = %4 DPS（%5 层生效）</translation>
+    </message>
+    <message>
+        <source>each stack lasts %1 s, %2 chance and %3 stacks a hit, %4 hits a second</source>
+        <translation type="unfinished">每层持续 %1 秒，每次击中 %2 几率、%3 层，每秒击中 %4 次</translation>
+    </message>
+    <message>
+        <source>each stack lasts %1 s, %2 chance and %3 stacks a hit, %4 hits a second, %5 ticks worth %6</source>
+        <translation type="unfinished">每层持续 %1 秒，每次击中 %2 几率、%3 层，每秒击中 %4 次，%5 跳相当于 %6</translation>
+    </message>
+    <message>
+        <source>Combo Finisher: %1 stacks a hit, %2 Deterioration Damage</source>
+        <translation type="unfinished">连携终结：每次击中 %1 层，恶化伤害 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 types (%3) -&gt; %4 Frostbite Rating, rating %5</source>
+        <translation type="unfinished">%1：%2 种（%3）-&gt; 冰结值 %4，冰结值为 %5</translation>
+    </message>
+    <message>
+        <source>%1 Curses</source>
+        <translation type="unfinished">%1 个诅咒</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks on the dummy -&gt; %3 DPS</source>
+        <translation type="unfinished">%1：假人身上 %2 层 -&gt; %3 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 Attack Speed for %3 s at %4 per Shadow hit, up %5 of the time</source>
+        <translation type="unfinished">%1：幻影每次击中 %4 几率获得 %2 攻击速度，持续 %3 秒，覆盖率 %5</translation>
+    </message>
+    <message>
+        <source>%1: %2 per hit, %3 attacks/s, %4 crit</source>
+        <translation type="unfinished">%1：每次击中 %2，每秒攻击 %3 次，暴击率 %4</translation>
+    </message>
+    <message>
+        <source>counts start at %1, %2 chance of a max-count attack</source>
+        <translation type="unfinished">计数从 %1 开始，%2 几率达到最大计数的攻击</translation>
+    </message>
+    <message>
+        <source>%1 attacks per chain, %2 increment: %3 damage over %4 time</source>
+        <translation type="unfinished">每轮 %1 次攻击，递增 %2：伤害 %3，时间 %4</translation>
+    </message>
+    <message>
+        <source>each %1 waits %2 s from one chain to the next</source>
+        <translation type="unfinished">每个%1在两轮之间等待 %2 秒</translation>
+    </message>
+    <message>
+        <source>a Steep Strike after every %1 Sweep Slashes: %2 of the damage multipliers</source>
+        <translation type="unfinished">每 %1 次挥击后一次斩击：伤害倍率的 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 points every %3 s combo, %4 of the combos (%5 s cooldown)</source>
+        <translation type="unfinished">%1：每 %3 秒的连携 %2 点，%4 的连携（冷却 %5 秒）</translation>
+    </message>
+    <message>
+        <source>%1: %2 x %3 hit(s) = %4 per attack, %5 s</source>
+        <translation type="unfinished">%1：%2 x %3 次击中 = 每次攻击 %4，%5 秒</translation>
+    </message>
+    <message>
+        <source>%1: %2 x %3 hit(s), %4 points consumed = %5 per attack, %6 s</source>
+        <translation type="unfinished">%1：%2 x %3 次击中，消耗 %4 点 = 每次攻击 %5，%6 秒</translation>
+    </message>
+    <message>
+        <source>%1: %2 DPS</source>
+        <translation type="unfinished">%1：%2 DPS</translation>
+    </message>
+    <message>
+        <source>combo of %1 casts, %2 attacks/s, %3 hits/s, total %4</source>
+        <translation type="unfinished">%1 次施放的连携，每秒攻击 %2 次，每秒击中 %3 次，总计 %4</translation>
+    </message>
+    <message>
+        <source>Attack Speed fixed at %1</source>
+        <translation type="unfinished">攻击速度固定为 %1</translation>
+    </message>
+    <message>
+        <source>Bombs: %1 throws a second %2 bombs = %3 bombs a second, each a use of the skill</source>
+        <translation type="unfinished">炸弹：每秒投掷 %1 次 %2 个 = 每秒 %3 个炸弹，每个算一次技能使用</translation>
+    </message>
+    <message>
+        <source>Bombs: %1 throws a second x %2 bombs = %3 bombs a second, each a use of the skill</source>
+        <translation type="unfinished">炸弹：每秒投掷 %1 次 x %2 个 = 每秒 %3 个炸弹，每个算一次技能使用</translation>
+    </message>
+    <message>
+        <source>Spare Bombs: %1 per bomb (%2 crit), at %3 damage: %4 uses&apos; worth a second</source>
+        <translation type="unfinished">备用炸弹：每个炸弹 %1 个（暴击率 %2），伤害 %3：每秒相当于 %4 次使用</translation>
+    </message>
+    <message>
+        <source>Cast only by its trigger: %1 a second</source>
+        <translation type="unfinished">仅由触发施放：每秒 %1 次</translation>
+    </message>
+    <message>
+        <source>%1: the Shadows attack alone %2 times/s: %3 damage</source>
+        <translation type="unfinished">%1：幻影单独攻击每秒 %2 次：伤害 %3</translation>
+    </message>
+    <message>
+        <source>Each Attack Mobility cast triggers %1 casts: %2 casts/s</source>
+        <translation type="unfinished">每次施放攻击位移技能触发 %1 次施放：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1: every cast a Steep Strike %2 of the fight</source>
+        <translation type="unfinished">%1：战斗中 %2 的时间每次施放都是斩击</translation>
+    </message>
+    <message>
+        <source>%1: %2 of casts trigger one more Steep Strike at %3 damage</source>
+        <translation type="unfinished">%1：%2 的施放额外触发一次斩击，伤害 %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Steep Strikes launch a circular attack too</source>
+        <translation type="unfinished">%1：%2 的斩击同时发出环形攻击</translation>
+    </message>
+    <message>
+        <source>%1: %2 Steep Strike chance, %3 Steep Strikes per cast</source>
+        <translation type="unfinished">%1：斩击几率 %2，每次施放 %3 次斩击</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge from %1 every %2 s</source>
+        <translation type="unfinished">来自%1的破击蓄能：每 %2 秒一次</translation>
+    </message>
+    <message>
+        <source>Frost-Seals on the Frozen enemy</source>
+        <translation type="unfinished">对冰封敌人的冰冻</translation>
+    </message>
+    <message>
+        <source>other Sentry casts</source>
+        <translation type="unfinished">其他哨卫施放</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge every %1 s: consumed by %2 of %3, hits %4 then</source>
+        <translation type="unfinished">每 %1 秒一次破击蓄能：%2 的%3会消耗，此时击中 %4</translation>
+    </message>
+    <message>
+        <source>releases</source>
+        <translation type="unfinished">释放</translation>
+    </message>
+    <message>
+        <source>throws</source>
+        <translation type="unfinished">投掷</translation>
+    </message>
+    <message>
+        <source>casts</source>
+        <translation type="unfinished">施放</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge from placing Sentries (%1 a second, at most one every %2 s): %3 of the Sentries&apos; casts consume it, %4</source>
+        <translation type="unfinished">放置哨卫获得的破击蓄能（每秒 %1 次，最多每 %2 秒一次）：哨卫 %3 的施放会消耗，%4</translation>
+    </message>
+    <message>
+        <source>released every %1 attacks at %2 stacks</source>
+        <translation type="unfinished">每 %1 次攻击释放一次，此时 %2 层</translation>
+    </message>
+    <message>
+        <source>%1: a volley of %2s every %3 attacks</source>
+        <translation type="unfinished">%1：每 %3 次攻击一轮%2</translation>
+    </message>
+    <message>
+        <source>%1 of Skill Area: %2 Steep Strike damage</source>
+        <translation type="unfinished">技能范围的 %1：斩击伤害 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 DPS</source>
+        <translation type="unfinished">%1：%2 武器伤害，%3 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 DPS (excluded)</source>
+        <translation type="unfinished">%1：%2 武器伤害，%3 DPS（不计入）</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 additional for this form, %4 DPS</source>
+        <translation type="unfinished">%1：%2 武器伤害，该形态额外 %3，%4 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 additional for this form, %4 DPS (excluded)</source>
+        <translation type="unfinished">%1：%2 武器伤害，该形态额外 %3，%4 DPS（不计入）</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 DPS</source>
+        <translation type="unfinished">%1：%2 武器伤害 %3，%4 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 DPS (excluded)</source>
+        <translation type="unfinished">%1：%2 武器伤害 %3，%4 DPS（不计入）</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 additional for this form, %5 DPS</source>
+        <translation type="unfinished">%1：%2 武器伤害 %3，该形态额外 %4，%5 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 additional for this form, %5 DPS (excluded)</source>
+        <translation type="unfinished">%1：%2 武器伤害 %3，该形态额外 %4，%5 DPS（不计入）</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Elemental hit DPS, Realm up %3: %4 True DPS</source>
+        <translation type="unfinished">%2 元素击中 DPS 的 %1，净土覆盖率 %3：%4 真实 DPS</translation>
+    </message>
+    <message>
+        <source>%1 crits/s, a Mark trigger every %2 s, Fixate up %3: %4 of %5 hit DPS, %6 True DPS</source>
+        <translation type="unfinished">每秒暴击 %1 次，每 %2 秒触发一次标记，聚焦覆盖率 %3：%5 击中 DPS 的 %4，%6 真实 DPS</translation>
+    </message>
+    <message>
+        <source>%1 attacks/s, hits %2, total %3</source>
+        <translation type="unfinished">每秒攻击 %1 次，击中 %2，总计 %3</translation>
+    </message>
+    <message>
+        <source>Fire torrents: %1 a Steep Strike (%2 Skill Area), %3 on the dummy, later ones at %4: %5 hits</source>
+        <translation type="unfinished">火浪：每次斩击 %1 道（%2 技能范围），%3 道命中假人，后续为 %4：击中次数 %5</translation>
+    </message>
+    <message>
+        <source>%1 base x factors = %2 per hit</source>
+        <translation type="unfinished">%1 基础 x 各项系数 = 每次击中 %2</translation>
+    </message>
+    <message>
+        <source>%1 hits/cast (%2 projectiles), %3 casts/s, %4 Tangles, %5 unfired bolts</source>
+        <translation type="unfinished">每次施放击中 %1 次（%2 个投射物），每秒施放 %3 次，%4 个纠缠，%5 支未发射弩箭</translation>
+    </message>
+    <message>
+        <source>DPS %1</source>
+        <translation type="unfinished">DPS %1</translation>
+    </message>
+    <message>
+        <source>%1 chance to trigger the Main Spell Skill once more: %2 casts a second more</source>
+        <translation type="unfinished">%1 几率再次触发核心法术技能：每秒多施放 %2 次</translation>
+    </message>
+    <message>
+        <source>Thunderbolts: %1 of %2 up, a Beam every %3 s: %4 Beams a second more</source>
+        <translation type="unfinished">雷球：%2 个中的 %1 个存在，每 %3 秒一道射线：每秒多 %4 道</translation>
+    </message>
+    <message>
+        <source>%1 hits/s, %2 each to Pulse (%3 Tangle copies rolling, one Pulse per hit), %4 Pulses/s (at most %5), %6 of a %7 hit -&gt; %8 DPS</source>
+        <translation type="unfinished">每秒击中 %1 次，每次 %2 几率触发波动（%3 个纠缠副本判定，每次击中一次），每秒 %4 次波动（最多 %5 次），%7 击中的 %6 -&gt; %8 DPS</translation>
+    </message>
+    <message>
+        <source>Mobility Skill falloff: %1 Attack Speed bonus keeps %2</source>
+        <translation type="unfinished">位移技能衰减：%1 攻击速度加成保留 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks, %3 additional Critical Strike Rating</source>
+        <translation type="unfinished">%1：%2 层，额外 %3 暴击值</translation>
+    </message>
+    <message>
+        <source>%1 cast every %2 s for its effects: %3 s each, the main skill keeps %4 of the time</source>
+        <translation type="unfinished">为其效果每 %2 秒施放一次%1：每次 %3 秒，主技能保留 %4 的时间</translation>
+    </message>
+    <message>
+        <source>%1 cast every %2 s for its effects: %3 s each, the main skill keeps %4 of the time (the main skill is not cast by hand)</source>
+        <translation type="unfinished">为其效果每 %2 秒施放一次%1：每次 %3 秒，主技能保留 %4 的时间（主技能并非手动施放）</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second</source>
+        <translation type="unfinished">冷却 %1 秒（计入冷却回复速度后 %2 秒）：每秒施放 %3 次</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed), no casting action: %3 casts a second</source>
+        <translation type="unfinished">冷却 %1 秒（计入冷却回复速度后 %2 秒），无施放动作：每秒施放 %3 次</translation>
+    </message>
+    <message>
+        <source>Bard Song: a bubble every %1 ticks of %2 s, %3 uses a second</source>
+        <translation type="unfinished">吟游之歌：每 %1 跳（每跳 %2 秒）一个泡沫，每秒使用 %3 次</translation>
+    </message>
+    <message>
+        <source>%1 triggered casts a second on top of %2 of your own</source>
+        <translation type="unfinished">除你自己每秒 %2 次外，每秒另有 %1 次触发施放</translation>
+    </message>
+    <message>
+        <source>%1 Attack Mobility casts a second, each triggers %2: %3 casts a second</source>
+        <translation type="unfinished">每秒施放攻击位移技能 %1 次，每次触发 %2 次：每秒 %3 次</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: %1 a second, a quarter of them 10 casts: %2 casts a second</source>
+        <translation type="unfinished">妙手偶得：每秒 %1 次，其中四分之一为 10 次施放：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 of casts crit and cast it again: %3 casts a second</source>
+        <translation type="unfinished">%1：%2 的施放暴击并再次施放：每秒施放 %3 次</translation>
+    </message>
+    <message>
+        <source>A %1 in reach: each cast pulses again, %2 a second</source>
+        <translation type="unfinished">范围内有%1：每次施放再次产生波纹，每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1 Sentries, each casting every %2 s at %3 Cast Frequency: %4 casts per second</source>
+        <translation type="unfinished">%1 个哨卫，每个每 %2 秒施放一次，施法频率 %3：每秒施放 %4 次</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area: %1 (%2 from Skill Area, %3 from its own bonuses), %4 m around you</source>
+        <translation type="unfinished">幻影索敌范围：%1（技能范围 %2，自身加成 %3），你周围 %4 米</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area: %1 (%2 from Skill Area (max), %3 from its own bonuses), %4 m around you</source>
+        <translation type="unfinished">幻影索敌范围：%1（技能范围 %2（上限），自身加成 %3），你周围 %4 米</translation>
+    </message>
+    <message>
+        <source>%1: every %2 hits a Shadow&apos;s hit deals %3: %4 hits&apos; worth per cast</source>
+        <translation type="unfinished">%1：每 %2 次击中，幻影的一次击中 %3：每次施放相当于 %4 次击中</translation>
+    </message>
+    <message>
+        <source>%1 Shadows attack with each cast: the first at full damage, the rest at %2, Shadow Damage %3: %4 damage per cast</source>
+        <translation type="unfinished">每次施放有 %1 个幻影攻击：第一个为全额伤害，其余为 %2，幻影伤害 %3：每次施放伤害 %4</translation>
+    </message>
+    <message>
+        <source>%1 Spacetime Illusion(s) casting %2 a second each (%3 Cast Frequency), %4 of your own: their casts %5 damage</source>
+        <translation type="unfinished">%1 个时空幻象，每个每秒施放 %2 次（施法频率 %3），你自己 %4 次：其施放伤害 %5</translation>
+    </message>
+    <message>
+        <source>%1 Spacetime Illusion(s) casting %2 a second each (%3 Cast Frequency, unlimited), %4 of your own: their casts %5 damage</source>
+        <translation type="unfinished">%1 个时空幻象，每个每秒施放 %2 次（施法频率 %3，无上限），你自己 %4 次：其施放伤害 %5</translation>
+    </message>
+    <message>
+        <source>%1 chance to double the projectiles: %2 on average</source>
+        <translation type="unfinished">%1 几率使投射物翻倍：平均 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 of uses split twice as much</source>
+        <translation type="unfinished">%1：%2 的使用分裂数翻倍</translation>
+    </message>
+    <message>
+        <source>%1 Splits: %2 pieces a projectile land, each %3 of it</source>
+        <translation type="unfinished">分裂 %1 次：每个投射物有 %2 个碎片命中，每个为其 %3</translation>
+    </message>
+    <message>
+        <source>%1 %2s a cast, %3 hit the dummy (later ones at %4): %5 hits&apos; worth</source>
+        <translation type="unfinished">每次施放 %1 个%2，%3 个命中假人（后续为 %4）：相当于 %5 次击中</translation>
+    </message>
+    <message>
+        <source>%1 %2s per thrust hit, %3 hit the dummy, %4 hits&apos; worth</source>
+        <translation type="unfinished">每次突刺击中 %1 个%2，%3 个命中假人，相当于 %4 次击中</translation>
+    </message>
+    <message>
+        <source>icy blade</source>
+        <translation type="unfinished">冰凌</translation>
+    </message>
+    <message>
+        <source>%1: each projectile hits again on its return, %2 hits a cast</source>
+        <translation type="unfinished">%1：每个投射物返回时再次击中，每次施放击中 %2 次</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (Shotgun Effect, later ones at %3)</source>
+        <translation type="unfinished">发射 %1 个投射物，%2 个命中假人（霰弹效应，后续为 %3）</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (auto-aimed, all at full)</source>
+        <translation type="unfinished">发射 %1 个投射物，%2 个命中假人（自动瞄准，均为全额）</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (no Shotgun Effect)</source>
+        <translation type="unfinished">发射 %1 个投射物，%2 个命中假人（无霰弹效应）</translation>
+    </message>
+    <message>
+        <source>%1: Shotgun Effect %2 of the time</source>
+        <translation type="unfinished">%1：%2 的时间有霰弹效应</translation>
+    </message>
+    <message>
+        <source>%1: a ring cast a cast, %2 of its projectiles on the dummy: %3 hits&apos; worth</source>
+        <translation type="unfinished">%1：每次施放附带一次环形施放，其 %2 个投射物命中假人：相当于 %3 次击中</translation>
+    </message>
+    <message>
+        <source>%1: %2 Comet hits a wave, a giant Comet (2 hits) every %3 Charges: %4 hits&apos; worth</source>
+        <translation type="unfinished">%1：每波彗星击中 %2 次，每 %3 层蓄能一颗巨型彗星（击中 2 次）：相当于 %4 次击中</translation>
+    </message>
+    <message>
+        <source>%1: %2, averaged over a %3 s storm&apos;s %4 strikes</source>
+        <translation type="unfinished">%1：%2，按 %3 秒风暴的 %4 次雷击平均</translation>
+    </message>
+    <message>
+        <source>%1: %2 chance of a still Sparkle, %3 hits</source>
+        <translation type="unfinished">%1：%2 几率产生静止的电火花，击中 %3 次</translation>
+    </message>
+    <message>
+        <source>Sparkle: %1 hits a cast from %2 m at %3 Projectile Speed</source>
+        <translation type="unfinished">电火花：距离 %2 米、投射物速度 %3 时，每次施放击中 %1 次</translation>
+    </message>
+    <message>
+        <source>Blades stay %1 s on the dummy, hitting every %2 s: 1 + %3 hits (%4 worth a tick), a cast every %5 s</source>
+        <translation type="unfinished">刀刃在假人处停留 %1 秒，每 %2 秒击中一次：1 + %3 次击中（每跳相当于 %4），每 %5 秒施放一次</translation>
+    </message>
+    <message>
+        <source>Web of Lightning and Merge: %1 more chains on the dummy, %2 each</source>
+        <translation type="unfinished">电网和合流：假人多受到 %1 次连锁，每次 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 bolts a cast, later ones %3</source>
+        <translation type="unfinished">%1：每次施放 %2 道电弧，后续为 %3</translation>
+    </message>
+    <message>
+        <source>%1 Jumps back at the dummy, %2 each</source>
+        <translation type="unfinished">%1 次弹射回到假人，每次 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Jumps, %3 back at the dummy off the ground, %4 each</source>
+        <translation type="unfinished">%1：弹射 %2 次，其中 %3 次从地面弹回假人，每次 %4</translation>
+    </message>
+    <message>
+        <source>Returning Projectiles hit again (%1 return): %2 hits&apos; worth per cast</source>
+        <translation type="unfinished">返回的投射物再次击中（%1 返回）：每次施放相当于 %2 次击中</translation>
+    </message>
+    <message>
+        <source>%1: %2 Recalls a second, %3 stacks</source>
+        <translation type="unfinished">%1：每秒召还 %2 次，%3 层</translation>
+    </message>
+    <message>
+        <source>Centralization</source>
+        <translation type="unfinished">集权</translation>
+    </message>
+    <message>
+        <source>%1: Projectiles Recalled %2 time(s), hitting again at %3</source>
+        <translation type="unfinished">%1：投射物召还 %2 次，再次击中时为 %3</translation>
+    </message>
+    <message>
+        <source>Cast %1 times in the last %2 s</source>
+        <translation type="unfinished">最近 %2 秒内施放 %1 次</translation>
+    </message>
+    <message>
+        <source>%1 forks of %2 projectiles: %3 forked projectiles per cast, %4 in the last %5 s; the spear hits with %6 forks left</source>
+        <translation type="unfinished">%2 个投射物分裂 %1 次：每次施放 %3 个分裂投射物，最近 %5 秒内 %4 个；长矛击中时剩余 %6 次分裂</translation>
+    </message>
+    <message>
+        <source>%1: the triggered casts explode %2 times, %3 explosions a cast on average</source>
+        <translation type="unfinished">%1：触发的施放爆炸 %2 次，平均每次施放 %3 次爆炸</translation>
+    </message>
+    <message>
+        <source>%1 Embers a use; uncharged: %2; charged: %3 explosions, %4 hits&apos; worth</source>
+        <translation type="unfinished">每次使用 %1 个灰烬；未充能：%2；充能：%3 次爆炸，相当于 %4 次击中</translation>
+    </message>
+    <message>
+        <source>%1 Embers a use; uncharged: %2; charged: the pummel and %3 explosions, %4 hits&apos; worth</source>
+        <translation type="unfinished">每次使用 %1 个灰烬；未充能：%2；充能：猛击和 %3 次爆炸，相当于 %4 次击中</translation>
+    </message>
+    <message>
+        <source>the pummel</source>
+        <translation type="unfinished">猛击</translation>
+    </message>
+    <message>
+        <source>1 Ember</source>
+        <translation type="unfinished">1 个灰烬</translation>
+    </message>
+    <message>
+        <source>Secondary Moonblades: %1 a Moonblade (%2), %3 Moonblades a cast, each fork %4 a Moonblade hit: %5 hits&apos; worth a cast (%6 the Moonblades&apos;)</source>
+        <translation type="unfinished">次级月刃：每个月刃 %1 个（%2），每次施放 %3 个月刃，每次分裂为月刃击中的 %4：每次施放相当于 %5 次击中（月刃自身 %6）</translation>
+    </message>
+    <message>
+        <source>%1, Very Lucky</source>
+        <translation type="unfinished">%1，非常幸运</translation>
+    </message>
+    <message>
+        <source>%1, Lucky</source>
+        <translation type="unfinished">%1，幸运</translation>
+    </message>
+    <message>
+        <source>Subsequent explosions %1 each per missile before (up to %2): %3 hits&apos; worth</source>
+        <translation type="unfinished">后续爆炸按此前每枚飞弹各 %1（最多 %2）：相当于 %3 次击中</translation>
+    </message>
+    <message>
+        <source>A pulse after the missiles land: %1 of an explosion</source>
+        <translation type="unfinished">飞弹落地后的一次波动：一次爆炸的 %1</translation>
+    </message>
+    <message>
+        <source>%1: %2; a Massive Fang %3 a Small Fang: %4 hits&apos; worth a cast, %5 casts/s</source>
+        <translation type="unfinished">%1：%2；大型獠牙为小型獠牙的 %3：每次施放相当于 %4 次击中，每秒施放 %5 次</translation>
+    </message>
+    <message>
+        <source>%1: %2; a Massive Fang %3 a Small Fang, Impale: %4 hits&apos; worth a cast, %5 casts/s</source>
+        <translation type="unfinished">%1：%2；大型獠牙为小型獠牙的 %3，穿刺：每次施放相当于 %4 次击中，每秒施放 %5 次</translation>
+    </message>
+    <message>
+        <source>%1: +2 Projectile Quantity on %2 of casts: %3 DPS with them, %4 without</source>
+        <translation type="unfinished">%1：%2 的施放 +2 投射物数量：有时 %3 DPS，无时 %4</translation>
+    </message>
+    <message>
+        <source>Subsequent hits</source>
+        <translation type="unfinished">后续击中</translation>
+    </message>
+    <message>
+        <source>%1 Barrage waves per release</source>
+        <translation type="unfinished">每次释放 %1 波轰炸</translation>
+    </message>
+    <message>
+        <source>Comets: %1 Hit Damage (%2 of %3 damage increase per wave)</source>
+        <translation type="unfinished">彗星：%1 击中伤害（每波 %3 伤害提高的 %2）</translation>
+    </message>
+    <message>
+        <source>Max %1, Min %2 channeled stacks; %3, %4 on average</source>
+        <translation type="unfinished">引导层数上限 %1，下限 %2；%3，平均 %4</translation>
+    </message>
+    <message>
+        <source>spent at max every %1 rounds</source>
+        <translation type="unfinished">每 %1 轮在满层时消耗</translation>
+    </message>
+    <message>
+        <source>held at max</source>
+        <translation type="unfinished">保持满层</translation>
+    </message>
+    <message>
+        <source>%1: %2 projectiles each later wave, %3 projectiles per release</source>
+        <translation type="unfinished">%1：之后每波 %2 个投射物，每次释放 %3 个投射物</translation>
+    </message>
+    <message>
+        <source>%1 of the Barrage waves hit the dummy (Config)</source>
+        <translation type="unfinished">%1 波轰炸命中假人（配置）</translation>
+    </message>
+    <message>
+        <source>%1 damage per Barrage wave after the first: %2 on an average wave</source>
+        <translation type="unfinished">第一波之后每波轰炸 %1 伤害：平均每波 %2</translation>
+    </message>
+    <message>
+        <source>%1 damage per Barrage wave after the first, every wave as the last: %2 on an average wave</source>
+        <translation type="unfinished">第一波之后每波轰炸 %1 伤害，每波都按最后一波计算：平均每波 %2</translation>
+    </message>
+    <message>
+        <source>%1 Barrage waves a cast, each a hit, %2 s apart (%3)</source>
+        <translation type="unfinished">每次施放 %1 波轰炸，每波击中一次，间隔 %2 秒（%3）</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3 stacks</source>
+        <translation type="unfinished">%1：%2 / %3 层</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits/s at %3 stacks (1 per stack, max at 9)</source>
+        <translation type="unfinished">%1：%3 层时每秒击中 %2 次（每层 1 次，9 层最多）</translation>
+    </message>
+    <message>
+        <source>%1: %2 blades x %3 hits/s</source>
+        <translation type="unfinished">%1：%2 把飞刃 x 每秒 %3 次击中</translation>
+    </message>
+    <message>
+        <source>%1: %2 attacks/s (1.5 x Cast Speed bonuses)</source>
+        <translation type="unfinished">%1：每秒攻击 %2 次（1.5 x 施法速度加成）</translation>
+    </message>
+    <message>
+        <source>Ring Blade: %1 more volleys/s on the Frozen enemy</source>
+        <translation type="unfinished">环绕飞刃：对冰封敌人每秒多 %1 轮</translation>
+    </message>
+    <message>
+        <source>%1: %2 large blades at %3 each trip</source>
+        <translation type="unfinished">%1：每个来回 %2 个大冰凌，每个 %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 per s at max, %3 the %4 hit, %5 hits each</source>
+        <translation type="unfinished">%1：满层时每秒 %2 次，为%4击中的 %3，每次击中 %5 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second, max Blessings %3 of the time</source>
+        <translation type="unfinished">%1：每秒 %2 次，%3 的时间祝福满层</translation>
+    </message>
+    <message>
+        <source>%1: 5 stacks of God of War&apos;s Blessing %2 of the time</source>
+        <translation type="unfinished">%1：%2 的时间有 5 层征战之神的祝福</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain</source>
+        <translation type="unfinished">妙手偶得</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent per cast: %2 stacks/s gained against %3 needed, %4 of casts get the bonus</source>
+        <translation type="unfinished">每次施放消耗%1：每秒获得 %2 层，需要 %3 层，%4 的施放获得加成</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent on each cast: %2 stacks/s gained against %3 spent, %4 held</source>
+        <translation type="unfinished">每次施放消耗%1：每秒获得 %2 层，消耗 %3 层，保有 %4 层</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lost on each Spell Burst: %2 stacks/s gained against %3 lost, %4 held</source>
+        <translation type="unfinished">每次法术迸发失去%1：每秒获得 %2 层，失去 %3 层，保有 %4 层</translation>
+    </message>
+    <message>
+        <source>%1 Blessing taken every %2 s: %3 stacks (%4/s gained), %5 held on average</source>
+        <translation type="unfinished">每 %2 秒失去%1：%3 层（每秒获得 %4 层），平均保有 %5 层</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon: every %1 s (cooldown %2 s, Focus refills in %3 s), %4 stacks consumed, buffs up %5 of the time</source>
+        <translation type="unfinished">神赐：每 %1 秒一次（冷却 %2 秒，聚能祝福 %3 秒补满），消耗 %4 层，增益覆盖率 %5</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon: every %1 s (cooldown %2 s, Focus refills in %3 s), %4 stacks consumed, buffs up %5 of the time, %6 copies on average</source>
+        <translation type="unfinished">神赐：每 %1 秒一次（冷却 %2 秒，聚能祝福 %3 秒补满），消耗 %4 层，增益覆盖率 %5，平均 %6 份</translation>
+    </message>
+    <message>
+        <source>Banquet: %1 Agility stacks lost at max, back at %2/s, up %3 of the time</source>
+        <translation type="unfinished">狂宴：满层时失去 %1 层灵动祝福，每秒恢复 %2 层，覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent by %2 of casts (%3 stacks/s gained, %4 wanted)</source>
+        <translation type="unfinished">%2 的施放消耗%1（每秒获得 %3 层，需要 %4 层）</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent every %2 s for Very Lucky Hit Damage, up %3 of the time</source>
+        <translation type="unfinished">每 %2 秒消耗%1以获得非常幸运的击中伤害，覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>At Max Multistrike Count: %1 additional Attack Speed for %2 s, a chain every %3 s, up %4 of the time</source>
+        <translation type="unfinished">达到最大连续攻击计数时：额外 %1 攻击速度，持续 %2 秒，每 %3 秒一轮，覆盖率 %4</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing: %1 stacks, %2 less damage taken</source>
+        <translation type="unfinished">坚韧祝福：%1 层，受到的伤害降低 %2</translation>
+    </message>
+    <message>
+        <source>Triggered once every %1 s at %2 max Blessing stacks, shortened by Cast Speed to %3 s, rounded to %4 frames</source>
+        <translation type="unfinished">祝福上限 %2 层时每 %1 秒触发一次，施法速度缩短至 %3 秒，取整为 %4 帧</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage on %3 of casts (Blur spent and regained)</source>
+        <translation type="unfinished">%1：%3 的施放额外 %2 伤害（迷踪消耗后重新获得）</translation>
+    </message>
+    <message>
+        <source>Blur: %1 Rating on average, refreshed (lost and gained) every %2 s</source>
+        <translation type="unfinished">迷踪：平均迷踪值 %1，每 %2 秒刷新（失去并重新获得）</translation>
+    </message>
+    <message>
+        <source>Blur: %1 Rating on average, ends every %2 s</source>
+        <translation type="unfinished">迷踪：平均迷踪值 %1，每 %2 秒结束一次</translation>
+    </message>
+    <message>
+        <source>Repentance: %1 of %2 stacks</source>
+        <translation type="unfinished">忏悔：%1 / %2 层</translation>
+    </message>
+    <message>
+        <source>Profane: up (the skill inflicts Wilt or Deterioration)</source>
+        <translation type="unfinished">邪祟：生效（该技能施加凋零或恶化）</translation>
+    </message>
+    <message>
+        <source>Profane: up (always)</source>
+        <translation type="unfinished">邪祟：生效（始终）</translation>
+    </message>
+    <message>
+        <source>Leap Attack&apos;s buff: %1 bonuses (%2 damage) on %3 of leaps</source>
+        <translation type="unfinished">跃击的增益：%3 的跳跃获得 %1 份加成（%2 伤害）</translation>
+    </message>
+    <message>
+        <source>Valkyrie&apos;s Hymn: %1 of %2 stacks</source>
+        <translation type="unfinished">女武神颂：%1 / %2 层</translation>
+    </message>
+    <message>
+        <source>Chains of Enslavement: %1 of the damage transferred to the dummy again, %2 transferred damage (%3 links): %4 additional damage</source>
+        <translation type="unfinished">奴役之索：伤害的 %1 再次传递给假人，传递伤害 %2（链接 %3）：额外 %4 伤害</translation>
+    </message>
+    <message>
+        <source>Governance: %1 hits a second on the linked dummy, %2 stacks</source>
+        <translation type="unfinished">统摄：每秒击中被链接的假人 %1 次，%2 层</translation>
+    </message>
+    <message>
+        <source>Fortitude: %1 stacks, %2 less Hit Damage taken</source>
+        <translation type="unfinished">强硬：%1 层，受到的击中伤害降低 %2</translation>
+    </message>
+    <message>
+        <source>Energy Shield full every %1 s, then gone: its buff is up %2 of the time</source>
+        <translation type="unfinished">护盾每 %1 秒充满一次，随后消失：其增益覆盖率 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 chance to avoid damage at %3 channeled stacks</source>
+        <translation type="unfinished">%1：引导 %3 层时避免伤害几率 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Evasion at %3 stacks</source>
+        <translation type="unfinished">%1：%3 层时闪避值 %2</translation>
+    </message>
+    <message>
+        <source>Combo Finishers: %1 Life Regain and Energy Shield Regain, %2 of the attacks</source>
+        <translation type="unfinished">连携终结：%1 生命返还和护盾返还，占攻击的 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage taken at %3 Movement Speed</source>
+        <translation type="unfinished">%1：移动速度 %3 时额外受到 %2 伤害</translation>
+    </message>
+    <message>
+        <source>Thrill Barrier: up %1 of the time, %2 additional Elemental Damage</source>
+        <translation type="unfinished">兴奋屏障：覆盖率 %1，额外 %2 元素伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 Charging Progress per second (enemies defeated)</source>
+        <translation type="unfinished">%1：每秒 %2 充能进度（击败敌人）</translation>
+    </message>
+    <message>
+        <source>%1: %2 Charging Progress per second (%3)</source>
+        <translation type="unfinished">%1：每秒 %2 充能进度（%3）</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 m/s moved, %4 Charging Progress per %5 m</source>
+        <translation type="unfinished">%1：%2，每秒移动 %3 米，每 %5 米 %4 充能进度</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 Charging Progress per Critical Strike, one per %4 s</source>
+        <translation type="unfinished">%1：%2，每次暴击 %3 充能进度，每 %4 秒一次</translation>
+    </message>
+    <message>
+        <source>%1: each cast gives back %2 of a charge</source>
+        <translation type="unfinished">%1：每次施放返还 %2 充能</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7</source>
+        <translation type="unfinished">%1：每秒施放 %2 次，持续 %3 秒，覆盖率 %4，灵药技能效果 %5，额外 %6 = %7</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Basic Scent Bottle)</source>
+        <translation type="unfinished">%1：每秒施放 %2 次，持续 %3 秒，覆盖率 %4，灵药技能效果 %5，额外 %6 = %7（基础药香瓶）</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Special Scent Bottle)</source>
+        <translation type="unfinished">%1：每秒施放 %2 次，持续 %3 秒，覆盖率 %4，灵药技能效果 %5，额外 %6 = %7（特殊药香瓶）</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks of %3 additional damage taken, %4 Elixir Skill Effect</source>
+        <translation type="unfinished">%1：%2 层，每层额外受到 %3 伤害，灵药技能效果 %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 prepared, %3 additional Empower Effect (%4 of the Scent Bottle&apos;s %5, up to %6)</source>
+        <translation type="unfinished">%1：已准备%2，额外 %3 激发效果（药香瓶 %5 的 %4，最多 %6）</translation>
+    </message>
+    <message>
+        <source>%1: %2 prepared, %3 Curse Effect (%4 of the Scent Bottle&apos;s %5, up to %6)</source>
+        <translation type="unfinished">%1：已准备%2，%3 诅咒效果（药香瓶 %5 的 %4，最多 %6）</translation>
+    </message>
+    <message>
+        <source>%1 debuff: up %2 of the fight</source>
+        <translation type="unfinished">%1减益：占战斗的 %2</translation>
+    </message>
+    <message>
+        <source>Ill Will: %1 stacks on the enemy</source>
+        <translation type="unfinished">恶意：敌人身上 %1 层</translation>
+    </message>
+    <message>
+        <source>%1: lasts until Mana drops to 0 (Mana taken as sustained), cooldown %2 s, up %3 of the time</source>
+        <translation type="unfinished">%1：持续至魔力降为 0（视为魔力可维持），冷却 %2 秒，覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>%1: lasts %2 s, cooldown %3 s, up %4 of the time</source>
+        <translation type="unfinished">%1：持续 %2 秒，冷却 %3 秒，覆盖率 %4</translation>
+    </message>
+    <message>
+        <source>%1: lasts %2 s, renewed every %3 s (%4), up %5 of the time</source>
+        <translation type="unfinished">%1：持续 %2 秒，每 %3 秒刷新（%4），覆盖率 %5</translation>
+    </message>
+    <message>
+        <source>Preparation %1 s, cooldown %2 s</source>
+        <translation type="unfinished">养精蓄锐 %1 秒，冷却 %2 秒</translation>
+    </message>
+    <message>
+        <source>prepared by %1, cooldown %2 s</source>
+        <translation type="unfinished">由%1准备，冷却 %2 秒</translation>
+    </message>
+    <message>
+        <source>cast by hand, cooldown %1 s</source>
+        <translation type="unfinished">手动施放，冷却 %1 秒</translation>
+    </message>
+    <message>
+        <source>triggered, cooldown %1 s, %2 hits/s</source>
+        <translation type="unfinished">触发，冷却 %1 秒，每秒击中 %2 次</translation>
+    </message>
+    <message>
+        <source>Activation Medium, cooldown %1 s</source>
+        <translation type="unfinished">触媒，冷却 %1 秒</translation>
+    </message>
+    <message>
+        <source>%1, %2 events/s, cooldown %3 s</source>
+        <translation type="unfinished">%1，每秒 %2 次事件，冷却 %3 秒</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 events/s, renewed every %4 s</source>
+        <translation type="unfinished">%1：%2，每秒 %3 次事件，每 %4 秒刷新</translation>
+    </message>
+    <message>
+        <source>Curse limit %1: %2 on the enemy; %3 overwritten</source>
+        <translation type="unfinished">诅咒上限 %1：敌人身上有%2；%3被覆盖</translation>
+    </message>
+    <message>
+        <source>Holy Domain %1; Murderous Intent %2</source>
+        <translation type="unfinished">圣光领域%1；斗志 %2</translation>
+    </message>
+    <message>
+        <source>No Guard (%1): %2 channeled stacks lost, Block Ratio %3</source>
+        <translation type="unfinished">卸甲（%1）：失去 %2 层引导，格挡比例 %3</translation>
+    </message>
+    <message>
+        <source>%1&apos;s channel: %2 s every %3 s</source>
+        <translation type="unfinished">%1的引导：每 %3 秒 %2 秒</translation>
+    </message>
+    <message>
+        <source>%1 of %2 DoT and Reaping DPS, %3 recorded: %4 True DPS</source>
+        <translation type="unfinished">%2 持续伤害和收割 DPS 的 %1，记录 %3：%4 真实 DPS</translation>
+    </message>
+    <message>
+        <source>%1 of an Elite&apos;s Max Life at its first Desecration: worth %2 DPS</source>
+        <translation type="unfinished">劲敌首次受到亵渎时其最大生命的 %1：相当于 %2 DPS</translation>
+    </message>
+    <message>
+        <source>%1 of an Elite&apos;s Max Life at its first Desecration: worth %2 DPS (predicted only, never on the dummy)</source>
+        <translation type="unfinished">劲敌首次受到亵渎时其最大生命的 %1：相当于 %2 DPS（仅为预计，不对假人生效）</translation>
+    </message>
+    <message>
+        <source>predicted only: the dummy&apos;s infinite life never gains a stack (Config &quot;ill omen&quot; counts it)</source>
+        <translation type="unfinished">仅为预计：假人生命无限，不会获得层数（在配置中启用恶兆即可计入）</translation>
+    </message>
+    <message>
+        <source>%1 DoT DPS counted %2: %3 of Max Life per stack -&gt; %4 True DPS</source>
+        <translation type="unfinished">持续伤害 DPS %1 计为 %2：每层最大生命的 %3 -&gt; %4 真实 DPS</translation>
+    </message>
+    <message>
+        <source>%1 DoT DPS counted %2: %3 stacks a round, %4 of Max Life -&gt; %5 True DPS</source>
+        <translation type="unfinished">持续伤害 DPS %1 计为 %2：每轮 %3 层，最大生命的 %4 -&gt; %5 真实 DPS</translation>
+    </message>
+    <message>
+        <source>%1 Blessing devoured every %2 s: %3 stacks, %4 held on average</source>
+        <translation type="unfinished">每 %2 秒吞噬%1：%3 层，平均保有 %4 层</translation>
+    </message>
+    <message>
+        <source>%1 Blessing devoured: %2 of the main skill&apos;s uses buffed</source>
+        <translation type="unfinished">吞噬%1：主技能 %2 的使用获得增益</translation>
+    </message>
+    <message>
+        <source>Fervor devoured every %1 s: %2 Rating, %3 held on average</source>
+        <translation type="unfinished">每 %1 秒吞噬战意：%2 点战意值，平均保有 %3</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average</source>
+        <translation type="unfinished">%1在此地图中持续 %2 秒，每秒获得 %3 次：平均保有 %4 层</translation>
+    </message>
+    <message>
+        <source>%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average</source>
+        <translation type="unfinished">%1：在此地图中每 %3 秒失去 %2 层，每秒获得 %4 层，平均保有 %5 层</translation>
+    </message>
+    <message>
+        <source>Mirrored Shade: %1 of %2 stacks</source>
+        <translation type="unfinished">镜影：%1 / %2 层</translation>
+    </message>
+    <message>
+        <source>%1: %2 Tide Effect from Skill Area</source>
+        <translation type="unfinished">%1：技能范围带来 %2 海潮效果</translation>
+    </message>
+    <message>
+        <source>Incisive: lasts %1 s from each Vendetta, cast every %2 s: up %3 of the time</source>
+        <translation type="unfinished">凌厉：每次寻仇后持续 %1 秒，每 %2 秒施放一次：覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>Vendetta: cast every %1 s, taking %2 s, triggers the main skill %3 times a second (%4 a Vendetta, %5 damage from excess crit); your own casts %6 a second (%7 of the time)</source>
+        <translation type="unfinished">寻仇：每 %1 秒施放一次，耗时 %2 秒，每秒触发主技能 %3 次（每次寻仇 %4 次，溢出暴击带来伤害 %5）；你自己每秒施放 %6 次（%7 的时间）</translation>
+    </message>
+    <message>
+        <source>Purgatory: lasts %1 s, %2 charge(s) of %3 s cooldown, up %4 of the time; %5 whole seconds on average inside it</source>
+        <translation type="unfinished">炼狱：持续 %1 秒，%2 次充能，冷却 %3 秒，覆盖率 %4；其中平均 %5 个整秒</translation>
+    </message>
+    <message>
+        <source>Incarnation: the enemy at Low Life %1 s of every %2 s, %3 of the time</source>
+        <translation type="unfinished">化身：敌人每 %2 秒中有 %1 秒处于生命濒危，占 %3 的时间</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage: lasts %1 s, cooldown %2 s, %3 casts to build up, a cycle of %4 s, up %5 of the time</source>
+        <translation type="unfinished">冰火暴走：持续 %1 秒，冷却 %2 秒，需 %3 次施放积攒，一轮 %4 秒，覆盖率 %5</translation>
+    </message>
+    <message>
+        <source>%1: falls off over %2 s; %3 of it on average outside Rampage, %4 inside</source>
+        <translation type="unfinished">%1：在 %2 秒内衰减；暴走之外平均为其 %3，暴走期间 %4</translation>
+    </message>
+    <message>
+        <source>Hunting Instinct: %1 s, gained in %2 s: up %3 of the time</source>
+        <translation type="unfinished">狩猎本能：%1 秒，需 %2 秒获得：覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>Cohesion: 1 use every %1 s boosted, %2 of %3 uses/s</source>
+        <translation type="unfinished">凝聚：每 %1 秒强化 1 次使用，占每秒 %3 次使用的 %2</translation>
+    </message>
+    <message>
+        <source>Blur gained on Reaping: %1 Rating on average, %2 when reaps land, back every %3 s</source>
+        <translation type="unfinished">收割获得迷踪：平均迷踪值 %1，收割生效时 %2，每 %3 秒恢复</translation>
+    </message>
+    <message>
+        <source>On Critical Strike for %1 s: a crit lands within it %2 of the time (%3 crit, %4 hits/s)</source>
+        <translation type="unfinished">暴击后 %1 秒内：%2 的时间内有暴击（暴击率 %3，每秒击中 %4 次）</translation>
+    </message>
+    <message>
+        <source>Entering Low Life: within its %1 s %2 of the time</source>
+        <translation type="unfinished">进入生命濒危：%2 的时间处于其 %1 秒内</translation>
+    </message>
+    <message>
+        <source>Ash up %1 of the time. %2</source>
+        <translation type="unfinished">余烬覆盖率 %1。%2</translation>
+    </message>
+    <message>
+        <source>%1 on %2 of %3 throws a second. %4</source>
+        <translation type="unfinished">%1：每秒 %3 次投掷中的 %2。%4</translation>
+    </message>
+    <message>
+        <source>Obliterate</source>
+        <translation type="unfinished">抹灭</translation>
+    </message>
+    <message>
+        <source>%1 (%2): %3 stacks, Blank Firing all the time (no ammo bonuses)</source>
+        <translation type="unfinished">%1（%2）：%3 层，始终空弹射击（无弹药加成）</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then Burning Red (Blank Firing, +100% Heat Up Effect) %4 s, %5 s reload (drops the stacks); Burning Red up %6 of the time</source>
+        <translation type="unfinished">升温：%1 次射击在 %3 秒内积攒 %2 层，随后红温（空弹射击，+100% 升温效果）%4 秒，装填 %5 秒（清空层数）；红温覆盖率 %6</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then Blank Firing at max stacks until Overheated forces a reload, %4 s, %5 s reload (drops the stacks); Blank Firing %6 of the time</source>
+        <translation type="unfinished">升温：%1 次射击在 %3 秒内积攒 %2 层，随后满层空弹射击，直到过热强制装填，%4 秒，装填 %5 秒（清空层数）；空弹射击占 %6 的时间</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then %4 s reload (drops the stacks); Blank Firing %5 of the time</source>
+        <translation type="unfinished">升温：%1 次射击在 %3 秒内积攒 %2 层，随后装填 %4 秒（清空层数）；空弹射击占 %5 的时间</translation>
+    </message>
+    <message>
+        <source>Magic Shot: %1 ammo a shot, reloading instantly; lasts %2, up %3 of the time (%4 chance on special ammo, %5 s interval)</source>
+        <translation type="unfinished">魔术射击：每次射击 %1 发弹药，立即装填；持续 %2，覆盖率 %3（特殊弹药 %4 几率，间隔 %5 秒）</translation>
+    </message>
+    <message>
+        <source>Special Ammo: %1 of ammo, from %2 slot(s), in order</source>
+        <translation type="unfinished">特殊弹药：占弹药的 %1，来自 %2 个槽位，按顺序</translation>
+    </message>
+    <message>
+        <source>Special Ammo: %1 of ammo, from %2 slot(s), at equal chance</source>
+        <translation type="unfinished">特殊弹药：占弹药的 %1，来自 %2 个槽位，几率相同</translation>
+    </message>
+    <message>
+        <source>Magazine: %1 uses a second, %2 frames apart, cover the %3 s reload (%4 frames): it reloads between shots and never runs dry</source>
+        <translation type="unfinished">弹匣：每秒使用 %1 次，间隔 %2 帧，足以覆盖 %3 秒的装填（%4 帧）：在射击之间装填，不会打空</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism&apos;s Attack Speed stacks: %1 on average</source>
+        <translation type="unfinished">秘银洗礼的攻击速度层数：平均 %1</translation>
+    </message>
+    <message>
+        <source>%1 s to fill %2 Pts at %3 attacks/s, %4 s draining %5 Pts/s: Realm up %6 of the time; Mystic Mercury at %7 effect; %8 of Unsealed Max Mana held in Realm; %9 Pts on average</source>
+        <translation type="unfinished">每秒攻击 %3 次，%1 秒积满 %2 点，之后 %4 秒内每秒消耗 %5 点：净土覆盖率 %6；秘银姿态效果 %7；净土中保有未封印最大魔力的 %8；平均 %9 点</translation>
+    </message>
+    <message>
+        <source>%1 Mana consumed a second over the cycle (Mystic Mercury only)</source>
+        <translation type="unfinished">整个循环每秒消耗 %1 魔力（仅秘银姿态）</translation>
+    </message>
+    <message>
+        <source>%1 Mana consumed a second over the cycle (Mystic Mercury, the skills&apos; costs and % of current Mana: %2)</source>
+        <translation type="unfinished">整个循环每秒消耗 %1 魔力（秘银姿态、技能消耗和当前魔力百分比：%2）</translation>
+    </message>
+    <message>
+        <source>%1 used %2 times a second (Full DPS)</source>
+        <translation type="unfinished">%1每秒使用 %2 次（总 DPS）</translation>
+    </message>
+    <message>
+        <source>Eruptions spend full Spell Burst: %1 of %2 a second, %3 additional Hit Damage for %4 (%5 stacks)</source>
+        <translation type="unfinished">喷发消耗全部法术迸发：每秒 %2 次中的 %1，%4额外 %3 击中伤害（%5 层）</translation>
+    </message>
+    <message>
+        <source>all its hits</source>
+        <translation type="unfinished">其所有击中</translation>
+    </message>
+    <message>
+        <source>Charge Speed: %1 increased (%2 of it from Cast Speed, %3 from Attack Speed), %4 additional, %5 from additional Cast Speed: a full charge in %6 s</source>
+        <translation type="unfinished">充能速度：提高 %1（其中施法速度 %2，攻击速度 %3），额外 %4，额外施法速度带来 %5：%6 秒充满</translation>
+    </message>
+    <message>
+        <source>Whimsy Essence %1 a second, Whimsy Explosions %2 a second (%3 from Flash of Brilliance), Ingenuity Essence %4 a second: an Ingenuity Overload every %5 s</source>
+        <translation type="unfinished">每秒奇思素 %1，每秒奇思爆破 %2 次（%3 次来自灵光跃迁），每秒妙想素 %4：每 %5 秒一次妙想超载</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional Spell Burst Charge Speed, up %3 of the time</source>
+        <translation type="unfinished">%1：额外 %2 法术迸发充能速度，覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>Squidnova: %1 additional Hit Damage for skills cast by Spell Burst, up %2 of the time</source>
+        <translation type="unfinished">鱿型大爆发：法术迸发施放的技能额外 %1 击中伤害，覆盖率 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage taken from this skill, up %3 of the time</source>
+        <translation type="unfinished">%1：受到该技能的额外 %2 伤害，覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 a stack, 0 to %3 stacks along the burst&apos;s %4 casts: %5 on average</source>
+        <translation type="unfinished">%1：每层 %2，迸发的 %4 次施放中从 0 到 %3 层：平均 %5</translation>
+    </message>
+    <message>
+        <source>%1 s recharge, every %2 casts: %3 bursts/s x %4 casts, burst hits %5</source>
+        <translation type="unfinished">充能 %1 秒，每 %2 次施放一次：每秒 %3 次迸发 x %4 次施放，迸发击中 %5</translation>
+    </message>
+    <message>
+        <source>Ingenuity Overload: %1 a second x %2 casts by Spell Burst</source>
+        <translation type="unfinished">妙想超载：每秒 %1 次 x 法术迸发施放 %2 次</translation>
+    </message>
+    <message>
+        <source>Contingency Inspiration Machines: %1 up %2 of the time, %3 casts a second</source>
+        <translation type="unfinished">应急灵感机：%1 台，覆盖率 %2，每秒施放 %3 次</translation>
+    </message>
+    <message>
+        <source>The Combo Finisher bursts: every %1 Finisher(s), %2 casts by Spell Burst at %3; a combo every %4 s (%5 s recharge)</source>
+        <translation type="unfinished">连携终结触发迸发：每 %1 次终结，法术迸发施放 %2 次，%3；每 %4 秒一轮连携（充能 %5 秒）</translation>
+    </message>
+    <message>
+        <source>%1: %2 s, %3 per cast %4 -&gt; %5 DPS</source>
+        <translation type="unfinished">%1：%2 秒，每次施放 %3 %4 -&gt; %5 DPS</translation>
+    </message>
+    <message>
+        <source>%1: %2 s, %3 per cast %4, %5 points consumed -&gt; %6 DPS</source>
+        <translation type="unfinished">%1：%2 秒，每次施放 %3 %4，消耗 %5 点 -&gt; %6 DPS</translation>
+    </message>
+    <message>
+        <source>Combo shared with the Seething Spirit: your combo damage %1, its %2</source>
+        <translation type="unfinished">与愠怒之灵共享连携：你的连携伤害 %1，它的 %2</translation>
+    </message>
+    <message>
+        <source>Permafrost: a Frost Terra every %1 s lasting %2 s, %3 on the dummy</source>
+        <translation type="unfinished">冻土：每 %1 秒一个寒霜地面，持续 %2 秒，假人处有 %3 个</translation>
+    </message>
+    <message>
+        <source>Swamp Terra: %1 moves per second, %2 Shadow Shot hits in the last 4 s</source>
+        <translation type="unfinished">沼泽地面：每秒移动 %1 次，最近 4 秒内暗影弹击中 %2 次</translation>
+    </message>
+    <message>
+        <source>Swamp Terra: %1 moves per second (%2: never moves), %3 Shadow Shot hits in the last 4 s</source>
+        <translation type="unfinished">沼泽地面：每秒移动 %1 次（%2：从不移动），最近 4 秒内暗影弹击中 %3 次</translation>
+    </message>
+    <message>
+        <source>Swamp Terra movement: %1 additional</source>
+        <translation type="unfinished">沼泽地面移动：额外 %1</translation>
+    </message>
+    <message>
+        <source>Swamp Terra moves: %1 explosions per second</source>
+        <translation type="unfinished">沼泽地面移动：每秒 %1 次爆炸</translation>
+    </message>
+    <message>
+        <source>%1: %2 Shadow Shots per second, %3 the explosion each</source>
+        <translation type="unfinished">%1：每秒 %2 个暗影弹，每个为爆炸的 %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks after each cast, for %3 s</source>
+        <translation type="unfinished">%1：每次施放后 %2 层，持续 %3 秒</translation>
+    </message>
+    <message>
+        <source>Gash</source>
+        <translation type="unfinished">刎痕</translation>
+    </message>
+    <message>
+        <source>The Terra is up %1 of the time</source>
+        <translation type="unfinished">地面覆盖率 %1</translation>
+    </message>
+    <message>
+        <source>%1 max Terra Charge, one restored every %2 s, cast every %3 s: %4 consumed per cast</source>
+        <translation type="unfinished">地面蓄能上限 %1，每 %2 秒恢复一层，每 %3 秒施放一次：每次消耗 %4 层</translation>
+    </message>
+    <message>
+        <source>%1 max Terra Charge, one restored every %2 s, Terra lasts %3 s, cast every %4 s: %5 consumed per cast</source>
+        <translation type="unfinished">地面蓄能上限 %1，每 %2 秒恢复一层，地面持续 %3 秒，每 %4 秒施放一次：每次消耗 %5 层</translation>
+    </message>
+    <message>
+        <source>%1: %2 Affliction a tick, one tick a second</source>
+        <translation type="unfinished">%1：每跳 %2 加剧值，每秒一跳</translation>
+    </message>
+    <message>
+        <source>%1 Terra Charge gained per cast</source>
+        <translation type="unfinished">每次施放获得 %1 层地面蓄能</translation>
+    </message>
+    <message>
+        <source>Artificial Moon: %1 additional damage per Terra Charge consumed</source>
+        <translation type="unfinished">人造月亮：每消耗一层地面蓄能额外 %1 伤害</translation>
+    </message>
+    <message>
+        <source>%1 Crimson Shades, each a copy of the Terra at %2</source>
+        <translation type="unfinished">%1 个赤影，每个为地面的 %2 副本</translation>
+    </message>
+    <message>
+        <source>The Terra expands for %1 s on average</source>
+        <translation type="unfinished">地面平均扩张 %1 秒</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts a second, %3 Batters each</source>
+        <translation type="unfinished">%1：每秒施放 %2 次，每次冲击 %3 次</translation>
+    </message>
+    <message>
+        <source>Erupts every %1 s: %2 per second</source>
+        <translation type="unfinished">每 %1 秒喷发一次：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>Erupts every %1 s, shortened by Cast Speed: %2 per second</source>
+        <translation type="unfinished">每 %1 秒喷发一次（受施法速度缩短）：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 Terra Charge consumed, %3 additional Cold Damage taken</source>
+        <translation type="unfinished">%1：消耗 %2 层地面蓄能，额外受到 %3 冰冷伤害</translation>
+    </message>
+    <message>
+        <source>%1: a Terra skill other than the Main Terra Skill deals no damage</source>
+        <translation type="unfinished">%1：非核心地面技能不造成伤害</translation>
+    </message>
+    <message>
+        <source>Wicked Spirit</source>
+        <translation type="unfinished">凶灵</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional Critical Strike Damage on Enhanced hits on average</source>
+        <translation type="unfinished">%1：强化击中平均额外 %2 暴击伤害</translation>
+    </message>
+    <message>
+        <source>Double Casting %1, Triple Casting %2 of those: %3 castings an Enhanced cast</source>
+        <translation type="unfinished">双重施放 %1，其中三重施放 %2：每次强化施放 %3 次</translation>
+    </message>
+    <message>
+        <source>Nourishment: %1 stacks every %2 s, on %3 of uses: %4 additional damage on average</source>
+        <translation type="unfinished">润物：每 %2 秒 %1 层，作用于 %3 的使用：平均额外 %4 伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 Nourishment stacks held: %3</source>
+        <translation type="unfinished">%1：保有 %2 层润物：%3</translation>
+    </message>
+    <message>
+        <source>Frostbite Rating %1</source>
+        <translation type="unfinished">冰结值 %1</translation>
+    </message>
+    <message>
+        <source>Full Bloom: %1 additional damage for %2</source>
+        <translation type="unfinished">怒放：%2额外 %1 伤害</translation>
+    </message>
+    <message>
+        <source>%1 triggered while %2 lasts (%3 of the time): %4 a second, %5 hits each</source>
+        <translation type="unfinished">%2持续期间触发%1（%3 的时间）：每秒 %4 次，每次击中 %5 次</translation>
+    </message>
+    <message>
+        <source>%1 triggered while %2 lasts (%3 of the time): %4 a second, %5 hits each, its buffs in full %6</source>
+        <translation type="unfinished">%2持续期间触发%1（%3 的时间）：每秒 %4 次，每次击中 %5 次，其增益全额 %6</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks held on average: %3 (%4)</source>
+        <translation type="unfinished">%1：平均保有 %2 层：%3（%4）</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits a cycle take %3 of steps: %4 additional Hit Damage on average</source>
+        <translation type="unfinished">%1：每轮 %2 次击中取 %3 的递减：平均额外 %4 击中伤害</translation>
+    </message>
+    <message>
+        <source>Empower Growth up %1 of the time: Growth %2 (Stage %3) %4 DPS; down: Growth %5 (Stage %6) %7 DPS</source>
+        <translation type="unfinished">生长增益覆盖率 %1：生长值 %2（%3 阶）%4 DPS；无增益时：生长值 %5（%6 阶）%7 DPS</translation>
+    </message>
+    <message>
+        <source>Growth that comes and goes: %1 states, %2 DPS on average over the time</source>
+        <translation type="unfinished">时有时无的生长值：%1 种状态，全程平均 %2 DPS</translation>
+    </message>
+    <message>
+        <source>Growth that comes and goes: %1 states, %2 DPS on average over the time (%3 of it Reconjuring)</source>
+        <translation type="unfinished">时有时无的生长值：%1 种状态，全程平均 %2 DPS（其中 %3 处于重聚）</translation>
+    </message>
+    <message>
+        <source>Spirit Magi in the map (at most %1): %2</source>
+        <translation type="unfinished">地图中的魔灵（最多 %1 个）：%2</translation>
+    </message>
+    <message>
+        <source>%1 Spirit Magi, Base Damage %2 (Lv. %3, %4 for the levels past 20), Stage %5</source>
+        <translation type="unfinished">%1 个魔灵，基础伤害 %2（等级 %3，超过 20 级的部分 %4），%5 阶</translation>
+    </message>
+    <message>
+        <source>%1 troops, Base Damage %2 (Lv. %3, %4 for the levels past 20), Command %5</source>
+        <translation type="unfinished">%1 个智械，基础伤害 %2（等级 %3，超过 20 级的部分 %4），统御值 %5</translation>
+    </message>
+    <message>
+        <source>%1 cast %2 times a second</source>
+        <translation type="unfinished">%1每秒施放 %2 次</translation>
+    </message>
+    <message>
+        <source>%1 cast %2 times a second: each troop resummoned every %3 s (%4 at a time)</source>
+        <translation type="unfinished">%1每秒施放 %2 次：每个智械每 %3 秒重新召唤（每次 %4 个）</translation>
+    </message>
+    <message>
+        <source>Defeated %1 s after spawning: each troop up %2 of the time</source>
+        <translation type="unfinished">出现 %1 秒后被击败：每个智械的存在时间 %2</translation>
+    </message>
+    <message>
+        <source>Recently summoned (4 s): %1 of each troop&apos;s time</source>
+        <translation type="unfinished">最近召唤（4 秒内）：占每个智械时间的 %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits of yours a second, %3 stacks on average: %4 Overload Effect</source>
+        <translation type="unfinished">%1：你每秒击中 %2 次，平均 %3 层：超载效果 %4</translation>
+    </message>
+    <message>
+        <source>Overload up %1 of the time (%2 the first), %3 additional damage (%4 the first) %5 with it: %6 on average</source>
+        <translation type="unfinished">超载覆盖率 %1（第一次 %2），额外 %3 伤害（第一次 %4），超载时 %5：平均 %6</translation>
+    </message>
+    <message>
+        <source>Mechanical Parts picked up in the last 4 s: %1 (one up %2 of the time)</source>
+        <translation type="unfinished">最近 4 秒内拾取的机械零件：%1（%2 的时间至少有一个）</translation>
+    </message>
+    <message>
+        <source>Self-Destruct: each troop explodes %1 times a second (%2 s to explode, %3 cast %4 times a second, %5 at a time)</source>
+        <translation type="unfinished">自爆：每个智械每秒爆炸 %1 次（%2 秒后爆炸，%3每秒施放 %4 次，每次 %5 个）</translation>
+    </message>
+    <message>
+        <source>%1 Minion Attack and Cast Speed for %2 s on Double Damage (%3 a second): up %4 of the time</source>
+        <translation type="unfinished">造成双倍伤害时召唤物 %1 攻击和施法速度，持续 %2 秒（每秒 %3 次）：覆盖率 %4</translation>
+    </message>
+    <message>
+        <source>%1 buff (%2) up %3 of the time</source>
+        <translation type="unfinished">%1增益（%2）覆盖率 %3</translation>
+    </message>
+    <message>
+        <source>%1 buff (%2) up %3 of the time, Empower Skill Effect %4</source>
+        <translation type="unfinished">%1增益（%2）覆盖率 %3，激发技能效果 %4</translation>
+    </message>
+    <message>
+        <source>%1 with each cast of %2 (%3 a second): %4 a second</source>
+        <translation type="unfinished">每次施放%2时使用%1（每秒 %3 次）：每秒 %4 次</translation>
+    </message>
+    <message>
+        <source>%1 whenever ready (cooldown %2 s): %3 a second</source>
+        <translation type="unfinished">%1就绪即用（冷却 %2 秒）：每秒 %3 次</translation>
+    </message>
+    <message>
+        <source>%1 in between: %2 a second</source>
+        <translation type="unfinished">其间使用%1：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second</source>
+        <translation type="unfinished">%1：每秒 %2 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second (%3: only the Ultimate)</source>
+        <translation type="unfinished">%1：每秒 %2 次（%3：仅使用终极技能）</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second (%3: every %4 Enhanced uses)</source>
+        <translation type="unfinished">%1：每秒 %2 次（%3：每 %4 次强化使用）</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage for its %3 Attack Speed</source>
+        <translation type="unfinished">%1：因其 %3 攻击速度额外 %2 伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 Self-Destruct Damage from %3 Attack Speed, %4 from the additional ones</source>
+        <translation type="unfinished">%1：%3 攻击速度带来 %2 自爆伤害，额外攻击速度带来 %4</translation>
+    </message>
+    <message>
+        <source>%1 uses a second consume %2 of a troop&apos;s Life</source>
+        <translation type="unfinished">每秒 %1 次使用消耗智械生命的 %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage a second while it is cast, %3 a second</source>
+        <translation type="unfinished">%1：施放期间每秒 %2 基础伤害，每秒 %3</translation>
+    </message>
+    <message>
+        <source>%1: Multistrike %2, %3 increment: %4</source>
+        <translation type="unfinished">%1：连续攻击 %2，递增 %3：%4</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage, %3 a hit with crit (%4 crit, %5), %6 hits a use</source>
+        <translation type="unfinished">%1：%2 基础伤害，计入暴击每次击中 %3（暴击率 %4，%5），每次使用击中 %6 次</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage, %3 a hit with crit (%4 crit, %5), %6 hits a use, %7 after Blitz Strike</source>
+        <translation type="unfinished">%1：%2 基础伤害，计入暴击每次击中 %3（暴击率 %4，%5），每次使用击中 %6 次，闪击后 %7</translation>
+    </message>
+    <message>
+        <source>%1: %2 Double Damage</source>
+        <translation type="unfinished">%1：%2 双倍伤害</translation>
+    </message>
+    <message>
+        <source>%1: %2 Triple Damage</source>
+        <translation type="unfinished">%1：%2 三倍伤害</translation>
+    </message>
+    <message>
+        <source>%1: Deterioration on %2 of uses: %3 DPS</source>
+        <translation type="unfinished">%1：%2 的使用造成恶化：%3 DPS</translation>
+    </message>
+    <message>
+        <source>%1 troops x %2 = %3 DPS</source>
+        <translation type="unfinished">%1 个智械 x %2 = %3 DPS</translation>
+    </message>
+    <message>
+        <source>Only 1 of %1 Spirit Magi is Merged: the others %2 DPS as plain Magi</source>
+        <translation type="unfinished">%1 个魔灵中仅 1 个被融合：其余作为普通魔灵 %2 DPS</translation>
+    </message>
+    <message>
+        <source>Command and Overload through the fight: %1 on the build at their averages (%2 calculations)</source>
+        <translation type="unfinished">整场战斗中的统御值和超载：相对于取平均值的构筑为 %1（%2 次计算）</translation>
+    </message>
+    <message>
+        <source>Vigilant: Reconjuring %1 of the time (heals %2 of Max Life a second, drains %3); Breeze: %4</source>
+        <translation type="unfinished">守望：%1 的时间处于重聚（每秒回复最大生命的 %2，流失 %3）；暖风：%4</translation>
+    </message>
+    <message>
+        <source>Vigilant: Reconjuring %1 of the time, every %2 s (heals %3 of Max Life a second, drains %4); Breeze: %5</source>
+        <translation type="unfinished">守望：%1 的时间处于重聚，每 %2 秒一次（每秒回复最大生命的 %3，流失 %4）；暖风：%5</translation>
+    </message>
+    <message>
+        <source>%1 and %2 for its Ultimates</source>
+        <translation type="unfinished">%1，终极技能时 %2</translation>
+    </message>
+    <message>
+        <source>%1 at %2 stacks</source>
+        <translation type="unfinished">%2 层时占 %1</translation>
+    </message>
+    <message>
+        <source>%1: its buff up %2 of the time (%3 uses at %4 a second, then %5 s), %6 Growth falling to %7</source>
+        <translation type="unfinished">%1：其增益覆盖率 %2（每秒 %4 次、共 %3 次使用，之后 %5 秒），生长值从 %6 降至 %7</translation>
+    </message>
+    <message>
+        <source>damage cap per %1 s window: %2 of windows over %3, %4 DPS lowered to %5</source>
+        <translation type="unfinished">每 %1 秒的伤害上限：%2 的时段超过 %3，%4 DPS 降至 %5</translation>
+    </message>
+    <message>
+        <source>damage cap: %1 DPS lowered to %2 (%3 per 6 frames)</source>
+        <translation type="unfinished">伤害上限：%1 DPS 降至 %2（每 6 帧 %3）</translation>
+    </message>
+    <message>
+        <source>%1 cast by hand all the time: %2 casts a second, %3 DPS (added)</source>
+        <translation type="unfinished">始终手动施放%1：每秒施放 %2 次，%3 DPS（已加入）</translation>
+    </message>
+    <message>
+        <source>Burst: %1 a second while Berserk, Berserk up %2 of the time: %3 DPS over the time</source>
+        <translation type="unfinished">爆裂：暴气期间每秒 %1 次，暴气覆盖率 %2：全程 %3 DPS</translation>
+    </message>
+    <message>
+        <source>Seething Spirit: casts %1 %2 a second while Berserk, Berserk up %3 of the time: %4 DPS over the time</source>
+        <translation type="unfinished">愠怒之灵：暴气期间每秒施放%1 %2 次，暴气覆盖率 %3：全程 %4 DPS</translation>
+    </message>
+    <message>
+        <source>Disarmed while Berserk (%1): you attack %2 of Berserk</source>
+        <translation type="unfinished">暴气期间无法攻击（%1）：你在暴气中 %2 的时间攻击</translation>
+    </message>
+    <message>
+        <source>Burst is triggered by %1 (%2 hits a second while Berserk)</source>
+        <translation type="unfinished">爆裂由%1触发（暴气期间每秒击中 %2 次）</translation>
+    </message>
+    <message>
+        <source>Berserk: up %1 of the time (%2; build-up %3 s at %4 Rage a second)</source>
+        <translation type="unfinished">暴气：覆盖率 %1（%2；积攒 %3 秒，每秒 %4 点怒气）</translation>
+    </message>
+    <message>
+        <source>Berserk: up %1 of the time (%2; build-up %3 s at %4 Rage a second); Burst %5 a second while Berserk (%6 s cooldown), %7 per hit (%8 crit), %9 DPS over the time</source>
+        <translation type="unfinished">暴气：覆盖率 %1（%2；积攒 %3 秒，每秒 %4 点怒气）；暴气期间每秒爆裂 %5 次（冷却 %6 秒），每次击中 %7（暴击率 %8），全程 %9 DPS</translation>
+    </message>
+    <message>
+        <source>it never ends</source>
+        <translation type="unfinished">永不结束</translation>
+    </message>
+    <message>
+        <source>lasts %1 s</source>
+        <translation type="unfinished">持续 %1 秒</translation>
+    </message>
+    <message>
+        <source>Config &quot;always berserk&quot;</source>
+        <translation type="unfinished">配置“始终处于暴气状态”</translation>
+    </message>
+    <message>
+        <source>Numbed coming and going: %1 DPS, against %2 with %3 stacks all the time</source>
+        <translation type="unfinished">时有时无的麻痹：%1 DPS；若始终有 %3 层则为 %2</translation>
+    </message>
+    <message>
+        <source>Cold Pulse: %1 a second, %2 per hit (%3 crit), %4 DPS</source>
+        <translation type="unfinished">冰霜脉冲：每秒 %1 次，每次击中 %2（暴击率 %3），%4 DPS</translation>
+    </message>
+    <message>
+        <source>%1: no strikes (%2 Focus Pts a second)</source>
+        <translation type="unfinished">%1：无攻击（每秒 %2 点贯注值）</translation>
+    </message>
+    <message>
+        <source>%1: Transcendence up %2 (%3 s per %4 Pts spent), %5 strikes a second in it (%6 come again)</source>
+        <translation type="unfinished">%1：超凡覆盖率 %2（每消耗 %4 点持续 %3 秒），其间每秒攻击 %5 次（%6 再次触发）</translation>
+    </message>
+    <message>
+        <source>%1: %2 Focus Pts a second, %3 strikes a second, %4 per hit, %5 DPS</source>
+        <translation type="unfinished">%1：每秒 %2 点贯注值，每秒攻击 %3 次，每次击中 %4，%5 DPS</translation>
+    </message>
+    <message>
+        <source>combo starter %1</source>
+        <translation type="unfinished">连携起手 %1</translation>
+    </message>
+    <message>
+        <source>combo finisher</source>
+        <translation type="unfinished">连携终结</translation>
+    </message>
+    <message>
+        <source>sweep slash</source>
+        <translation type="unfinished">挥击</translation>
+    </message>
+    <message>
+        <source>steep strike</source>
+        <translation type="unfinished">斩击</translation>
+    </message>
+    <message>
+        <source>thunderstrike</source>
+        <translation type="unfinished">雷击</translation>
+    </message>
+    <message>
+        <source>fire bomb</source>
+        <translation type="unfinished">烈焰弹</translation>
+    </message>
+    <message>
+        <source>pummel</source>
+        <translation type="unfinished">猛击</translation>
+    </message>
+    <message>
+        <source>ember projectile</source>
+        <translation type="unfinished">灰烬投射物</translation>
+    </message>
+    <message>
+        <source>blazing explosion</source>
+        <translation type="unfinished">炽炎爆炸</translation>
+    </message>
+    <message>
+        <source>ice spike</source>
+        <translation type="unfinished">冰刺</translation>
+    </message>
+    <message>
+        <source>thrust</source>
+        <translation type="unfinished">突刺</translation>
+    </message>
+    <message>
+        <source>Ash up %1 of the time.</source>
+        <translation type="unfinished">余烬覆盖率 %1。</translation>
+    </message>
+    <message>
+        <source>%1 on %2 of %3 throws a second.</source>
+        <translation type="unfinished">%1：每秒 %3 次投掷中的 %2。</translation>
+    </message>
+    <message>
+        <source>inf</source>
+        <translation type="unfinished">∞</translation>
+    </message>
+    <message>
+        <source>%1 %2 lands with each hit</source>
+        <translation type="unfinished">%1 %2 随每次击中生效</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy</source>
+        <translation type="unfinished">发射 %1 个投射物，%2 个命中假人</translation>
+    </message>
+    <message>
+        <source>Ash explosion</source>
+        <translation type="unfinished">余烬爆炸</translation>
     </message>
 </context>
 <context>

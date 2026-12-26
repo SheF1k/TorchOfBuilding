@@ -170,4 +170,5 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     checkSummary(w, check, lines, shots);
     checkNotes(w, check, shots);
     checkTree(w, "sheetTree", "the Sheet", 200, 0, check, lines, shots);
+    checkTree(w, "calcsTree", "Calcs", 40, 0, check, lines, shots);
 }

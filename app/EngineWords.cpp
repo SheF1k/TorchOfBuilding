@@ -29,13 +29,8 @@ const QRegularExpression& placeMark() {
     return mark;
 }
 
-QString lowerFirst(QString text) {
-    if (!text.isEmpty()) text[0] = text[0].toLower();
-    return text;
-}
-
 struct Tables {
-    QHash<QString, const char*> whole;   // texts without places, their first letter small
+    QHash<QString, const char*> whole;   // texts without places, in small letters
     std::vector<Pattern> patterns;       // the closest first
 };
 
@@ -52,7 +47,7 @@ void addTexts(Tables& into, enginewords::Texts texts) {
             p.blessing.push_back(QStringView(text).mid(end).startsWith(QLatin1String(" Blessing")));
         }
         if (p.places.empty()) {
-            into.whole.insert(lowerFirst(text), source);
+            into.whole.insert(text.toLower(), source);
             continue;
         }
         p.literals << text.mid(end);
@@ -64,30 +59,41 @@ void addTexts(Tables& into, enginewords::Texts texts) {
 const Tables& tables() {
     static const Tables built = [] {
         Tables t;
-        for (const enginewords::Texts& texts : enginewords::sheetTexts()) addTexts(t, texts);
+        for (const auto& tab : {enginewords::sheetTexts(), enginewords::calcsTexts()})
+            for (const enginewords::Texts& texts : tab) addTexts(t, texts);
         std::stable_sort(t.patterns.begin(), t.patterns.end(), [](const Pattern& a, const Pattern& b) { return a.weight > b.weight; });
         return t;
     }();
     return built;
 }
 
-// The text's parts at the pattern's places, or empty. Its first letter may be a capital the app gave it (Wording.h).
+// The text's parts at the pattern's places, or empty. The app may have given its first words capitals (Wording.h).
 QStringList partsOf(const Pattern& p, const QString& text) {
     const QString& first = p.literals.front();
     const QString& last = p.literals.back();
     if (text.size() < p.weight + static_cast<qsizetype>(p.places.size()) || !text.endsWith(last)) return {};
-    if (!first.isEmpty() && (text[0].toLower() != first[0].toLower() || QStringView(text).mid(1, first.size() - 1) != QStringView(first).mid(1))) return {};
+    if (!text.startsWith(first, Qt::CaseInsensitive)) return {};
     const qsizetype stop = text.size() - last.size();
     QStringList parts;
     qsizetype at = first.size();
     for (qsizetype i = 1; i + 1 < p.literals.size(); ++i) {
-        const qsizetype found = text.indexOf(p.literals[i], at + 1);
-        if (found < 0 || found >= stop) return {};
+        qsizetype found = text.indexOf(p.literals[i], at + 1);
+        // "Thunder Spike 7 a second" for "%1 %2 a second": the name keeps its spaces, the number behind it has none.
+        if (p.literals[i] == " " && text[at].isLetter())
+            if (const qsizetype next = i + 2 < p.literals.size() ? text.indexOf(p.literals[i + 1], at + 1) : stop; next > at + 1)
+                found = text.lastIndexOf(' ', next - 1);
+        if (found <= at || found >= stop) return {};
         parts << text.mid(at, found - at);
         at = found + p.literals[i].size();
     }
     if (at >= stop) return {};
-    return parts << text.mid(at, stop - at);
+    parts << text.mid(at, stop - at);
+    // Not across a bracket ("1.6 stacks (0.4" of "1.6 stacks (0.4 shared at +5%)"), nor over the end of the same text said
+    // twice ("83% of the time, 6 stacks 17%" of "10 stacks 83% of the time, 6 stacks 17% of the time").
+    for (const QString& part : parts)
+        if (part.count('(') != part.count(')')) return {};
+    if (last.size() > 3 && parts.back().contains(last)) return {};
+    return parts;
 }
 
 QString translated(const char* source) { return QCoreApplication::translate("EngineWords", source); }
@@ -139,31 +145,42 @@ QString byPattern(const QString& text, bool shortOnes) {
 QString bySplitting(const QString& text) {
     const bool wide = lang::running().startsWith("zh");   // Chinese has brackets and marks of its own
     const QString opened = wide ? QString::fromUtf8("（") : QString(" ("), closed = wide ? QString::fromUtf8("）") : QString(")");
+    const std::pair<QString, QString> marks[] = {{": ", wide ? QString::fromUtf8("：") : QString(": ")},
+                                                 {", ", wide ? QString::fromUtf8("，") : QString(", ")}, {" + ", " + "}};
+    // A value in front: "+50% Support: Overload", or below "+12% Overload".
+    static const QRegularExpression kValue(R"(^([-+x]?[\d.]+[%KMBT]?(?: - [\d.]+[KMBT]?)?) (.+)$)");
+    const QRegularExpressionMatch value = kValue.match(text);
+    const QString rest = value.hasMatch() ? translate(value.captured(2)) : QString();
+    if (!rest.isEmpty() && value.captured(2).contains(QRegularExpression(": | \\("))) return value.captured(1) + " " + rest;
+    // "Support: Lightchaser (Magnificent) (Chromatic Shot)": a kind of the app's first, the rest as a whole.
+    if (const qsizetype at = text.indexOf(": "); at > 0 && tables().whole.contains(text.left(at).toLower()))
+        if (const QString after = translate(text.mid(at + 2)); !after.isEmpty()) return translate(text.left(at)) + marks[0].second + after;
     if (text.endsWith(')'))
         if (const qsizetype open = text.lastIndexOf(" ("); open > 0) {
             const QString before = translate(text.left(open)), inside = translate(text.mid(open + 2, text.size() - open - 3));
             if (!before.isEmpty() || !inside.isEmpty())
                 return (before.isEmpty() ? text.left(open) : before) + opened + (inside.isEmpty() ? text.mid(open + 2, text.size() - open - 3) : inside) + closed;
         }
-    const std::pair<QString, QString> marks[] = {{": ", wide ? QString::fromUtf8("：") : QString(": ")},
-                                                 {", ", wide ? QString::fromUtf8("，") : QString(", ")}, {" + ", " + "}};
     for (const auto& [mark, own] : marks)
         if (const qsizetype at = text.indexOf(mark); at > 0) {
             const QString before = translate(text.left(at)), after = translate(text.mid(at + mark.size()));
             if (!before.isEmpty() || !after.isEmpty())
                 return (before.isEmpty() ? text.left(at) : before) + own + (after.isEmpty() ? text.mid(at + mark.size()) : after);
         }
-    // A value in front: "+50% additional", "+12 Life".
-    static const QRegularExpression kValue(R"(^([-+x]?[\d.]+[%KMBT]?(?: - [\d.]+[KMBT]?)?) (.+)$)");
-    if (const auto m = kValue.match(text); m.hasMatch())
-        if (const QString rest = translate(m.captured(2)); !rest.isEmpty()) return m.captured(1) + " " + rest;
+    if (!rest.isEmpty()) return value.captured(1) + " " + rest;
+    // A name and how many: "Summon Rock Magus 2".
+    static const QRegularExpression kCount(R"(^(.+) (\d+)$)");
+    if (const auto m = kCount.match(text); m.hasMatch())
+        if (const QString name = translate(m.captured(1)); !name.isEmpty()) return name + " " + m.captured(2);
     return {};
 }
 
-QString translate(const QString& text) {
+QString translate(const QString& given) {
+    // Lines put together of several end in a space; a talent tree has its key's name ("Goddess_of_Knowledge").
+    const QString text = QString(given).replace('_', ' ').trimmed();
     static const QRegularExpression kNumber(R"(^[-+x/ ]*[\d.,]+[%KMBT]?$)");
     if (text.isEmpty() || kNumber.match(text).hasMatch()) return {};
-    if (const char* source = tables().whole.value(lowerFirst(text)))
+    if (const char* source = tables().whole.value(text.toLower()))
         if (const QString other = translated(source); other != QString::fromUtf8(source)) return other;
     if (const QString game = gameText(text); !game.isEmpty()) return game;
     if (const QString form = byPattern(text, false); !form.isEmpty()) return form;

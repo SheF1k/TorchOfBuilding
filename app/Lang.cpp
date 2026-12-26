@@ -199,6 +199,9 @@ QString skillPart(const QString& english) {
         QStringList keys = names.keys();
         keys.sort();   // the same one every time where two skills' parts share a name
         for (const QString& key : keys) {
+            // The engine's own name for it: "precise: spell amplification", "precise spell amplification".
+            for (const QString& own : {key.toLower(), key.toLower().replace(": ", " ")})
+                if (!found.contains(own)) found.insert(own, names.value(key));
             const auto from = ofSkill.match(key), to = ofSkill.match(names.value(key));
             if (key.contains(": ") && from.hasMatch() && to.hasMatch() && !found.contains(from.captured(1))) found.insert(from.captured(1), to.captured(1));
         }

@@ -4647,7 +4647,7 @@
     </message>
     <message>
         <source>Chest Armor</source>
-        <translation type="unfinished">Доспех</translation>
+        <translation type="unfinished">Нагрудник</translation>
     </message>
     <message>
         <source>Boots</source>
@@ -4680,6 +4680,1622 @@
     <message>
         <source>Chest</source>
         <translation type="unfinished">Нагрудник</translation>
+    </message>
+    <message>
+        <source>Skill level %1: %2</source>
+        <translation type="unfinished">Уровень навыка %1: %2</translation>
+    </message>
+    <message>
+        <source>Skill level %1</source>
+        <translation type="unfinished">Уровень навыка %1</translation>
+    </message>
+    <message>
+        <source>Increased damage (%1)</source>
+        <translation type="unfinished">Увеличение урона (%1)</translation>
+    </message>
+    <message>
+        <source>Conversion and damage gained as other types</source>
+        <translation type="unfinished">Преобразование и урон, получаемый как другие виды</translation>
+    </message>
+    <message>
+        <source>Crit (%1 chance, %2, %3 on crit)</source>
+        <translation type="unfinished">Крит (шанс %1, %2, при крите %3)</translation>
+    </message>
+    <message>
+        <source>Double Damage</source>
+        <translation type="unfinished">Двойной урон</translation>
+    </message>
+    <message>
+        <source>Triple Damage</source>
+        <translation type="unfinished">Тройной урон</translation>
+    </message>
+    <message>
+        <source>Enemy armor mitigation %1</source>
+        <translation type="unfinished">Снижение урона броней врага %1</translation>
+    </message>
+    <message>
+        <source>Enemy resistance %1</source>
+        <translation type="unfinished">Сопротивление врага %1</translation>
+    </message>
+    <message>
+        <source>Extra hit chance (once per cast, Frost-Sealed %1 of the time)</source>
+        <translation type="unfinished">Шанс доп. удара (раз за применение, заморозка %1 времени)</translation>
+    </message>
+    <message>
+        <source>Frostbite (%1 rating, %2 effect)</source>
+        <translation type="unfinished">Обморожение (показатель %1, эффект %2)</translation>
+    </message>
+    <message>
+        <source>%1: one Elemental type a hit</source>
+        <translation type="unfinished">%1: один вид стихии за удар</translation>
+    </message>
+    <message>
+        <source>%1 (Critical Strikes only)</source>
+        <translation type="unfinished">%1 (только при крите)</translation>
+    </message>
+    <message>
+        <source>Ash explosion %1</source>
+        <translation type="unfinished">Взрыв эмбера %1</translation>
+    </message>
+    <message>
+        <source>Flat damage of other types in the hit: %1</source>
+        <translation type="unfinished">Фикс. урон других видов в ударе: %1</translation>
+    </message>
+    <message>
+        <source>%1 Focus and Tenacity Blessing stacks consumed per cast (%2 of max refilled by %3 Cooldown Recovery Speed)</source>
+        <translation type="unfinished">Благословений концентрации и упорства тратится за применение: %1 (%2 от максимума восполняет %3 скорости перезарядки)</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3&apos;s %4 Damage Over Time taken: %5 additional Fire Hit Damage</source>
+        <translation type="unfinished">%1: %2 от %4 получаемого постепенного урона (%3): %5 доп. урона огнём от удара</translation>
+    </message>
+    <message>
+        <source>Affliction</source>
+        <translation type="unfinished">Бедствие</translation>
+    </message>
+    <message>
+        <source>%1: %2 at %3 levels, picked %4 of the time</source>
+        <translation type="unfinished">%1: %2 (уровней: %3), выбирается %4 времени</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Attack Speed bonuses: %3 additional Hit Damage</source>
+        <translation type="unfinished">%1 от %2 бонусов к скорости атаки: %3 доп. урона от удара</translation>
+    </message>
+    <message>
+        <source>%1: %2 m/s x %3 s = %4 m moved a trigger, %5 additional damage</source>
+        <translation type="unfinished">%1: %2 м/с x %3 с = %4 м за срабатывание, %5 доп. урона</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Projectile Speed: %3 additional damage</source>
+        <translation type="unfinished">%1 от %2 скорости снарядов: %3 доп. урона</translation>
+    </message>
+    <message>
+        <source>The main skill cannot inflict Ignite, Frostbite or Numbed; only other sources apply them</source>
+        <translation type="unfinished">Основной навык не накладывает поджог, обморожение и оцепенение, их дают только другие источники</translation>
+    </message>
+    <message>
+        <source>Frostbite from another skill: rating %1</source>
+        <translation type="unfinished">Обморожение от другого навыка: показатель %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks of %3 additional Cold Damage taken for %4 s after the prison, every %5 s, up %6 of the time</source>
+        <translation type="unfinished">%1: слоев %2 по %3 доп. получаемого урона холодом на %4 с после темницы, каждые %5 с, действует %6 времени</translation>
+    </message>
+    <message>
+        <source>%1 in place of Ignite: %2 enemy resistances</source>
+        <translation type="unfinished">%1 вместо поджога: %2 к сопротивлениям врага</translation>
+    </message>
+    <message>
+        <source>Ablaze: %1 additional Fire Damage taken from this skill</source>
+        <translation type="unfinished">Опаление: %1 доп. получаемого урона огнём от этого навыка</translation>
+    </message>
+    <message>
+        <source>Feline Figure with %1: %2 Numbed stacks</source>
+        <translation type="unfinished">Призрак кошки, %1: слоев оцепенения %2</translation>
+    </message>
+    <message>
+        <source>Numbed: %1 stacks (%2)</source>
+        <translation type="unfinished">Оцепенение: слоев %1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 shared at %2</source>
+        <translation type="unfinished">%1 от других навыков по %2</translation>
+    </message>
+    <message>
+        <source>%1 shared at %2, %3 this skill&apos;s own at %4</source>
+        <translation type="unfinished">%1 от других навыков по %2, %3 от этого навыка по %4</translation>
+    </message>
+    <message>
+        <source>%1 this skill&apos;s own at %2</source>
+        <translation type="unfinished">%1 от этого навыка по %2</translation>
+    </message>
+    <message>
+        <source>%1 %2&apos;s own at %3</source>
+        <translation type="unfinished">%1 от навыка «%2» по %3</translation>
+    </message>
+    <message>
+        <source>Numbed over its %1 s cycle: %2</source>
+        <translation type="unfinished">Оцепенение за цикл %1 с: %2</translation>
+    </message>
+    <message>
+        <source>%1 stacks %2 of the time</source>
+        <translation type="unfinished">слоев %1 – %2 времени</translation>
+    </message>
+    <message>
+        <source>Other ways of Numbing: %1 stacks</source>
+        <translation type="unfinished">Другие источники оцепенения: слоев %1</translation>
+    </message>
+    <message>
+        <source>%1: Feline Figure crits %2, its %3 up %4 of the time on %5 of %6 stacks</source>
+        <translation type="unfinished">%1: шанс крита Призрака кошки %2, его %3 действует %4 времени на слоях: %5 из %6</translation>
+    </message>
+    <message>
+        <source>%1 ailment types on the enemy: %2</source>
+        <translation type="unfinished">Видов недугов на враге: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Reaping removes %1 Affliction: %2 s to build up again, %3 on average</source>
+        <translation type="unfinished">Жатва снимает %1 бедствия: восстановление за %2 с, в среднем %3</translation>
+    </message>
+    <message>
+        <source>%1: base %2/s, %3 stacks, %4 inc, %5 additional, affliction %6 -&gt; %7 DPS</source>
+        <translation type="unfinished">%1: база %2/с, слоев %3, увеличение %4, доп. %5, бедствие %6 -&gt; DPS %7</translation>
+    </message>
+    <message>
+        <source>Blast: %1 crits at %2: %3</source>
+        <translation type="unfinished">Взрыв: критов %1, урон крита %2: %3</translation>
+    </message>
+    <message>
+        <source>%1: a second ring at %2+ Terra Charges, its Voltage worth %3 of one: %4</source>
+        <translation type="unfinished">%1: второе кольцо от %2 зарядов терры, его электропотенциал равен %3 одного: %4</translation>
+    </message>
+    <message>
+        <source>%1: %2/s, %3 inc, %4 additional, affliction %5 -&gt; %6 DPS</source>
+        <translation type="unfinished">%1: %2/с, увеличение %3, доп. %4, бедствие %5 -&gt; DPS %6</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Ignite DPS, %3 additional, %4 explosions/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%1 от %2 DPS поджога, доп. %3, взрывов в секунду %4 -&gt; DPS %5</translation>
+    </message>
+    <message>
+        <source>%1 chance to Reap 2 times</source>
+        <translation type="unfinished">Шанс %1 на двойную жатву</translation>
+    </message>
+    <message>
+        <source>%1: %2 s of %3 DoT/s (after Reaping Duration), %4 reaps/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%1: %2 с постепенного урона %3/с (с учетом длительности жатвы), жатв в секунду %4 -&gt; DPS %5</translation>
+    </message>
+    <message>
+        <source>%1 (follower): %2 s of %3 DoT/s, %4 reaps/s -&gt; %5 DPS</source>
+        <translation type="unfinished">%1 (последователь): %2 с постепенного урона %3/с, жатв в секунду %4 -&gt; DPS %5</translation>
+    </message>
+    <message>
+        <source>%1 erosion hit DPS %2 stacks/hit x 60% %3 = %4 DPS (%5 active stacks)</source>
+        <translation type="unfinished">DPS ударов эрозией %1, слоев за удар %2 x 60% %3 = DPS %4 (действует слоев: %5)</translation>
+    </message>
+    <message>
+        <source>%1 erosion hit DPS x %2 stacks/hit x 60% x %3 = %4 DPS (%5 active stacks)</source>
+        <translation type="unfinished">DPS ударов эрозией %1 x слоев за удар %2 x 60% x %3 = DPS %4 (действует слоев: %5)</translation>
+    </message>
+    <message>
+        <source>each stack lasts %1 s, %2 chance and %3 stacks a hit, %4 hits a second</source>
+        <translation type="unfinished">слой длится %1 с, шанс %2 и слоев %3 за удар, ударов в секунду %4</translation>
+    </message>
+    <message>
+        <source>each stack lasts %1 s, %2 chance and %3 stacks a hit, %4 hits a second, %5 ticks worth %6</source>
+        <translation type="unfinished">слой длится %1 с, шанс %2 и слоев %3 за удар, ударов в секунду %4, тиков %5 равны %6</translation>
+    </message>
+    <message>
+        <source>Combo Finisher: %1 stacks a hit, %2 Deterioration Damage</source>
+        <translation type="unfinished">Финал комбо: слоев за удар %1, урон приступа %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 types (%3) -&gt; %4 Frostbite Rating, rating %5</source>
+        <translation type="unfinished">%1: видов %2 (%3) -&gt; %4 к показателю обморожения, показатель %5</translation>
+    </message>
+    <message>
+        <source>%1 Curses</source>
+        <translation type="unfinished">проклятий: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks on the dummy -&gt; %3 DPS</source>
+        <translation type="unfinished">%1: слоев на манекене %2 -&gt; DPS %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 Attack Speed for %3 s at %4 per Shadow hit, up %5 of the time</source>
+        <translation type="unfinished">%1: %2 скорости атаки на %3 с с шансом %4 за удар фантома, действует %5 времени</translation>
+    </message>
+    <message>
+        <source>%1: %2 per hit, %3 attacks/s, %4 crit</source>
+        <translation type="unfinished">%1: за удар %2, атак в секунду %3, крит %4</translation>
+    </message>
+    <message>
+        <source>counts start at %1, %2 chance of a max-count attack</source>
+        <translation type="unfinished">счет с %1, шанс атаки с макс. счетом %2</translation>
+    </message>
+    <message>
+        <source>%1 attacks per chain, %2 increment: %3 damage over %4 time</source>
+        <translation type="unfinished">атак в серии %1, прирост %2: урон %3 за время %4</translation>
+    </message>
+    <message>
+        <source>each %1 waits %2 s from one chain to the next</source>
+        <translation type="unfinished">%1: пауза %2 с между сериями</translation>
+    </message>
+    <message>
+        <source>a Steep Strike after every %1 Sweep Slashes: %2 of the damage multipliers</source>
+        <translation type="unfinished">прорубающий удар после каждых %1 рассекающих: %2 от множителей урона</translation>
+    </message>
+    <message>
+        <source>%1: %2 points every %3 s combo, %4 of the combos (%5 s cooldown)</source>
+        <translation type="unfinished">%1: очков %2 каждые %3 с комбо, %4 комбо (перезарядка %5 с)</translation>
+    </message>
+    <message>
+        <source>%1: %2 x %3 hit(s) = %4 per attack, %5 s</source>
+        <translation type="unfinished">%1: %2 x ударов %3 = %4 за атаку, %5 с</translation>
+    </message>
+    <message>
+        <source>%1: %2 x %3 hit(s), %4 points consumed = %5 per attack, %6 s</source>
+        <translation type="unfinished">%1: %2 x ударов %3, потрачено очков %4 = %5 за атаку, %6 с</translation>
+    </message>
+    <message>
+        <source>%1: %2 DPS</source>
+        <translation type="unfinished">%1: DPS %2</translation>
+    </message>
+    <message>
+        <source>combo of %1 casts, %2 attacks/s, %3 hits/s, total %4</source>
+        <translation type="unfinished">комбо из %1 применений, атак в секунду %2, ударов в секунду %3, всего %4</translation>
+    </message>
+    <message>
+        <source>Attack Speed fixed at %1</source>
+        <translation type="unfinished">Скорость атаки зафиксирована: %1</translation>
+    </message>
+    <message>
+        <source>Bombs: %1 throws a second %2 bombs = %3 bombs a second, each a use of the skill</source>
+        <translation type="unfinished">Бомбы: бросков в секунду %1 %2 = бомб в секунду %3, каждая считается применением навыка</translation>
+    </message>
+    <message>
+        <source>Bombs: %1 throws a second x %2 bombs = %3 bombs a second, each a use of the skill</source>
+        <translation type="unfinished">Бомбы: бросков в секунду %1 x бомб %2 = бомб в секунду %3, каждая считается применением навыка</translation>
+    </message>
+    <message>
+        <source>Spare Bombs: %1 per bomb (%2 crit), at %3 damage: %4 uses&apos; worth a second</source>
+        <translation type="unfinished">Запасные бомбы: на бомбу %1 (крит %2), урон %3: в секунду равны %4 применениям</translation>
+    </message>
+    <message>
+        <source>Cast only by its trigger: %1 a second</source>
+        <translation type="unfinished">Применяется только срабатыванием: %1 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: the Shadows attack alone %2 times/s: %3 damage</source>
+        <translation type="unfinished">%1: фантомы атакуют сами %2 раз в секунду: урон %3</translation>
+    </message>
+    <message>
+        <source>Each Attack Mobility cast triggers %1 casts: %2 casts/s</source>
+        <translation type="unfinished">Каждая атака мобильности вызывает применений: %1 (%2 в секунду)</translation>
+    </message>
+    <message>
+        <source>%1: every cast a Steep Strike %2 of the fight</source>
+        <translation type="unfinished">%1: каждое применение – прорубающий удар %2 боя</translation>
+    </message>
+    <message>
+        <source>%1: %2 of casts trigger one more Steep Strike at %3 damage</source>
+        <translation type="unfinished">%1: %2 применений дают еще один прорубающий удар с уроном %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Steep Strikes launch a circular attack too</source>
+        <translation type="unfinished">%1: %2 прорубающих ударов дают еще и круговую атаку</translation>
+    </message>
+    <message>
+        <source>%1: %2 Steep Strike chance, %3 Steep Strikes per cast</source>
+        <translation type="unfinished">%1: шанс прорубающего удара %2, прорубающих ударов за применение %3</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge from %1 every %2 s</source>
+        <translation type="unfinished">Заряд сокрушения от источника «%1» каждые %2 с</translation>
+    </message>
+    <message>
+        <source>Frost-Seals on the Frozen enemy</source>
+        <translation type="unfinished">замораживание замороженного врага</translation>
+    </message>
+    <message>
+        <source>other Sentry casts</source>
+        <translation type="unfinished">другие применения часовых</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge every %1 s: consumed by %2 of %3, hits %4 then</source>
+        <translation type="unfinished">Заряд сокрушения каждые %1 с: тратят %2 (%3), удары тогда %4</translation>
+    </message>
+    <message>
+        <source>releases</source>
+        <translation type="unfinished">выпусков</translation>
+    </message>
+    <message>
+        <source>throws</source>
+        <translation type="unfinished">бросков</translation>
+    </message>
+    <message>
+        <source>casts</source>
+        <translation type="unfinished">применений</translation>
+    </message>
+    <message>
+        <source>Demolisher Charge from placing Sentries (%1 a second, at most one every %2 s): %3 of the Sentries&apos; casts consume it, %4</source>
+        <translation type="unfinished">Заряд сокрушения за установку часовых (%1 в секунду, не чаще раза в %2 с): тратят %3 применений часовых, %4</translation>
+    </message>
+    <message>
+        <source>released every %1 attacks at %2 stacks</source>
+        <translation type="unfinished">выпуск каждые %1 атак при слоях: %2</translation>
+    </message>
+    <message>
+        <source>%1: a volley of %2s every %3 attacks</source>
+        <translation type="unfinished">%1: залп «%2» каждые %3 атак</translation>
+    </message>
+    <message>
+        <source>%1 of Skill Area: %2 Steep Strike damage</source>
+        <translation type="unfinished">%1 от области навыка: урон прорубающего удара %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 DPS</source>
+        <translation type="unfinished">%1: %2 урона оружия, DPS %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 DPS (excluded)</source>
+        <translation type="unfinished">%1: %2 урона оружия, DPS %3 (не учтено)</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 additional for this form, %4 DPS</source>
+        <translation type="unfinished">%1: %2 урона оружия, %3 доп. для этой формы, DPS %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage, %3 additional for this form, %4 DPS (excluded)</source>
+        <translation type="unfinished">%1: %2 урона оружия, %3 доп. для этой формы, DPS %4 (не учтено)</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 DPS</source>
+        <translation type="unfinished">%1: %2 урона оружия %3, DPS %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 DPS (excluded)</source>
+        <translation type="unfinished">%1: %2 урона оружия %3, DPS %4 (не учтено)</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 additional for this form, %5 DPS</source>
+        <translation type="unfinished">%1: %2 урона оружия %3, %4 доп. для этой формы, DPS %5</translation>
+    </message>
+    <message>
+        <source>%1: %2 weapon damage %3, %4 additional for this form, %5 DPS (excluded)</source>
+        <translation type="unfinished">%1: %2 урона оружия %3, %4 доп. для этой формы, DPS %5 (не учтено)</translation>
+    </message>
+    <message>
+        <source>%1 of %2 Elemental hit DPS, Realm up %3: %4 True DPS</source>
+        <translation type="unfinished">%1 от %2 DPS ударов стихиями, Рай действует %3: истинный DPS %4</translation>
+    </message>
+    <message>
+        <source>%1 crits/s, a Mark trigger every %2 s, Fixate up %3: %4 of %5 hit DPS, %6 True DPS</source>
+        <translation type="unfinished">критов в секунду %1, метка срабатывает каждые %2 с, Фиксация действует %3: %4 от %5 DPS ударов, истинный DPS %6</translation>
+    </message>
+    <message>
+        <source>%1 attacks/s, hits %2, total %3</source>
+        <translation type="unfinished">атак в секунду %1, удары %2, всего %3</translation>
+    </message>
+    <message>
+        <source>Fire torrents: %1 a Steep Strike (%2 Skill Area), %3 on the dummy, later ones at %4: %5 hits</source>
+        <translation type="unfinished">Полосы пламени: %1 за прорубающий удар (%2 к области навыка), по манекену %3, следующие по %4: ударов %5</translation>
+    </message>
+    <message>
+        <source>%1 base x factors = %2 per hit</source>
+        <translation type="unfinished">%1 база x множители = %2 за удар</translation>
+    </message>
+    <message>
+        <source>%1 hits/cast (%2 projectiles), %3 casts/s, %4 Tangles, %5 unfired bolts</source>
+        <translation type="unfinished">ударов за применение %1 (снарядов %2), применений в секунду %3, сплетений %4, невыпущенных болтов %5</translation>
+    </message>
+    <message>
+        <source>DPS %1</source>
+        <translation type="unfinished">DPS %1</translation>
+    </message>
+    <message>
+        <source>%1 chance to trigger the Main Spell Skill once more: %2 casts a second more</source>
+        <translation type="unfinished">Шанс %1 еще раз применить основное заклинание: +%2 применений в секунду</translation>
+    </message>
+    <message>
+        <source>Thunderbolts: %1 of %2 up, a Beam every %3 s: %4 Beams a second more</source>
+        <translation type="unfinished">Громовые шары: действует %1 из %2, луч каждые %3 с: +%4 лучей в секунду</translation>
+    </message>
+    <message>
+        <source>%1 hits/s, %2 each to Pulse (%3 Tangle copies rolling, one Pulse per hit), %4 Pulses/s (at most %5), %6 of a %7 hit -&gt; %8 DPS</source>
+        <translation type="unfinished">ударов в секунду %1, шанс импульса %2 (копий сплетения: %3, один импульс за удар), импульсов в секунду %4 (не больше %5), %6 от удара %7 -&gt; DPS %8</translation>
+    </message>
+    <message>
+        <source>Mobility Skill falloff: %1 Attack Speed bonus keeps %2</source>
+        <translation type="unfinished">Ослабление навыка мобильности: из бонуса %1 к скорости атаки остается %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks, %3 additional Critical Strike Rating</source>
+        <translation type="unfinished">%1: слоев %2, %3 доп. показателя крита</translation>
+    </message>
+    <message>
+        <source>%1 cast every %2 s for its effects: %3 s each, the main skill keeps %4 of the time</source>
+        <translation type="unfinished">%1 применяется каждые %2 с ради эффектов: по %3 с, основному навыку остается %4 времени</translation>
+    </message>
+    <message>
+        <source>%1 cast every %2 s for its effects: %3 s each, the main skill keeps %4 of the time (the main skill is not cast by hand)</source>
+        <translation type="unfinished">%1 применяется каждые %2 с ради эффектов: по %3 с, основному навыку остается %4 времени (основной навык применяется не вручную)</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second</source>
+        <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости перезарядки): применений в секунду %3</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed), no casting action: %3 casts a second</source>
+        <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости перезарядки), без анимации применения: применений в секунду %3</translation>
+    </message>
+    <message>
+        <source>Bard Song: a bubble every %1 ticks of %2 s, %3 uses a second</source>
+        <translation type="unfinished">Песня менестреля: пузырь каждые %1 тиков по %2 с, применений в секунду %3</translation>
+    </message>
+    <message>
+        <source>%1 triggered casts a second on top of %2 of your own</source>
+        <translation type="unfinished">срабатываний в секунду %1 сверх ваших %2</translation>
+    </message>
+    <message>
+        <source>%1 Attack Mobility casts a second, each triggers %2: %3 casts a second</source>
+        <translation type="unfinished">атак мобильности в секунду %1, каждая вызывает %2: %3 применений в секунду</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: %1 a second, a quarter of them 10 casts: %2 casts a second</source>
+        <translation type="unfinished">Чудесная находка: %1 в секунду, четверть из них по 10 применений: %2 применений в секунду</translation>
+    </message>
+    <message>
+        <source>%1: %2 of casts crit and cast it again: %3 casts a second</source>
+        <translation type="unfinished">%1: %2 применений дают крит и повтор: применений в секунду %3</translation>
+    </message>
+    <message>
+        <source>A %1 in reach: each cast pulses again, %2 a second</source>
+        <translation type="unfinished">Рядом %1: каждое применение дает еще один импульс, %2 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 Sentries, each casting every %2 s at %3 Cast Frequency: %4 casts per second</source>
+        <translation type="unfinished">Часовых: %1, каждый применяет раз в %2 с при частоте %3: применений в секунду %4</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area: %1 (%2 from Skill Area, %3 from its own bonuses), %4 m around you</source>
+        <translation type="unfinished">Область поиска фантомов: %1 (%2 от области навыка, %3 от своих бонусов), %4 м вокруг вас</translation>
+    </message>
+    <message>
+        <source>Shadow Tracking Area: %1 (%2 from Skill Area (max), %3 from its own bonuses), %4 m around you</source>
+        <translation type="unfinished">Область поиска фантомов: %1 (%2 от области навыка (макс.), %3 от своих бонусов), %4 м вокруг вас</translation>
+    </message>
+    <message>
+        <source>%1: every %2 hits a Shadow&apos;s hit deals %3: %4 hits&apos; worth per cast</source>
+        <translation type="unfinished">%1: каждые %2 ударов удар фантома наносит %3: за применение равно ударам: %4</translation>
+    </message>
+    <message>
+        <source>%1 Shadows attack with each cast: the first at full damage, the rest at %2, Shadow Damage %3: %4 damage per cast</source>
+        <translation type="unfinished">С каждым применением атакуют фантомы: %1, первый с полным уроном, остальные с %2, урон фантомов %3: урон за применение %4</translation>
+    </message>
+    <message>
+        <source>%1 Spacetime Illusion(s) casting %2 a second each (%3 Cast Frequency), %4 of your own: their casts %5 damage</source>
+        <translation type="unfinished">Иллюзий пространства-времени: %1, каждая применяет %2 в секунду (частота %3), ваших %4: урон их применений %5</translation>
+    </message>
+    <message>
+        <source>%1 Spacetime Illusion(s) casting %2 a second each (%3 Cast Frequency, unlimited), %4 of your own: their casts %5 damage</source>
+        <translation type="unfinished">Иллюзий пространства-времени: %1, каждая применяет %2 в секунду (частота %3, без предела), ваших %4: урон их применений %5</translation>
+    </message>
+    <message>
+        <source>%1 chance to double the projectiles: %2 on average</source>
+        <translation type="unfinished">Шанс %1 удвоить снаряды: в среднем %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 of uses split twice as much</source>
+        <translation type="unfinished">%1: %2 применений дают вдвое больше разделений</translation>
+    </message>
+    <message>
+        <source>%1 Splits: %2 pieces a projectile land, each %3 of it</source>
+        <translation type="unfinished">Разделений %1: попадает осколков от снаряда: %2, каждый по %3</translation>
+    </message>
+    <message>
+        <source>%1 %2s a cast, %3 hit the dummy (later ones at %4): %5 hits&apos; worth</source>
+        <translation type="unfinished">За применение %1 (%2), по манекену %3 (следующие по %4): равно ударам: %5</translation>
+    </message>
+    <message>
+        <source>%1 %2s per thrust hit, %3 hit the dummy, %4 hits&apos; worth</source>
+        <translation type="unfinished">За удар укола %1 (%2), по манекену %3, равно ударам: %4</translation>
+    </message>
+    <message>
+        <source>icy blade</source>
+        <translation type="unfinished">сосульки</translation>
+    </message>
+    <message>
+        <source>%1: each projectile hits again on its return, %2 hits a cast</source>
+        <translation type="unfinished">%1: каждый снаряд бьет еще раз при возврате, ударов за применение %2</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (Shotgun Effect, later ones at %3)</source>
+        <translation type="unfinished">Выпущено снарядов %1, по манекену %2 (эффект дробовика, следующие по %3)</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (auto-aimed, all at full)</source>
+        <translation type="unfinished">Выпущено снарядов %1, по манекену %2 (самонаведение, все в полную силу)</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy (no Shotgun Effect)</source>
+        <translation type="unfinished">Выпущено снарядов %1, по манекену %2 (без эффекта дробовика)</translation>
+    </message>
+    <message>
+        <source>%1: Shotgun Effect %2 of the time</source>
+        <translation type="unfinished">%1: эффект дробовика %2 времени</translation>
+    </message>
+    <message>
+        <source>%1: a ring cast a cast, %2 of its projectiles on the dummy: %3 hits&apos; worth</source>
+        <translation type="unfinished">%1: за применение еще одно по кругу, снарядов по манекену %2: равно ударам: %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 Comet hits a wave, a giant Comet (2 hits) every %3 Charges: %4 hits&apos; worth</source>
+        <translation type="unfinished">%1: ударов метеоритов за волну %2, гигантский метеорит (2 удара) каждые %3 зарядов: равно ударам: %4</translation>
+    </message>
+    <message>
+        <source>%1: %2, averaged over a %3 s storm&apos;s %4 strikes</source>
+        <translation type="unfinished">%1: %2 в среднем по ударам бури: %4 за %3 с</translation>
+    </message>
+    <message>
+        <source>%1: %2 chance of a still Sparkle, %3 hits</source>
+        <translation type="unfinished">%1: шанс неподвижного Блеска %2, ударов %3</translation>
+    </message>
+    <message>
+        <source>Sparkle: %1 hits a cast from %2 m at %3 Projectile Speed</source>
+        <translation type="unfinished">Блеск: ударов за применение %1 с %2 м при скорости снарядов %3</translation>
+    </message>
+    <message>
+        <source>Blades stay %1 s on the dummy, hitting every %2 s: 1 + %3 hits (%4 worth a tick), a cast every %5 s</source>
+        <translation type="unfinished">Лезвия у манекена %1 с, удар каждые %2 с: 1 + %3 ударов (тик равен %4), применение каждые %5 с</translation>
+    </message>
+    <message>
+        <source>Web of Lightning and Merge: %1 more chains on the dummy, %2 each</source>
+        <translation type="unfinished">Электросеть и Слияние: еще цепей по манекену %1, каждая %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 bolts a cast, later ones %3</source>
+        <translation type="unfinished">%1: разрядов за применение %2, следующие %3</translation>
+    </message>
+    <message>
+        <source>%1 Jumps back at the dummy, %2 each</source>
+        <translation type="unfinished">Отскоков обратно в манекен %1, каждый %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Jumps, %3 back at the dummy off the ground, %4 each</source>
+        <translation type="unfinished">%1: отскоков %2, от земли обратно в манекен %3, каждый %4</translation>
+    </message>
+    <message>
+        <source>Returning Projectiles hit again (%1 return): %2 hits&apos; worth per cast</source>
+        <translation type="unfinished">Возвращающиеся снаряды бьют еще раз (возврат %1): за применение равно ударам: %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Recalls a second, %3 stacks</source>
+        <translation type="unfinished">%1: отзывов в секунду %2, слоев %3</translation>
+    </message>
+    <message>
+        <source>Centralization</source>
+        <translation type="unfinished">Единовластие</translation>
+    </message>
+    <message>
+        <source>%1: Projectiles Recalled %2 time(s), hitting again at %3</source>
+        <translation type="unfinished">%1: снаряды отзываются %2 раз, повторный удар %3</translation>
+    </message>
+    <message>
+        <source>Cast %1 times in the last %2 s</source>
+        <translation type="unfinished">Применений за последние %2 с: %1</translation>
+    </message>
+    <message>
+        <source>%1 forks of %2 projectiles: %3 forked projectiles per cast, %4 in the last %5 s; the spear hits with %6 forks left</source>
+        <translation type="unfinished">Расщеплений %1 у %2 снарядов: осколков за применение %3, за последние %5 с %4; копье бьет с оставшимися расщеплениями: %6</translation>
+    </message>
+    <message>
+        <source>%1: the triggered casts explode %2 times, %3 explosions a cast on average</source>
+        <translation type="unfinished">%1: сработавшие применения взрываются %2 раз, взрывов за применение в среднем %3</translation>
+    </message>
+    <message>
+        <source>%1 Embers a use; uncharged: %2; charged: %3 explosions, %4 hits&apos; worth</source>
+        <translation type="unfinished">Эмберов за применение %1; без заряда: %2; с зарядом взрывов: %3, равно ударам: %4</translation>
+    </message>
+    <message>
+        <source>%1 Embers a use; uncharged: %2; charged: the pummel and %3 explosions, %4 hits&apos; worth</source>
+        <translation type="unfinished">Эмберов за применение %1; без заряда: %2; с зарядом сотрясение и взрывов: %3, равно ударам: %4</translation>
+    </message>
+    <message>
+        <source>the pummel</source>
+        <translation type="unfinished">сотрясение</translation>
+    </message>
+    <message>
+        <source>1 Ember</source>
+        <translation type="unfinished">1 эмбер</translation>
+    </message>
+    <message>
+        <source>Secondary Moonblades: %1 a Moonblade (%2), %3 Moonblades a cast, each fork %4 a Moonblade hit: %5 hits&apos; worth a cast (%6 the Moonblades&apos;)</source>
+        <translation type="unfinished">Вторичные лунные клинки: на клинок %1 (%2), клинков за применение %3, каждое расщепление %4 удара клинка: за применение равно ударам: %5 (сами клинки %6)</translation>
+    </message>
+    <message>
+        <source>%1, Very Lucky</source>
+        <translation type="unfinished">%1, очень везучий</translation>
+    </message>
+    <message>
+        <source>%1, Lucky</source>
+        <translation type="unfinished">%1, везучий</translation>
+    </message>
+    <message>
+        <source>Subsequent explosions %1 each per missile before (up to %2): %3 hits&apos; worth</source>
+        <translation type="unfinished">Следующие взрывы %1 за каждый прежний снаряд (до %2): равно ударам: %3</translation>
+    </message>
+    <message>
+        <source>A pulse after the missiles land: %1 of an explosion</source>
+        <translation type="unfinished">Импульс после падения снарядов: %1 взрыва</translation>
+    </message>
+    <message>
+        <source>%1: %2; a Massive Fang %3 a Small Fang: %4 hits&apos; worth a cast, %5 casts/s</source>
+        <translation type="unfinished">%1: %2; Большой клык %3 Малого клыка: за применение равно ударам: %4, применений в секунду %5</translation>
+    </message>
+    <message>
+        <source>%1: %2; a Massive Fang %3 a Small Fang, Impale: %4 hits&apos; worth a cast, %5 casts/s</source>
+        <translation type="unfinished">%1: %2; Большой клык %3 Малого клыка, Прокол: за применение равно ударам: %4, применений в секунду %5</translation>
+    </message>
+    <message>
+        <source>%1: +2 Projectile Quantity on %2 of casts: %3 DPS with them, %4 without</source>
+        <translation type="unfinished">%1: +2 снаряда при %2 применений: с ними DPS %3, без них %4</translation>
+    </message>
+    <message>
+        <source>Subsequent hits</source>
+        <translation type="unfinished">Следующие удары</translation>
+    </message>
+    <message>
+        <source>%1 Barrage waves per release</source>
+        <translation type="unfinished">Волн Заграждения за выпуск: %1</translation>
+    </message>
+    <message>
+        <source>Comets: %1 Hit Damage (%2 of %3 damage increase per wave)</source>
+        <translation type="unfinished">Метеориты: %1 урона от удара (%2 от прироста %3 за волну)</translation>
+    </message>
+    <message>
+        <source>Max %1, Min %2 channeled stacks; %3, %4 on average</source>
+        <translation type="unfinished">Стадий наведения макс. %1, мин. %2; %3, в среднем %4</translation>
+    </message>
+    <message>
+        <source>spent at max every %1 rounds</source>
+        <translation type="unfinished">тратятся на максимуме каждые %1 циклов</translation>
+    </message>
+    <message>
+        <source>held at max</source>
+        <translation type="unfinished">удерживаются на максимуме</translation>
+    </message>
+    <message>
+        <source>%1: %2 projectiles each later wave, %3 projectiles per release</source>
+        <translation type="unfinished">%1: %2 снарядов за каждую следующую волну, снарядов за выпуск %3</translation>
+    </message>
+    <message>
+        <source>%1 of the Barrage waves hit the dummy (Config)</source>
+        <translation type="unfinished">Волн Заграждения по манекену: %1 (конфигурация)</translation>
+    </message>
+    <message>
+        <source>%1 damage per Barrage wave after the first: %2 on an average wave</source>
+        <translation type="unfinished">%1 урона за волну Заграждения после первой: в среднем за волну %2</translation>
+    </message>
+    <message>
+        <source>%1 damage per Barrage wave after the first, every wave as the last: %2 on an average wave</source>
+        <translation type="unfinished">%1 урона за волну Заграждения после первой, каждая как последняя: в среднем за волну %2</translation>
+    </message>
+    <message>
+        <source>%1 Barrage waves a cast, each a hit, %2 s apart (%3)</source>
+        <translation type="unfinished">Волн Заграждения за применение %1, каждая – удар, интервал %2 с (%3)</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3 stacks</source>
+        <translation type="unfinished">%1: слоев %2 из %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits/s at %3 stacks (1 per stack, max at 9)</source>
+        <translation type="unfinished">%1: ударов в секунду %2 при слоях %3 (1 за слой, предел 9)</translation>
+    </message>
+    <message>
+        <source>%1: %2 blades x %3 hits/s</source>
+        <translation type="unfinished">%1: лезвий %2 x ударов в секунду %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 attacks/s (1.5 x Cast Speed bonuses)</source>
+        <translation type="unfinished">%1: атак в секунду %2 (1.5 x бонусы скорости заклинания)</translation>
+    </message>
+    <message>
+        <source>Ring Blade: %1 more volleys/s on the Frozen enemy</source>
+        <translation type="unfinished">Кольцо клинков: +%1 залпов в секунду по замороженному врагу</translation>
+    </message>
+    <message>
+        <source>%1: %2 large blades at %3 each trip</source>
+        <translation type="unfinished">%1: за проход больших лезвий %2, каждое %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 per s at max, %3 the %4 hit, %5 hits each</source>
+        <translation type="unfinished">%1: %2 в секунду на максимуме, %3 удара «%4», ударов у каждого %5</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second, max Blessings %3 of the time</source>
+        <translation type="unfinished">%1: %2 в секунду, максимум благословений %3 времени</translation>
+    </message>
+    <message>
+        <source>%1: 5 stacks of God of War&apos;s Blessing %2 of the time</source>
+        <translation type="unfinished">%1: 5 слоев Благословения Бога войны %2 времени</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain</source>
+        <translation type="unfinished">Чудесная находка</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent per cast: %2 stacks/s gained against %3 needed, %4 of casts get the bonus</source>
+        <translation type="unfinished">%1 тратится за применение: слоев в секунду получено %2, нужно %3, бонус у %4 применений</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent on each cast: %2 stacks/s gained against %3 spent, %4 held</source>
+        <translation type="unfinished">%1 тратится каждым применением: слоев в секунду получено %2, потрачено %3, остается %4</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lost on each Spell Burst: %2 stacks/s gained against %3 lost, %4 held</source>
+        <translation type="unfinished">%1 теряется при каждом запуске заклинания: слоев в секунду получено %2, потеряно %3, остается %4</translation>
+    </message>
+    <message>
+        <source>%1 Blessing taken every %2 s: %3 stacks (%4/s gained), %5 held on average</source>
+        <translation type="unfinished">%1 забирается каждые %2 с: слоев %3 (получено %4 в секунду), в среднем остается %5</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon: every %1 s (cooldown %2 s, Focus refills in %3 s), %4 stacks consumed, buffs up %5 of the time</source>
+        <translation type="unfinished">Благодать: каждые %1 с (перезарядка %2 с, концентрация восполняется за %3 с), потрачено слоев %4, баффы действуют %5 времени</translation>
+    </message>
+    <message>
+        <source>God&apos;s Boon: every %1 s (cooldown %2 s, Focus refills in %3 s), %4 stacks consumed, buffs up %5 of the time, %6 copies on average</source>
+        <translation type="unfinished">Благодать: каждые %1 с (перезарядка %2 с, концентрация восполняется за %3 с), потрачено слоев %4, баффы действуют %5 времени, в среднем копий %6</translation>
+    </message>
+    <message>
+        <source>Banquet: %1 Agility stacks lost at max, back at %2/s, up %3 of the time</source>
+        <translation type="unfinished">Безумное пиршество: на максимуме теряется слоев ловкости %1, возврат %2 в секунду, действует %3 времени</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent by %2 of casts (%3 stacks/s gained, %4 wanted)</source>
+        <translation type="unfinished">%1 тратят %2 применений (слоев в секунду получено %3, нужно %4)</translation>
+    </message>
+    <message>
+        <source>%1 Blessing spent every %2 s for Very Lucky Hit Damage, up %3 of the time</source>
+        <translation type="unfinished">%1 тратится каждые %2 с на очень везучий урон от удара, действует %3 времени</translation>
+    </message>
+    <message>
+        <source>At Max Multistrike Count: %1 additional Attack Speed for %2 s, a chain every %3 s, up %4 of the time</source>
+        <translation type="unfinished">На макс. счетчике мультиудара: %1 доп. скорости атаки на %2 с, серия каждые %3 с, действует %4 времени</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing: %1 stacks, %2 less damage taken</source>
+        <translation type="unfinished">Благословение упорства: слоев %1, получаемый урон меньше на %2</translation>
+    </message>
+    <message>
+        <source>Triggered once every %1 s at %2 max Blessing stacks, shortened by Cast Speed to %3 s, rounded to %4 frames</source>
+        <translation type="unfinished">Срабатывает раз в %1 с при макс. слоев благословений %2, скорость заклинания сокращает до %3 с, округлено до кадров: %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage on %3 of casts (Blur spent and regained)</source>
+        <translation type="unfinished">%1: %2 доп. урона у %3 применений (Затуманенность тратится и возвращается)</translation>
+    </message>
+    <message>
+        <source>Blur: %1 Rating on average, refreshed (lost and gained) every %2 s</source>
+        <translation type="unfinished">Затуманенность: показатель в среднем %1, обновляется (теряется и возвращается) каждые %2 с</translation>
+    </message>
+    <message>
+        <source>Blur: %1 Rating on average, ends every %2 s</source>
+        <translation type="unfinished">Затуманенность: показатель в среднем %1, кончается каждые %2 с</translation>
+    </message>
+    <message>
+        <source>Repentance: %1 of %2 stacks</source>
+        <translation type="unfinished">Искупление: слоев %1 из %2</translation>
+    </message>
+    <message>
+        <source>Profane: up (the skill inflicts Wilt or Deterioration)</source>
+        <translation type="unfinished">Злой дух: действует (навык накладывает увядание или приступ)</translation>
+    </message>
+    <message>
+        <source>Profane: up (always)</source>
+        <translation type="unfinished">Злой дух: действует (всегда)</translation>
+    </message>
+    <message>
+        <source>Leap Attack&apos;s buff: %1 bonuses (%2 damage) on %3 of leaps</source>
+        <translation type="unfinished">Бафф Атаки в прыжке: бонусов %1 (%2 урона) у %3 прыжков</translation>
+    </message>
+    <message>
+        <source>Valkyrie&apos;s Hymn: %1 of %2 stacks</source>
+        <translation type="unfinished">Гимн валькирий: слоев %1 из %2</translation>
+    </message>
+    <message>
+        <source>Chains of Enslavement: %1 of the damage transferred to the dummy again, %2 transferred damage (%3 links): %4 additional damage</source>
+        <translation type="unfinished">Цепи порабощения: %1 урона передается манекену еще раз, переданный урон %2 (связей %3): %4 доп. урона</translation>
+    </message>
+    <message>
+        <source>Governance: %1 hits a second on the linked dummy, %2 stacks</source>
+        <translation type="unfinished">Господство: ударов в секунду по связанному манекену %1, слоев %2</translation>
+    </message>
+    <message>
+        <source>Fortitude: %1 stacks, %2 less Hit Damage taken</source>
+        <translation type="unfinished">Жесткость: слоев %1, получаемый урон от ударов меньше на %2</translation>
+    </message>
+    <message>
+        <source>Energy Shield full every %1 s, then gone: its buff is up %2 of the time</source>
+        <translation type="unfinished">Энергощит полон каждые %1 с, затем пропадает: его бафф действует %2 времени</translation>
+    </message>
+    <message>
+        <source>%1: %2 chance to avoid damage at %3 channeled stacks</source>
+        <translation type="unfinished">%1: %2 к шансу избежать урона при стадиях наведения: %3</translation>
+    </message>
+    <message>
+        <source>%1: %2 Evasion at %3 stacks</source>
+        <translation type="unfinished">%1: %2 к уклонению при слоях: %3</translation>
+    </message>
+    <message>
+        <source>Combo Finishers: %1 Life Regain and Energy Shield Regain, %2 of the attacks</source>
+        <translation type="unfinished">Финалы комбо: %1 к восстановлению жизни и энергощита, %2 атак</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage taken at %3 Movement Speed</source>
+        <translation type="unfinished">%1: %2 доп. получаемого урона при %3 скорости движения</translation>
+    </message>
+    <message>
+        <source>Thrill Barrier: up %1 of the time, %2 additional Elemental Damage</source>
+        <translation type="unfinished">Барьер трепета: действует %1 времени, %2 доп. стихийного урона</translation>
+    </message>
+    <message>
+        <source>%1: %2 Charging Progress per second (enemies defeated)</source>
+        <translation type="unfinished">%1: %2 прогресса заряда в секунду (убитые враги)</translation>
+    </message>
+    <message>
+        <source>%1: %2 Charging Progress per second (%3)</source>
+        <translation type="unfinished">%1: %2 прогресса заряда в секунду (%3)</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 m/s moved, %4 Charging Progress per %5 m</source>
+        <translation type="unfinished">%1: %2, движение %3 м/с, %4 прогресса заряда за %5 м</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 Charging Progress per Critical Strike, one per %4 s</source>
+        <translation type="unfinished">%1: %2, %3 прогресса заряда за крит, не чаще раза в %4 с</translation>
+    </message>
+    <message>
+        <source>%1: each cast gives back %2 of a charge</source>
+        <translation type="unfinished">%1: каждое применение возвращает %2 заряда</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7</source>
+        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Basic Scent Bottle)</source>
+        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (основной бутыль аромата)</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Special Scent Bottle)</source>
+        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (особый бутыль аромата)</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks of %3 additional damage taken, %4 Elixir Skill Effect</source>
+        <translation type="unfinished">%1: слоев %2 по %3 доп. получаемого урона, эффект навыка «Зелье» %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 prepared, %3 additional Empower Effect (%4 of the Scent Bottle&apos;s %5, up to %6)</source>
+        <translation type="unfinished">%1: подготовлено: %2, %3 доп. эффекта активации (%4 от %5 бутыля аромата, до %6)</translation>
+    </message>
+    <message>
+        <source>%1: %2 prepared, %3 Curse Effect (%4 of the Scent Bottle&apos;s %5, up to %6)</source>
+        <translation type="unfinished">%1: подготовлено: %2, %3 эффекта проклятья (%4 от %5 бутыля аромата, до %6)</translation>
+    </message>
+    <message>
+        <source>%1 debuff: up %2 of the fight</source>
+        <translation type="unfinished">Дебафф: %1, действует %2 боя</translation>
+    </message>
+    <message>
+        <source>Ill Will: %1 stacks on the enemy</source>
+        <translation type="unfinished">Злая воля: слоев на враге %1</translation>
+    </message>
+    <message>
+        <source>%1: lasts until Mana drops to 0 (Mana taken as sustained), cooldown %2 s, up %3 of the time</source>
+        <translation type="unfinished">%1: длится, пока не кончится мана (считается, что маны хватает), перезарядка %2 с, действует %3 времени</translation>
+    </message>
+    <message>
+        <source>%1: lasts %2 s, cooldown %3 s, up %4 of the time</source>
+        <translation type="unfinished">%1: длится %2 с, перезарядка %3 с, действует %4 времени</translation>
+    </message>
+    <message>
+        <source>%1: lasts %2 s, renewed every %3 s (%4), up %5 of the time</source>
+        <translation type="unfinished">%1: длится %2 с, обновляется каждые %3 с (%4), действует %5 времени</translation>
+    </message>
+    <message>
+        <source>Preparation %1 s, cooldown %2 s</source>
+        <translation type="unfinished">Накопление сил %1 с, перезарядка %2 с</translation>
+    </message>
+    <message>
+        <source>prepared by %1, cooldown %2 s</source>
+        <translation type="unfinished">подготовлено: %1, перезарядка %2 с</translation>
+    </message>
+    <message>
+        <source>cast by hand, cooldown %1 s</source>
+        <translation type="unfinished">вручную, перезарядка %1 с</translation>
+    </message>
+    <message>
+        <source>triggered, cooldown %1 s, %2 hits/s</source>
+        <translation type="unfinished">срабатывание, перезарядка %1 с, ударов в секунду %2</translation>
+    </message>
+    <message>
+        <source>Activation Medium, cooldown %1 s</source>
+        <translation type="unfinished">Эфир, перезарядка %1 с</translation>
+    </message>
+    <message>
+        <source>%1, %2 events/s, cooldown %3 s</source>
+        <translation type="unfinished">%1, событий в секунду %2, перезарядка %3 с</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 events/s, renewed every %4 s</source>
+        <translation type="unfinished">%1: %2, событий в секунду %3, обновляется каждые %4 с</translation>
+    </message>
+    <message>
+        <source>Curse limit %1: %2 on the enemy; %3 overwritten</source>
+        <translation type="unfinished">Предел проклятий %1: на враге %2; вытеснено: %3</translation>
+    </message>
+    <message>
+        <source>Holy Domain %1; Murderous Intent %2</source>
+        <translation type="unfinished">Область Святого Света: %1; Отвага %2</translation>
+    </message>
+    <message>
+        <source>No Guard (%1): %2 channeled stacks lost, Block Ratio %3</source>
+        <translation type="unfinished">Без макияжа (%1): потеряно стадий наведения %2, коэффициент блокирования %3</translation>
+    </message>
+    <message>
+        <source>%1&apos;s channel: %2 s every %3 s</source>
+        <translation type="unfinished">Наведение «%1»: %2 с каждые %3 с</translation>
+    </message>
+    <message>
+        <source>%1 of %2 DoT and Reaping DPS, %3 recorded: %4 True DPS</source>
+        <translation type="unfinished">%1 от %2 DPS постепенного урона и жатвы, записано %3: истинный DPS %4</translation>
+    </message>
+    <message>
+        <source>%1 of an Elite&apos;s Max Life at its first Desecration: worth %2 DPS</source>
+        <translation type="unfinished">%1 от макс. жизни элитного врага при первом Осквернении: равно DPS %2</translation>
+    </message>
+    <message>
+        <source>%1 of an Elite&apos;s Max Life at its first Desecration: worth %2 DPS (predicted only, never on the dummy)</source>
+        <translation type="unfinished">%1 от макс. жизни элитного врага при первом Осквернении: равно DPS %2 (только прогноз, не на манекене)</translation>
+    </message>
+    <message>
+        <source>predicted only: the dummy&apos;s infinite life never gains a stack (Config &quot;ill omen&quot; counts it)</source>
+        <translation type="unfinished">только прогноз: у манекена бесконечная жизнь, слоев он не получает (учитывается через Роковое Знамение в конфигурации)</translation>
+    </message>
+    <message>
+        <source>%1 DoT DPS counted %2: %3 of Max Life per stack -&gt; %4 True DPS</source>
+        <translation type="unfinished">DPS постепенного урона %1, учтено %2: %3 от макс. жизни за слой -&gt; истинный DPS %4</translation>
+    </message>
+    <message>
+        <source>%1 DoT DPS counted %2: %3 stacks a round, %4 of Max Life -&gt; %5 True DPS</source>
+        <translation type="unfinished">DPS постепенного урона %1, учтено %2: слоев за цикл %3, %4 от макс. жизни -&gt; истинный DPS %5</translation>
+    </message>
+    <message>
+        <source>%1 Blessing devoured every %2 s: %3 stacks, %4 held on average</source>
+        <translation type="unfinished">%1 поглощается каждые %2 с: слоев %3, в среднем остается %4</translation>
+    </message>
+    <message>
+        <source>%1 Blessing devoured: %2 of the main skill&apos;s uses buffed</source>
+        <translation type="unfinished">%1 поглощено: бафф у %2 применений основного навыка</translation>
+    </message>
+    <message>
+        <source>Fervor devoured every %1 s: %2 Rating, %3 held on average</source>
+        <translation type="unfinished">Рвение поглощается каждые %1 с: показатель %2, в среднем остается %3</translation>
+    </message>
+    <message>
+        <source>%1 Blessing lasts %2 s on this map, gained %3 times a second: %4 held on average</source>
+        <translation type="unfinished">%1 на этой карте длится %2 с, получается %3 раз в секунду: в среднем остается %4</translation>
+    </message>
+    <message>
+        <source>%1 Blessing: %2 stacks lost every %3 s on this map, %4/s gained, %5 held on average</source>
+        <translation type="unfinished">%1: на этой карте каждые %3 с теряется слоев %2, получено %4 в секунду, в среднем остается %5</translation>
+    </message>
+    <message>
+        <source>Mirrored Shade: %1 of %2 stacks</source>
+        <translation type="unfinished">Отражение: слоев %1 из %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Tide Effect from Skill Area</source>
+        <translation type="unfinished">%1: %2 к эффекту волны от области навыка</translation>
+    </message>
+    <message>
+        <source>Incisive: lasts %1 s from each Vendetta, cast every %2 s: up %3 of the time</source>
+        <translation type="unfinished">Свирепость: длится %1 с после каждой Мести, применяется каждые %2 с: действует %3 времени</translation>
+    </message>
+    <message>
+        <source>Vendetta: cast every %1 s, taking %2 s, triggers the main skill %3 times a second (%4 a Vendetta, %5 damage from excess crit); your own casts %6 a second (%7 of the time)</source>
+        <translation type="unfinished">Месть: применяется каждые %1 с, занимает %2 с, вызывает основной навык %3 раз в секунду (%4 за Месть, урон %5 от избыточного крита); ваши применения %6 в секунду (%7 времени)</translation>
+    </message>
+    <message>
+        <source>Purgatory: lasts %1 s, %2 charge(s) of %3 s cooldown, up %4 of the time; %5 whole seconds on average inside it</source>
+        <translation type="unfinished">Чистилище: длится %1 с, зарядов %2 с перезарядкой %3 с, действует %4 времени; внутри в среднем целых секунд: %5</translation>
+    </message>
+    <message>
+        <source>Incarnation: the enemy at Low Life %1 s of every %2 s, %3 of the time</source>
+        <translation type="unfinished">Воплощение: у врага низкая жизнь %1 с из каждых %2 с, %3 времени</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage: lasts %1 s, cooldown %2 s, %3 casts to build up, a cycle of %4 s, up %5 of the time</source>
+        <translation type="unfinished">Буйство ледяного огня: длится %1 с, перезарядка %2 с, применений для накопления %3, цикл %4 с, действует %5 времени</translation>
+    </message>
+    <message>
+        <source>%1: falls off over %2 s; %3 of it on average outside Rampage, %4 inside</source>
+        <translation type="unfinished">%1: спадает за %2 с; вне Буйства в среднем %3, внутри %4</translation>
+    </message>
+    <message>
+        <source>Hunting Instinct: %1 s, gained in %2 s: up %3 of the time</source>
+        <translation type="unfinished">Инстинкт охотника: %1 с, набирается за %2 с: действует %3 времени</translation>
+    </message>
+    <message>
+        <source>Cohesion: 1 use every %1 s boosted, %2 of %3 uses/s</source>
+        <translation type="unfinished">Сплоченность: усиливается 1 применение каждые %1 с, %2 из %3 в секунду</translation>
+    </message>
+    <message>
+        <source>Blur gained on Reaping: %1 Rating on average, %2 when reaps land, back every %3 s</source>
+        <translation type="unfinished">Затуманенность от жатвы: показатель в среднем %1, в момент жатвы %2, возвращается каждые %3 с</translation>
+    </message>
+    <message>
+        <source>On Critical Strike for %1 s: a crit lands within it %2 of the time (%3 crit, %4 hits/s)</source>
+        <translation type="unfinished">При крите на %1 с: крит в этот срок есть %2 времени (крит %3, ударов в секунду %4)</translation>
+    </message>
+    <message>
+        <source>Entering Low Life: within its %1 s %2 of the time</source>
+        <translation type="unfinished">Переход к низкой жизни: в пределах %1 с %2 времени</translation>
+    </message>
+    <message>
+        <source>Ash up %1 of the time. %2</source>
+        <translation type="unfinished">Эмбер действует %1 времени. %2</translation>
+    </message>
+    <message>
+        <source>%1 on %2 of %3 throws a second. %4</source>
+        <translation type="unfinished">%1: у %2 из %3 бросков в секунду. %4</translation>
+    </message>
+    <message>
+        <source>Obliterate</source>
+        <translation type="unfinished">Ликвидация</translation>
+    </message>
+    <message>
+        <source>%1 (%2): %3 stacks, Blank Firing all the time (no ammo bonuses)</source>
+        <translation type="unfinished">%1 (%2): слоев %3, постоянно холостой выстрел (без бонусов боеприпасов)</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then Burning Red (Blank Firing, +100% Heat Up Effect) %4 s, %5 s reload (drops the stacks); Burning Red up %6 of the time</source>
+        <translation type="unfinished">Разогрев: выстрелов %1 дают слоев %2 за %3 с, затем Красное каление (холостой выстрел, +100% эффекта Разогрева) %4 с, перезаряжание %5 с (слои сбрасываются); Красное каление действует %6 времени</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then Blank Firing at max stacks until Overheated forces a reload, %4 s, %5 s reload (drops the stacks); Blank Firing %6 of the time</source>
+        <translation type="unfinished">Разогрев: выстрелов %1 дают слоев %2 за %3 с, затем холостой выстрел на макс. слоях, пока перегрев не заставит перезарядиться, %4 с, перезаряжание %5 с (слои сбрасываются); холостой выстрел %6 времени</translation>
+    </message>
+    <message>
+        <source>Heat Up: %1 shots build %2 stacks in %3 s, then %4 s reload (drops the stacks); Blank Firing %5 of the time</source>
+        <translation type="unfinished">Разогрев: выстрелов %1 дают слоев %2 за %3 с, затем перезаряжание %4 с (слои сбрасываются); холостой выстрел %5 времени</translation>
+    </message>
+    <message>
+        <source>Magic Shot: %1 ammo a shot, reloading instantly; lasts %2, up %3 of the time (%4 chance on special ammo, %5 s interval)</source>
+        <translation type="unfinished">Волшебный выстрел: боеприпасов за выстрел %1, мгновенное перезаряжание; длится %2, действует %3 времени (шанс %4 на особом боеприпасе, интервал %5 с)</translation>
+    </message>
+    <message>
+        <source>Special Ammo: %1 of ammo, from %2 slot(s), in order</source>
+        <translation type="unfinished">Особые боеприпасы: %1 боеприпасов, слотов %2, по порядку</translation>
+    </message>
+    <message>
+        <source>Special Ammo: %1 of ammo, from %2 slot(s), at equal chance</source>
+        <translation type="unfinished">Особые боеприпасы: %1 боеприпасов, слотов %2, с равным шансом</translation>
+    </message>
+    <message>
+        <source>Magazine: %1 uses a second, %2 frames apart, cover the %3 s reload (%4 frames): it reloads between shots and never runs dry</source>
+        <translation type="unfinished">Магазин: применений в секунду %1, через %2 кадров, покрывают перезаряжание %3 с (кадров: %4): перезаряжается между выстрелами и не пустеет</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism&apos;s Attack Speed stacks: %1 on average</source>
+        <translation type="unfinished">Слои скорости атаки от крещения мифрилом: в среднем %1</translation>
+    </message>
+    <message>
+        <source>%1 s to fill %2 Pts at %3 attacks/s, %4 s draining %5 Pts/s: Realm up %6 of the time; Mystic Mercury at %7 effect; %8 of Unsealed Max Mana held in Realm; %9 Pts on average</source>
+        <translation type="unfinished">%1 с на набор %2 очков при %3 атаках в секунду, %4 с расхода по %5 очков в секунду: Рай действует %6 времени; облик мифрила с эффектом %7; в Раю держится %8 незапечатанной макс. маны; очков в среднем %9</translation>
+    </message>
+    <message>
+        <source>%1 Mana consumed a second over the cycle (Mystic Mercury only)</source>
+        <translation type="unfinished">Расход маны за цикл %1 в секунду (только облик мифрила)</translation>
+    </message>
+    <message>
+        <source>%1 Mana consumed a second over the cycle (Mystic Mercury, the skills&apos; costs and % of current Mana: %2)</source>
+        <translation type="unfinished">Расход маны за цикл %1 в секунду (облик мифрила, затраты навыков и % текущей маны: %2)</translation>
+    </message>
+    <message>
+        <source>%1 used %2 times a second (Full DPS)</source>
+        <translation type="unfinished">%1: применений в секунду %2 (общий DPS)</translation>
+    </message>
+    <message>
+        <source>Eruptions spend full Spell Burst: %1 of %2 a second, %3 additional Hit Damage for %4 (%5 stacks)</source>
+        <translation type="unfinished">Выбросы тратят полный запуск заклинания: %1 из %2 в секунду, %3 доп. урона от удара для: %4 (слоев %5)</translation>
+    </message>
+    <message>
+        <source>all its hits</source>
+        <translation type="unfinished">все его удары</translation>
+    </message>
+    <message>
+        <source>Charge Speed: %1 increased (%2 of it from Cast Speed, %3 from Attack Speed), %4 additional, %5 from additional Cast Speed: a full charge in %6 s</source>
+        <translation type="unfinished">Скорость зарядки: увеличена на %1 (из них %2 от скорости заклинания, %3 от скорости атаки), доп. %4, %5 от доп. скорости заклинания: полный заряд за %6 с</translation>
+    </message>
+    <message>
+        <source>Whimsy Essence %1 a second, Whimsy Explosions %2 a second (%3 from Flash of Brilliance), Ingenuity Essence %4 a second: an Ingenuity Overload every %5 s</source>
+        <translation type="unfinished">Элемент задумчивости %1 в секунду, Взрывов задумчивости %2 в секунду (%3 от Скачка ауры), Элемент фантазии %4 в секунду: Перегрузка фантазии каждые %5 с</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional Spell Burst Charge Speed, up %3 of the time</source>
+        <translation type="unfinished">%1: %2 доп. скорости зарядки запуска заклинания, действует %3 времени</translation>
+    </message>
+    <message>
+        <source>Squidnova: %1 additional Hit Damage for skills cast by Spell Burst, up %2 of the time</source>
+        <translation type="unfinished">Взрыв тентаклей: %1 доп. урона от удара для навыков из запуска заклинания, действует %2 времени</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage taken from this skill, up %3 of the time</source>
+        <translation type="unfinished">%1: %2 доп. получаемого урона от этого навыка, действует %3 времени</translation>
+    </message>
+    <message>
+        <source>%1: %2 a stack, 0 to %3 stacks along the burst&apos;s %4 casts: %5 on average</source>
+        <translation type="unfinished">%1: %2 за слой, от 0 до %3 слоев за %4 применений запуска: в среднем %5</translation>
+    </message>
+    <message>
+        <source>%1 s recharge, every %2 casts: %3 bursts/s x %4 casts, burst hits %5</source>
+        <translation type="unfinished">зарядка %1 с, каждые %2 применений: запусков в секунду %3 x применений %4, удары запуска %5</translation>
+    </message>
+    <message>
+        <source>Ingenuity Overload: %1 a second x %2 casts by Spell Burst</source>
+        <translation type="unfinished">Перегрузка фантазии: %1 в секунду x применений из запуска заклинания %2</translation>
+    </message>
+    <message>
+        <source>Contingency Inspiration Machines: %1 up %2 of the time, %3 casts a second</source>
+        <translation type="unfinished">Случайные генераторы вдохновения: %1, действуют %2 времени, применений в секунду %3</translation>
+    </message>
+    <message>
+        <source>The Combo Finisher bursts: every %1 Finisher(s), %2 casts by Spell Burst at %3; a combo every %4 s (%5 s recharge)</source>
+        <translation type="unfinished">Финал комбо дает запуск: каждые %1 финалов применений %2 из запуска заклинания, %3; комбо каждые %4 с (зарядка %5 с)</translation>
+    </message>
+    <message>
+        <source>%1: %2 s, %3 per cast %4 -&gt; %5 DPS</source>
+        <translation type="unfinished">%1: %2 с, за применение %3 %4 -&gt; DPS %5</translation>
+    </message>
+    <message>
+        <source>%1: %2 s, %3 per cast %4, %5 points consumed -&gt; %6 DPS</source>
+        <translation type="unfinished">%1: %2 с, за применение %3 %4, потрачено очков %5 -&gt; DPS %6</translation>
+    </message>
+    <message>
+        <source>Combo shared with the Seething Spirit: your combo damage %1, its %2</source>
+        <translation type="unfinished">Общее комбо с Угрюмым духом: ваш урон комбо %1, его %2</translation>
+    </message>
+    <message>
+        <source>Permafrost: a Frost Terra every %1 s lasting %2 s, %3 on the dummy</source>
+        <translation type="unfinished">Мерзлота: Морозный пруд каждые %1 с на %2 с, у манекена %3</translation>
+    </message>
+    <message>
+        <source>Swamp Terra: %1 moves per second, %2 Shadow Shot hits in the last 4 s</source>
+        <translation type="unfinished">Болотная терра: перемещений в секунду %1, попаданий Теневого выстрела за последние 4 с: %2</translation>
+    </message>
+    <message>
+        <source>Swamp Terra: %1 moves per second (%2: never moves), %3 Shadow Shot hits in the last 4 s</source>
+        <translation type="unfinished">Болотная терра: перемещений в секунду %1 (%2: не двигается), попаданий Теневого выстрела за последние 4 с: %3</translation>
+    </message>
+    <message>
+        <source>Swamp Terra movement: %1 additional</source>
+        <translation type="unfinished">Движение Болотной терры: %1 доп.</translation>
+    </message>
+    <message>
+        <source>Swamp Terra moves: %1 explosions per second</source>
+        <translation type="unfinished">Болотная терра движется: взрывов в секунду %1</translation>
+    </message>
+    <message>
+        <source>%1: %2 Shadow Shots per second, %3 the explosion each</source>
+        <translation type="unfinished">%1: Теневых выстрелов в секунду %2, каждый %3 взрыва</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks after each cast, for %3 s</source>
+        <translation type="unfinished">%1: слоев после каждого применения %2, на %3 с</translation>
+    </message>
+    <message>
+        <source>Gash</source>
+        <translation type="unfinished">Рассечение</translation>
+    </message>
+    <message>
+        <source>The Terra is up %1 of the time</source>
+        <translation type="unfinished">Терра действует %1 времени</translation>
+    </message>
+    <message>
+        <source>%1 max Terra Charge, one restored every %2 s, cast every %3 s: %4 consumed per cast</source>
+        <translation type="unfinished">Макс. зарядов терры %1, один каждые %2 с, применение каждые %3 с: тратится за применение %4</translation>
+    </message>
+    <message>
+        <source>%1 max Terra Charge, one restored every %2 s, Terra lasts %3 s, cast every %4 s: %5 consumed per cast</source>
+        <translation type="unfinished">Макс. зарядов терры %1, один каждые %2 с, терра длится %3 с, применение каждые %4 с: тратится за применение %5</translation>
+    </message>
+    <message>
+        <source>%1: %2 Affliction a tick, one tick a second</source>
+        <translation type="unfinished">%1: бедствия за тик %2, один тик в секунду</translation>
+    </message>
+    <message>
+        <source>%1 Terra Charge gained per cast</source>
+        <translation type="unfinished">Зарядов терры за применение: %1</translation>
+    </message>
+    <message>
+        <source>Artificial Moon: %1 additional damage per Terra Charge consumed</source>
+        <translation type="unfinished">Искусственная Луна: %1 доп. урона за каждый потраченный заряд терры</translation>
+    </message>
+    <message>
+        <source>%1 Crimson Shades, each a copy of the Terra at %2</source>
+        <translation type="unfinished">Алых теней: %1, каждая – копия терры с %2</translation>
+    </message>
+    <message>
+        <source>The Terra expands for %1 s on average</source>
+        <translation type="unfinished">Терра расширяется в среднем %1 с</translation>
+    </message>
+    <message>
+        <source>%1: %2 casts a second, %3 Batters each</source>
+        <translation type="unfinished">%1: применений в секунду %2, ударов в каждом %3</translation>
+    </message>
+    <message>
+        <source>Erupts every %1 s: %2 per second</source>
+        <translation type="unfinished">Выброс каждые %1 с: %2 в секунду</translation>
+    </message>
+    <message>
+        <source>Erupts every %1 s, shortened by Cast Speed: %2 per second</source>
+        <translation type="unfinished">Выброс каждые %1 с (сокращено скоростью заклинания): %2 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: %2 Terra Charge consumed, %3 additional Cold Damage taken</source>
+        <translation type="unfinished">%1: потрачено зарядов терры %2, %3 доп. получаемого урона холодом</translation>
+    </message>
+    <message>
+        <source>%1: a Terra skill other than the Main Terra Skill deals no damage</source>
+        <translation type="unfinished">%1: навык терры, кроме основного, не наносит урона</translation>
+    </message>
+    <message>
+        <source>Wicked Spirit</source>
+        <translation type="unfinished">Демон</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional Critical Strike Damage on Enhanced hits on average</source>
+        <translation type="unfinished">%1: в среднем %2 доп. урона от крита у усиленных ударов</translation>
+    </message>
+    <message>
+        <source>Double Casting %1, Triple Casting %2 of those: %3 castings an Enhanced cast</source>
+        <translation type="unfinished">Двойное применение %1, из них тройное %2: применений за усиленное %3</translation>
+    </message>
+    <message>
+        <source>Nourishment: %1 stacks every %2 s, on %3 of uses: %4 additional damage on average</source>
+        <translation type="unfinished">Подпитка: слоев %1 каждые %2 с, у %3 применений: в среднем %4 доп. урона</translation>
+    </message>
+    <message>
+        <source>%1: %2 Nourishment stacks held: %3</source>
+        <translation type="unfinished">%1: слоев Подпитки %2: %3</translation>
+    </message>
+    <message>
+        <source>Frostbite Rating %1</source>
+        <translation type="unfinished">показатель обморожения %1</translation>
+    </message>
+    <message>
+        <source>Full Bloom: %1 additional damage for %2</source>
+        <translation type="unfinished">Буйство: %1 доп. урона для: %2</translation>
+    </message>
+    <message>
+        <source>%1 triggered while %2 lasts (%3 of the time): %4 a second, %5 hits each</source>
+        <translation type="unfinished">%1 срабатывает, пока действует %2 (%3 времени): %4 в секунду, ударов в каждом %5</translation>
+    </message>
+    <message>
+        <source>%1 triggered while %2 lasts (%3 of the time): %4 a second, %5 hits each, its buffs in full %6</source>
+        <translation type="unfinished">%1 срабатывает, пока действует %2 (%3 времени): %4 в секунду, ударов в каждом %5, баффы в полную силу %6</translation>
+    </message>
+    <message>
+        <source>%1: %2 stacks held on average: %3 (%4)</source>
+        <translation type="unfinished">%1: слоев в среднем %2: %3 (%4)</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits a cycle take %3 of steps: %4 additional Hit Damage on average</source>
+        <translation type="unfinished">%1: ударов за цикл %2, сумма шагов %3: в среднем %4 доп. урона от удара</translation>
+    </message>
+    <message>
+        <source>Empower Growth up %1 of the time: Growth %2 (Stage %3) %4 DPS; down: Growth %5 (Stage %6) %7 DPS</source>
+        <translation type="unfinished">Бафф развития действует %1 времени: развитие %2 (ранг %3), DPS %4; без него: развитие %5 (ранг %6), DPS %7</translation>
+    </message>
+    <message>
+        <source>Growth that comes and goes: %1 states, %2 DPS on average over the time</source>
+        <translation type="unfinished">Меняющееся развитие: состояний %1, DPS в среднем за все время %2</translation>
+    </message>
+    <message>
+        <source>Growth that comes and goes: %1 states, %2 DPS on average over the time (%3 of it Reconjuring)</source>
+        <translation type="unfinished">Меняющееся развитие: состояний %1, DPS в среднем за все время %2 (из них %3 в Перерождении)</translation>
+    </message>
+    <message>
+        <source>Spirit Magi in the map (at most %1): %2</source>
+        <translation type="unfinished">Магов духов на карте (не больше %1): %2</translation>
+    </message>
+    <message>
+        <source>%1 Spirit Magi, Base Damage %2 (Lv. %3, %4 for the levels past 20), Stage %5</source>
+        <translation type="unfinished">Магов духов %1, базовый урон %2 (ур. %3, %4 за уровни свыше 20), ранг %5</translation>
+    </message>
+    <message>
+        <source>%1 troops, Base Damage %2 (Lv. %3, %4 for the levels past 20), Command %5</source>
+        <translation type="unfinished">Отрядов %1, базовый урон %2 (ур. %3, %4 за уровни свыше 20), показатель господства %5</translation>
+    </message>
+    <message>
+        <source>%1 cast %2 times a second</source>
+        <translation type="unfinished">%1: применений в секунду %2</translation>
+    </message>
+    <message>
+        <source>%1 cast %2 times a second: each troop resummoned every %3 s (%4 at a time)</source>
+        <translation type="unfinished">%1: применений в секунду %2, каждый отряд призывается заново каждые %3 с (по %4)</translation>
+    </message>
+    <message>
+        <source>Defeated %1 s after spawning: each troop up %2 of the time</source>
+        <translation type="unfinished">Гибнет через %1 с после появления: каждый отряд действует %2 времени</translation>
+    </message>
+    <message>
+        <source>Recently summoned (4 s): %1 of each troop&apos;s time</source>
+        <translation type="unfinished">Недавно призван (4 с): %1 времени каждого отряда</translation>
+    </message>
+    <message>
+        <source>%1: %2 hits of yours a second, %3 stacks on average: %4 Overload Effect</source>
+        <translation type="unfinished">%1: ваших ударов в секунду %2, слоев в среднем %3: эффект перегрузки %4</translation>
+    </message>
+    <message>
+        <source>Overload up %1 of the time (%2 the first), %3 additional damage (%4 the first) %5 with it: %6 on average</source>
+        <translation type="unfinished">Перегрузка действует %1 времени (первая %2), %3 доп. урона (первая %4), с ней %5: в среднем %6</translation>
+    </message>
+    <message>
+        <source>Mechanical Parts picked up in the last 4 s: %1 (one up %2 of the time)</source>
+        <translation type="unfinished">Деталей механика подобрано за последние 4 с: %1 (хотя бы одна %2 времени)</translation>
+    </message>
+    <message>
+        <source>Self-Destruct: each troop explodes %1 times a second (%2 s to explode, %3 cast %4 times a second, %5 at a time)</source>
+        <translation type="unfinished">Самоуничтожение: каждый отряд взрывается %1 раз в секунду (взрыв через %2 с, %3: применений в секунду %4, по %5)</translation>
+    </message>
+    <message>
+        <source>%1 Minion Attack and Cast Speed for %2 s on Double Damage (%3 a second): up %4 of the time</source>
+        <translation type="unfinished">%1 скорости атаки и заклинания миньонов на %2 с при двойном уроне (%3 в секунду): действует %4 времени</translation>
+    </message>
+    <message>
+        <source>%1 buff (%2) up %3 of the time</source>
+        <translation type="unfinished">Бафф: %1 (%2), действует %3 времени</translation>
+    </message>
+    <message>
+        <source>%1 buff (%2) up %3 of the time, Empower Skill Effect %4</source>
+        <translation type="unfinished">Бафф: %1 (%2), действует %3 времени, эффект навыка активации %4</translation>
+    </message>
+    <message>
+        <source>%1 with each cast of %2 (%3 a second): %4 a second</source>
+        <translation type="unfinished">%1 с каждым применением «%2» (%3 в секунду): %4 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 whenever ready (cooldown %2 s): %3 a second</source>
+        <translation type="unfinished">%1 по готовности (перезарядка %2 с): %3 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 in between: %2 a second</source>
+        <translation type="unfinished">%1 в промежутках: %2 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second</source>
+        <translation type="unfinished">%1: %2 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second (%3: only the Ultimate)</source>
+        <translation type="unfinished">%1: %2 в секунду (%3: только предельный навык)</translation>
+    </message>
+    <message>
+        <source>%1: %2 a second (%3: every %4 Enhanced uses)</source>
+        <translation type="unfinished">%1: %2 в секунду (%3: каждые %4 усиленных применений)</translation>
+    </message>
+    <message>
+        <source>%1: %2 additional damage for its %3 Attack Speed</source>
+        <translation type="unfinished">%1: %2 доп. урона за %3 скорости атаки</translation>
+    </message>
+    <message>
+        <source>%1: %2 Self-Destruct Damage from %3 Attack Speed, %4 from the additional ones</source>
+        <translation type="unfinished">%1: %2 урона самоуничтожения от %3 скорости атаки, %4 от доп. бонусов</translation>
+    </message>
+    <message>
+        <source>%1 uses a second consume %2 of a troop&apos;s Life</source>
+        <translation type="unfinished">применений в секунду %1, расходуют %2 жизни отряда</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage a second while it is cast, %3 a second</source>
+        <translation type="unfinished">%1: %2 базового урона в секунду во время применения, %3 в секунду</translation>
+    </message>
+    <message>
+        <source>%1: Multistrike %2, %3 increment: %4</source>
+        <translation type="unfinished">%1: мультиудар %2, прирост %3: %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage, %3 a hit with crit (%4 crit, %5), %6 hits a use</source>
+        <translation type="unfinished">%1: %2 базового урона, за удар с критом %3 (крит %4, %5), ударов за применение %6</translation>
+    </message>
+    <message>
+        <source>%1: %2 of Base Damage, %3 a hit with crit (%4 crit, %5), %6 hits a use, %7 after Blitz Strike</source>
+        <translation type="unfinished">%1: %2 базового урона, за удар с критом %3 (крит %4, %5), ударов за применение %6, %7 после Блиц-удара</translation>
+    </message>
+    <message>
+        <source>%1: %2 Double Damage</source>
+        <translation type="unfinished">%1: двойной урон %2</translation>
+    </message>
+    <message>
+        <source>%1: %2 Triple Damage</source>
+        <translation type="unfinished">%1: тройной урон %2</translation>
+    </message>
+    <message>
+        <source>%1: Deterioration on %2 of uses: %3 DPS</source>
+        <translation type="unfinished">%1: приступ у %2 применений: DPS %3</translation>
+    </message>
+    <message>
+        <source>%1 troops x %2 = %3 DPS</source>
+        <translation type="unfinished">отрядов %1 x %2 = DPS %3</translation>
+    </message>
+    <message>
+        <source>Only 1 of %1 Spirit Magi is Merged: the others %2 DPS as plain Magi</source>
+        <translation type="unfinished">Слит только 1 из магов духов (%1): остальные как обычные, DPS %2</translation>
+    </message>
+    <message>
+        <source>Command and Overload through the fight: %1 on the build at their averages (%2 calculations)</source>
+        <translation type="unfinished">Показатель господства и перегрузка за бой: %1 к сборке с их средними значениями (расчетов: %2)</translation>
+    </message>
+    <message>
+        <source>Vigilant: Reconjuring %1 of the time (heals %2 of Max Life a second, drains %3); Breeze: %4</source>
+        <translation type="unfinished">Хранитель: Перерождение %1 времени (восполняет %2 от макс. жизни в секунду, отнимает %3); Ветерок: %4</translation>
+    </message>
+    <message>
+        <source>Vigilant: Reconjuring %1 of the time, every %2 s (heals %3 of Max Life a second, drains %4); Breeze: %5</source>
+        <translation type="unfinished">Хранитель: Перерождение %1 времени, каждые %2 с (восполняет %3 от макс. жизни в секунду, отнимает %4); Ветерок: %5</translation>
+    </message>
+    <message>
+        <source>%1 and %2 for its Ultimates</source>
+        <translation type="unfinished">%1 и %2 на предельные навыки</translation>
+    </message>
+    <message>
+        <source>%1 at %2 stacks</source>
+        <translation type="unfinished">%1 при слоях %2</translation>
+    </message>
+    <message>
+        <source>%1: its buff up %2 of the time (%3 uses at %4 a second, then %5 s), %6 Growth falling to %7</source>
+        <translation type="unfinished">%1: бафф действует %2 времени (применений %3 по %4 в секунду, затем %5 с), развитие от %6 падает до %7</translation>
+    </message>
+    <message>
+        <source>damage cap per %1 s window: %2 of windows over %3, %4 DPS lowered to %5</source>
+        <translation type="unfinished">предел урона за отрезок %1 с: %2 отрезков выше %3, DPS %4 снижен до %5</translation>
+    </message>
+    <message>
+        <source>damage cap: %1 DPS lowered to %2 (%3 per 6 frames)</source>
+        <translation type="unfinished">предел урона: DPS %1 снижен до %2 (%3 за 6 кадров)</translation>
+    </message>
+    <message>
+        <source>%1 cast by hand all the time: %2 casts a second, %3 DPS (added)</source>
+        <translation type="unfinished">%1 постоянно применяется вручную: применений в секунду %2, DPS %3 (добавлено)</translation>
+    </message>
+    <message>
+        <source>Burst: %1 a second while Berserk, Berserk up %2 of the time: %3 DPS over the time</source>
+        <translation type="unfinished">Разрыв: в статусе берсерка %1 в секунду, берсерк действует %2 времени: DPS за все время %3</translation>
+    </message>
+    <message>
+        <source>Seething Spirit: casts %1 %2 a second while Berserk, Berserk up %3 of the time: %4 DPS over the time</source>
+        <translation type="unfinished">Угрюмый дух: в статусе берсерка применяет «%1» %2 раз в секунду, берсерк действует %3 времени: DPS за все время %4</translation>
+    </message>
+    <message>
+        <source>Disarmed while Berserk (%1): you attack %2 of Berserk</source>
+        <translation type="unfinished">В статусе берсерка без оружия (%1): вы атакуете %2 берсерка</translation>
+    </message>
+    <message>
+        <source>Burst is triggered by %1 (%2 hits a second while Berserk)</source>
+        <translation type="unfinished">Разрыв вызывает «%1» (ударов в секунду в статусе берсерка: %2)</translation>
+    </message>
+    <message>
+        <source>Berserk: up %1 of the time (%2; build-up %3 s at %4 Rage a second)</source>
+        <translation type="unfinished">Берсерк: действует %1 времени (%2; накопление %3 с по %4 ярости в секунду)</translation>
+    </message>
+    <message>
+        <source>Berserk: up %1 of the time (%2; build-up %3 s at %4 Rage a second); Burst %5 a second while Berserk (%6 s cooldown), %7 per hit (%8 crit), %9 DPS over the time</source>
+        <translation type="unfinished">Берсерк: действует %1 времени (%2; накопление %3 с по %4 ярости в секунду); Разрыв в статусе берсерка %5 в секунду (перезарядка %6 с), за удар %7 (крит %8), DPS за все время %9</translation>
+    </message>
+    <message>
+        <source>it never ends</source>
+        <translation type="unfinished">не кончается</translation>
+    </message>
+    <message>
+        <source>lasts %1 s</source>
+        <translation type="unfinished">длится %1 с</translation>
+    </message>
+    <message>
+        <source>Config &quot;always berserk&quot;</source>
+        <translation type="unfinished">конфигурация «Неистовство всегда»</translation>
+    </message>
+    <message>
+        <source>Numbed coming and going: %1 DPS, against %2 with %3 stacks all the time</source>
+        <translation type="unfinished">Меняющееся оцепенение: DPS %1 против %2 при постоянных слоях: %3</translation>
+    </message>
+    <message>
+        <source>Cold Pulse: %1 a second, %2 per hit (%3 crit), %4 DPS</source>
+        <translation type="unfinished">Ледяной пульс: %1 в секунду, за удар %2 (крит %3), DPS %4</translation>
+    </message>
+    <message>
+        <source>%1: no strikes (%2 Focus Pts a second)</source>
+        <translation type="unfinished">%1: без ударов (очков средоточения в секунду %2)</translation>
+    </message>
+    <message>
+        <source>%1: Transcendence up %2 (%3 s per %4 Pts spent), %5 strikes a second in it (%6 come again)</source>
+        <translation type="unfinished">%1: Небывалый действует %2 (%3 с за каждые %4 очков), ударов в секунду в нем %5 (повторяются %6)</translation>
+    </message>
+    <message>
+        <source>%1: %2 Focus Pts a second, %3 strikes a second, %4 per hit, %5 DPS</source>
+        <translation type="unfinished">%1: очков средоточения в секунду %2, ударов в секунду %3, за удар %4, DPS %5</translation>
+    </message>
+    <message>
+        <source>combo starter %1</source>
+        <translation type="unfinished">Начало комбо %1</translation>
+    </message>
+    <message>
+        <source>combo finisher</source>
+        <translation type="unfinished">Финал комбо</translation>
+    </message>
+    <message>
+        <source>sweep slash</source>
+        <translation type="unfinished">Рассекающий удар</translation>
+    </message>
+    <message>
+        <source>steep strike</source>
+        <translation type="unfinished">Прорубающий удар</translation>
+    </message>
+    <message>
+        <source>thunderstrike</source>
+        <translation type="unfinished">Удар грома</translation>
+    </message>
+    <message>
+        <source>fire bomb</source>
+        <translation type="unfinished">Горящая бомба</translation>
+    </message>
+    <message>
+        <source>pummel</source>
+        <translation type="unfinished">Сотрясение</translation>
+    </message>
+    <message>
+        <source>ember projectile</source>
+        <translation type="unfinished">Эмберитовый снаряд</translation>
+    </message>
+    <message>
+        <source>blazing explosion</source>
+        <translation type="unfinished">Пылающий взрыв</translation>
+    </message>
+    <message>
+        <source>ice spike</source>
+        <translation type="unfinished">Ледяной шип</translation>
+    </message>
+    <message>
+        <source>thrust</source>
+        <translation type="unfinished">Укол</translation>
+    </message>
+    <message>
+        <source>Ash up %1 of the time.</source>
+        <translation type="unfinished">Эмбер действует %1 времени.</translation>
+    </message>
+    <message>
+        <source>%1 on %2 of %3 throws a second.</source>
+        <translation type="unfinished">%1: у %2 из %3 бросков в секунду.</translation>
+    </message>
+    <message>
+        <source>inf</source>
+        <translation type="unfinished">∞</translation>
+    </message>
+    <message>
+        <source>%1 %2 lands with each hit</source>
+        <translation type="unfinished">%1 %2 срабатывает с каждым ударом</translation>
+    </message>
+    <message>
+        <source>%1 projectiles fired, %2 hit the dummy</source>
+        <translation type="unfinished">Выпущено снарядов %1, по манекену %2</translation>
+    </message>
+    <message>
+        <source>Ash explosion</source>
+        <translation type="unfinished">Взрыв эмбера</translation>
     </message>
 </context>
 <context>
