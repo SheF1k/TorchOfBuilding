@@ -554,6 +554,9 @@ struct CalcContext {
     void troopOverload();
     double machinesJoy(double cooldown, double lasts);
     void troopRotation();
+    void minionSpellBurst();
+    void mainHandForMinions();
+    DamageRange minionWeapon{};   // the main-hand weapon's damage, part of the Minions' Base Damage
     void minionCounts();
     void troopSkillMods();
     void troopHits();

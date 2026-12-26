@@ -14,6 +14,10 @@ bool isWeaponSlot(const std::string& slot) {
     return k == "mainhand" || k == "offhand" || k == "mainhandweapon" || k == "offhandweapon" || k == "weapon";
 }
 
+bool isMainHand(const std::string& slot) {
+    return isWeaponSlot(slot) && looseKey(slot).rfind("off", 0) != 0;
+}
+
 // Weapon items: local ("gear") modifiers build the weapon; everything else is global.
 void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::string& slot, const std::string& source) {
     DamageByType base{}, added{};
@@ -39,6 +43,7 @@ void loadWeaponItem(BuildState& b, const nlohmann::json& lines, const std::strin
             // The "fixed at" lines wait for fixedWeaponStats, whichever item has them.
             if (mod.stat.rfind("Weapon", 0) != 0 || mod.stat == "WeaponBaseDamage" || mod.stat.rfind("WeaponFixed", 0) == 0) {
                 b.mods.add(mod);
+                if (isMainHand(slot)) b.mainHandMods.push_back(mod);
                 continue;
             }
             if (mod.stat == "WeaponAttackSpeed") (mod.type == ModType::Base ? speedBase : speedInc) += mod.value;
@@ -448,6 +453,29 @@ void LoadContext::realmBeyondReach() {
                 flash("Defensive", 10.0);
             }
         }
+    }
+}
+
+// Steel Vanguard's Dirge: "You have Lv. 20 Swiftness Dew and Resistance Dew": both Elixir Effects (+32% Movement Speed, +16%
+// Elemental and Erosion Resistance), at your Elixir Skill Effect. ASSUMED: always up, as "you have" says; Aquarius' Flash of the
+// same Dew does not count again on top.
+void LoadContext::grantedDews() {
+    std::vector<std::pair<std::string, int>> dews;
+    for (const Mod& m : b.mods.mods())
+        if (m.stat == "GrantDew") dews.emplace_back(m.group, static_cast<int>(m.value));
+    if (dews.empty()) return;
+    const EvalContext elixir{bit(SkillTag::Elixir), 0, &b.config};
+    const double effect = (1.0 + b.mods.sum(ModType::Increased, {"ElixirEffect"}, elixir) / 100.0) * b.mods.more({"ElixirEffect"}, elixir);
+    for (const auto& [name, level] : dews) {
+        const nlohmann::json* card = data.skill(name);
+        if (!card) continue;
+        const std::string skill = card->value("name", name);
+        for (Mod& m : b.mods.mutableMods())
+            if (m.source == "Aquarius Flash: " + skill) m.value = 0.0;
+        const nlohmann::json text = levelText(*card, level);
+        for (const auto& l : text)
+            if (const std::string line = l.is_string() ? l.get<std::string>() : ""; line.starts_with("+") || line.starts_with("-"))
+                addLine(b, line, "Granted: " + skill, {.multiplier = effect});
     }
 }
 

@@ -109,6 +109,7 @@ bool reachesPlayer(const QString& line) {
     if (l.startsWith("reaps ") && l.contains("damage over time")) return true;
     // Focused Slash's Fortify is yours (tlidb /cn/: "the player gains"); "affects Followers as well" is the follower's.
     if (l.contains("fortify")) return !l.contains("affects followers");
+    if (l.startsWith("inflicted wilt gains an additional effect")) return true;   // Bubo Plague: a debuff on the enemy
     // Armor cuts on "the target", and what a buff you have gains: Glacial Trajectory, Spell Overflow, more Stealth.
     if (l.contains("synergy shift") || l.contains("armor to the target") || l.contains("projectile amplification gains") || l.contains("max mystic spread") ||
         l.contains("max stealth stacks"))
@@ -437,6 +438,34 @@ FollowerEditor::SlashCounts FollowerEditor::slashCounts(const nlohmann::json& f,
     return out;
 }
 
+// The Wilt stacks the follower keeps on the enemy (Bubo Plague), from the hits a second of its skills that inflict it (owner,
+// 2026-12-26), over Wilt's 1.5 s with its Duration lines, 30 at most (tlidb Wilt). ASSUMED: a use hits once, but for a skill that
+// "strikes once every X s for Y s".
+double FollowerEditor::wiltStacks(const nlohmann::json& f, const nlohmann::json& followers, const nlohmann::json& skills) {
+    static const QRegularExpression chance(R"(^\+?(\d+(?:\.\d+)?)% Wilt Chance for this skill$)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression inflicts(R"(^Inflicts (\d+) stack\(s\) of Wilt when this skill hits$)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression strikes(R"(\bstrikes once every ([\d.]+) ?s for ([\d.]+) ?s)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression lasts(R"(^([+-]\d+(?:\.\d+)?)% (additional )?Wilt Duration$)", QRegularExpression::CaseInsensitiveOption);
+    const std::vector<Candidate> all = candidates(f, followers, skills);
+    if (std::none_of(all.begin(), all.end(), [](const Candidate& c) { return c.text.startsWith("Inflicted Wilt gains"); })) return 0.0;   // nothing reads them
+    const auto bySkill = linesBySkill(all);
+    const auto rates = useRates(bySkill, skills);
+    double perSecond = 0.0, increased = 0.0, more = 1.0;
+    for (const auto& [skill, lines] : bySkill) {
+        double wilts = 0.0, applied = 0.0, hits = 1.0;
+        for (const QString& l : lines) {
+            if (const auto m = chance.match(l); m.hasMatch()) wilts += m.captured(1).toDouble() / 100.0;
+            if (const auto m = inflicts.match(l); m.hasMatch()) applied += m.captured(1).toDouble();
+            if (const auto m = strikes.match(l); m.hasMatch()) hits = std::max(1.0, std::round(m.captured(2).toDouble() / m.captured(1).toDouble()));
+            if (const auto m = lasts.match(l); m.hasMatch())
+                m.captured(2).isEmpty() ? void(increased += m.captured(1).toDouble()) : void(more *= 1.0 + m.captured(1).toDouble() / 100.0);
+        }
+        if (rates.contains(skill)) perSecond += rates.at(skill) * hits * (std::min(1.0, wilts) + applied);
+    }
+    constexpr double kWiltSeconds = 1.5, kMostWilt = 30.0;
+    return std::min(kMostWilt, perSecond * kWiltSeconds * (1.0 + increased / 100.0) * more);
+}
+
 // What the follower's letter, skills, supports and tempering make it do to enemies and allies (owner): an
 // ailment it applies ("+100% Ignite Chance for this skill", "Inflicts Numbed when ...") and Projectile
 // Amplification stacks. Each with the sources that give it.
@@ -487,6 +516,8 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
             if (const auto m = maxBurst.match(c.text); m.hasMatch()) burst += m.captured(1).toInt();
         if (burst > 0) f["max_spell_burst"] = burst;
         else f.erase("max_spell_burst");
+        if (const double wilt = wiltStacks(f, followers, skills); wilt > 0.0) f["wilt_stacks"] = wilt;
+        else f.erase("wilt_stacks");
         const SlashCounts slash = slashCounts(f, followers, skills);
         if (slash.steepsRecently > 0.0) f["steep_strikes_recently"] = slash.steepsRecently;
         else f.erase("steep_strikes_recently");

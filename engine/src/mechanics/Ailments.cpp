@@ -110,6 +110,15 @@ void CalcContext::ignite() {
         m.group = kEnemyDebuffGroup;
         db.add(m);
         r.breakdown.add("Ailments", std::format("Scorch in place of Ignite: -{:g}% enemy resistances", kScorchResistanceCut));
+        // Fire's Allure: 10% less Fire Resistance for each stack: the first pass's stacks of your Ignite, one when it is not yours.
+        if (const double each = base("ScorchFireResistance"); each > 0.0) {
+            const double stacks = std::max(1.0, cfg.varOr("ignite stacks", 1.0));
+            Mod fire = builtin("Penetration", ModType::Base, each * stacks, "Fire's Allure");
+            fire.damageTypes = bit(DamageType::Fire);
+            fire.group = kEnemyDebuffGroup;
+            db.add(std::move(fire));
+            r.breakdown.add("Ailments", std::format("Fire's Allure: {:.3g} Scorch stacks, -{:.3g}% enemy Fire Resistance", stacks, each * stacks));
+        }
     }
     // "for every +1% Ignite Chance above 100%": all of that ailment's chance past 100% (owner, 2026-11-01).
     for (const char* ailment : {"ignite", "wilt", "trauma"})

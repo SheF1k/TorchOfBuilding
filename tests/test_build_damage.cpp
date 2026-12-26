@@ -3,6 +3,8 @@
 
 #include "tob/Constants.h"
 
+#include <format>
+
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
@@ -662,6 +664,18 @@ TEST_CASE("Prism cores read line by line: Hare's Agility and Dark Advance (owner
     const ParseResult gate = parseModLine("+50% additional Cooldown Recovery Speed to Dark Gate");
     REQUIRE(gate.ok);
     CHECK(gate.mods.at(0).skillScope == "Dark Gate");
+}
+
+TEST_CASE("Focus Blessing's changed base: 1% of Max Mana as Physical Damage a stack, in place of +5% damage") {
+    const char* base = "Changes the base effect of Focus Blessing to: Adds Physical Damage equal to 1% of Max Mana to Attacks and Spells";
+    const auto run = [](std::initializer_list<const char*> lines, double focus) { return skillWith("Test Strike", lines, {{"focus blessing", focus}}); };
+    const SkillDpsResult none = run({"+1000 Max Mana"}, 0.0);
+    const double mana = none.defences.maxMana;
+    CHECK(run({"+1000 Max Mana", base}, 0.0).hitDps == Approx(none.hitDps));
+    CHECK(run({"+1000 Max Mana"}, 3.0).hitDps == Approx(none.hitDps * 1.15));
+    const std::string flat = std::format("Adds {0} - {0} Physical Damage to Attacks and Spells", mana * 0.03);
+    CHECK(run({"+1000 Max Mana", base}, 3.0).hitDps == Approx(run({"+1000 Max Mana", flat.c_str()}, 0.0).hitDps));
+    CHECK(run({"+1000 Max Mana", base, "+100% Focus Blessing Effect"}, 3.0).hitDps > run({"+1000 Max Mana", base}, 3.0).hitDps);
 }
 
 TEST_CASE("Sweeping Fury: a ring cast a cast at -60% additional damage (owner, 2026-12-04)") {

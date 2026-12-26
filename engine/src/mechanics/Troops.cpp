@@ -35,11 +35,13 @@ constexpr double kTroopTicksPerSecond = 15.0;
 SkillDpsResult CalcContext::troopsAndMagi() {
     r.pausesForCasts = false;   // the minions attack on through your casts
     troopMods();   // Troops.cpp
+    mainHandForMinions();   // Troops.cpp
     magusTraits();   // Magi.cpp
     troopUses();   // Troops.cpp
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
+    minionSpellBurst();   // Troops.cpp
     minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
     minionCounts();   // Troops.cpp
@@ -59,6 +61,32 @@ void CalcContext::minionArmor() {
     if (cfg.var("minion armor") || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "minion armor"; })) return;
     for (const MinionDefences& d : minionDefences(build, r.defences))
         if (d.skill == s.name) cfg.vars["minion armor"] = d.armor;
+}
+
+// Isomorphic Arms: "Minions gain the Main-Hand Weapon's bonuses": tlidb's hover: "Includes a weapon's Base Damage and affixes, but
+// does not affect Minions' Base Attack Speed and Base Critical Strike Rating". The weapon's damage, its local lines
+// included, joins the Minions' Base Damage, each skill taking its own % of it, for Spells as for Attacks (owner's clip, 2026-12-26: a Grim
+// Phantom with no supports hits for 177 bare-handed, 433-441 with a 189 Physical sword whose +69% Physical Damage alone gives at most
+// x1.69). All of it, whatever its type, is
+// dealt as the skill's: "Deals Spell Fire Damage equal to 111% of Base Damage" (Blazing Dance's card, shown by the owner). Its gear Attack Speed and gear Critical Strike Rating lines change only the weapon's base, so they stay out.
+void CalcContext::mainHandForMinions() {
+    if (!flagSet("MinionsGainMainHand")) return;
+    for (const Mod& m : build.mainHandMods) {
+        // Minion lines and enemy debuffs reach them already; "for Main-Hand Weapons" lines are the weapon's swings.
+        if ((m.requiredTags & (bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus) | bit(SkillTag::SyntheticTroop))) || m.stat.starts_with("Weapon") ||
+            m.stat.ends_with("DamageTaken") || m.stat.starts_with("EnemyResistance") || m.stat.starts_with("MinionAilment") ||
+            (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) || m.effectStat == "AuraEffect")
+            continue;
+        Mod own = m;
+        own.requiredTags |= bit(SkillTag::Minion);
+        troopDb.add(std::move(own));
+    }
+    if (build.weapons.empty() || normalizeText(build.weapons.front().slot).starts_with("off")) return;
+    for (const DamageRange& d : build.weapons.front().damage) {
+        minionWeapon.min += d.min;
+        minionWeapon.max += d.max;
+    }
+    if (minionWeapon.avg() > 0.0) r.breakdown.add("Troops", std::format("Isomorphic Arms: the Main-Hand Weapon adds {:.4g} Base Damage", minionWeapon.avg()));
 }
 
 void CalcContext::troopMods() {
@@ -666,6 +694,54 @@ void CalcContext::troopSkillMods() {
     }
 }
 
+// Minions' Spell Burst: your rules (owner, 2026-12-26; SpellBurst.cpp): each Minion charges its own in 2 s at base speed, whatever its
+// cap; its next Spell cast then spends every charge and casts the skill once more than that. A burst takes two cast times;
+// the second comes out of the skills the Minion casts in between, not of those with a cooldown or cast with your summon. Skills with a cooldown, channelled ones and those a line bars cannot. They have no charges but from
+// lines. ASSUMED: Persistent damage gains nothing from a second cast; Destructive Light Cannon can burst (Undercurrent bars only
+// the High Energy Beam); every burst cast counts as a use for what counts them (Nourishment, ailments); Summon Skills are
+// cast often enough for Golden Rein's most (Config "summon skills cast recently").
+void CalcContext::minionSpellBurst() {
+    cfg.vars.try_emplace("summon skills cast recently", kRecentlySeconds);
+    std::vector<std::size_t> casting, between;   // the skills that burst, and those that fill the Minion's time
+    double fixedRate = 0.0, betweenRate = 0.0, castTime = 0.0, betweenTime = 0.0, charges = 0.0, speed = 1.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const MainSkill::MinionSkill& ms = s.minions.skills[i];
+        if (perSecond[i] <= 0.0 || speeds[i] <= 0.0 || ms.triggeredOnly || ms.persistent) continue;
+        const bool fills = ms.cooldown <= 0.0 && !ms.withSummon && !ms.selfDestruct;
+        if (fills) {
+            between.push_back(i);
+            betweenTime += perSecond[i] / speeds[i];
+        }
+        const EvalContext mc = skillCtx(ms);
+        const bool barred = std::ranges::any_of(troopDb.mods(), [&](const Mod& m) {
+            return m.stat == "MinionNoSpellBurst" && troopDb.applies(m, mc) && (m.group == "enhanced" ? ms.enhanced : m.group == normalizeText(ms.name));
+        });
+        if (barred || !(ms.tags & bit(SkillTag::Spell)) || (ms.tags & bit(SkillTag::Channeled)) || ms.cooldown > 0.0 || ms.selfDestruct || ms.empower ||
+            ms.ultimate)
+            continue;
+        const double most = std::floor(troopDb.sum(ModType::Base, {"MaxSpellBurst"}, mc) + 1e-9);
+        if (most < 1.0) continue;
+        charges = most;
+        speed = (1.0 + troopDb.sum(ModType::Increased, {"SpellBurstChargeSpeed"}, mc) / 100.0) * troopDb.more({"SpellBurstChargeSpeed"}, mc);
+        casting.push_back(i);
+        (fills ? betweenRate : fixedRate) += perSecond[i];
+        castTime += perSecond[i] / speeds[i];
+    }
+    if (casting.empty() || speed <= 0.0) return;
+    const double recharge = kSpellBurstRechargeSeconds / speed;
+    const double lost = castTime / (betweenRate + fixedRate);   // a burst's second cast time
+    // `each` casts for one burst, the fewest that take a full recharge; `kept` of the casts in between are left.
+    double each = 0.0, kept = 1.0;
+    do {
+        each += 1.0;
+        if (betweenTime > 0.0) kept = std::max(0.0, (betweenTime - lost * fixedRate / each) / (betweenTime + lost * betweenRate / each));
+    } while (each < (recharge - 1e-9) * (betweenRate * kept + fixedRate));
+    const double casts = (each + charges) / each;
+    for (const std::size_t i : between) perSecond[i] *= kept;
+    for (const std::size_t i : casting) perSecond[i] *= casts;
+    r.breakdown.add("Troops", std::format("Minions' Spell Burst: {:g} charges, full every {:.3g} s: x{:.3f} casts", charges, recharge, casts));
+}
+
 // Counts the Minions' lines read, once their uses a second are known.
 //   Dark Advance: the share of the time a Dark Gate came in the last 4 s (its cycle, load/Skills.cpp summonCycles).
 //   Queen Ant: the Ultimates of every Magus in the last 4 s. ASSUMED: the other Magi use theirs as often as this skill's.
@@ -747,10 +823,10 @@ void CalcContext::troopHits() {
         }
         EvalContext tc = mc;
         tc.damageTypes = bit(ms.damageType);
-        const double baseDamage = s.minions.baseDamage * ms.baseDamagePct / 100.0;
+        const double share = ms.baseDamagePct / 100.0;
         DamageByType raw{};
-        raw[index(ms.damageType)] = {baseDamage + troopDb.sum(ModType::Base, {"AddedDamageMin"}, tc) * ms.addedDamageEffectiveness,
-                                     baseDamage + troopDb.sum(ModType::Base, {"AddedDamageMax"}, tc) * ms.addedDamageEffectiveness};
+        raw[index(ms.damageType)] = {(s.minions.baseDamage + minionWeapon.min) * share + troopDb.sum(ModType::Base, {"AddedDamageMin"}, tc) * ms.addedDamageEffectiveness,
+                                     (s.minions.baseDamage + minionWeapon.max) * share + troopDb.sum(ModType::Base, {"AddedDamageMax"}, tc) * ms.addedDamageEffectiveness};
         for (DamageType t : kAllDamageTypeList) {   // "Adds 4 - 6 Fire Damage to Minions": each type on its own
             EvalContext own = mc;
             own.damageTypes = bit(t);
@@ -979,6 +1055,11 @@ void CalcContext::troopSheet() {
         }
         {
             SheetStat& row = w.add("Overall", "Base Damage", std::format("{:g}", s.minions.baseDamage));
+            if (const double weapon = minionWeapon.avg(); weapon > 0.0) {
+                row.value = std::format("{:.4g}", s.minions.baseDamage + weapon);
+                row.sources.push_back({"Minion base", std::format("{:g}", s.minions.baseDamage)});
+                row.sources.push_back({"Main-Hand Weapon", std::format("{:.4g}", weapon)});
+            }
             if (levelFactor != 1.0)
                 row.sources.push_back({std::format("Levels past 20 (Lv. {})", s.level), std::format("x{:.3f} additional", levelFactor)});
         }

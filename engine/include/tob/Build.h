@@ -313,6 +313,7 @@ struct BuildState {
     Config config;
     MainSkill main;
     std::vector<WeaponStats> weapons;        // main hand first
+    std::vector<Mod> mainHandMods;           // the main-hand weapon's lines that are not local to it (Isomorphic Arms)
     std::vector<std::string> activeSkills;   // names, including the main skill
     // Each skill's level with its "+X Skill Level" modifiers, as the calculation uses it (the Skills tab shows it):
     // active and passive skills by name, supports as "<skill>|<support>".

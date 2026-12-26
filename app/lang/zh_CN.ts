@@ -2341,6 +2341,14 @@
         <source>Fortify stacks</source>
         <translation type="unfinished">御敌层数</translation>
     </message>
+    <message>
+        <source>Follower&apos;s Wilt stacks</source>
+        <translation type="unfinished">追随者施加的凋零层数</translation>
+    </message>
+    <message>
+        <source>Summon Skills cast recently</source>
+        <translation type="unfinished">最近施放召唤技能的次数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7240,6 +7248,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Minions&apos; Blessings: %1 Focus, %2 Agility, %3 Tenacity</source>
         <translation type="unfinished">召唤物的祝福：聚能 %1，灵动 %2，坚韧 %3</translation>
+    </message>
+    <message>
+        <source>Fire&apos;s Allure: %1 Scorch stacks, %2 enemy Fire Resistance</source>
+        <translation type="unfinished">引火上身：%1 层烧灼，敌人火焰抗性 %2</translation>
+    </message>
+    <message>
+        <source>Fire&apos;s Allure</source>
+        <translation type="unfinished">引火上身</translation>
+    </message>
+    <message>
+        <source>Focus Blessing, %1 stacks: %2 Physical Damage added</source>
+        <translation type="unfinished">聚能祝福，%1 层：附加 %2 点物理伤害</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Spell Burst: %1 charges, full every %2 s: %3 casts</source>
+        <translation type="unfinished">召唤物法术迸发：%1 层充能，每 %2 秒充满：施放次数 %3</translation>
+    </message>
+    <message>
+        <source>Main-Hand Weapon</source>
+        <translation type="unfinished">主手武器</translation>
+    </message>
+    <message>
+        <source>Isomorphic Arms: the Main-Hand Weapon adds %1 Base Damage</source>
+        <translation type="unfinished">同构武装：主手武器增加 %1 基础伤害</translation>
     </message>
 </context>
 <context>

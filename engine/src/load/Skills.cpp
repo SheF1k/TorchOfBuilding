@@ -743,6 +743,53 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
     }
 }
 
+// Wriggling Tango: "Every 10 s, gains the following effects in turn: The Main Skill is supported by Lv. 20 Blind and Wind
+// Projectiles. Main Skill is supported by Lv. 20 Increased Area and Slow Projectile.": each pair has an equal share of the time.
+// A pair's additional damage multiplies and the pairs' average is one multiplier; its other lines count at their share. A
+// support that cannot support the skill, or is already on it, gives nothing. ASSUMED: they gain level bonuses, as gear's other
+// supports do; nothing times a burst into the better turn.
+void supportsInTurn(BuildState& b, const GameData& data, const nlohmann::json& socketed, const std::string& skill, TagMask tags) {
+    std::map<std::string, std::vector<std::pair<std::string, double>>> bySource;
+    for (const Mod& m : b.mods.mods())
+        if (m.stat == "SupportMainSkillInTurn" && b.mods.applies(m, EvalContext{tags, 0, &b.config, skill, nullptr})) bySource[m.source].emplace_back(m.group, m.value);
+    for (const auto& [source, turns] : bySource) {
+        const double share = 1.0 / static_cast<double>(turns.size());
+        double damage = 0.0;
+        for (const auto& [pair, level] : turns) {
+            const auto bar = pair.find('|');
+            double factor = 1.0;
+            for (const std::string& name : {pair.substr(0, bar), pair.substr(bar + 1)}) {
+                const nlohmann::json* card = data.skill(name);
+                if (!card) continue;
+                const std::string support = card->value("name", name), family = skillFamily(data.skills, support);
+                if (supportFits(data.skills, skill, support) == SupportFit::DoesNotFit ||
+                    std::ranges::any_of(socketed, [&](const nlohmann::json& s) { return s.is_object() && skillFamily(data.skills, s.value("name", "")) == family; }))
+                    continue;
+                const int supportLevel = skillLevel(b, bit(SkillTag::Support) | cardTags(*card), static_cast<int>(level));
+                for (const auto& l : levelText(*card, supportLevel)) {
+                    const std::size_t before = b.mods.mods().size();
+                    addLine(b, l.get<std::string>(), source + " (" + support + ")", {.scope = skill});
+                    for (std::size_t i = before; i < b.mods.mods().size(); ++i) {
+                        Mod& m = b.mods.mutableMods()[i];
+                        const bool plain = m.stat == "Damage" && m.type == ModType::Additional && !m.per && m.conditions.empty();
+                        if (plain) factor *= 1.0 + m.value / 100.0;
+                        m.value *= plain ? 0.0 : share;
+                    }
+                }
+            }
+            damage += share * (factor - 1.0) * 100.0;
+        }
+        if (damage == 0.0) continue;
+        Mod m;
+        m.stat = "Damage";
+        m.type = ModType::Additional;
+        m.value = damage;
+        m.skillScope = skill;
+        m.source = source;
+        b.mods.add(std::move(m));
+    }
+}
+
 // Returns whether the skill is an Aura (for "when affected by 5 or more Auras").
 bool loadAura(BuildState& b, const GameData& data, const std::string& name, int level, const std::string& source) {
     const nlohmann::json* card = data.skill(name);
@@ -1313,6 +1360,7 @@ void LoadContext::activeSkillCards() {
             minions = troops(*card, minions);
         }
         loadSupports(b, data, supports, name, name.starts_with("Module:") ? minions : 1);
+        if (name == realMain) supportsInTurn(b, data, supports, name, tags);
         // A Synthetic Troop Module's affixes (set in the Skills tab; tlidb hover text in module_affixes.json): what its
         // minions give you and their Infiltration on the enemy count for you, and the minions' own stats count for this
         // skill's troops (SkillDps).

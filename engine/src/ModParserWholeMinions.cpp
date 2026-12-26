@@ -1946,6 +1946,88 @@ static void addFortifyAndMinionBlessingRules(std::vector<Rule>& r) {
                      }});
 }
 
+// Damage lines once passed over as "no effect" (coverage, ninth set, 2026-12-26).
+static void addPassedOverRules(std::vector<Rule>& r) {
+    // The core talent on the Arcanist panel and its slate: each Focus Blessing stack adds that share of Max Mana as Physical
+    // Damage in place of its +5% additional damage (Blessings.cpp blessingEffects).
+    r.push_back(Rule{re(R"(^changes the base effect of focus blessing to: adds physical damage equal to ([\d.]+)% of max mana to attacks and spells$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FocusBase", ModType::Override, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Isomorphic Arms (God of Machines): Troops.cpp mainHandForMinions.
+    r.push_back(Rule{re(R"(^minions gain the main-hand weapon's bonuses(?: ?\(.*\))?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionsGainMainHand", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    // Fire's Allure (prism core): with its "Inflicts Scorch instead of Ignite" (Ailments.cpp).
+    r.push_back(Rule{re(R"(^nearby enemies within [\d.]+ ?m -([\d.]+)% fire resistance for each stack of scorch on them$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ScorchFireResistance", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Robin Hood Rampaging Rat (follower): a debuff on the enemy. ASSUMED: up all the time (its Projectile Skills crit once a second).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional damage taken by enemies for [\d.]+ ?s when a projectile skill lands a critical strike$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("DamageTaken", ModType::Additional, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Wriggling Tango: two pairs of supports on the Main Skill in turn (Skills.cpp supportsInTurn). One mod a turn, group = "a|b".
+    r.push_back(Rule{re(R"(^every [\d.]+ ?s, gains the following effects in turn: (?:the )?main skill is supported by lv\. (\d+) (.+?) and (.+?)\. (?:the )?main skill is supported by lv\. (\d+) (.+?) and (.+?)\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (int i : {1, 4}) {
+                             Mod mod = make("SupportMainSkillInTurn", ModType::Base, std::stod(m[i].str()));
+                             mod.group = m[i + 1].str() + "|" + m[i + 2].str();
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    // Bubo Plague (follower): each stack of its own Wilt on the enemy, multiplying (owner, 2026-12-26).
+    r.push_back(Rule{re(R"(^inflicted wilt gains an additional effect: \+?([\d.]+)% additional non-erosion damage taken(?: \(multiplies\))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("DamageTaken", ModType::Additional, std::stod(m[1].str()));
+                         mod.damageTypes = kElementalMask | bit(DamageType::Physical);
+                         mod.per = PerStat{.var = "follower wilt stacks", .multiplies = true, .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Minions' Spell Burst (Troops.cpp minionSpellBurst): Rat Herder's Golden Rein, Grim Phantom's Undercurrent.
+    r.push_back(Rule{re(R"(^\+?(\d+)(?: to)? minion max spell burst(?: every time a summon skill is cast recently, up to \+?(\d+))?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MaxSpellBurst", ModType::Base, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion);
+                         if (m[2].matched) mod.per = PerStat{.var = "summon skills cast recently", .limit = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?(\d+) spell burst upper limit for minions(?: summoned by the supported skill)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MaxSpellBurst", ModType::Base, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^the (?:enhanced skills of|(.+?) cast by) minions(?: summoned by the supported skill)? can't activate spell burst$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MinionNoSpellBurst", ModType::Flag, 1.0);
+                         mod.requiredTags = bit(SkillTag::Minion);
+                         mod.group = m[1].matched ? m[1].str() : "enhanced";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Steel Vanguard's Dirge (Gear.cpp grantedDews).
+    r.push_back(Rule{re(R"(^you have lv\. (\d+) (\w+ dew) and (\w+ dew)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (int i : {2, 3}) {
+                             Mod mod = make("GrantDew", ModType::Base, std::stod(m[1].str()));
+                             mod.group = m[i].str();
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+}
+
 // The owner's rulings of 2026-12-23 on the fourth set, from clips.
 // Coverage pass, 2026-12-26.
 static void addCoverageRules12(std::vector<Rule>& r) {
@@ -2233,6 +2315,7 @@ static void addMinionGapRules(std::vector<Rule>& r) {
 void addMinionLineRules(std::vector<Rule>& r) {
     addMinionGapRules(r);
     addFortifyAndMinionBlessingRules(r);
+    addPassedOverRules(r);
     addFollowerDebuffRules(r);
     addCoverageRules12(r);
     addCoverageRules11(r);

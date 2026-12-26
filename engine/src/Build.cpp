@@ -296,6 +296,7 @@ void load::LoadContext::run() {
     auraAllies();   // Skills.cpp
     ignitedSelf();   // Config.cpp
     realmBeyondReach();   // Gear.cpp
+    grantedDews();   // Gear.cpp
     triggeredSkills();   // Skills.cpp
     activeSkillCards();   // Skills.cpp
     mainSkillTags();   // Skills.cpp

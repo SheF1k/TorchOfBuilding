@@ -56,6 +56,7 @@ void LoadContext::followerLines() {
             b.config.vars.try_emplace("follower steep strikes recently", f["steep_strikes_recently"].get<double>());
         if (f.contains("sweep_slashes_recently"))
             b.config.vars.try_emplace("follower sweep slashes recently", f["sweep_slashes_recently"].get<double>());
+        if (f.contains("wilt_stacks")) b.config.vars.try_emplace("follower wilt stacks", f["wilt_stacks"].get<double>());
         if (f.contains("max_spell_burst") && !b.config.var("follower max spell burst"))
             b.config.vars["follower max spell burst"] = f["max_spell_burst"].get<double>();
         for (const auto& a : arr(f, "ailments")) b.externalAilments.push_back(a.get<std::string>());
