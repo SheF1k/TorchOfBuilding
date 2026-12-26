@@ -1,7 +1,7 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
 // window, the Crafter, the Skills, Hero, Talents, Slates, Pactspirits, Follower and Config tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
-#include "window_check.h"
+#include "window_check_language.h"
 
 #include "ConfigPage.h"
 #include "CraftBoard.h"
@@ -61,9 +61,9 @@
 #include <memory>
 #include <set>
 
-namespace {
+namespace langcheck {
 
-using windowcheck::Check;
+namespace {
 
 // Names that stay as they are: files, programs, what is typed in English, and units.
 QString withoutKnown(QString text) {
@@ -74,6 +74,8 @@ QString withoutKnown(QString text) {
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
+} // namespace
+
 bool english(const QString& text) {
     static const QRegularExpression word("[A-Za-z]{2,}");
     return withoutKnown(text).contains(word);
@@ -103,13 +105,51 @@ QStringList textsIn(const QWidget& page, bool shownOnly) {
     return out;
 }
 
-void checkPage(const QWidget& page, const QString& what, const Check& check, bool shownOnly = false, int least = 5) {
+void checkPage(const QWidget& page, const QString& what, const Check& check, bool shownOnly, int least) {
     const QStringList texts = textsIn(page, shownOnly);
     QStringList left;
     for (const QString& t : texts)
         if (english(t)) left << "\"" + t + "\"";
     check(texts.size() >= least && left.isEmpty(), QString("%1: %2 texts, none in English %3").arg(what).arg(texts.size()).arg(left.join(", ")));
 }
+
+nlohmann::json openedBuild() {
+    QFile file(QSettings().value("recentBuilds").toStringList().value(0));
+    return file.open(QIODevice::ReadOnly) ? nlohmann::json::parse(file.readAll().toStdString(), nullptr, false) : nlohmann::json();
+}
+
+bool translatedText(const nlohmann::json& json) {
+    return QString::fromStdString(json.dump()).contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]"));
+}
+
+void showTab(MainWindow& w, const QString& name) {
+    for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
+        if (tabs->objectName() == "editTabs")
+            for (int i = 0; i < tabs->count(); ++i)
+                if (tabs->tabBar()->tabData(i).toString() == name) tabs->setCurrentIndex(i);
+    QApplication::processEvents();
+}
+
+// The offscreen platform knows no fonts: for pictures, the ones the real window has (lang::start).
+void useRealFonts(MainWindow& w) {
+    const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
+    for (const char* file : {"segoeui.ttf", "msyh.ttc", "msyhbd.ttc"}) QFontDatabase::addApplicationFont(fonts.filePath(file));
+    QFont font("Segoe UI", 9);
+    font.setFamilies({"Segoe UI", "Microsoft YaHei"});
+    QApplication::setFont(font);
+    for (QWidget* widget : w.findChildren<QWidget*>()) {   // those that took a font of their own before
+        QFont own = widget->font();
+        own.setFamilies(font.families());
+        widget->setFont(own);
+    }
+    QApplication::processEvents();
+}
+
+} // namespace langcheck
+
+namespace {
+
+using namespace langcheck;
 
 void checkLines(const Check& check) {
     QStringList numbers;
@@ -120,15 +160,6 @@ void checkLines(const Check& check) {
     check(taken.contains("-30%") && !english(taken), "a line whose range is below zero is found by its roll: " + taken);
     check(lang::name("Belt") == QString::fromUtf8(lang::running() == "ru" ? "Пояс" : "腰带"), "gear types have their names");
     check(lang::line("No such line 5") == "No such line 5", "a line without a translation stays as it is");
-}
-
-nlohmann::json openedBuild() {
-    QFile file(QSettings().value("recentBuilds").toStringList().value(0));
-    return file.open(QIODevice::ReadOnly) ? nlohmann::json::parse(file.readAll().toStdString(), nullptr, false) : nlohmann::json();
-}
-
-bool translatedText(const nlohmann::json& json) {
-    return QString::fromStdString(json.dump()).contains(QRegularExpression("[\\p{Han}\\p{Cyrillic}]"));
 }
 
 // The New item window and the Crafter on each kind of item: nothing in English, and the item as in English.
@@ -328,14 +359,6 @@ void checkMain(MainWindow& w, const Check& check, const QString& shots) {
         if (auto* report = w.findChild<QDialog*>("reportDialog"); report && !seen) look(report);
         check(seen, QString("the menu entry opens its window: ") + name);
     }
-}
-
-void showTab(MainWindow& w, const QString& name) {
-    for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
-        if (tabs->objectName() == "editTabs")
-            for (int i = 0; i < tabs->count(); ++i)
-                if (tabs->tabBar()->tabData(i).toString() == name) tabs->setCurrentIndex(i);
-    QApplication::processEvents();
 }
 
 // How much of skills.json's text the game's own translation covers; what it leaves in English goes in the report.
@@ -1486,21 +1509,6 @@ void checkConfig(MainWindow& w, const Check& check, QStringList& lines, const QS
     checkPage(*page, "Custom modifiers and Position", check, true);
     check(page->parsedLinesShown().size() == 3, "each Custom modifier line says what it gives: " + page->parsedLinesShown().join("; "));
     save("config_lines");
-}
-
-// The offscreen platform knows no fonts: for pictures, the ones the real window has (lang::start).
-void useRealFonts(MainWindow& w) {
-    const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
-    for (const char* file : {"segoeui.ttf", "msyh.ttc", "msyhbd.ttc"}) QFontDatabase::addApplicationFont(fonts.filePath(file));
-    QFont font("Segoe UI", 9);
-    font.setFamilies({"Segoe UI", "Microsoft YaHei"});
-    QApplication::setFont(font);
-    for (QWidget* widget : w.findChildren<QWidget*>()) {   // those that took a font of their own before
-        QFont own = widget->font();
-        own.setFamilies(font.families());
-        widget->setFont(own);
-    }
-    QApplication::processEvents();
 }
 
 } // namespace

@@ -184,6 +184,8 @@ add_library(tob_app_main OBJECT
     window_check_dummy.cpp
     window_check_import.cpp
     window_check_language.cpp
+    window_check_language.h
+    window_check_language_results.cpp
     window_check_loadouts.cpp
     window_check_netherrealm.cpp
     window_check_notes.cpp
@@ -259,7 +261,8 @@ if(Qt6LinguistTools_FOUND)
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
-        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp -ts ${tob_ts}
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
+        NotesPage.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")

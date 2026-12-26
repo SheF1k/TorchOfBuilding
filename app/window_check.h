@@ -73,6 +73,7 @@ void reopenStart(MainWindow& w, const Check& check, QStringList& lines);
 void restart(MainWindow& w, const Check& check, QStringList& lines);
 void configExit(MainWindow& w, const Check& check, QStringList& lines);
 void language(MainWindow& w, const Check& check, QStringList& lines);
-void languageTabs(MainWindow& w, const Check& check, QStringList& lines);   // its second half
+void languageTabs(MainWindow& w, const Check& check, QStringList& lines);      // its second part
+void languageResults(MainWindow& w, const Check& check, QStringList& lines);   // and its third
 
 } // namespace windowcheck

@@ -5766,6 +5766,81 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>NotesPage</name>
+    <message>
+        <source>Amber</source>
+        <translation type="unfinished">琥珀色</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation type="unfinished">红色</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation type="unfinished">绿色</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation type="unfinished">蓝色</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation type="unfinished">紫色</translation>
+    </message>
+    <message>
+        <source>Bold (Ctrl+B)</source>
+        <translation type="unfinished">粗体（Ctrl+B）</translation>
+    </message>
+    <message>
+        <source>Italic (Ctrl+I)</source>
+        <translation type="unfinished">斜体（Ctrl+I）</translation>
+    </message>
+    <message>
+        <source>Underline (Ctrl+U)</source>
+        <translation type="unfinished">下划线（Ctrl+U）</translation>
+    </message>
+    <message>
+        <source>Default colour</source>
+        <translation type="unfinished">默认颜色</translation>
+    </message>
+    <message>
+        <source>%1 text</source>
+        <translation type="unfinished">%1文字</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation type="unfinished">列表</translation>
+    </message>
+    <message>
+        <source>Bullet list</source>
+        <translation type="unfinished">项目符号列表</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">清除</translation>
+    </message>
+    <message>
+        <source>Clear formatting: plain text, no list</source>
+        <translation type="unfinished">清除格式：纯文本，无列表</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">笔记</translation>
+    </message>
+    <message>
+        <source>Notes for the %1 tab</source>
+        <translation type="unfinished">“%1”标签页的笔记</translation>
+    </message>
+    <message>
+        <source>Notes for the %1 tab: what to pick here and why. They are saved with the build, go with it when it is shared, and are the same in every loadout.</source>
+        <translation type="unfinished">“%1”标签页的笔记：这里该选什么、为什么。笔记随构筑一起保存，分享时一并带上，在每个方案中都相同。</translation>
+    </message>
+    <message>
+        <source>Notes on other tabs too: %1</source>
+        <translation type="unfinished">其他标签页也有笔记：%1</translation>
+    </message>
+</context>
+<context>
     <name>PactEditor</name>
     <message>
         <source>Magic</source>

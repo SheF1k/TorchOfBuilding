@@ -5766,6 +5766,81 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>NotesPage</name>
+    <message>
+        <source>Amber</source>
+        <translation type="unfinished">янтарный</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation type="unfinished">красный</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation type="unfinished">зелёный</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation type="unfinished">Синяя</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation type="unfinished">фиолетовый</translation>
+    </message>
+    <message>
+        <source>Bold (Ctrl+B)</source>
+        <translation type="unfinished">Полужирный (Ctrl+B)</translation>
+    </message>
+    <message>
+        <source>Italic (Ctrl+I)</source>
+        <translation type="unfinished">Курсив (Ctrl+I)</translation>
+    </message>
+    <message>
+        <source>Underline (Ctrl+U)</source>
+        <translation type="unfinished">Подчёркнутый (Ctrl+U)</translation>
+    </message>
+    <message>
+        <source>Default colour</source>
+        <translation type="unfinished">Обычный цвет</translation>
+    </message>
+    <message>
+        <source>%1 text</source>
+        <translation type="unfinished">Цвет текста: %1</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation type="unfinished">Список</translation>
+    </message>
+    <message>
+        <source>Bullet list</source>
+        <translation type="unfinished">Маркированный список</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Сбросить</translation>
+    </message>
+    <message>
+        <source>Clear formatting: plain text, no list</source>
+        <translation type="unfinished">Убрать оформление: простой текст без списка</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation type="unfinished">Заметки</translation>
+    </message>
+    <message>
+        <source>Notes for the %1 tab</source>
+        <translation type="unfinished">Заметки к вкладке «%1»</translation>
+    </message>
+    <message>
+        <source>Notes for the %1 tab: what to pick here and why. They are saved with the build, go with it when it is shared, and are the same in every loadout.</source>
+        <translation type="unfinished">Заметки к вкладке «%1»: что здесь выбрать и почему. Они сохраняются вместе со сборкой, передаются с ней и одинаковы во всех её вариантах.</translation>
+    </message>
+    <message>
+        <source>Notes on other tabs too: %1</source>
+        <translation type="unfinished">Заметки есть и на других вкладках: %1</translation>
+    </message>
+</context>
+<context>
     <name>PactEditor</name>
     <message>
         <source>Magic</source>

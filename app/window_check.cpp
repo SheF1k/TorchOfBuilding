@@ -133,7 +133,9 @@ void startWindowCheck(MainWindow& w) {
     const auto run = set("TOB_UITEST_RECOVER")       ? recovery
                      : set("TOB_UITEST_THEMES")      ? themeSwitches
                      : set("TOB_UITEST_CONFIG_EXIT") ? configExit
-                     : set("TOB_UITEST_LANGUAGE")    ? (qEnvironmentVariable("TOB_UITEST_LANGUAGE") == "tabs" ? languageTabs : language)
+                     : set("TOB_UITEST_LANGUAGE")    ? (qEnvironmentVariable("TOB_UITEST_LANGUAGE") == "tabs"      ? languageTabs
+                                                        : qEnvironmentVariable("TOB_UITEST_LANGUAGE") == "results" ? languageResults
+                                                                                                                   : language)
                      : set("TOB_UITEST_REOPEN")      ? reopenStart
                      : set("TOB_UITEST_RESTART")     ? restart
                      : set("TOB_UITEST_FRESH")       ? freshStart
