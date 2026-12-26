@@ -1,8 +1,9 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills, Hero, Talents, Slates, Pactspirits and Follower tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills, Hero, Talents, Slates, Pactspirits, Follower and Config tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
+#include "ConfigPage.h"
 #include "CraftBoard.h"
 #include "CraftDialog.h"
 #include "DpsStrip.h"
@@ -16,12 +17,15 @@
 #include "MainWindow.h"
 #include "NewItemWizard.h"
 #include "PactEditor.h"
+#include "PositionBox.h"
 #include "PrismDialog.h"
 #include "SettingsDialog.h"
 #include "SkillCard.h"
 #include "SkillPicker.h"
 #include "SlateEditor.h"
 #include "TalentEditor.h"
+
+#include "tob/ModParser.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -30,6 +34,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEnterEvent>
 #include <QEvent>
 #include <QFile>
 #include <QFontDatabase>
@@ -1390,6 +1395,99 @@ void checkFollower(MainWindow& w, const nlohmann::json& build, const Check& chec
     page.hide();
 }
 
+// The words of every Config name: the table's, and those only a game line brings (worded from the name).
+void checkConfigNames(const Check& check, QStringList& lines) {
+    std::set<std::string> flags, vars;
+    for (QString line : lang::knownLines())
+        for (const tob::Mod& m : tob::parseModLine(line.replace('#', '3').toStdString()).mods) {
+            for (const tob::Condition& c : m.conditions) {
+                if (!c.flag.empty()) flags.insert(c.flag);
+                if (!c.var.empty()) vars.insert(c.var);
+            }
+            if (m.per) vars.insert(m.per->var);
+        }
+    for (const std::string& name : configNames()) flags.insert(name);
+    std::set<QString> left;
+    int names = 0;
+    for (const auto& [list, isFlag] : {std::pair{&flags, true}, std::pair{&vars, false}})
+        for (const std::string& name : *list) {
+            if (configNameIsInternal(name, isFlag) || name.find(" + ") != std::string::npos) continue;
+            ++names;
+            const QString label = describeConfig(name, isFlag).label;
+            if (english(configLabelShown(name, label))) left.insert(label);
+        }
+    // A few are pieces of a sentence the parser took whole ("... source:hero trait"): no words for those.
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(names > 250 && left.size() <= 12, QString("Config: the words of %1 of %2 options are translated").arg(names - static_cast<int>(left.size())).arg(names));
+}
+
+// The Config tab with all its options, one pointed at, Custom modifiers and the Position box.
+void checkConfig(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "config");
+    auto* page = w.findChild<ConfigPage*>();
+    auto* showAll = page ? page->findChild<QPushButton*>("showAll") : nullptr;
+    auto* search = page ? page->findChild<QLineEdit*>("configSearch") : nullptr;
+    auto* hoverLine = page ? page->findChild<QLabel*>("hoverLine") : nullptr;
+    check(showAll && search && hoverLine, "the Config tab is there");
+    if (!showAll || !search || !hoverLine) return;
+    const auto wait = [](const std::function<bool()>& done) {
+        for (int i = 0; i < 400 && !done(); ++i) {
+            QThread::msleep(20);
+            QApplication::processEvents();
+        }
+        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QApplication::processEvents();
+    };
+    const auto save = [&](const QString& name) {
+        if (!shots.isEmpty()) w.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    wait([&] { return !page->relevanceBusy(); });
+    checkPage(*page, "the Config tab", check, true);
+    save("config");
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Config tab changes nothing in the build");
+    checkConfigNames(check, lines);
+    showAll->setChecked(true);
+    wait([] { return true; });
+    checkPage(*page, "Show all configurations", check, true, 100);
+
+    // Each row pointed at: the switch's or value's what-ifs (the first ones wait for their DPS).
+    std::set<QString> wrong;
+    int rows = 0;
+    for (ConfigRow* row : page->findChildren<ConfigRow*>()) {
+        if (row->isHidden()) continue;
+        QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5));
+        QApplication::sendEvent(row, &enter);
+        if (rows < 3) wait([&] { return !hoverLine->text().contains(QString::fromUtf8("…")); });
+        if (rows == 2) save("config_all");
+        if (english(hoverLine->text())) wrong.insert(hoverLine->text());
+        QEvent leave(QEvent::Leave);
+        QApplication::sendEvent(row, &leave);
+        ++rows;
+    }
+    check(rows > 60 && wrong.empty(), QString("%1 options pointed at, none in English ").arg(rows) + QStringList(wrong.begin(), wrong.end()).join(", "));
+
+    // Either language's words find an option; the boxes below too.
+    const auto shown = [&](const QString& text) {
+        search->setText(text);
+        return page->shownNames().size();
+    };
+    const bool ru = lang::running() == "ru";
+    const auto other = shown(QString::fromUtf8(ru ? "враг" : "敌人")), en = shown("enemy");
+    const bool position = (shown(QString::fromUtf8(ru ? "позиция" : "位置")), page->positionBox()->isVisibleTo(page));
+    shown({});
+    check(other > 0 && en > 0 && position, QString("the search finds %1 options by the translated word, %2 by the English one, and the Position box").arg(other).arg(en));
+    showAll->setChecked(false);
+
+    // Custom modifiers: a line that counts, a comment and one no rule reads; and where you stand, set.
+    page->extraLines()->setPlainText("+50% additional damage\n# note\nno such affix");
+    emit page->positionBox()->edited(PlayerPosition{3.0});
+    wait([&] { return !page->parsedLinesBusy() && page->parsedLinesShown().join(' ').contains("| +"); });
+    checkPage(*page, "Custom modifiers and Position", check, true);
+    check(page->parsedLinesShown().size() == 3, "each Custom modifier line says what it gives: " + page->parsedLinesShown().join("; "));
+    save("config_lines");
+}
+
 // The offscreen platform knows no fonts: for pictures, the ones the real window has (lang::start).
 void useRealFonts(MainWindow& w) {
     const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
@@ -1418,6 +1516,7 @@ void windowcheck::languageTabs(MainWindow& w, const Check& check, QStringList& l
     checkSlates(w, build, check, lines, dir);
     checkPacts(w, build, check, lines, dir);
     checkFollower(w, build, check, lines, dir);
+    checkConfig(w, check, lines, dir);   // last: it edits the open build
 }
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {

@@ -113,6 +113,2189 @@
     </message>
 </context>
 <context>
+    <name>ConfigPage</name>
+    <message>
+        <source>Game&apos;s damage cap (15T per second)</source>
+        <translation type="unfinished">Предел урона игры (15T в секунду)</translation>
+    </message>
+    <message>
+        <source>Damage cap per 0.2 s window (3T)</source>
+        <translation type="unfinished">Предел урона за каждые 0.2 сек. (3T)</translation>
+    </message>
+    <message>
+        <source>Fight length (s, 0 = endless)</source>
+        <translation type="unfinished">Длительность боя (сек., 0 = без конца)</translation>
+    </message>
+    <message>
+        <source>Character level</source>
+        <translation type="unfinished">Уровень персонажа</translation>
+    </message>
+    <message>
+        <source>Weakness Infiltration minion bug</source>
+        <translation type="unfinished">Ошибка «Пробития слабостей» с миньонами</translation>
+    </message>
+    <message>
+        <source>Whirlwind Blade Shotgun bug (every blade falls off)</source>
+        <translation type="unfinished">Ошибка дробовика «Танцующих лезвий» (ослаблено каждое лезвие)</translation>
+    </message>
+    <message>
+        <source>Whirlwind Blade flight to the dummy (s)</source>
+        <translation type="unfinished">Полет «Танцующих лезвий» до манекена (сек.)</translation>
+    </message>
+    <message>
+        <source>Chilling Spike large blades hitting the dummy</source>
+        <translation type="unfinished">Больших лезвий «Покалывания», попадающих в манекен</translation>
+    </message>
+    <message>
+        <source>Sparkle hits a cast</source>
+        <translation type="unfinished">Попаданий «Блеска» за применение</translation>
+    </message>
+    <message>
+        <source>Afterwave second Voltage&apos;s share of one (0-1)</source>
+        <translation type="unfinished">Доля второго электропотенциала «Отголоска» (0-1)</translation>
+    </message>
+    <message>
+        <source>Frames between Tangle casts</source>
+        <translation type="unfinished">Кадров между применениями сплетений</translation>
+    </message>
+    <message>
+        <source>Standing still while attacking</source>
+        <translation type="unfinished">Стоите на месте при атаке</translation>
+    </message>
+    <message>
+        <source>Moved recently</source>
+        <translation type="unfinished">Недавно двигались</translation>
+    </message>
+    <message>
+        <source>Moved more than 5 m recently</source>
+        <translation type="unfinished">Недавно прошли более 5 м</translation>
+    </message>
+    <message>
+        <source>Metres moved recently</source>
+        <translation type="unfinished">Пройдено метров недавно</translation>
+    </message>
+    <message>
+        <source>Metres moved per second</source>
+        <translation type="unfinished">Метров в секунду</translation>
+    </message>
+    <message>
+        <source>Are you constantly moving?</source>
+        <translation type="unfinished">Вы постоянно двигаетесь?</translation>
+    </message>
+    <message>
+        <source>Used a Mobility Skill recently</source>
+        <translation type="unfinished">Недавно применен навык мобильности</translation>
+    </message>
+    <message>
+        <source>Mobility Skills cast recently</source>
+        <translation type="unfinished">Навыков мобильности применено недавно</translation>
+    </message>
+    <message>
+        <source>Mobility Skill cast time (s)</source>
+        <translation type="unfinished">Время применения навыка мобильности (сек.)</translation>
+    </message>
+    <message>
+        <source>Dual wielding</source>
+        <translation type="unfinished">Парное оружие</translation>
+    </message>
+    <message>
+        <source>On Low Life</source>
+        <translation type="unfinished">Низкая жизнь</translation>
+    </message>
+    <message>
+        <source>Taking Damage Over Time</source>
+        <translation type="unfinished">Получаете постепенный урон</translation>
+    </message>
+    <message>
+        <source>Life lost (%)</source>
+        <translation type="unfinished">Потеряно жизни (%)</translation>
+    </message>
+    <message>
+        <source>Missing Life (%)</source>
+        <translation type="unfinished">Недостающая жизнь (%)</translation>
+    </message>
+    <message>
+        <source>Lost Life recently</source>
+        <translation type="unfinished">Недавно теряли жизнь</translation>
+    </message>
+    <message>
+        <source>Taken damage recently</source>
+        <translation type="unfinished">Недавно получали урон</translation>
+    </message>
+    <message>
+        <source>Blocked recently</source>
+        <translation type="unfinished">Недавно блокировали</translation>
+    </message>
+    <message>
+        <source>Dealt a Critical Strike recently</source>
+        <translation type="unfinished">Недавно нанесли крит</translation>
+    </message>
+    <message>
+        <source>Defeated an enemy recently</source>
+        <translation type="unfinished">Недавно убили врага</translation>
+    </message>
+    <message>
+        <source>Used a Restoration Skill recently</source>
+        <translation type="unfinished">Недавно применен навык восстановления</translation>
+    </message>
+    <message>
+        <source>Cast a Sentry Skill recently</source>
+        <translation type="unfinished">Недавно применен навык часового</translation>
+    </message>
+    <message>
+        <source>You are Ignited</source>
+        <translation type="unfinished">Вы подожжены</translation>
+    </message>
+    <message>
+        <source>An Elixir Skill is active</source>
+        <translation type="unfinished">Действует навык зелья</translation>
+    </message>
+    <message>
+        <source>Elixir Skills cast recently</source>
+        <translation type="unfinished">Навыков зелья применено недавно</translation>
+    </message>
+    <message>
+        <source>Focus Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения концентрации</translation>
+    </message>
+    <message>
+        <source>Agility Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения ловкости</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения упорства</translation>
+    </message>
+    <message>
+        <source>Fortitude stacks</source>
+        <translation type="unfinished">Слои Жесткости</translation>
+    </message>
+    <message>
+        <source>Fervor</source>
+        <translation type="unfinished">Рвение</translation>
+    </message>
+    <message>
+        <source>Fervor Rating</source>
+        <translation type="unfinished">Показатель рвения</translation>
+    </message>
+    <message>
+        <source>Blur Rating</source>
+        <translation type="unfinished">Показатель затуманенности</translation>
+    </message>
+    <message>
+        <source>Hasten</source>
+        <translation type="unfinished">Проворность</translation>
+    </message>
+    <message>
+        <source>Barrier active</source>
+        <translation type="unfinished">Действует Барьер</translation>
+    </message>
+    <message>
+        <source>Hardened Barrier active</source>
+        <translation type="unfinished">Действует Укрепленный барьер</translation>
+    </message>
+    <message>
+        <source>At least 3 stacks of Deflection</source>
+        <translation type="unfinished">Не менее 3 слоев Отклонения</translation>
+    </message>
+    <message>
+        <source>Unique Kismets installed</source>
+        <translation type="unfinished">Установлено разных судеб</translation>
+    </message>
+    <message>
+        <source>Attack Aggression</source>
+        <translation type="unfinished">Экстремизм (атаки)</translation>
+    </message>
+    <message>
+        <source>You have Minions</source>
+        <translation type="unfinished">У вас есть миньоны</translation>
+    </message>
+    <message>
+        <source>Mana and Life sealed</source>
+        <translation type="unfinished">Мана и жизнь запечатаны</translation>
+    </message>
+    <message>
+        <source>Selves of All Realms active</source>
+        <translation type="unfinished">Действует «Я всех своих я»</translation>
+    </message>
+    <message>
+        <source>Frost Shield active</source>
+        <translation type="unfinished">Действует Морозный щит</translation>
+    </message>
+    <message>
+        <source>Pure Heart active</source>
+        <translation type="unfinished">Действует Сердце орхидеи</translation>
+    </message>
+    <message>
+        <source>Energy Shield active</source>
+        <translation type="unfinished">Энергощит действует</translation>
+    </message>
+    <message>
+        <source>Standing still for gear-triggered skills</source>
+        <translation type="unfinished">Стоите на месте ради навыков от снаряжения</translation>
+    </message>
+    <message>
+        <source>Auras affecting you</source>
+        <translation type="unfinished">Аур, действующих на вас</translation>
+    </message>
+    <message>
+        <source>Warcries cast recently</source>
+        <translation type="unfinished">Боевых кличей применено недавно</translation>
+    </message>
+    <message>
+        <source>Skills cast recently</source>
+        <translation type="unfinished">Навыков применено недавно</translation>
+    </message>
+    <message>
+        <source>Hits recently</source>
+        <translation type="unfinished">Попаданий недавно</translation>
+    </message>
+    <message>
+        <source>Life consumed recently</source>
+        <translation type="unfinished">Израсходовано жизни недавно</translation>
+    </message>
+    <message>
+        <source>Time after entering Low Life (0 to 1)</source>
+        <translation type="unfinished">Доля времени после перехода к низкой жизни (0-1)</translation>
+    </message>
+    <message>
+        <source>Life points consumed recently</source>
+        <translation type="unfinished">Очков жизни израсходовано недавно</translation>
+    </message>
+    <message>
+        <source>Mana consumed recently</source>
+        <translation type="unfinished">Израсходовано маны недавно</translation>
+    </message>
+    <message>
+        <source>Focus Pts gained recently</source>
+        <translation type="unfinished">Очков средоточения получено недавно</translation>
+    </message>
+    <message>
+        <source>Projectiles fired recently</source>
+        <translation type="unfinished">Снарядов выпущено недавно</translation>
+    </message>
+    <message>
+        <source>Breeze stacks</source>
+        <translation type="unfinished">Слои Ветерка</translation>
+    </message>
+    <message>
+        <source>Stalker active</source>
+        <translation type="unfinished">Действует состояние сталкера</translation>
+    </message>
+    <message>
+        <source>Hunting Instinct uptime (0 to 1)</source>
+        <translation type="unfinished">Доля времени Инстинкта охотника (0-1)</translation>
+    </message>
+    <message>
+        <source>Stalker stacks</source>
+        <translation type="unfinished">Слои сталкера</translation>
+    </message>
+    <message>
+        <source>Renown stacks</source>
+        <translation type="unfinished">Слои Славы</translation>
+    </message>
+    <message>
+        <source>Pure Heart stacks</source>
+        <translation type="unfinished">Слои Сердца орхидеи</translation>
+    </message>
+    <message>
+        <source>Feline Stimulant stacks</source>
+        <translation type="unfinished">Слои Кошачьего стимулятора</translation>
+    </message>
+    <message>
+        <source>Evasions in the last 10 s</source>
+        <translation type="unfinished">Уклонений за последние 10 сек.</translation>
+    </message>
+    <message>
+        <source>Reconjuring Life restored (% a second)</source>
+        <translation type="unfinished">Восстановление жизни при перерождении (% в сек.)</translation>
+    </message>
+    <message>
+        <source>Enemy level</source>
+        <translation type="unfinished">Уровень врага</translation>
+    </message>
+    <message>
+        <source>Enemy Accuracy</source>
+        <translation type="unfinished">Точность врага</translation>
+    </message>
+    <message>
+        <source>Enemies in the fight</source>
+        <translation type="unfinished">Врагов в бою</translation>
+    </message>
+    <message>
+        <source>Enemy hits you every (s, 0 = one hit)</source>
+        <translation type="unfinished">Враг бьет вас каждые (сек., 0 = один удар)</translation>
+    </message>
+    <message>
+        <source>Enemies you defeat a second</source>
+        <translation type="unfinished">Врагов убито в секунду</translation>
+    </message>
+    <message>
+        <source>Energy Shield is not full</source>
+        <translation type="unfinished">Энергощит неполон</translation>
+    </message>
+    <message>
+        <source>Life and Energy Shield both below 50%</source>
+        <translation type="unfinished">Жизнь и энергощит ниже 50%</translation>
+    </message>
+    <message>
+        <source>Minions your Mind Control links to</source>
+        <translation type="unfinished">Миньонов, связанных «Погоней за знаниями»</translation>
+    </message>
+    <message>
+        <source>Stacks of Deflection</source>
+        <translation type="unfinished">Слои Отклонения</translation>
+    </message>
+    <message>
+        <source>Enemy Critical Strike Chance (5% if unset)</source>
+        <translation type="unfinished">Шанс крита врага (5%, если не задан)</translation>
+    </message>
+    <message>
+        <source>Enemy Critical Strike Damage (150% if unset)</source>
+        <translation type="unfinished">Урон от крита врага (150%, если не задан)</translation>
+    </message>
+    <message>
+        <source>Enemy is not an Elite</source>
+        <translation type="unfinished">Враг не элитный</translation>
+    </message>
+    <message>
+        <source>Enemy is Locked On (Track)</source>
+        <translation type="unfinished">Враг захвачен целью (Отслеживание)</translation>
+    </message>
+    <message>
+        <source>Distance to the enemy (m)</source>
+        <translation type="unfinished">Расстояние до врага (м)</translation>
+    </message>
+    <message>
+        <source>Farther than 6 m (not Nearby)</source>
+        <translation type="unfinished">Дальше 6 м (не поблизости)</translation>
+    </message>
+    <message>
+        <source>Farther than 4 m (not in Proximity)</source>
+        <translation type="unfinished">Дальше 4 м (не рядом)</translation>
+    </message>
+    <message>
+        <source>Farther than 3 m (close-range bonuses off)</source>
+        <translation type="unfinished">Дальше 3 м (без бонусов ближней дистанции)</translation>
+    </message>
+    <message>
+        <source>Not at the center of the skill&apos;s area</source>
+        <translation type="unfinished">Не в центре области навыка</translation>
+    </message>
+    <message>
+        <source>A Boss is Nearby</source>
+        <translation type="unfinished">Поблизости босс</translation>
+    </message>
+    <message>
+        <source>Common enemies are Nearby</source>
+        <translation type="unfinished">Поблизости обычные враги</translation>
+    </message>
+    <message>
+        <source>Enemy is Distant</source>
+        <translation type="unfinished">Враг отдален</translation>
+    </message>
+    <message>
+        <source>Enemy on Low Life</source>
+        <translation type="unfinished">У врага низкая жизнь</translation>
+    </message>
+    <message>
+        <source>Enemy on full Life</source>
+        <translation type="unfinished">У врага полная жизнь</translation>
+    </message>
+    <message>
+        <source>Enemy on Low Life (% of the fight)</source>
+        <translation type="unfinished">Низкая жизнь врага (% боя)</translation>
+    </message>
+    <message>
+        <source>Enemy outside the Solar Ring</source>
+        <translation type="unfinished">Враг вне Солнечного гало</translation>
+    </message>
+    <message>
+        <source>Enemies Nearby</source>
+        <translation type="unfinished">Врагов поблизости</translation>
+    </message>
+    <message>
+        <source>Enemies in Proximity</source>
+        <translation type="unfinished">Врагов рядом</translation>
+    </message>
+    <message>
+        <source>Enemies hit by your Warcry</source>
+        <translation type="unfinished">Врагов под вашим боевым кличем</translation>
+    </message>
+    <message>
+        <source>Projectiles hitting the enemy</source>
+        <translation type="unfinished">Снарядов, попадающих во врага</translation>
+    </message>
+    <message>
+        <source>Icy Blades hitting the enemy</source>
+        <translation type="unfinished">Сосулек, попадающих во врага</translation>
+    </message>
+    <message>
+        <source>Out of Hammer of Ash pummel range</source>
+        <translation type="unfinished">Вне радиуса сотрясения «Пепельного молота»</translation>
+    </message>
+    <message>
+        <source>Frost Impact waves hitting the dummy on a use with a Demolisher Charge</source>
+        <translation type="unfinished">Волн «Воздействия мороза» по манекену при заряде сокрушения</translation>
+    </message>
+    <message>
+        <source>Blast Quake explosion sets hitting the dummy (up to 3)</source>
+        <translation type="unfinished">Серий взрывов «Потрясения» по манекену (до 3)</translation>
+    </message>
+    <message>
+        <source>Number of Hammer of Ash explosions hitting dummy</source>
+        <translation type="unfinished">Взрывов «Пепельного молота» по манекену</translation>
+    </message>
+    <message>
+        <source>Bomb Projectiles hitting the enemy</source>
+        <translation type="unfinished">Снарядов-бомб, попадающих во врага</translation>
+    </message>
+    <message>
+        <source>Psionic Missiles hitting the dummy</source>
+        <translation type="unfinished">«Снарядов прозрения», попадающих в манекен</translation>
+    </message>
+    <message>
+        <source>Flame Slash&apos;s Fire Torrents hitting the dummy</source>
+        <translation type="unfinished">Полос пламени «Огненного разреза» по манекену</translation>
+    </message>
+    <message>
+        <source>Explosive Arrows hitting the dummy</source>
+        <translation type="unfinished">Взрывных стрел, попадающих в манекен</translation>
+    </message>
+    <message>
+        <source>Rain of Arrows projectiles hitting the dummy</source>
+        <translation type="unfinished">Стрел «Дождя стрел», попадающих в манекен</translation>
+    </message>
+    <message>
+        <source>Sweeping Fury ring projectiles hitting the enemy</source>
+        <translation type="unfinished">Кольцевых снарядов «Бесследно исчезнуть» по врагу</translation>
+    </message>
+    <message>
+        <source>Ring of Blades hits per blade</source>
+        <translation type="unfinished">Попаданий на лезвие «Опоясывающего клинка»</translation>
+    </message>
+    <message>
+        <source>Targets the Currents reach</source>
+        <translation type="unfinished">Целей, до которых достает ток</translation>
+    </message>
+    <message>
+        <source>Enemy is Cursed</source>
+        <translation type="unfinished">Враг проклят</translation>
+    </message>
+    <message>
+        <source>Curses on the enemy</source>
+        <translation type="unfinished">Проклятий на враге</translation>
+    </message>
+    <message>
+        <source>Curses affecting you</source>
+        <translation type="unfinished">Проклятий на вас</translation>
+    </message>
+    <message>
+        <source>Enemy is Numbed</source>
+        <translation type="unfinished">Враг в оцепенении</translation>
+    </message>
+    <message>
+        <source>Numbed stacks</source>
+        <translation type="unfinished">Слои оцепенения</translation>
+    </message>
+    <message>
+        <source>Enemy is Ignited</source>
+        <translation type="unfinished">Враг подожжен</translation>
+    </message>
+    <message>
+        <source>Ignite stacks</source>
+        <translation type="unfinished">Слои поджога</translation>
+    </message>
+    <message>
+        <source>Enemy is Paralyzed</source>
+        <translation type="unfinished">Враг парализован</translation>
+    </message>
+    <message>
+        <source>Enemy is Blinded</source>
+        <translation type="unfinished">Враг ослеплен</translation>
+    </message>
+    <message>
+        <source>Enemy is Slowed</source>
+        <translation type="unfinished">Враг замедлен</translation>
+    </message>
+    <message>
+        <source>Slow stacks</source>
+        <translation type="unfinished">Слои замедления</translation>
+    </message>
+    <message>
+        <source>Enemy is Weakened</source>
+        <translation type="unfinished">Враг ослаблен</translation>
+    </message>
+    <message>
+        <source>Enemy is Intimidated</source>
+        <translation type="unfinished">Враг устрашен</translation>
+    </message>
+    <message>
+        <source>Enemy is Taunted</source>
+        <translation type="unfinished">Враг спровоцирован</translation>
+    </message>
+    <message>
+        <source>Enemy is Knocked Back</source>
+        <translation type="unfinished">Враг отброшен</translation>
+    </message>
+    <message>
+        <source>Frostbite Rating</source>
+        <translation type="unfinished">Показатель обморожения</translation>
+    </message>
+    <message>
+        <source>Affliction</source>
+        <translation type="unfinished">Бедствие</translation>
+    </message>
+    <message>
+        <source>Laceration stacks</source>
+        <translation type="unfinished">Слои Рваной раны</translation>
+    </message>
+    <message>
+        <source>Wilt stacks</source>
+        <translation type="unfinished">Слои увядания</translation>
+    </message>
+    <message>
+        <source>Wilt stacks applied recently</source>
+        <translation type="unfinished">Слоев увядания наложено недавно</translation>
+    </message>
+    <message>
+        <source>Trauma stacks</source>
+        <translation type="unfinished">Слои ранения</translation>
+    </message>
+    <message>
+        <source>Electrify stacks</source>
+        <translation type="unfinished">Слои электризации</translation>
+    </message>
+    <message>
+        <source>Deterioration stacks</source>
+        <translation type="unfinished">Слои приступа</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing on the enemy</source>
+        <translation type="unfinished">Благословение упорства у врага</translation>
+    </message>
+    <message>
+        <source>Infiltration effects on the enemy</source>
+        <translation type="unfinished">Эффектов проникновения на враге</translation>
+    </message>
+    <message>
+        <source>Ill Will stacks</source>
+        <translation type="unfinished">Слои злой воли</translation>
+    </message>
+    <message>
+        <source>Crowd Control types on the enemy</source>
+        <translation type="unfinished">Видов контроля на враге</translation>
+    </message>
+    <message>
+        <source>Always in Berserk</source>
+        <translation type="unfinished">Неистовство всегда</translation>
+    </message>
+    <message>
+        <source>Standing in the Divine Realm</source>
+        <translation type="unfinished">Стоите в Божественном царстве</translation>
+    </message>
+    <message>
+        <source>Eternal Sleep</source>
+        <translation type="unfinished">Вечный сон</translation>
+    </message>
+    <message>
+        <source>Your own hits per second (Machine&apos;s Joy, Calibrate)</source>
+        <translation type="unfinished">Ваших попаданий в секунду (Радость машинной души, Настройка)</translation>
+    </message>
+    <message>
+        <source>Activated Magnificent Support Skills</source>
+        <translation type="unfinished">Активных роскошных поддержек</translation>
+    </message>
+    <message>
+        <source>Activated Noble Support Skills</source>
+        <translation type="unfinished">Активных благородных поддержек</translation>
+    </message>
+    <message>
+        <source>Valkyrie&apos;s Hymn stacks</source>
+        <translation type="unfinished">Слои гимна валькирий</translation>
+    </message>
+    <message>
+        <source>Howling Gale&apos;s time up (s, Rapid Sweep)</source>
+        <translation type="unfinished">Время действия «Ревущего ветра» (сек., Грабёж)</translation>
+    </message>
+    <message>
+        <source>Haunting Terra&apos;s expansion on average (s, Misdeeds)</source>
+        <translation type="unfinished">Среднее расширение Порочной терры (сек., Порочность)</translation>
+    </message>
+    <message>
+        <source>Flame Core within 15 m (Scorching Pulse)</source>
+        <translation type="unfinished">Ядро пламени в пределах 15 м (Обжигающий пульс)</translation>
+    </message>
+    <message>
+        <source>A Minion is on Low Life</source>
+        <translation type="unfinished">У миньона низкая жизнь</translation>
+    </message>
+    <message>
+        <source>Still Charge on every use (not only the first after stopping)</source>
+        <translation type="unfinished">«Накопление силы покоя» при каждом применении (не только первом после остановки)</translation>
+    </message>
+    <message>
+        <source>Ill Omen in the DPS</source>
+        <translation type="unfinished">Роковое Знамение в DPS</translation>
+    </message>
+    <message>
+        <source>Onset of Depravity in the DPS</source>
+        <translation type="unfinished">«Начало падения» в DPS</translation>
+    </message>
+    <message>
+        <source>Sacrificial Pawn</source>
+        <translation type="unfinished">Брошенная цель</translation>
+    </message>
+    <message>
+        <source>Desecration stacks</source>
+        <translation type="unfinished">Слои осквернения</translation>
+    </message>
+    <message>
+        <source>Stasis Vault active</source>
+        <translation type="unfinished">Действует Застывший небосвод</translation>
+    </message>
+    <message>
+        <source>Purgatory uptime (%)</source>
+        <translation type="unfinished">Доля времени Чистилища (%)</translation>
+    </message>
+    <message>
+        <source>Frostfire Rampage uptime (%)</source>
+        <translation type="unfinished">Доля времени Буйства ледяного огня (%)</translation>
+    </message>
+    <message>
+        <source>Big Stride: moved 8 m in the last 4 s (% of the fight)</source>
+        <translation type="unfinished">«Широко шагая»: пройдено 8 м за 4 сек. (% боя)</translation>
+    </message>
+    <message>
+        <source>Loud Song (not Bard Song)</source>
+        <translation type="unfinished">Громкая песня (не Менестрель)</translation>
+    </message>
+    <message>
+        <source>You are on the Tide</source>
+        <translation type="unfinished">Вы на волне</translation>
+    </message>
+    <message>
+        <source>Enemy is on the Tide</source>
+        <translation type="unfinished">Враг на волне</translation>
+    </message>
+    <message>
+        <source>No Guard stacks lost</source>
+        <translation type="unfinished">Потеряно слоев «Без макияжа»</translation>
+    </message>
+    <message>
+        <source>Standing in the Holy Domain</source>
+        <translation type="unfinished">Стоите в области Святого света</translation>
+    </message>
+    <message>
+        <source>Entered or left the Holy Domain recently</source>
+        <translation type="unfinished">Недавно вошли в область Святого света или вышли из нее</translation>
+    </message>
+    <message>
+        <source>Murderous Intent stacks</source>
+        <translation type="unfinished">Отвага</translation>
+    </message>
+    <message>
+        <source>Improvisation stacks</source>
+        <translation type="unfinished">Слои Импровизации</translation>
+    </message>
+    <message>
+        <source>Repent to the Light stacks</source>
+        <translation type="unfinished">Слои Покаяния перед Святым Светом</translation>
+    </message>
+    <message>
+        <source>Mirrored Shade stacks (Icemirror)</source>
+        <translation type="unfinished">Слои отражения (Ледяное зеркало)</translation>
+    </message>
+    <message>
+        <source>Chains of Enslavement linked</source>
+        <translation type="unfinished">Цепи порабощения связаны</translation>
+    </message>
+    <message>
+        <source>Enemies linked by Chains</source>
+        <translation type="unfinished">Врагов, связанных Цепями</translation>
+    </message>
+    <message>
+        <source>Realm of Mercury uptime (%)</source>
+        <translation type="unfinished">Доля времени рая мифрила (%)</translation>
+    </message>
+    <message>
+        <source>Base Max Mercury Pts</source>
+        <translation type="unfinished">Базовый максимум мифрила</translation>
+    </message>
+    <message>
+        <source>Mercury Pts</source>
+        <translation type="unfinished">Очки мифрила</translation>
+    </message>
+    <message>
+        <source>Spirit Magus Growth</source>
+        <translation type="unfinished">Показатель развития мага духов</translation>
+    </message>
+    <message>
+        <source>Your own Growth (Circle of Life)</source>
+        <translation type="unfinished">Ваш показатель развития (Цикл возрождения)</translation>
+    </message>
+    <message>
+        <source>Kinds of Spirit Magus summoned</source>
+        <translation type="unfinished">Видов призванных магов духов</translation>
+    </message>
+    <message>
+        <source>Extra Spirit Magus Growth</source>
+        <translation type="unfinished">Дополнительное развитие мага духов</translation>
+    </message>
+    <message>
+        <source>Merged Magus extra Regeneration (% a second)</source>
+        <translation type="unfinished">Доп. регенерация слитого мага (% в сек.)</translation>
+    </message>
+    <message>
+        <source>Synthetic Troop Life lost (%)</source>
+        <translation type="unfinished">Потеряно жизни синтетического отряда (%)</translation>
+    </message>
+    <message>
+        <source>Synthetic Troop Max Life</source>
+        <translation type="unfinished">Макс. жизнь синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Synthetic Troop Max Energy Shield</source>
+        <translation type="unfinished">Макс. энергощит синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Recast troop skills at Cast Speed</source>
+        <translation type="unfinished">Повторять навыки отряда со скоростью заклинания</translation>
+    </message>
+    <message>
+        <source>Command</source>
+        <translation type="unfinished">Показатель господства</translation>
+    </message>
+    <message>
+        <source>Follower&apos;s Max Spell Burst</source>
+        <translation type="unfinished">Предел запуска заклинания последователя</translation>
+    </message>
+    <message>
+        <source>Follower hits recently</source>
+        <translation type="unfinished">Попаданий последователя недавно</translation>
+    </message>
+    <message>
+        <source>Follower Steep Strikes recently</source>
+        <translation type="unfinished">Прорубающих ударов последователя недавно</translation>
+    </message>
+    <message>
+        <source>Follower Sweep Slashes recently</source>
+        <translation type="unfinished">Рассекающих ударов последователя недавно</translation>
+    </message>
+    <message>
+        <source>Squidnova</source>
+        <translation type="unfinished">Взрыв тентаклей</translation>
+    </message>
+    <message>
+        <source>Mystic Spread stacks</source>
+        <translation type="unfinished">Слои Растушевки тайной энергии</translation>
+    </message>
+    <message>
+        <source>Forks left on hit</source>
+        <translation type="unfinished">Осталось расщеплений при попадании</translation>
+    </message>
+    <message>
+        <source>Cold Pulse hits recently</source>
+        <translation type="unfinished">Попаданий «Ледяного пульса» недавно</translation>
+    </message>
+    <message>
+        <source>Double-damage hits recently</source>
+        <translation type="unfinished">Попаданий с двойным уроном недавно</translation>
+    </message>
+    <message>
+        <source>Beam Reaps per second</source>
+        <translation type="unfinished">Жатв луча в секунду</translation>
+    </message>
+    <message>
+        <source>Terra recast interval (s)</source>
+        <translation type="unfinished">Интервал повторного применения терры (сек.)</translation>
+    </message>
+    <message>
+        <source>Recast Terra as soon as its charges are full</source>
+        <translation type="unfinished">Повторять терру сразу при полных зарядах</translation>
+    </message>
+    <message>
+        <source>Bond</source>
+        <translation type="unfinished">Связь</translation>
+    </message>
+    <message>
+        <source>Bond stacks</source>
+        <translation type="unfinished">Слои связи</translation>
+    </message>
+    <message>
+        <source>Frost Seal uptime (0-1)</source>
+        <translation type="unfinished">Доля времени замораживания (0-1)</translation>
+    </message>
+    <message>
+        <source>Enhanced by Obliterate</source>
+        <translation type="unfinished">Усилено ликвидацией</translation>
+    </message>
+    <message>
+        <source>Sentries</source>
+        <translation type="unfinished">Часовых</translation>
+    </message>
+    <message>
+        <source>Sentries per cast</source>
+        <translation type="unfinished">Часовых за применение</translation>
+    </message>
+    <message>
+        <source>Remnant stacks</source>
+        <translation type="unfinished">Слои иллюзий</translation>
+    </message>
+    <message>
+        <source>Channeling a skill</source>
+        <translation type="unfinished">Наводите навык</translation>
+    </message>
+    <message>
+        <source>Channeled stacks</source>
+        <translation type="unfinished">Стадии наведения</translation>
+    </message>
+    <message>
+        <source>Troops summoned</source>
+        <translation type="unfinished">Призвано синтетических отрядов</translation>
+    </message>
+    <message>
+        <source>Minions on the field</source>
+        <translation type="unfinished">Миньонов на поле</translation>
+    </message>
+    <message>
+        <source>Savage Growth extra stacks</source>
+        <translation type="unfinished">Доп. слои «Дикого роста»</translation>
+    </message>
+    <message>
+        <source>Two attributes equal</source>
+        <translation type="unfinished">Два параметра равны</translation>
+    </message>
+    <message>
+        <source>Unfired bolts</source>
+        <translation type="unfinished">Невыпущенных болтов</translation>
+    </message>
+    <message>
+        <source>Additional Beams</source>
+        <translation type="unfinished">Дополнительных лучей</translation>
+    </message>
+    <message>
+        <source>Jumps</source>
+        <translation type="unfinished">Отскоков</translation>
+    </message>
+    <message>
+        <source>Spirit Magus stage</source>
+        <translation type="unfinished">Ранг мага духов</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity</source>
+        <translation type="unfinished">Макс. часовых</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity bonus</source>
+        <translation type="unfinished">Бонус к макс. часовых</translation>
+    </message>
+    <message>
+        <source>Sentries with your follower&apos;s</source>
+        <translation type="unfinished">Часовых вместе с последователем</translation>
+    </message>
+    <message>
+        <source>Aura stack uses per second</source>
+        <translation type="unfinished">Расход слоев ауры в секунду</translation>
+    </message>
+    <message>
+        <source>Overload (0 down, 1 up, 2 a troop&apos;s first)</source>
+        <translation type="unfinished">Перегрузка (0 нет, 1 есть, 2 первая у отряда)</translation>
+    </message>
+    <message>
+        <source>Troop skill casts per second</source>
+        <translation type="unfinished">Применений навыков отряда в секунду</translation>
+    </message>
+    <message>
+        <source>Other Summon casts per second</source>
+        <translation type="unfinished">Других призывов в секунду</translation>
+    </message>
+    <message>
+        <source>Armor</source>
+        <translation type="unfinished">Броня</translation>
+    </message>
+    <message>
+        <source>Evasion</source>
+        <translation type="unfinished">Уклонение</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">Максимум жизни</translation>
+    </message>
+    <message>
+        <source>Max Mana</source>
+        <translation type="unfinished">Максимум маны</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">Максимум энергощита</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation type="unfinished">Сила</translation>
+    </message>
+    <message>
+        <source>Dexterity</source>
+        <translation type="unfinished">Проворство</translation>
+    </message>
+    <message>
+        <source>Intelligence</source>
+        <translation type="unfinished">Интеллект</translation>
+    </message>
+    <message>
+        <source>All attributes</source>
+        <translation type="unfinished">Все параметры</translation>
+    </message>
+    <message>
+        <source>Block Ratio (%)</source>
+        <translation type="unfinished">Коэффициент блокирования (%)</translation>
+    </message>
+    <message>
+        <source>Casts per second</source>
+        <translation type="unfinished">Применений в секунду</translation>
+    </message>
+    <message>
+        <source>Hits per second</source>
+        <translation type="unfinished">Попаданий в секунду</translation>
+    </message>
+    <message>
+        <source>Triggered casts per second</source>
+        <translation type="unfinished">Срабатываний в секунду</translation>
+    </message>
+    <message>
+        <source>Critical Strike chance (0-1)</source>
+        <translation type="unfinished">Шанс крита (0-1)</translation>
+    </message>
+    <message>
+        <source>Critical Strike rolls per second</source>
+        <translation type="unfinished">Проверок крита в секунду</translation>
+    </message>
+    <message>
+        <source>Life sealed (%)</source>
+        <translation type="unfinished">Запечатано жизни (%)</translation>
+    </message>
+    <message>
+        <source>Mana sealed (%)</source>
+        <translation type="unfinished">Запечатано маны (%)</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">Сопротивление огню</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">Сопротивление холоду</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">Сопротивление молнии</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>Movement Speed (%)</source>
+        <translation type="unfinished">Скорость движения (%)</translation>
+    </message>
+    <message>
+        <source>Channeled stack bonuses</source>
+        <translation type="unfinished">Бонусы стадий наведения</translation>
+    </message>
+    <message>
+        <source>Projectile Penetrations</source>
+        <translation type="unfinished">Пронзаний снарядов</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification</source>
+        <translation type="unfinished">Бафф снаряда</translation>
+    </message>
+    <message>
+        <source>Damage types dealt</source>
+        <translation type="unfinished">Видов наносимого урона</translation>
+    </message>
+    <message>
+        <source>Elemental Ailment types</source>
+        <translation type="unfinished">Видов стихийных недугов</translation>
+    </message>
+    <message>
+        <source>Resistances with the same value</source>
+        <translation type="unfinished">Сопротивлений с равным значением</translation>
+    </message>
+    <message>
+        <source>Elemental Resistances with the same value</source>
+        <translation type="unfinished">Стихийных сопротивлений с равным значением</translation>
+    </message>
+    <message>
+        <source>Mana consumed per second</source>
+        <translation type="unfinished">Расход маны в секунду</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="unfinished">Общее</translation>
+    </message>
+    <message>
+        <source>You, in combat</source>
+        <translation type="unfinished">Вы в бою</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation type="unfinished">Враг</translation>
+    </message>
+    <message>
+        <source>Enemy debuffs</source>
+        <translation type="unfinished">Дебаффы врага</translation>
+    </message>
+    <message>
+        <source>Skills and hero</source>
+        <translation type="unfinished">Навыки и герой</translation>
+    </message>
+    <message>
+        <source>Worked out from the build</source>
+        <translation type="unfinished">Рассчитано по сборке</translation>
+    </message>
+    <message>
+        <source>Leave %1 out of the DPS</source>
+        <translation type="unfinished">Не учитывать в DPS: %1</translation>
+    </message>
+    <message>
+        <source>Enemy Elemental and Erosion Resistance (%)</source>
+        <translation type="unfinished">Сопротивление врага стихиям и эрозии (%)</translation>
+    </message>
+    <message>
+        <source>Enemy Armor mitigation, Physical (%)</source>
+        <translation type="unfinished">Защита брони врага, физический урон (%)</translation>
+    </message>
+    <message>
+        <source>Enemy Armor mitigation, non-Physical (%)</source>
+        <translation type="unfinished">Защита брони врага, остальной урон (%)</translation>
+    </message>
+    <message>
+        <source>No change</source>
+        <translation type="unfinished">Без изменений</translation>
+    </message>
+    <message>
+        <source>Hover an option to see what changing it does to the DPS.</source>
+        <translation type="unfinished">Наведите курсор на параметр, чтобы увидеть, как его изменение влияет на DPS.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">Выкл</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished">Вкл</translation>
+    </message>
+    <message>
+        <source>Search configurations</source>
+        <translation type="unfinished">Поиск параметров</translation>
+    </message>
+    <message>
+        <source>Show all configurations</source>
+        <translation type="unfinished">Показать все параметры</translation>
+    </message>
+    <message>
+        <source>Custom modifiers</source>
+        <translation type="unfinished">Свои аффиксы</translation>
+    </message>
+    <message>
+        <source>One affix per row, as shown in game; they count like any other source. Beside each line: the DPS it gives (the build with it against without it). A line starting with # or / is a comment.</source>
+        <translation type="unfinished">По одному аффиксу в строке, как в английской версии игры; они считаются как любой другой источник. Рядом с каждой строкой: сколько DPS она дает (сборка с ней и без нее). Строка, начинающаяся с # или /, – комментарий.</translation>
+    </message>
+    <message>
+        <source>On → Off</source>
+        <translation type="unfinished">Вкл → Выкл</translation>
+    </message>
+    <message>
+        <source>Off → On</source>
+        <translation type="unfinished">Выкл → Вкл</translation>
+    </message>
+    <message>
+        <source>Engine&apos;s value</source>
+        <translation type="unfinished">Значение программы</translation>
+    </message>
+    <message>
+        <source>%1: the calculation works this out itself; type a value to set it.</source>
+        <translation type="unfinished">%1: программа рассчитывает это сама; введите значение, чтобы задать свое.</translation>
+    </message>
+    <message>
+        <source>(now %1 DPS)</source>
+        <translation type="unfinished">(сейчас %1 DPS)</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation type="unfinished">Коммент.</translation>
+    </message>
+    <message>
+        <source>Unsupported</source>
+        <translation type="unfinished">Неизвестно</translation>
+    </message>
+    <message>
+        <source>All of it</source>
+        <translation type="unfinished">Весь DPS</translation>
+    </message>
+    <message>
+        <source>A defensive skill effect is active</source>
+        <translation type="unfinished">Действует эффект защитного навыка</translation>
+    </message>
+    <message>
+        <source>Active curse skill equipped</source>
+        <translation type="unfinished">Надет активный навык проклятья</translation>
+    </message>
+    <message>
+        <source>Active defensive skill equipped</source>
+        <translation type="unfinished">Надет активный защитный навык</translation>
+    </message>
+    <message>
+        <source>Active empower skill equipped</source>
+        <translation type="unfinished">Надет активный навык активации</translation>
+    </message>
+    <message>
+        <source>Active mobility skill equipped</source>
+        <translation type="unfinished">Надет активный навык мобильности</translation>
+    </message>
+    <message>
+        <source>Additional ignite stacks</source>
+        <translation type="unfinished">Доп. слои поджога</translation>
+    </message>
+    <message>
+        <source>Affected by at least %1 empower skill</source>
+        <translation type="unfinished">Действует навыков активации: не менее %1</translation>
+    </message>
+    <message>
+        <source>Affected by origin of erosion</source>
+        <translation type="unfinished">Действует источник гниения</translation>
+    </message>
+    <message>
+        <source>Affected by origin of fire</source>
+        <translation type="unfinished">Действует источник огня</translation>
+    </message>
+    <message>
+        <source>Affected by origin of ice</source>
+        <translation type="unfinished">Действует источник льда</translation>
+    </message>
+    <message>
+        <source>Affected by origin of rock</source>
+        <translation type="unfinished">Действует источник монолита</translation>
+    </message>
+    <message>
+        <source>Affected by origin of thunder</source>
+        <translation type="unfinished">Действует источник молнии</translation>
+    </message>
+    <message>
+        <source>Affliction effect</source>
+        <translation type="unfinished">Эффект Бедствия</translation>
+    </message>
+    <message>
+        <source>Agility blessing consumed recently times</source>
+        <translation type="unfinished">Расходов Благословения ловкости недавно</translation>
+    </message>
+    <message>
+        <source>Ailment damage</source>
+        <translation type="unfinished">Урон от недуга</translation>
+    </message>
+    <message>
+        <source>Ailment on enemies</source>
+        <translation type="unfinished">Недугов на врагах</translation>
+    </message>
+    <message>
+        <source>Allies affected</source>
+        <translation type="unfinished">Союзников под эффектом</translation>
+    </message>
+    <message>
+        <source>Attack block chance</source>
+        <translation type="unfinished">Шанс блока атаки</translation>
+    </message>
+    <message>
+        <source>Attack skill equipped in a non-main skill slot</source>
+        <translation type="unfinished">Навык атаки в неосновном слоте</translation>
+    </message>
+    <message>
+        <source>Attack skill in fifth slot</source>
+        <translation type="unfinished">Навык атаки в пятом слоте</translation>
+    </message>
+    <message>
+        <source>Attack skill in fourth slot</source>
+        <translation type="unfinished">Навык атаки в четвертом слоте</translation>
+    </message>
+    <message>
+        <source>Attack skill in second slot</source>
+        <translation type="unfinished">Навык атаки во втором слоте</translation>
+    </message>
+    <message>
+        <source>Attack skill in third slot</source>
+        <translation type="unfinished">Навык атаки в третьем слоте</translation>
+    </message>
+    <message>
+        <source>Attack speed</source>
+        <translation type="unfinished">Скорость атаки</translation>
+    </message>
+    <message>
+        <source>Barrage wave</source>
+        <translation type="unfinished">Волна залпа</translation>
+    </message>
+    <message>
+        <source>Base damage on the weapon</source>
+        <translation type="unfinished">Базовый урон оружия</translation>
+    </message>
+    <message>
+        <source>Bombs before detonating</source>
+        <translation type="unfinished">Бомб до взрыва</translation>
+    </message>
+    <message>
+        <source>Bombs thrown recently</source>
+        <translation type="unfinished">Бомб брошено недавно</translation>
+    </message>
+    <message>
+        <source>Bond at max</source>
+        <translation type="unfinished">Максимум связи</translation>
+    </message>
+    <message>
+        <source>Cast an elixir skill recently</source>
+        <translation type="unfinished">Недавно применен навык зелья</translation>
+    </message>
+    <message>
+        <source>Cast an elixir skill, an empower skill, and a defensive skill recently</source>
+        <translation type="unfinished">Недавно применены навыки зелья, активации и защиты</translation>
+    </message>
+    <message>
+        <source>Cast of a mobility skill other than this skill recently</source>
+        <translation type="unfinished">Применений других навыков мобильности недавно</translation>
+    </message>
+    <message>
+        <source>Caused reaping recently</source>
+        <translation type="unfinished">Недавно вызвали жатву</translation>
+    </message>
+    <message>
+        <source>Centralization stacks</source>
+        <translation type="unfinished">Слои единовластия</translation>
+    </message>
+    <message>
+        <source>Channeling skills when equipped in the right ring slot</source>
+        <translation type="unfinished">Наводите навык (кольцо в правом слоте)</translation>
+    </message>
+    <message>
+        <source>Channeling the supported skill</source>
+        <translation type="unfinished">Наводите связанный навык</translation>
+    </message>
+    <message>
+        <source>Channeling when equipped in the right ring slot</source>
+        <translation type="unfinished">Наведение (кольцо в правом слоте)</translation>
+    </message>
+    <message>
+        <source>Channeling windrider</source>
+        <translation type="unfinished">Наводите Оседлавшего ветер</translation>
+    </message>
+    <message>
+        <source>Cohesion boost</source>
+        <translation type="unfinished">Усиление Сплоченности</translation>
+    </message>
+    <message>
+        <source>Cold damage dealt</source>
+        <translation type="unfinished">Нанесен урон холодом</translation>
+    </message>
+    <message>
+        <source>Combo finisher</source>
+        <translation type="unfinished">Финал комбо</translation>
+    </message>
+    <message>
+        <source>Combo finisher cast recently</source>
+        <translation type="unfinished">Финалов комбо недавно</translation>
+    </message>
+    <message>
+        <source>Combo point</source>
+        <translation type="unfinished">Очки комбо</translation>
+    </message>
+    <message>
+        <source>Combo points consumed</source>
+        <translation type="unfinished">Израсходовано очков комбо</translation>
+    </message>
+    <message>
+        <source>Combo starter</source>
+        <translation type="unfinished">Начало комбо</translation>
+    </message>
+    <message>
+        <source>Combo starter %1</source>
+        <translation type="unfinished">Начало комбо %1</translation>
+    </message>
+    <message>
+        <source>Command the summoner has</source>
+        <translation type="unfinished">Показатель господства призывателя</translation>
+    </message>
+    <message>
+        <source>Critical strike damage</source>
+        <translation type="unfinished">Урон от крита</translation>
+    </message>
+    <message>
+        <source>Critical strike dealt recently</source>
+        <translation type="unfinished">Критов нанесено недавно</translation>
+    </message>
+    <message>
+        <source>Critical strike landed by minions summoned by this skill recently</source>
+        <translation type="unfinished">Критов миньонов этого навыка недавно</translation>
+    </message>
+    <message>
+        <source>Cursed by biting cold</source>
+        <translation type="unfinished">Проклят Пронизывающим холодом</translation>
+    </message>
+    <message>
+        <source>Dealt cold damage recently</source>
+        <translation type="unfinished">Недавно нанесли урон холодом</translation>
+    </message>
+    <message>
+        <source>Dealt fire damage recently</source>
+        <translation type="unfinished">Недавно нанесли урон огнем</translation>
+    </message>
+    <message>
+        <source>Dealt fire hit damage recently</source>
+        <translation type="unfinished">Недавно нанесли урон огнем при попадании</translation>
+    </message>
+    <message>
+        <source>Dealt lightning damage recently</source>
+        <translation type="unfinished">Недавно нанесли урон молнией</translation>
+    </message>
+    <message>
+        <source>Debuffed</source>
+        <translation type="unfinished">Под дебаффом</translation>
+    </message>
+    <message>
+        <source>Defensive skill equipped in a non-main skill slot</source>
+        <translation type="unfinished">Защитный навык в неосновном слоте</translation>
+    </message>
+    <message>
+        <source>Defensive skill in the fifth slot</source>
+        <translation type="unfinished">Защитный навык в пятом слоте</translation>
+    </message>
+    <message>
+        <source>Defensive skill in the fourth slot</source>
+        <translation type="unfinished">Защитный навык в четвертом слоте</translation>
+    </message>
+    <message>
+        <source>Defensive skill in the second slot</source>
+        <translation type="unfinished">Защитный навык во втором слоте</translation>
+    </message>
+    <message>
+        <source>Defensive skill in the third slot</source>
+        <translation type="unfinished">Защитный навык в третьем слоте</translation>
+    </message>
+    <message>
+        <source>Deflection is active</source>
+        <translation type="unfinished">Действует Отклонение</translation>
+    </message>
+    <message>
+        <source>Desecrated</source>
+        <translation type="unfinished">Осквернен</translation>
+    </message>
+    <message>
+        <source>Desecration</source>
+        <translation type="unfinished">Осквернение</translation>
+    </message>
+    <message>
+        <source>Deterioration stacks in %1 s</source>
+        <translation type="unfinished">Слоев приступа за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Dexterity over intelligence</source>
+        <translation type="unfinished">Проворство выше интеллекта</translation>
+    </message>
+    <message>
+        <source>Different warcries cast</source>
+        <translation type="unfinished">Разных боевых кличей</translation>
+    </message>
+    <message>
+        <source>Divine realm movement stacks</source>
+        <translation type="unfinished">Слои движения Божественного царства</translation>
+    </message>
+    <message>
+        <source>Dual wielding different types of weapons</source>
+        <translation type="unfinished">Парное оружие разных видов</translation>
+    </message>
+    <message>
+        <source>Dual wielding the same type of weapons</source>
+        <translation type="unfinished">Парное оружие одного вида</translation>
+    </message>
+    <message>
+        <source>Elemental damage types dealt</source>
+        <translation type="unfinished">Видов нанесенного стихийного урона</translation>
+    </message>
+    <message>
+        <source>Empower or defensive skill cast recently. stacks up to +%1 time</source>
+        <translation type="unfinished">Навыков активации и защиты недавно (до %1)</translation>
+    </message>
+    <message>
+        <source>Empower or defensive skills affecting you</source>
+        <translation type="unfinished">Навыков активации и защиты на вас</translation>
+    </message>
+    <message>
+        <source>Empower skill in fifth slot</source>
+        <translation type="unfinished">Навык активации в пятом слоте</translation>
+    </message>
+    <message>
+        <source>Empower skill in fourth slot</source>
+        <translation type="unfinished">Навык активации в четвертом слоте</translation>
+    </message>
+    <message>
+        <source>Empower skill in second slot</source>
+        <translation type="unfinished">Навык активации во втором слоте</translation>
+    </message>
+    <message>
+        <source>Empower skill in third slot</source>
+        <translation type="unfinished">Навык активации в третьем слоте</translation>
+    </message>
+    <message>
+        <source>Empty active skill slot</source>
+        <translation type="unfinished">Пустых слотов активных навыков</translation>
+    </message>
+    <message>
+        <source>Empty passive skill slot</source>
+        <translation type="unfinished">Пустых слотов пассивных навыков</translation>
+    </message>
+    <message>
+        <source>Enemy affected by this skill. last %1s</source>
+        <translation type="unfinished">Врагов под этим навыком (%1 сек.)</translation>
+    </message>
+    <message>
+        <source>Enemy on a frost terra</source>
+        <translation type="unfinished">Враг на Морозном пруду</translation>
+    </message>
+    <message>
+        <source>Energy shield charge is active</source>
+        <translation type="unfinished">Идет зарядка энергощита</translation>
+    </message>
+    <message>
+        <source>Energy shield currently</source>
+        <translation type="unfinished">Текущий энергощит</translation>
+    </message>
+    <message>
+        <source>Energy shield is charging</source>
+        <translation type="unfinished">Энергощит заряжается</translation>
+    </message>
+    <message>
+        <source>Energy shield lost</source>
+        <translation type="unfinished">Потеряно энергощита</translation>
+    </message>
+    <message>
+        <source>Erosion damage dealt</source>
+        <translation type="unfinished">Нанесен урон эрозией</translation>
+    </message>
+    <message>
+        <source>Evasion in the last %1s</source>
+        <translation type="unfinished">Уклонений за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Feline stimulant</source>
+        <translation type="unfinished">Кошачий стимулятор</translation>
+    </message>
+    <message>
+        <source>Feline stimulant at max</source>
+        <translation type="unfinished">Максимум Кошачьего стимулятора</translation>
+    </message>
+    <message>
+        <source>Fiery blast debuff stacks</source>
+        <translation type="unfinished">Слои дебаффа «Прожарки»</translation>
+    </message>
+    <message>
+        <source>Fire damage dealt</source>
+        <translation type="unfinished">Нанесен урон огнем</translation>
+    </message>
+    <message>
+        <source>Focus pts consumed</source>
+        <translation type="unfinished">Израсходовано очков средоточения</translation>
+    </message>
+    <message>
+        <source>Frost terra stacks</source>
+        <translation type="unfinished">Слои Морозного пруда</translation>
+    </message>
+    <message>
+        <source>Frostfire rampage</source>
+        <translation type="unfinished">Буйство ледяного огня</translation>
+    </message>
+    <message>
+        <source>Full energy shield</source>
+        <translation type="unfinished">Полный энергощит</translation>
+    </message>
+    <message>
+        <source>Full life</source>
+        <translation type="unfinished">Полная жизнь</translation>
+    </message>
+    <message>
+        <source>Full mana</source>
+        <translation type="unfinished">Полная мана</translation>
+    </message>
+    <message>
+        <source>Gains tenacity blessing</source>
+        <translation type="unfinished">Получаете Благословение упорства</translation>
+    </message>
+    <message>
+        <source>Governance stacks</source>
+        <translation type="unfinished">Слои Господства</translation>
+    </message>
+    <message>
+        <source>Has synthetic troops</source>
+        <translation type="unfinished">Есть синтетические отряды</translation>
+    </message>
+    <message>
+        <source>Has terra skill</source>
+        <translation type="unfinished">Есть навык терры</translation>
+    </message>
+    <message>
+        <source>Having deflection</source>
+        <translation type="unfinished">Есть Отклонение</translation>
+    </message>
+    <message>
+        <source>Having hasten</source>
+        <translation type="unfinished">Есть Проворность</translation>
+    </message>
+    <message>
+        <source>Having mirrored shade</source>
+        <translation type="unfinished">Есть отражение</translation>
+    </message>
+    <message>
+        <source>Highest blessing</source>
+        <translation type="unfinished">Наибольшее Благословение</translation>
+    </message>
+    <message>
+        <source>Hit the enemy took recently</source>
+        <translation type="unfinished">Попаданий по врагу недавно</translation>
+    </message>
+    <message>
+        <source>Holding a one-handed weapon</source>
+        <translation type="unfinished">Одноручное оружие в руке</translation>
+    </message>
+    <message>
+        <source>Holding a shield</source>
+        <translation type="unfinished">Щит в руке</translation>
+    </message>
+    <message>
+        <source>Holding a two-handed weapon</source>
+        <translation type="unfinished">Двуручное оружие в руках</translation>
+    </message>
+    <message>
+        <source>In purgatory</source>
+        <translation type="unfinished">В Чистилище</translation>
+    </message>
+    <message>
+        <source>In vigilant</source>
+        <translation type="unfinished">В состоянии бдительности</translation>
+    </message>
+    <message>
+        <source>Inflicted numbed recently</source>
+        <translation type="unfinished">Недавно наложили оцепенение</translation>
+    </message>
+    <message>
+        <source>Intelligence over strength</source>
+        <translation type="unfinished">Интеллект выше силы</translation>
+    </message>
+    <message>
+        <source>Jump remaining</source>
+        <translation type="unfinished">Осталось отскоков</translation>
+    </message>
+    <message>
+        <source>Landed a critical strike or reaped in the last %1s</source>
+        <translation type="unfinished">Крит или жатва за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Legendary medium talent allocated</source>
+        <translation type="unfinished">Взято легендарных средних талантов</translation>
+    </message>
+    <message>
+        <source>Life is not full</source>
+        <translation type="unfinished">Жизнь неполна</translation>
+    </message>
+    <message>
+        <source>Lightning damage dealt</source>
+        <translation type="unfinished">Нанесен урон молнией</translation>
+    </message>
+    <message>
+        <source>Link less than maximum links</source>
+        <translation type="unfinished">Связей меньше максимума</translation>
+    </message>
+    <message>
+        <source>Low energy shield</source>
+        <translation type="unfinished">Низкий энергощит</translation>
+    </message>
+    <message>
+        <source>Low mana</source>
+        <translation type="unfinished">Низкая мана</translation>
+    </message>
+    <message>
+        <source>M moved</source>
+        <translation type="unfinished">Пройдено метров</translation>
+    </message>
+    <message>
+        <source>Main spell skill cast recently</source>
+        <translation type="unfinished">Применений основного заклинания недавно</translation>
+    </message>
+    <message>
+        <source>Max charges</source>
+        <translation type="unfinished">Максимум зарядов</translation>
+    </message>
+    <message>
+        <source>Max focus blessing</source>
+        <translation type="unfinished">Максимум Благословений концентрации</translation>
+    </message>
+    <message>
+        <source>Max life consumed recently</source>
+        <translation type="unfinished">Израсходовано максимума жизни недавно</translation>
+    </message>
+    <message>
+        <source>Max spell burst</source>
+        <translation type="unfinished">Предел запуска заклинания</translation>
+    </message>
+    <message>
+        <source>Max tenacity blessing</source>
+        <translation type="unfinished">Максимум Благословений упорства</translation>
+    </message>
+    <message>
+        <source>Mechanical parts picked up recently</source>
+        <translation type="unfinished">Деталей механика подобрано недавно</translation>
+    </message>
+    <message>
+        <source>Minion</source>
+        <translation type="unfinished">Миньонов</translation>
+    </message>
+    <message>
+        <source>%1 minion</source>
+        <translation type="unfinished">Миньонов: %1</translation>
+    </message>
+    <message>
+        <source>Minion armor</source>
+        <translation type="unfinished">Броня миньона</translation>
+    </message>
+    <message>
+        <source>Minion you have</source>
+        <translation type="unfinished">Ваших миньонов</translation>
+    </message>
+    <message>
+        <source>Minions you have</source>
+        <translation type="unfinished">Ваших миньонов</translation>
+    </message>
+    <message>
+        <source>Mirrored shade at max</source>
+        <translation type="unfinished">Максимум отражений</translation>
+    </message>
+    <message>
+        <source>Missing life when outside the divine realm</source>
+        <translation type="unfinished">Недостающая жизнь вне Божественного царства</translation>
+    </message>
+    <message>
+        <source>Mobility skill equipped in a non-main skill slot</source>
+        <translation type="unfinished">Навык мобильности в неосновном слоте</translation>
+    </message>
+    <message>
+        <source>Moved %1 m in the last %2 s</source>
+        <translation type="unfinished">Пройдено %1 м за %2 сек.</translation>
+    </message>
+    <message>
+        <source>Multistrike chance of the sentry deployed</source>
+        <translation type="unfinished">Шанс мультиудара часового</translation>
+    </message>
+    <message>
+        <source>No energy shield</source>
+        <translation type="unfinished">Нет энергощита</translation>
+    </message>
+    <message>
+        <source>Non-physical damage types dealt</source>
+        <translation type="unfinished">Видов нефизического урона</translation>
+    </message>
+    <message>
+        <source>Non-sentry main skill</source>
+        <translation type="unfinished">Основной навык – не часовой</translation>
+    </message>
+    <message>
+        <source>Of attack or spell block</source>
+        <translation type="unfinished">Блок атак или заклинаний</translation>
+    </message>
+    <message>
+        <source>Of missing life when outside the divine realm</source>
+        <translation type="unfinished">Недостающая жизнь вне Божественного царства</translation>
+    </message>
+    <message>
+        <source>Of spell block</source>
+        <translation type="unfinished">Блок заклинаний</translation>
+    </message>
+    <message>
+        <source>Of the highest stat among strength, dexterity, and intelligence</source>
+        <translation type="unfinished">Высший из параметров: сила, проворство, интеллект</translation>
+    </message>
+    <message>
+        <source>Of the lowest stat</source>
+        <translation type="unfinished">Низший параметр</translation>
+    </message>
+    <message>
+        <source>Off-hand slot empty</source>
+        <translation type="unfinished">Слот второй руки пуст</translation>
+    </message>
+    <message>
+        <source>Origin effect bonus</source>
+        <translation type="unfinished">Бонус к эффекту источника</translation>
+    </message>
+    <message>
+        <source>Other follower cold skills</source>
+        <translation type="unfinished">Других навыков холода у последователя</translation>
+    </message>
+    <message>
+        <source>Other follower erosion skills</source>
+        <translation type="unfinished">Других навыков эрозии у последователя</translation>
+    </message>
+    <message>
+        <source>Other follower fire skills</source>
+        <translation type="unfinished">Других навыков огня у последователя</translation>
+    </message>
+    <message>
+        <source>Other follower lightning skills</source>
+        <translation type="unfinished">Других навыков молнии у последователя</translation>
+    </message>
+    <message>
+        <source>Physique you have</source>
+        <translation type="unfinished">Ваше телосложение</translation>
+    </message>
+    <message>
+        <source>Point of chaos</source>
+        <translation type="unfinished">Показатель хаоса</translation>
+    </message>
+    <message>
+        <source>Point of chaos you have</source>
+        <translation type="unfinished">Ваш показатель хаоса</translation>
+    </message>
+    <message>
+        <source>Point of growth minions summoned by the supported skill have</source>
+        <translation type="unfinished">Развитие миньонов связанного навыка</translation>
+    </message>
+    <message>
+        <source>Point of order</source>
+        <translation type="unfinished">Показатель порядка</translation>
+    </message>
+    <message>
+        <source>Profane</source>
+        <translation type="unfinished">Злой дух</translation>
+    </message>
+    <message>
+        <source>Projectile quantity</source>
+        <translation type="unfinished">Количество снарядов</translation>
+    </message>
+    <message>
+        <source>Projectile quantity of this skill</source>
+        <translation type="unfinished">Количество снарядов этого навыка</translation>
+    </message>
+    <message>
+        <source>Rage gained recently</source>
+        <translation type="unfinished">Ярости получено недавно</translation>
+    </message>
+    <message>
+        <source>Raging boil stacks</source>
+        <translation type="unfinished">Слои Кипения</translation>
+    </message>
+    <message>
+        <source>Realm of mercury is in effect</source>
+        <translation type="unfinished">Действует рай мифрила</translation>
+    </message>
+    <message>
+        <source>Reap dealt</source>
+        <translation type="unfinished">Вызвано жатв</translation>
+    </message>
+    <message>
+        <source>Reaping dealt recently</source>
+        <translation type="unfinished">Жатв недавно</translation>
+    </message>
+    <message>
+        <source>Recent hit with thunder focus</source>
+        <translation type="unfinished">Попаданий со Средоточением грома недавно</translation>
+    </message>
+    <message>
+        <source>Recent non-critical strike, up to %1 stacks</source>
+        <translation type="unfinished">Ударов без крита недавно (до %1 слоев)</translation>
+    </message>
+    <message>
+        <source>Recent reaping</source>
+        <translation type="unfinished">Жатв недавно</translation>
+    </message>
+    <message>
+        <source>Recent skill use</source>
+        <translation type="unfinished">Применений навыков недавно</translation>
+    </message>
+    <message>
+        <source>Recently moved more than %1 m</source>
+        <translation type="unfinished">Недавно прошли более %1 м</translation>
+    </message>
+    <message>
+        <source>Regained in the last %1s</source>
+        <translation type="unfinished">Восстановлено за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Renown</source>
+        <translation type="unfinished">Слава</translation>
+    </message>
+    <message>
+        <source>Restoration skill equipped in a non-main skill slot</source>
+        <translation type="unfinished">Навык восстановления в неосновном слоте</translation>
+    </message>
+    <message>
+        <source>Restoration skill in the fifth slot</source>
+        <translation type="unfinished">Навык восстановления в пятом слоте</translation>
+    </message>
+    <message>
+        <source>Restoration skill in the fourth slot</source>
+        <translation type="unfinished">Навык восстановления в четвертом слоте</translation>
+    </message>
+    <message>
+        <source>Restoration skill in the second slot</source>
+        <translation type="unfinished">Навык восстановления во втором слоте</translation>
+    </message>
+    <message>
+        <source>Restoration skill in the third slot</source>
+        <translation type="unfinished">Навык восстановления в третьем слоте</translation>
+    </message>
+    <message>
+        <source>Second when an elite is nearby, up to +%1 stack</source>
+        <translation type="unfinished">Секунд с элитным врагом поблизости (до %1 слоев)</translation>
+    </message>
+    <message>
+        <source>Sentries near the enemy</source>
+        <translation type="unfinished">Часовых рядом с врагом</translation>
+    </message>
+    <message>
+        <source>Sentry nearby</source>
+        <translation type="unfinished">Часовых поблизости</translation>
+    </message>
+    <message>
+        <source>Shadow shot hits recently</source>
+        <translation type="unfinished">Попаданий «Теневого выстрела» недавно</translation>
+    </message>
+    <message>
+        <source>Skill area</source>
+        <translation type="unfinished">Область навыка</translation>
+    </message>
+    <message>
+        <source>Skill area of minions summoned by this skill</source>
+        <translation type="unfinished">Область навыка миньонов этого навыка</translation>
+    </message>
+    <message>
+        <source>Skill buff stacks</source>
+        <translation type="unfinished">Слои баффа навыка</translation>
+    </message>
+    <message>
+        <source>Skill triggered</source>
+        <translation type="unfinished">Сработало навыков</translation>
+    </message>
+    <message>
+        <source>Spell block chance</source>
+        <translation type="unfinished">Шанс блока заклинания</translation>
+    </message>
+    <message>
+        <source>Spell burst charge speed</source>
+        <translation type="unfinished">Скорость зарядки запуска заклинания</translation>
+    </message>
+    <message>
+        <source>Spell burst charges consumed in %1 s</source>
+        <translation type="unfinished">Зарядов запуска заклинания за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Spell burst triggered recently</source>
+        <translation type="unfinished">Запусков заклинания недавно</translation>
+    </message>
+    <message>
+        <source>Spell projectile generated recently</source>
+        <translation type="unfinished">Снарядов заклинаний недавно</translation>
+    </message>
+    <message>
+        <source>Spell skill equipped in a non-main skill slot</source>
+        <translation type="unfinished">Навык заклинания в неосновном слоте</translation>
+    </message>
+    <message>
+        <source>Spell skill in fifth slot</source>
+        <translation type="unfinished">Навык заклинания в пятом слоте</translation>
+    </message>
+    <message>
+        <source>Spell skill in fourth slot</source>
+        <translation type="unfinished">Навык заклинания в четвертом слоте</translation>
+    </message>
+    <message>
+        <source>Spell skill in second slot</source>
+        <translation type="unfinished">Навык заклинания во втором слоте</translation>
+    </message>
+    <message>
+        <source>Spell skill in third slot</source>
+        <translation type="unfinished">Навык заклинания в третьем слоте</translation>
+    </message>
+    <message>
+        <source>Spirit magi</source>
+        <translation type="unfinished">Магов духов</translation>
+    </message>
+    <message>
+        <source>Spirit magus</source>
+        <translation type="unfinished">Магов духов</translation>
+    </message>
+    <message>
+        <source>Split quantity</source>
+        <translation type="unfinished">Количество осколков</translation>
+    </message>
+    <message>
+        <source>Stack of any blessing</source>
+        <translation type="unfinished">Слои любого Благословения</translation>
+    </message>
+    <message>
+        <source>Stack of any blessing you have</source>
+        <translation type="unfinished">Ваши слои любого Благословения</translation>
+    </message>
+    <message>
+        <source>Stack of blessing</source>
+        <translation type="unfinished">Слои Благословений</translation>
+    </message>
+    <message>
+        <source>Stack of fortitude</source>
+        <translation type="unfinished">Слои Жесткости</translation>
+    </message>
+    <message>
+        <source>Stack of repentance</source>
+        <translation type="unfinished">Слои искупления</translation>
+    </message>
+    <message>
+        <source>Stack of wilt inflicted</source>
+        <translation type="unfinished">Слоев увядания наложено</translation>
+    </message>
+    <message>
+        <source>Stack of wilt inflicted recently</source>
+        <translation type="unfinished">Слоев увядания наложено недавно</translation>
+    </message>
+    <message>
+        <source>Stack of wilt the enemy has</source>
+        <translation type="unfinished">Слоев увядания на враге</translation>
+    </message>
+    <message>
+        <source>Steadfast</source>
+        <translation type="unfinished">Устойчивость</translation>
+    </message>
+    <message>
+        <source>Steep strike chance</source>
+        <translation type="unfinished">Шанс прорубающего удара</translation>
+    </message>
+    <message>
+        <source>Steep strike chance the summoner has</source>
+        <translation type="unfinished">Шанс прорубающего удара призывателя</translation>
+    </message>
+    <message>
+        <source>Stopped movement recently</source>
+        <translation type="unfinished">Недавно остановились</translation>
+    </message>
+    <message>
+        <source>Strength over dexterity</source>
+        <translation type="unfinished">Сила выше проворства</translation>
+    </message>
+    <message>
+        <source>Strength the summoner has</source>
+        <translation type="unfinished">Сила призывателя</translation>
+    </message>
+    <message>
+        <source>Sum of all stats</source>
+        <translation type="unfinished">Сумма всех параметров</translation>
+    </message>
+    <message>
+        <source>Summon skill cast</source>
+        <translation type="unfinished">Применений призыва</translation>
+    </message>
+    <message>
+        <source>Summons minions</source>
+        <translation type="unfinished">Призывает миньонов</translation>
+    </message>
+    <message>
+        <source>Synthetic troop max life and energy shield</source>
+        <translation type="unfinished">Макс. жизнь и энергощит синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Synthetic troop minion you own</source>
+        <translation type="unfinished">Ваших миньонов синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Taken damage in the last %1s</source>
+        <translation type="unfinished">Получали урон за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Tenacity equals focus blessing</source>
+        <translation type="unfinished">Благословения упорства и концентрации равны</translation>
+    </message>
+    <message>
+        <source>Terra charges consumed</source>
+        <translation type="unfinished">Израсходовано зарядов терры</translation>
+    </message>
+    <message>
+        <source>The buff is active</source>
+        <translation type="unfinished">Бафф действует</translation>
+    </message>
+    <message>
+        <source>The empower skill of minions summoned by the supported skill lasts</source>
+        <translation type="unfinished">Действует навык активации миньонов связанного навыка</translation>
+    </message>
+    <message>
+        <source>The fissure created by the supported skill spreads</source>
+        <translation type="unfinished">Трещина связанного навыка расходится</translation>
+    </message>
+    <message>
+        <source>The supported skill lasts</source>
+        <translation type="unfinished">Связанный навык действует</translation>
+    </message>
+    <message>
+        <source>This effect is ready or triggered</source>
+        <translation type="unfinished">Эффект готов или сработал</translation>
+    </message>
+    <message>
+        <source>This unit is within a sentry&apos;s area</source>
+        <translation type="unfinished">В области часового</translation>
+    </message>
+    <message>
+        <source>Time channeled skill is used recently</source>
+        <translation type="unfinished">Применений навыка наведения недавно</translation>
+    </message>
+    <message>
+        <source>Time the projectiles of a sentry deployed penetrate</source>
+        <translation type="unfinished">Пронзаний снарядов часового</translation>
+    </message>
+    <message>
+        <source>Time the supported skill casts a combo finisher recently</source>
+        <translation type="unfinished">Финалов комбо связанного навыка недавно</translation>
+    </message>
+    <message>
+        <source>Time the supported skill jumps</source>
+        <translation type="unfinished">Отскоков связанного навыка</translation>
+    </message>
+    <message>
+        <source>Time you have regained in the last %1s</source>
+        <translation type="unfinished">Восстановлений за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Time you inflict ignite recently</source>
+        <translation type="unfinished">Поджогов недавно</translation>
+    </message>
+    <message>
+        <source>Time you inflict numbed recently</source>
+        <translation type="unfinished">Оцепенений недавно</translation>
+    </message>
+    <message>
+        <source>Time you inflictignite recently</source>
+        <translation type="unfinished">Поджогов недавно</translation>
+    </message>
+    <message>
+        <source>To spell skill level</source>
+        <translation type="unfinished">Уровень навыка заклинания</translation>
+    </message>
+    <message>
+        <source>Torment</source>
+        <translation type="unfinished">Мучение</translation>
+    </message>
+    <message>
+        <source>Total blessing</source>
+        <translation type="unfinished">Всего Благословений</translation>
+    </message>
+    <message>
+        <source>Tranquility stacks</source>
+        <translation type="unfinished">Слои Спокойствия</translation>
+    </message>
+    <message>
+        <source>Transcendence</source>
+        <translation type="unfinished">Состояние Небывалый</translation>
+    </message>
+    <message>
+        <source>Traumatized</source>
+        <translation type="unfinished">Ранен</translation>
+    </message>
+    <message>
+        <source>Triggered by vendetta</source>
+        <translation type="unfinished">Сработало от Мести</translation>
+    </message>
+    <message>
+        <source>Triggered life regain in the last %1s</source>
+        <translation type="unfinished">Восстановление жизни за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Triggered shield regain in the last %1s</source>
+        <translation type="unfinished">Восстановление энергощита за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Twisted spacetime lasts</source>
+        <translation type="unfinished">Действует Искривление континуума</translation>
+    </message>
+    <message>
+        <source>Type of elemental damage recently received</source>
+        <translation type="unfinished">Видов стихийного урона получено недавно</translation>
+    </message>
+    <message>
+        <source>Unarmed</source>
+        <translation type="unfinished">Без оружия</translation>
+    </message>
+    <message>
+        <source>Unique type of weapon equipped</source>
+        <translation type="unfinished">Разных видов оружия</translation>
+    </message>
+    <message>
+        <source>Used a channeled skill recently</source>
+        <translation type="unfinished">Недавно применен навык наведения</translation>
+    </message>
+    <message>
+        <source>Used a cold skill recently</source>
+        <translation type="unfinished">Недавно применен навык холода</translation>
+    </message>
+    <message>
+        <source>Used a erosion skill recently</source>
+        <translation type="unfinished">Недавно применен навык эрозии</translation>
+    </message>
+    <message>
+        <source>Used a fire skill recently</source>
+        <translation type="unfinished">Недавно применен навык огня</translation>
+    </message>
+    <message>
+        <source>Used a warcry skill in the last %1s</source>
+        <translation type="unfinished">Боевой клич за %1 сек.</translation>
+    </message>
+    <message>
+        <source>Used attack mobility skill recently</source>
+        <translation type="unfinished">Недавно применен атакующий навык мобильности</translation>
+    </message>
+    <message>
+        <source>Used combo skill recently</source>
+        <translation type="unfinished">Недавно применен навык комбо</translation>
+    </message>
+    <message>
+        <source>Used terra skill recently</source>
+        <translation type="unfinished">Недавно применен навык терры</translation>
+    </message>
+    <message>
+        <source>Uses of the main skill recently</source>
+        <translation type="unfinished">Применений основного навыка недавно</translation>
+    </message>
+    <message>
+        <source>Uses of the warcry skill recently</source>
+        <translation type="unfinished">Применений боевого клича недавно</translation>
+    </message>
+    <message>
+        <source>Wave of ice spikes</source>
+        <translation type="unfinished">Волн ледяных шипов</translation>
+    </message>
+    <message>
+        <source>Wielding a cannon</source>
+        <translation type="unfinished">В руках пушка</translation>
+    </message>
+    <message>
+        <source>Wielding a gun</source>
+        <translation type="unfinished">В руках огнестрельное оружие</translation>
+    </message>
+    <message>
+        <source>Wielding a hammer</source>
+        <translation type="unfinished">В руках молот</translation>
+    </message>
+    <message>
+        <source>Wielding a wand or tin staff</source>
+        <translation type="unfinished">В руках жезл или монаший посох</translation>
+    </message>
+    <message>
+        <source>Within area of divine realm, up to -%1%</source>
+        <translation type="unfinished">В области Божественного царства (до -%1%)</translation>
+    </message>
+    <message>
+        <source>hit</source>
+        <translation type="unfinished">попадание</translation>
+    </message>
+</context>
+<context>
     <name>CraftDialog</name>
     <message>
         <source>Empty affix</source>
@@ -1268,7 +3451,7 @@
     <name>HeroEditor</name>
     <message>
         <source>Origin</source>
-        <translation type="unfinished">Изначальный</translation>
+        <translation type="unfinished">Источник</translation>
     </message>
     <message>
         <source>Discipline</source>
@@ -1827,7 +4010,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Tempered</source>
-        <translation type="unfinished">Тренировка</translation>
+        <translation type="unfinished">До блеска</translation>
     </message>
     <message>
         <source>%1%2%  (-100 to %3)</source>
@@ -3143,7 +5326,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 DPS</source>
-        <translation type="unfinished">%1 DPS</translation>
+        <translation type="unfinished">DPS: %1</translation>
     </message>
     <message>
         <source> (%1 stacks)</source>
@@ -4042,6 +6225,68 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>PositionBox</name>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished">%1 м</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation type="unfinished">Позиция</translation>
+    </message>
+    <message>
+        <source>Click or drag to choose where you stand. Once the map is clicked, the arrow keys move you 0.1 m (1 m with Shift).</source>
+        <translation type="unfinished">Щелкните или перетащите, чтобы выбрать, где вы стоите. После щелчка по карте стрелки сдвигают вас на 0.1 м (с Shift на 1 м).</translation>
+    </message>
+    <message>
+        <source>Distance to the dummy (m)</source>
+        <translation type="unfinished">Расстояние до манекена (м)</translation>
+    </message>
+    <message>
+        <source>Back to the app&apos;s own distance</source>
+        <translation type="unfinished">Вернуть расстояние программы</translation>
+    </message>
+    <message>
+        <source>Map shows</source>
+        <translation type="unfinished">Масштаб карты</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt; (within %3 m): &lt;b&gt;%4&lt;/b&gt;</source>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;%2&lt;/span&gt; (в пределах %3 м): &lt;b&gt;%4&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>yes</source>
+        <translation type="unfinished">да</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation type="unfinished">нет</translation>
+    </message>
+    <message>
+        <source>In Proximity</source>
+        <translation type="unfinished">Рядом</translation>
+    </message>
+    <message>
+        <source>Nearby</source>
+        <translation type="unfinished">Поблизости</translation>
+    </message>
+    <message>
+        <source>Not set: the app assumes %1.</source>
+        <translation type="unfinished">Не задано: программа берет %1.</translation>
+    </message>
+    <message>
+        <source>The distance does not change this build&apos;s DPS.</source>
+        <translation type="unfinished">Расстояние не меняет DPS этой сборки.</translation>
+    </message>
+</context>
+<context>
+    <name>PositionMap</name>
+    <message>
+        <source>Position map</source>
+        <translation type="unfinished">Карта позиции</translation>
+    </message>
+</context>
+<context>
     <name>PrismDialog</name>
     <message>
         <source>Craft an Ethereal Prism</source>
@@ -4616,8 +6861,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Follower, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Последователь», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Follower, Skills, Gear and Config tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Последователь», «Навыки», «Снаряжение» и «Конфигурация», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -6528,7 +8773,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Up</source>
-        <translation type="unfinished">Сверху</translation>
+        <translation type="unfinished">Действует</translation>
     </message>
     <message>
         <source>Off</source>

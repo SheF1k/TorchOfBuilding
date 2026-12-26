@@ -1,6 +1,6 @@
 #pragma once
 // The app in other languages (owner, 2026-12-25; so far the menus and their windows, Settings, the Main panel, the Hero,
-// Talents, Slates, Pactspirits, Follower, Gear and Skills tabs, the Crafter and the New item window in Simplified Chinese and Russian).
+// Talents, Slates, Pactspirits, Follower, Skills, Gear and Config tabs, the Crafter and the New item window in Simplified Chinese and Russian).
 //
 // English stays the language builds, the engine, share codes and every key are written in: a text is translated where it is
 // shown and nowhere else, so a build and its DPS are the same in every language. Two kinds of text:
@@ -41,5 +41,7 @@ QString skill(const QString& english);  // a skill, its tag or stat: some share 
 
 // A line without its numbers ("+# Max Life"), and those numbers; languages.py's key() makes the same.
 QString key(const QString& line, QStringList* numbers = nullptr);
+
+QStringList knownLines();   // the English lines the running language has, as key() writes them (for the window check)
 
 }  // namespace lang

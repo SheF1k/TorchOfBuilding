@@ -140,6 +140,8 @@ void loadGameText(const QString& dataDir) {
             }
 }
 
+QStringList knownLines() { return words().lines.keys() + words().fixed.keys(); }
+
 QString key(const QString& line, QStringList* numbers) {
     static const QRegularExpression token(
         QStringLiteral(R"(\d+(?:\.\d+)?\(\s*-?\d+(?:\.\d+)?\s*[–-]\s*-?\d+(?:\.\d+)?\s*\)|\(\s*-?\d+(?:\.\d+)?\s*[–-]\s*-?\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?)"));

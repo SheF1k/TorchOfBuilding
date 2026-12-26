@@ -5,7 +5,7 @@
 # Runs: fresh (the plain start), recover (after a crash), reopen (the last build), restart (Settings' Restart now: the app it
 # starts writes the report), exit (closing while the Config tab's passes run, issue #3), language
 # (Simplified Chinese: the menus and their windows, Settings, the Main panel, the Gear and Skills tabs, the New item window
-# and the Crafter), language_tabs (the Hero, Talents, Slates, Pactspirits and Follower tabs), language_ru and
+# and the Crafter), language_tabs (the Hero, Talents, Slates, Pactspirits, Follower and Config tabs), language_ru and
 # language_ru_tabs (the same in Russian) and
 # themeswitch (every theme and App style, ~20 s; only when named, after a change to a theme).
 # It uses tob_app_linkcheck.exe (the app's code), so the app itself may stay open, and never the owner's settings; the
