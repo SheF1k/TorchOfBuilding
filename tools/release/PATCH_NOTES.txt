@@ -1,6 +1,46 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.3-alpha
+------------
+Rehan
+- "Regained in the last 8s" lines count only while something takes your Life or Energy Shield: your own costs, sealed
+  Life or enemy hits. At full Life they are off, as in game. The Config can turn them on.
+- Rage Infusion gives as much Rage as in game: more once Berserk is 5 s old. A Cold Start in the Dummy plays it from 0
+  Rage, and the Sheet says how long that Berserk lasts.
+- Fury's Onslaught: the Seething Spirit's hits are a little smaller, and it joins 2/3 s after your first use in Berserk.
+- Hero's Resourcefulness: Burst Blast deals its damage, and Rage comes from any skill use.
+- Pure Heart is 0 by default with no Attack Mobility skill equipped.
+
+Skills and gear
+- Blessings gained on Regain stop at full Life too, on every hero.
+- Moon Strike takes Spell Damage bonuses, as its card says.
+- Speed Phantom's Remnant and Black Hole deal their own damage. They read 0 before.
+- Leap Attack on the spot lands 2.67 times as often as the sheet's Attack Speed. For long leaps there is a Config switch.
+- Two items with buffs by turns (Kaleidoscope) take their turns together.
+- Fortify's stacks, Focus Blessing's changed base effect, Fire's Allure, Sage's Omni-Elixir Side Effect, Thunderlight
+  Bond's Lucky, Flickering Shadow against Wilted enemies and Wriggling Tango's supports count.
+- Dual Kismet: Twin Cities counts in the defences.
+
+Minions
+- Many lines for Minions, Synthetic Troops and Spirit Magi that did nothing before now count: penetration, added damage,
+  speeds, Cooldown Recovery, buffs on Minion crits and more.
+- Isomorphic Arms gives Minions your main-hand weapon's damage and affixes.
+- Minions' Spell Burst works as yours does.
+- Commander's Gambit: Minions hold three times your Blessing stacks, and you get none.
+- Enemy debuffs from canvases and Terras reach your troops' damage.
+
+Followers
+- Focused Slash's stacks follow its Steep Strikes, and are lost whenever the follower casts a skill.
+- Bubo Plague's and Rampaging Rat's debuffs count.
+
+Config
+- New rows: Fortify stacks, the follower's Wilt stacks, Summon Skills and Synthetic Troops cast recently, enemies Reaped
+  on a Fire Terra, Wilted enemies, and long leaps.
+
+Languages
+- 76 Russian texts corrected: game words, meaning and grammar. Thanks to SheF1k.
+
 0.13.2-alpha
 ------------
 Languages
