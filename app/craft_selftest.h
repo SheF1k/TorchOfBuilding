@@ -51,5 +51,8 @@ void selftestImport(const Selftest& self);
 void selftestPrices(const Selftest& self);
 void selftestBuilds(const Selftest& self);
 void selftestUpgrades(const Selftest& self);
+void selftestUpgradeItems(const Selftest& self);
+void selftestUpgradeItems2(const Selftest& self);
 void selftestMoreUpgrades(const Selftest& self);
+void selftestMoreItems(const Selftest& self);
 void selftestKeywords(const Selftest& self);

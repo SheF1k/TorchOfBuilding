@@ -26,6 +26,7 @@ class QTableWidget;
 class QToolButton;
 class QVBoxLayout;
 class ItemCardPopup;
+class KnownBuilds;
 class UpgradeCard;
 
 // Upgrades tab (revamped with the owner, 2026-12-25). "Upgrades" looks for the changes to gear and supports that give the
@@ -128,6 +129,7 @@ private:
     bool stale_ = false;            // the build changed since the sets were looked for
     bool changedInRun_ = false;     // or while the run that is going was
 
+    std::shared_ptr<KnownBuilds> known_;   // what earlier searches worked out
     std::shared_ptr<const UpgradeOptions> options_;   // the shown sets'
     std::vector<Shown> sets_;
     double base_ = 0.0;

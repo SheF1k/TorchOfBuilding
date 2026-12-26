@@ -14,6 +14,7 @@
 #include "tob/Upgrades.h"
 
 #include <QElapsedTimer>
+#include <QSpinBox>
 #include <QRegularExpression>
 
 #include <cmath>
@@ -25,17 +26,26 @@
 
 namespace {
 
-// A build as the Hero, Pactspirit and Talent tabs tidy and write it.
-nlohmann::json asTabsWrite(const Selftest& self, nlohmann::json build) {
-    HeroEditor hero(self.game.traits, self.data.crafting);
-    PactEditor pacts(self.data.pactspirits, self.data.fates);
-    TalentEditor talents(self.game.boards, self.data.prisms);
-    hero.setBuild(&build);
-    hero.refreshMemoryLines();
-    pacts.setBuild(&build);
-    talents.setBuild(&build);
-    return build;
-}
+// A build as the Hero, Pactspirit and Talent tabs tidy and write it. One set of tabs for many builds, as in the app.
+class MoreTabs {
+public:
+    explicit MoreTabs(const Selftest& self)
+        : hero_(self.game.traits, self.data.crafting), pacts_(self.data.pactspirits, self.data.fates), talents_(self.game.boards, self.data.prisms) {}
+    nlohmann::json write(nlohmann::json build) {
+        build_ = std::move(build);
+        hero_.setBuild(&build_);
+        hero_.refreshMemoryLines();
+        pacts_.setBuild(&build_);
+        talents_.setBuild(&build_);
+        return build_;
+    }
+
+private:
+    nlohmann::json build_;   // the tabs point to it
+    HeroEditor hero_;
+    PactEditor pacts_;
+    TalentEditor talents_;
+};
 
 // The best tree for any worths is one the game allows, spends every point, and is the best of all there are (checked by
 // swapping: no legal move of one talent's points gives more).
@@ -90,7 +100,8 @@ void checkTrees(const Selftest& self) {
 
 // Memories, Pactspirits and talents (owner, 2026-12-25): off unless ticked; each change is what its tab writes.
 void checkMoreOptions(const Selftest& self, const char* file, bool hasMemories) {
-    const nlohmann::json build = asTabsWrite(self, readJson(self.dataDir / "builds" / file));
+    MoreTabs tabs(self);
+    const nlohmann::json build = tabs.write(readJson(self.dataDir / "builds" / file));
     const std::set<std::string> only = {UpgradeOptions::kNoAffixes, UpgradeOptions::kNoLegendaries, UpgradeOptions::kNoSupports};
     UpgradeOptions options(self.data, self.game, build, {}, only);
     options.searchOptions();
@@ -102,7 +113,7 @@ void checkMoreOptions(const Selftest& self, const char* file, bool hasMemories) 
         const nlohmann::json made = options.applied(build, {static_cast<int>(i)});
         if (made.is_null()) continue;
         ++tried;
-        nlohmann::json again = asTabsWrite(self, made);
+        nlohmann::json again = tabs.write(made);
         for (const char* part : {"hero_memories", "traits", "pactspirits", "talents", "memory_equipped", "memory_inventory"})
             if (again[part] != made.value(part, nlohmann::json())) {
                 if (++wrong <= 4)
@@ -135,8 +146,9 @@ void checkMoreOptions(const Selftest& self, const char* file, bool hasMemories) 
 }
 
 // All of them in one search: every set is legal, says its DPS as the tabs read it again, and beats gear alone or equals it.
-void checkFindMore(const Selftest& self, const char* file, const UpgradeRules& rules, const char* name) {
-    nlohmann::json build = asTabsWrite(self, readJson(self.dataDir / "builds" / file));
+void checkFindMore(const Selftest& self, const char* file, const UpgradeRules& rules, const char* name, int most = 0) {
+    MoreTabs tabs(self);
+    nlohmann::json build = tabs.write(readJson(self.dataDir / "builds" / file));
     SkillsEditor skills(self.game.skills, self.game.traits);
     GearEditor gear(self.data);
     skills.setBuild(&build);
@@ -144,6 +156,7 @@ void checkFindMore(const Selftest& self, const char* file, const UpgradeRules& r
     UpgradesPage page(self.game, self.data, [&](const std::string& kind, int index, int slot) { return skills.supportOptions(kind, index, slot); });
     page.setRules(rules);
     page.setBuild(&build);
+    if (most > 0) page.findChild<QSpinBox*>("upgradeMost")->setValue(most);
     QElapsedTimer clock;
     clock.start();
     page.findUpgrades();
@@ -160,7 +173,7 @@ void checkFindMore(const Selftest& self, const char* file, const UpgradeRules& r
             for (std::size_t k = 0; k < s.set.options.size(); ++k)
                 std::printf("        %s  [alone %+.1f%%]\n", qPrintable(s.lines[static_cast<qsizetype>(k)]), (s.set.alone[k] / page.base() - 1.0) * 100.0);
         }
-        const nlohmann::json made = asTabsWrite(self, page.withSet(i));
+        const nlohmann::json made = tabs.write(page.withSet(i));
         same = same && std::abs(tob::buildDps(self.game, made) / s.set.dps - 1.0) < 1e-9;
         if (rules.life == 0) lives = lives && lifeOf(made) > life * 0.999;
         for (const QString& p : TalentEditor::problems(made, self.game.boards) + PactEditor::problems(made, self.data.fates))
@@ -197,11 +210,18 @@ void selftestMoreUpgrades(const Selftest& self) {
         return checkFindMore(self, file, rules, qPrintable(kinds));
     }
     checkTrees(self);
-    checkMoreOptions(self, "Mia_Sage_2.json", true);
-    checkMoreOptions(self, "youga_myth_test.json", false);   // its memories are custom lines
+    if (env("TOB_UPGRADES_PART"))   // as in craft_selftest_upgrades.cpp: every kind once, two changes at most
+        return checkFindMore(self, "Mia_Sage_2.json", everything(), "every kind, two at most", 2);
     checkFindMore(self, "Mia_Sage_2.json", everything(), "every kind");
     UpgradeRules rules = everything();
     rules.affixes = rules.legendaries = rules.supports = false;
     rules.life = 0;
     checkFindMore(self, "youga_myth_test.json", rules, "no gear, Life no lower");
+}
+
+// What each change writes, on one core: an area of its own, beside the searches in tools\check.ps1 -Full.
+void selftestMoreItems(const Selftest& self) {
+    std::cout << "moreitems\n";
+    checkMoreOptions(self, "Mia_Sage_2.json", true);
+    checkMoreOptions(self, "youga_myth_test.json", false);   // its memories are custom lines
 }

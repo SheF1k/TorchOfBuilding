@@ -113,7 +113,9 @@ constexpr Area kAreas[] = {{"gear", selftestGear},       {"mods", selftestMods},
                            {"talents", selftestTalents}, {"slates", selftestSlates}, {"pacts", selftestPacts},
                            {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds},
                            {"upgrades", selftestUpgrades},
+                           {"upgradeitems", selftestUpgradeItems}, {"upgradeitems2", selftestUpgradeItems2},
                            {"moreupgrades", selftestMoreUpgrades},
+                           {"moreitems", selftestMoreItems},
                            {"keywords", selftestKeywords}};
 
 // The areas named after the data folder; after "--but", every area but those; none named, all of them. A name that is no

@@ -83,6 +83,14 @@ void checkCards(UpgradesPage& page, const windowcheck::Check& check, const QStri
     check(asked > 0 && items + skills == asked && items > 0 && plain == 0 && !left, "hovering a change shows its item's or support's card, as the game's");
 }
 
+// The build's DPS as a new search reads it, the first thing it works out: the rest of the search is stopped.
+double baseNow(UpgradesPage& page, QPushButton& find) {
+    find.click();
+    if (page.running()) find.click();
+    page.waitForTest();
+    return page.base();
+}
+
 // The Rules panel: opened by its button, its rules counted there and named while it is closed, and a search follows them.
 void checkRules(UpgradesPage& page, QPushButton& find, const windowcheck::Check& check) {
     auto* button = page.findChild<QToolButton*>("upgradeRulesButton");
@@ -147,15 +155,14 @@ void checkMore(windowcheck::Run& run, UpgradesPage& page, QPushButton& find) {
         const double promised = page.sets()[0].set.dps, before = page.base();
         check(page.applySet(0), "and a set of them can be applied");
         windowcheck::wait(50);
-        find.click();
-        page.waitForTest();
-        check(std::abs(page.base() / promised - 1.0) < 1e-9, qPrintable(boxes[b]->text() + ": the build has the DPS the set said"));
+        check(std::abs(baseNow(page, find) / promised - 1.0) < 1e-9, qPrintable(boxes[b]->text() + ": the build has the DPS the set said"));
         run.undo->trigger();
         windowcheck::wait(50);
         find.click();
         page.waitForTest();
         check(std::abs(page.base() / before - 1.0) < 1e-9, "and one Undo takes it back");
         boxes[b]->click();
+        if (qEnvironmentVariableIsSet("TOB_UPGRADES_PART")) break;   // tools\window_check.ps1 with no names: one kind does
     }
     page.findChild<QPushButton*>("clearUpgradeRules")->click();
     check(std::ranges::none_of(boxes, &QCheckBox::isChecked), "Clear unticks them");
@@ -294,9 +301,7 @@ void upgrades(Run& run) {
         wait(50);
         const auto after = applyButtons();
         run.check(!after.isEmpty() && !after[0]->isEnabled(), "after Apply the other sets are out of date");
-        find->click();
-        page->waitForTest();
-        run.check(std::abs(page->base() / promised - 1.0) < 1e-9, "Apply makes the set: the build has the DPS it said");
+        run.check(std::abs(baseNow(*page, *find) / promised - 1.0) < 1e-9, "Apply makes the set: the build has the DPS it said");
         run.undo->trigger();
         wait(50);
         find->click();

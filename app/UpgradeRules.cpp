@@ -74,11 +74,16 @@ std::pair<const char*, double> UpgradeRules::weakest(const tob::Defences& d) {
     return *std::ranges::min_element(hits, {}, &std::pair<const char*, double>::second);
 }
 
-std::function<std::vector<double>(const tob::Defences&)> UpgradeRules::margins(const tob::Defences& now) const {
-    return [rules = *this, now](const tob::Defences& d) {
+UpgradeRules::Kept::Kept(const tob::Defences& d)
+    : sealed(std::max(d.manaSealNeeded, d.lifeSealNeeded)), maxLife(d.maxLife), maxEnergyShield(d.maxEnergyShield), movementSpeed(d.movementSpeed),
+      fire(d.fire), cold(d.cold), lightning(d.lightning), erosion(d.erosion) {
+    std::ranges::transform(hitsOf(d), maxHits.begin(), &std::pair<const char*, double>::second);
+}
+
+std::function<std::vector<double>(const UpgradeRules::Kept&)> UpgradeRules::margins(const Kept& now) const {
+    return [rules = *this, now](const Kept& d) {
         std::vector<double> out;
-        const auto sealed = [](const tob::Defences& of) { return std::max(of.manaSealNeeded, of.lifeSealNeeded); };
-        out.push_back(std::max(100.0, sealed(now)) - sealed(d));
+        out.push_back(std::max(100.0, now.sealed) - d.sealed);
         const auto resistance = [&](int rule, const tob::Defences::Resistance& was, const tob::Defences::Resistance& is) {
             if (rule == Capped) out.push_back(is.total - is.max);
             if (rule != NotLower) return;
@@ -96,7 +101,7 @@ std::function<std::vector<double>(const tob::Defences&)> UpgradeRules::margins(c
         pool(rules.shield, now.maxEnergyShield, d.maxEnergyShield);
         if (rules.speed != kAny) out.push_back(d.movementSpeed - now.movementSpeed + rules.speed);
         if (rules.maxHit > 0)   // each type by itself: what mends one may do nothing for another. No more than ten times counts.
-            for (const auto& [type, hit] : hitsOf(d)) out.push_back((std::min(hit / rules.maxHit, 10.0) - 1.0) * 100.0);
+            for (double hit : d.maxHits) out.push_back((std::min(hit / rules.maxHit, 10.0) - 1.0) * 100.0);
         return out;
     };
 }
