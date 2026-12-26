@@ -73,7 +73,7 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
   <img alt="Item card with what the item is worth in DPS" src="docs/screenshots/Item%20Hover.png" width="33%" />
 </p>
 <p float="middle">
-  <img alt="Advanced Dummy with its DPS chart and buff timeline" src="docs/screenshots/Dummy.png" width="60%" />
+  <img alt="Advanced Dummy with its DPS chart and buff timeline" src="docs/screenshots/Dummy.png" width="48%" />
 </p>
 
 ## Download
