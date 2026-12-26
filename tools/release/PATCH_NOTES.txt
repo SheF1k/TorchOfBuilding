@@ -1,6 +1,38 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.4-alpha
+------------
+Rehan
+- Seething Silhouette: Life costs, the Seething Spirit's costs and Regain that land in the same game frame are all
+  taken from the Life the frame began with. DPS from Life consumed is now closer to in-game dummy runs.
+- Ancestral Hate: the Seething Spirit's 30% Life cost is taken each time it casts.
+- Berserking Blade's Skill Area stacks sit at their maximum (20, or 40 with Sweep), and Rampage reads them.
+- Regain fires at most once a game frame, and Regain Interval bonuses count on Life again.
+
+Defences
+- Holding a Shield gives its built-in +15% Defense and 5% less Movement Speed.
+- Hasten also gives 8% more Movement Speed.
+- Crimson King's "-45% additional damage taken" counts.
+
+Minions
+- Comradeship: Minions gain your belt's lines.
+- Command Return Speed counts, in the DPS and in the Dummy.
+- Hasten, Attack Aggression and Affliction on Minions count.
+- Modules can take the Modularization supports, and Synthetic Troops and Modules can take Force Field. The support
+  lists left them out before.
+
+Skills and gear
+- Escalating Affliction, Reactive Rainbow's Elemental Resistance Reversal and Frozen Ripples' Max Spell Burst count.
+
+Upgrades
+- Searching again after a rule change or an Undo is faster: builds already worked out are remembered.
+
+Fixes
+- Import from Game reads a belt's medium and aromatic Blending Rituals. They were left out before.
+- The first talent tree you pick no longer sits too low or at the wrong size.
+- Pedigree of Gods keeps its whole picture when turned.
+
 0.13.3-alpha
 ------------
 Rehan
