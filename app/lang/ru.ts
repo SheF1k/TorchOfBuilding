@@ -2329,6 +2329,18 @@
         <source>Leap Attack leaps far, not on the spot</source>
         <translation type="unfinished">Атака в прыжке: дальние прыжки, а не на месте</translation>
     </message>
+    <message>
+        <source>Cast a Synthetic Troop Skill recently</source>
+        <translation>Недавно применен навык синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Enemy Reaped on a Fire Terra</source>
+        <translation>Жатва по врагу на огненной терре</translation>
+    </message>
+    <message>
+        <source>Fortify stacks</source>
+        <translation type="unfinished">Слои отпора</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7217,6 +7229,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Leaping on the spot: x%1 Attack Speed</source>
         <translation type="unfinished">Прыжки на месте: скорость атаки x%1</translation>
     </message>
+    <message>
+        <source>Fortify: %1 stacks, %2 Attack and Cast Speed</source>
+        <translation type="unfinished">Отпор (слоев: %1): %2 к скорости атаки и заклинаний</translation>
+    </message>
+    <message>
+        <source>Fortify</source>
+        <translation type="unfinished">Отпор</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Blessings: %1 Focus, %2 Agility, %3 Tenacity</source>
+        <translation type="unfinished">Благословения миньонов: концентрация %1, ловкость %2, упорство %3</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7582,6 +7606,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>%1 (every %2 s)</source>
         <translation type="unfinished">%1 (каждые %2 с)</translation>
+    </message>
+    <message>
+        <source>Gains %1 stack(s) of Fortify every %2 s</source>
+        <translation type="unfinished">Каждые %2 сек. дает слоев отпора: %1</translation>
+    </message>
+    <message>
+        <source>Loses %1 stack(s) of Fortify every %2 s</source>
+        <translation type="unfinished">Каждые %2 сек. теряет слоев отпора: %1</translation>
     </message>
 </context>
 <context>

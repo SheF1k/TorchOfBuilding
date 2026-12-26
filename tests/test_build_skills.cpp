@@ -4590,3 +4590,32 @@ TEST_CASE("Howling Gale's card leaves no line unread") {
     CHECK(seen >= 8);
     CHECK(calculateMainSkillDps(b).dps > 0.0);
 }
+
+TEST_CASE("Canvas supports' debuffs on the enemy: Scorched Earth, Feud, Infection, Spontaneous Combustion (2026-12-26)") {
+    auto run = [](const char* skill, const char* support, const char* line, std::vector<std::string> gear = {}, const char* main = nullptr) {
+        nlohmann::json active = nlohmann::json::array(
+            {{{"name", skill}, {"level", 20}, {"supports", {{{"name", support}, {"stars", 1}, {"lines", {line}}}}}}});
+        if (main) active.push_back({{"name", main}, {"level", 20}});
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", main ? main : skill}, {"active", active}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", gear}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* none = "+0% additional damage for the supported skill";
+    auto gain = [&](const char* skill, const char* support, const char* line, std::vector<std::string> gear = {}, const char* main = nullptr) {
+        return run(skill, support, line, gear, main) / run(skill, support, none, gear, main);
+    };
+    const char* scorched = "+29% additional Fire Damage taken for enemies standing in the supported skill's Burning Terra";
+    CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched) == Approx(1.29));
+    // On the enemy, so your other Fire skills have it too, a Cold one not.
+    CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched, {}, "Path of Flames") == Approx(1.29));
+    CHECK(gain("Flame Jet", "Flame Jet: Scorched Earth (Magnificent)", scorched, {}, "Icebound Beam") == Approx(1.0));
+    CHECK(gain("Haunting Abomination", "Haunting Abomination: Feud (Magnificent)",
+               "+18% additional damage taken by the enemy selected by the supported skill") == Approx(1.18));
+    CHECK(gain("Corrosion Focus", "Corrosion Focus: Infection (Magnificent)",
+               "-8% Elemental and Erosion Resistance for enemies when the supported skill hits. Lasts for 1 s") > 1.05);
+    const char* combustion = "After Reaping an enemy on a Fire Terra, +21% additional damage taken by this enemy until it leaves the Fire Terra";
+    CHECK(gain("Path of Flames", "Path of Flames: Spontaneous Combustion (Magnificent)", combustion) == Approx(1.0));
+    CHECK(gain("Path of Flames", "Path of Flames: Spontaneous Combustion (Magnificent)", combustion,
+               {"Reaps 0.5 s of Damage Over Time when dealing Damage Over Time. The effect has a 2 s Recovery Time against the same target"}) == Approx(1.21));
+}

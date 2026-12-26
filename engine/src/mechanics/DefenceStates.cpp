@@ -14,6 +14,25 @@ namespace tob::calc {
 
 namespace {
 constexpr double kFortitudePerStack = 5.0, kBaseMaxFortitude = 3.0;   // tlidb Fortitude
+constexpr double kMaxFortify = 10.0, kFortifySeconds = 8.0;            // tlidb Fortify
+
+// Fortify held on average: `gain` stacks every `every` s, `loss` gone with each of `casts` a second (the follower's), all 8 s after a gain.
+double fortifyHeld(double gain, double every, double loss, double casts) {
+    if (loss <= 0.0 || casts <= 0.0) return std::min(kMaxFortify, gain) * std::min(1.0, kFortifySeconds / every);
+    const double lasts = std::min(every, kFortifySeconds);
+    double left = 0.0, held = 0.0;
+    for (int cycle = 0; cycle < 10; ++cycle) {   // settles within a few
+        left = std::min(kMaxFortify, left + gain);
+        held = 0.0;
+        double at = 0.0;
+        for (; at < lasts && left > 0.0; at += 1.0 / casts) {
+            held += left * std::min(1.0 / casts, lasts - at);
+            if (at + 1.0 / casts <= lasts + 1e-9) left = std::max(0.0, left - loss);
+        }
+        if (every > kFortifySeconds) left = 0.0;
+    }
+    return held / every;
+}
 }
 
 // Fortitude (tlidb): each stack 5% less Hit Damage taken for 10 s, 3 stacks at most plus "+N Max Fortitude Stacks". The
@@ -36,10 +55,42 @@ void CalcContext::fortitude() {
     r.breakdown.add("Defences", std::format("Fortitude: {:g} stacks, {:g}% less Hit Damage taken", stacks, less));
 }
 
+// Fortify (tlidb): "+5% Physique and +1% Max Elemental Resistance per stack for 8s. Stacks up to 10 times"; Physique is size
+// only. Focused Slash (follower): 8 stacks for you on its Steep Strike, 3 gone whenever the follower casts a skill, any of
+// its skills (owner, 2026-12-26). United Front adds +2%
+// Attack and Cast Speed to each stack (owner, 2026-12-26), Atavistic Colossus keeps them. ASSUMED: gains
+// and casts come evenly spaced; "cannot lose" also keeps them past 8 s, so at the most;
+// Transmutation's 2 stacks are yours too. Config "fortify stacks" sets the count.
+void CalcContext::fortify() {
+    double gain = 0.0, every = 0.0, loss = 0.0, casts = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat == "FortifyLoss" && db.applies(m, character)) {
+            loss = std::max(loss, m.value);
+            casts = std::max(casts, 1.0 / std::max(0.01, std::stod(m.group)));
+        }
+        if (m.stat != "FortifyGain" || !db.applies(m, character)) continue;
+        const double seconds = std::max(0.1, std::stod(m.group));
+        gain += m.value;   // one Steep Strike gives them all
+        every = every > 0.0 ? std::min(every, seconds) : seconds;
+    }
+    double held = 0.0;
+    if (gain > 0.0) held = flagSet("FortifyKept") ? kMaxFortify : fortifyHeld(gain, every, loss, casts);
+    const double stacks = std::clamp(cfg.varOr("fortify stacks", held), 0.0, kMaxFortify);
+    if (gain > 0.0) cfg.vars.try_emplace("fortify stacks", stacks);
+    if (stacks <= 0.0) return;
+    const double speed = base("FortifySpeed") * stacks;
+    if (speed > 0.0)
+        for (const char* stat : {"AttackSpeed", "CastSpeed"}) db.add(builtin(stat, ModType::Increased, speed, "Fortify"));
+    for (const char* stat : {"MaxFireResistance", "MaxColdResistance", "MaxLightningResistance"})
+        defenceMods.push_back(builtin(stat, ModType::Base, stacks, "Fortify"));
+    r.breakdown.add("Buffs", std::format("Fortify: {:.3g} stacks, +{:.3g}% Attack and Cast Speed", stacks, speed));
+}
+
 // The defences again with the Blessings' and Fortitude's reductions, then the charge with the max Blessing stacks known
 // ("for each stack of Max Focus Blessing"); laterDefences keeps the charge from here on.
 void CalcContext::defenceStates() {
     fortitude();
+    fortify();
     chargeKnown = true;
     // Defences that follow the Blessings: "+4% additional Armor per stack of Tenacity Blessing owned" and the like.
     static const std::set<std::string> kDefences = {"Armor", "Evasion", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",

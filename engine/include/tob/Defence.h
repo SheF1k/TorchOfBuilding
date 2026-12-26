@@ -211,6 +211,7 @@ struct Defences {
     };
     std::vector<Transfer> transfers;
     double toMinion = 0.0;
+    double minionTenacity = 0.0;   // Tenacity Blessing stacks your Minions hold (Commander's Gambit), for MinionDefence.h; set by the DPS calculation
     double manaBeforeLife = 0.0, energyShieldBypass = 0.0;   // shares, 0-1, as the pool below reads them
     // Config "seconds between enemy hits" (0 = unset) and the fight's length, for hitSurvival's repeated hits: "fight
     // duration", or 60 s when that is unset (ASSUMED).

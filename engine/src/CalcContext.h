@@ -103,6 +103,7 @@ struct CalcContext {
     void defenceDamage();
     double shieldChargeStartsEvery();
     void fortitude();
+    void fortify();
     void shieldCharge();
     // --- DefenceUses.cpp
     void windBarrier();
@@ -291,6 +292,8 @@ struct CalcContext {
     void blessingSources();
     void blessingCounts();
     void blessingEffects();
+    void minionBlessings();   // your Minions' own stacks (Commander's Gambit), into troopDb and minionTenacity
+    double minionTenacity{};
     double blessingEffect(const std::string& type);
     void blessingTriggers();
     double generation(const std::string& t, double* gains = nullptr);   // stacks a second; `gains`: how often
@@ -551,6 +554,7 @@ struct CalcContext {
     void troopOverload();
     double machinesJoy(double cooldown, double lasts);
     void troopRotation();
+    void minionCounts();
     void troopSkillMods();
     void troopHits();
     void troopAilments();

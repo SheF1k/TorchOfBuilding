@@ -403,6 +403,21 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                                                     : blessingSource(std::string(t) + "BlessingSourceSpellBurst"));
                          return true;
                      }});
+    // Blessings your Minions' hits give you. ASSUMED: one of their hits a second counts.
+    r.push_back(Rule{re(R"(^when minions summoned by this skill hit, \+?([\d.]+)% chance to grant you and allies (\d+) stacks?(?:\(s\))? of (focus|agility|tenacity) blessing$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(blessingSource(capitalised(m[3].str()) + "BlessingSource", "every 1", std::stod(m[1].str()) / 100.0, std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to gain a stack of a random blessing when minions deal damage$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* t : {"Focus", "Agility", "Tenacity"}) {
+                             Mod mod = blessingSource(std::string(t) + "BlessingSource", "every 1", std::stod(m[1].str()) / 100.0, 1.0 / 3.0);
+                             mod.conditions.push_back({"summons minions"});
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
     // Elixir Fairies: "When casting an Elixir Skill, gains 4 stacks of a random Blessing" (a third of the gains each), and
     // "Gains 1 stack(s) of all Blessings when casting an Elixir Skill" (each type): every type at max, as the other
     // random Blessing sources (owner); their rate is the Elixir casts (Blessings.cpp generation, trigger "elixir").

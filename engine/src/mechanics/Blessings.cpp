@@ -541,6 +541,31 @@ void CalcContext::blessingEffects() {
     }
 }
 
+// Commander's Gambit (prism core): "When gaining any Blessing, Minions within 10m also gain it", "Minions' Max Blessing Stacks
+// are three times your own". They get the normal bonuses of each stack, untouched by its -100% additional Blessing Effect, which
+// leaves you none (owner, 2026-12-26). ASSUMED: they hold three times your regular stacks (each gain is theirs too, and
+// the most is three times yours), your permanent "additional" stacks are not theirs, and every Minion is within 10 m.
+void CalcContext::minionBlessings() {
+    if (!flagSet("MinionsGainBlessings")) return;
+    const double times = std::max(1.0, base("MinionMaxBlessings"));
+    auto theirs = [&](double held, const char* permanent) { return times * std::max(0.0, held - base(permanent)); };
+    const double f = theirs(focus, "AdditionalFocusBlessing"), a = theirs(agility, "AdditionalAgilityBlessing");
+    minionTenacity = theirs(tenacity, "AdditionalTenacityBlessing");
+    r.defences.minionTenacity = minionTenacity;
+    if (f + a + minionTenacity <= 0.0) return;
+    auto give = [&](const char* stat, ModType type, double value, const char* source) {
+        if (value <= 0.0) return;
+        Mod m = builtin(stat, type, value, source);
+        m.requiredTags = bit(SkillTag::Minion);
+        troopDb.add(std::move(m));
+    };
+    give("Damage", ModType::Additional, 5.0 * f, "Focus Blessing");
+    give("AttackSpeed", ModType::Increased, 4.0 * a, "Agility Blessing");
+    give("CastSpeed", ModType::Increased, 4.0 * a, "Agility Blessing");
+    give("Damage", ModType::Additional, 2.0 * a, "Agility Blessing");
+    r.breakdown.add("Troops", std::format("Minions' Blessings: {:.3g} Focus, {:.3g} Agility, {:.3g} Tenacity", f, a, minionTenacity));
+}
+
 // Blessing Effect (owner, 2026-12-04): scales each stack's bonuses; "+X% <Type> Blessing Effect" adds, "additional"
 // ones multiply (a Prism's "-100% additional Tenacity, Agility and Focus Blessing Effect" turns them off).
 double CalcContext::blessingEffect(const std::string& type) {

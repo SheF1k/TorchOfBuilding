@@ -546,6 +546,11 @@ TEST_CASE("Spirit Magi deal their skills' damage (owner, 2026-11-04)") {
     CHECK(said(bloom("Summon Frost Magus", {"+54% Minion Cast Speed"}), "Full Bloom: +27.0% additional damage"));
     CHECK(!said(magus("Summon Frost Magus", 100.0), "Ice Earthshaker"));
     CHECK(bloom("Summon Frost Magus", {"+100% additional Spirit Magus Ultimate Damage and Ailment Damage dealt by Ultimate."}).dps > iceBloom.dps);
+    // Queen Ant (2026-12-26): 0.25 Ultimates a second are 1 in the last 4 s, so one +3% on the Ultimate alone.
+    const char* queenAnt = "+3% additional Ultimate Damage and Ailment Damage dealt by Ultimate (multiplies) for all Spirit Magi for every Ultimate used by a Spirit Magus recently. Stacks up to 3 time(s)";
+    CHECK(bloom("Summon Frost Magus", {queenAnt}).dps == Approx(bloom("Summon Frost Magus", {"+3% additional Spirit Magus Ultimate Damage and Ailment Damage dealt by Ultimate"}).dps));
+    // Talons of Abyss' second line, at Growth 100: two steps of 40.
+    CHECK(said(bloom("Summon Frost Magus", {"For every 40 Growth a Spirit Magus has, it +1% additional Ultimate Attack and Cast Speed"}), "Ice Earthshaker"));
     // Socialite: a second Magus, and with Elemental Duo a third, the map's cap raised to 3.
     const char* socialite[2] = {"+1 to Max Spirit Magi In Map", "Max Summonable Spirit Magi of Spirit Magus Skills +1"};
     CHECK(magus("Summon Rock Magus", 100.0, {socialite[0], socialite[1]}).dps == Approx(rockOne * 2.0));
@@ -1511,6 +1516,30 @@ TEST_CASE("Minions' own Life and defences") {
     CHECK(of(load({field})).maxEnergyShield == 0.0);
 }
 
+TEST_CASE("Commander's Gambit: Minions hold three times your Blessings, at the normal bonuses; you get nothing (owner, 2026-12-26)") {
+    const auto with = [](std::vector<std::string> lines, nlohmann::json vars) {
+        const BuildState b = loadBuild(gameData(), {{"skills", {{"main", "Summon Machine Guard"}, {"active", {{{"name", "Summon Machine Guard"}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                    {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                                    {"config", {{"vars", vars}}}});
+        const SkillDpsResult r = calculateMainSkillDps(b);
+        return std::pair{r.dps, minionDefences(b, r.defences).at(0).types[0].taken};
+    };
+    const std::vector<std::string> gambit = {"-100% additional Tenacity Blessing, Agility Blessing, and Focus Blessing Effect",
+                                             "When gaining any Blessing, Minions within 10m also gain it",
+                                             "Minions' Max Blessing Stacks are three times your own"};
+    const nlohmann::json focus = {{"focus blessing", 4.0}}, tenacity = {{"tenacity blessing", 4.0}}, zero = nlohmann::json::object();
+    const auto plain = with({}, zero);
+    CHECK(with({}, focus).first == Approx(plain.first));   // yours never reached them
+    CHECK(with(gambit, zero).first == Approx(plain.first));
+    CHECK(with(gambit, focus).first == Approx(plain.first * 1.6));   // 12 stacks of 5%
+    CHECK(with({gambit[0], gambit[1]}, focus).first == Approx(plain.first * 1.2));   // without the third line: 4
+    CHECK(with(gambit, tenacity).second == Approx(plain.second * std::pow(0.96, 12)));
+    CHECK(with({gambit[0]}, tenacity).second == Approx(plain.second));
+    const auto quick = with(gambit, {{"agility blessing", 4.0}});   // +48% speed (whole 1/15 s) and 24% additional damage
+    CHECK(quick.first > plain.first * 1.24 * 1.2);
+    CHECK(quick.first < plain.first * 1.24 * 1.6);
+}
+
 TEST_CASE("Minions' Life and Armor in their damage") {
     const GameData& data = gameData();
     // Peril of Synthetic Troops: shares of your own Max Life and Energy Shield on their base.
@@ -1641,4 +1670,69 @@ TEST_CASE("Damage transferred to a Minion: the hit on you that kills it") {
     REQUIRE(field.toMinion > 0.1);
     CHECK(both[0].transferred == Approx(0.1));
     CHECK(both[1].transferred == Approx(field.toMinion));
+}
+
+TEST_CASE("Minion lines once passed over as having no effect: flat damage, one type, Penetration, speeds, Max Damage (2026-12-26)") {
+    auto run = [](const char* skill, std::vector<std::string> lines, nlohmann::json others = nlohmann::json::array(), nlohmann::json support = nullptr) {
+        nlohmann::json main = {{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (!support.is_null()) main["supports"].push_back(support);
+        nlohmann::json active = nlohmann::json::array({main});
+        for (const auto& name : others) active.push_back({{"name", name}, {"level", 20}});
+        const nlohmann::json build = {{"name", "minions"}, {"skills", {{"main", skill}, {"active", active}}},
+                                      {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                      {"config", {{"vars", {{"spirit magus growth", 500}, {"command", 0}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char *tank = "Summon Spider Tank", *thunder = "Summon Thunder Magus", *storm = "Module: Ichi Storm";
+    const double plain = run(tank, {});
+    REQUIRE(plain > 0.0);
+    CHECK(run(tank, {"+50% Physical Damage for Minions"}) == Approx(plain * 1.5));
+    CHECK(run(tank, {"+30% additional Physical Damage for Minions"}) == Approx(plain * 1.3));
+    CHECK(run(tank, {"Adds 300 - 300 Physical Damage to Minions"}) == Approx(plain * 2.0));   // Base Damage 300, the same share
+    CHECK(run(tank, {"Adds 100 - 100 Fire Damage to Minions"}) > plain * 1.2);
+    CHECK(run(tank, {"+12% additional Max Damage for Minions"}) == Approx(plain * 1.06));
+    CHECK(run(tank, {"+50% Minion Movement Speed, Attack Speed, and Cast Speed"}) == Approx(run(tank, {"+50% Minion Attack and Cast Speed"})));
+    // Your own lines still miss them.
+    CHECK(run(tank, {"+50% Physical Damage"}) == Approx(plain));
+    // Penetration on what is dealt as an element.
+    const double bolt = run(thunder, {});
+    CHECK(run(thunder, {"Minion Damage penetrates 15% Elemental Resistance"}) ==
+          Approx(run(thunder, {"+15% Elemental and Erosion Resistance Penetration for Minions"})));
+    CHECK(run(thunder, {"Minion Damage penetrates 15% Elemental Resistance"}) > bolt * 1.05);
+    // Cast recently: a troop skill (on in a fight) and Dark Gate, 4 s of its 5 s cooldown.
+    CHECK(run(tank, {"+12% Minion Damage if a Synthetic Troop Skill has been cast recently"}) == Approx(plain * 1.12));
+    CHECK(run(thunder, {"+12% Minion Damage if a Synthetic Troop Skill has been cast recently"}) == Approx(bolt));
+    const char* gate = "+30% additional Minion Damage if a Dark Gate has been cast recently";
+    CHECK(run(tank, {gate}) == Approx(plain));
+    CHECK(run(thunder, {gate}, {"Dark Gate"}) == Approx(run(thunder, {}, {"Dark Gate"}) * 1.24));
+    // Mechanical Tree: 4 tanks beside the Magus.
+    CHECK(run(thunder, {"+8% additional Spirit Magi Damage for every Synthetic Troop"}, {tank}) == Approx(run(thunder, {}, {tank}) * 1.32));
+    // Ichi Storm: your Projectile Speed is its minions', and 45% of theirs is additional Projectile Damage.
+    const double ichi = run(storm, {});
+    CHECK(run(storm, {"+100% Projectile Speed"}) == Approx(ichi * 1.45));
+    CHECK(run(storm, {"+100% Minion Projectile Speed"}) == Approx(ichi * 1.45));
+    // Cluster: +4.7% for each of the 4 minions the Module has out.
+    const nlohmann::json cluster = {{"name", "Modularization: Cluster (Magnificent)"}, {"stars", 1},
+                                    {"lines", {"+4.7% additional Minion Damage for the summoner for every Minion summoned by the supported skill"}}};
+    CHECK(run(storm, {}, nlohmann::json::array(), cluster) > ichi * 1.187);
+    // Heavy Arrow: one more Projectile of three-tenths a hit while Empowered.
+    const nlohmann::json heavy = {{"name", "Summon Thunder Magus: Heavy Arrow (Noble)"}, {"stars", 1}, {"lines", nlohmann::json::array()}};
+    CHECK(run(thunder, {}, nlohmann::json::array(), heavy) > bolt * 1.05);   // its fixed line comes from the card
+}
+
+TEST_CASE("What your Minions' Critical Strikes and hits give you (2026-12-26)") {
+    auto run = [](const char* skill, std::vector<std::string> lines, bool troop) {
+        nlohmann::json active = nlohmann::json::array({{{"name", skill}, {"level", 20}}});
+        if (troop) active.push_back({{"name", "Summon Spider Tank"}, {"level", 20}});
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"] = {{"main", skill}, {"active", active}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const double thrust = run("Double Thrusts", {}, true), shot = run("Chromatic Shot", {}, true);
+    CHECK(run("Double Thrusts", {"Gains Attack Aggression when Minions land a Critical Strike"}, true) == Approx(thrust * 1.05 * 1.05));
+    CHECK(run("Double Thrusts", {"Gains Attack Aggression when Minions land a Critical Strike"}, false) == Approx(run("Double Thrusts", {}, false)));
+    CHECK(run("Chromatic Shot", {"Gains Hasten when Minions land a Critical Strike"}, true) == Approx(shot * 1.08));
+    CHECK(run("Chromatic Shot", {"Gains Spell Aggression when Minion Spells land a Critical Strike"}, true) == Approx(shot * 1.07 * 1.07));
+    CHECK(run("Chromatic Shot", {"20% chance to gain a stack of a random Blessing when Minions deal damage"}, true) > shot * 1.1);
 }

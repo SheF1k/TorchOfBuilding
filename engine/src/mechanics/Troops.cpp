@@ -42,6 +42,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopRotation();   // Troops.cpp
     minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
+    minionCounts();   // Troops.cpp
     troopSkillMods();   // Troops.cpp
     fullBloom();   // Magi.cpp
     euphoria();   // Magi.cpp
@@ -71,7 +72,13 @@ void CalcContext::troopMods() {
         cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
     }
     for (const Mod& m : db.mods())
-        if (m.effectStat == "OriginEffect" && (m.requiredTags & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Minion)))) {
+        if (m.stat == "ProjectileSpeed" && m.per && m.per->var == "projectile speed" && (m.requiredTags & bit(SkillTag::Minion))) {
+            // Module: Ichi Storm: "+1% Projectile Speed for Minions ... for every +1% Projectile Speed": yours.
+            Mod own = m;
+            own.value *= db.sum(ModType::Increased, {"ProjectileSpeed"}, EvalContext{0, 0, &cfg, "", nullptr}) / std::max(1e-9, m.per->per);
+            own.per.reset();
+            troopDb.add(std::move(own));
+        } else if (m.effectStat == "OriginEffect" && (m.requiredTags & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Minion)))) {
             // An Origin line for the Magi (Wicked's) or all your Minions ("Origin of Thunder gains ..."), scaled
             // by your Origin of Spirit Magus Effect as the Origin is.
             Mod probe = m;
@@ -83,7 +90,7 @@ void CalcContext::troopMods() {
         } else if ((m.requiredTags & bit(SkillTag::Minion)) || (magus && (m.requiredTags & bit(SkillTag::SpiritMagus))) ||
             m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken" ||
             m.stat == "CritDamageTaken" || (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) ||
-            m.stat == "EnemyResistanceIncrease" ||
+            m.stat == "EnemyResistanceIncrease" || m.stat == "EnemyResistanceFixed" ||
             m.stat.starts_with("MinionAilment"))
             troopDb.add(m);
         else if (m.effectStat == "AuraEffect" && m.stat != "AuraEffect") {
@@ -659,6 +666,30 @@ void CalcContext::troopSkillMods() {
     }
 }
 
+// Counts the Minions' lines read, once their uses a second are known.
+//   Dark Advance: the share of the time a Dark Gate came in the last 4 s (its cycle, load/Skills.cpp summonCycles).
+//   Queen Ant: the Ultimates of every Magus in the last 4 s. ASSUMED: the other Magi use theirs as often as this skill's.
+//   Forging: this skill's Magi's own in the last 6 s (ASSUMED: they share the stacks).
+//   Module: Ichi Storm: a share of the minions' Projectile Speed bonus as additional Projectile Damage.
+void CalcContext::minionCounts() {
+    double up = 0.0;
+    for (std::size_t i = 0; i < build.summonSkills.size() && i < build.summonCycles.size(); ++i)
+        if (build.summonSkills[i] == "Dark Gate" && build.summonCycles[i] > 0.0) up = std::min(1.0, kRecentlySeconds / build.summonCycles[i]);
+    cfg.vars.try_emplace("dark gate recently uptime", up);
+    double ultimates = 0.0;
+    for (std::size_t i = 0; i < n; ++i)
+        if (s.minions.skills[i].ultimate) ultimates += perSecond[i];
+    cfg.vars.try_emplace("ultimates used recently", ultimates * std::max(1.0, cfg.varOr("spirit magi", s.minions.troops)) * kRecentlySeconds);
+    cfg.vars.try_emplace("own ultimates in the last 6 s", ultimates * s.minions.troops * 6.0);
+    const EvalContext mc{s.tags | troopTags, 0, &cfg, s.name, &resolver};
+    if (const double share = troopDb.sum(ModType::Base, {"MinionProjectileSpeedToDamage"}, mc); share > 0.0) {
+        const double speed = troopDb.sum(ModType::Increased, {"ProjectileSpeed"}, EvalContext{mc.skillTags | bit(SkillTag::Projectile), 0, &cfg, s.name, &resolver});
+        Mod m = builtin("Damage", ModType::Additional, share / 100.0 * speed, "Module: Ichi Storm");
+        m.requiredTags = troopTags | bit(SkillTag::Projectile);
+        troopDb.add(std::move(m));
+    }
+}
+
 void CalcContext::troopHits() {
     // Quantum Convergence (owner, 2026-11-06): the Life its own line consumes is the Life lost. ASSUMED: from full Life, each use
     // taking its share of what is left in the second. Config "troop life lost" (%) sets it.
@@ -720,6 +751,16 @@ void CalcContext::troopHits() {
         DamageByType raw{};
         raw[index(ms.damageType)] = {baseDamage + troopDb.sum(ModType::Base, {"AddedDamageMin"}, tc) * ms.addedDamageEffectiveness,
                                      baseDamage + troopDb.sum(ModType::Base, {"AddedDamageMax"}, tc) * ms.addedDamageEffectiveness};
+        for (DamageType t : kAllDamageTypeList) {   // "Adds 4 - 6 Fire Damage to Minions": each type on its own
+            EvalContext own = mc;
+            own.damageTypes = bit(t);
+            DamageRange& roll = raw[index(t)];
+            if (t != ms.damageType)
+                roll = {troopDb.sum(ModType::Base, {"AddedDamageMin"}, own) * ms.addedDamageEffectiveness,
+                        troopDb.sum(ModType::Base, {"AddedDamageMax"}, own) * ms.addedDamageEffectiveness};
+            // "+12% additional Max Damage for Minions".
+            if (!ms.persistent) roll.max = std::max(roll.min, roll.max * troopDb.more({"MaxDamage"}, own));
+        }
         double hit = 0.0;
         if (ms.persistent) {
             // Damage over time while the troop keeps casting it: no crit, Double Damage or armor.

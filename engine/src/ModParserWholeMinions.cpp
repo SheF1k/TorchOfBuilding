@@ -1908,6 +1908,44 @@ static void addFollowerDebuffRules(std::vector<Rule>& r) {
                      [](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod("StealthSource", out); }});
 }
 
+// Follower Focused Slash's Fortify (DefenceStates.cpp fortify) and the prism core Commander's Gambit (Blessings.cpp minionBlessings).
+static void addFortifyAndMinionBlessingRules(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             out.push_back(make(stat, ModType::Base, std::stod(m[1].str())));
+                             return true;
+                         }});
+    };
+    auto flag = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod(stat, out); }});
+    };
+    // As the Follower tab writes a gain, with the time between the skill's Steep Strikes; as the card has it, one every 10 s
+    // (30% of a use every 3 s).
+    r.push_back(Rule{re(R"(^(?:you )?gains? (\d+) stacks?(?:\(s\))? of fortify (?:every ([\d.]+) ?s|(?:after [\d.]+ ?s )?when .*steep strike.*)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FortifyGain", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].matched ? m[2].str() : "10";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Lost with every skill the follower casts (owner, 2026-12-26), at the pace the Follower tab writes; as the card has it,
+    // every 3 s (Focused Slash alone).
+    r.push_back(Rule{re(R"(^(?:you )?loses? (\d+) stacks?(?:\(s\))? of fortify (?:every ([\d.]+) ?s|when a skill is cast)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FortifyLoss", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].matched ? m[2].str() : "3";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    value(R"(^(?:united front ?: ?)?fortify gains an additional effect: \+?([\d.]+)% attack and cast speed$)", "FortifySpeed");
+    flag(R"(^(?:atavistic colossus ?: ?)?cannot lose fortify$)", "FortifyKept");
+    flag(R"(^when gaining any blessing, minions within [\d.]+ ?m also gain it$)", "MinionsGainBlessings");
+    r.push_back(Rule{re(R"(^minions' max blessing stacks are three times your own$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionMaxBlessings", ModType::Base, 3.0));
+                         return true;
+                     }});
+}
+
 // The owner's rulings of 2026-12-23 on the fourth set, from clips.
 // Coverage pass, 2026-12-26.
 static void addCoverageRules12(std::vector<Rule>& r) {
@@ -2102,7 +2140,99 @@ static void addCoverageRules9(std::vector<Rule>& r) {
     value(R"(^([+-]?[\d.]+)% additional projectile speed and [+-]?[\d.]+% projectile duration$)", "ProjectileSpeed", ModType::Additional);
 }
 
+// Lines the coverage pass of 2026-12-26 found passed over as having no effect: every Minion's own, and canvas supports'
+// debuffs on the enemy.
+static void addMinionGapRules(std::vector<Rule>& r) {
+    constexpr TagMask kMagi = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus);
+    auto stat = [&](const char* pattern, const char* name, ModType type, TagMask tags, std::optional<PerStat> per = {}, DamageTypeMask types = 0,
+                    const char* flag = "", const char* group = "") {
+        r.push_back(Rule{re(pattern), [=, flag = std::string(flag), group = std::string(group)](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(name, type, std::stod(m[1].str()));
+                             mod.requiredTags = tags;
+                             mod.damageTypes = types;
+                             mod.per = per;
+                             mod.group = group;
+                             if (!flag.empty()) mod.conditions.push_back({flag});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    constexpr TagMask kMinion = bit(SkillTag::Minion);
+    // God of Machines' talents (load/Minions.cpp sets the switch) and Dark Advance (Troops.cpp minionCounts).
+    stat(R"(^\+?([\d.]+)% minion damage if a synthetic troop skill has been cast recently$)", "Damage", ModType::Increased, kMinion, {}, 0,
+         "synthetic troop skill cast recently");
+    stat(R"(^\+?([\d.]+)% additional minion damage if a synthetic troop skill has been cast recently$)", "Damage", ModType::Additional, kMinion, {}, 0,
+         "synthetic troop skill cast recently");
+    stat(R"(^\+?([\d.]+)% additional minion damage if a dark gate has been cast recently$)", "Damage", ModType::Additional, kMinion,
+         PerStat{.var = "dark gate recently uptime", .exact = true});
+    // Dual Kismets: Mechanical Tree and Queen Ant ("(multiplies)", up to 3). Its Ailment Damage dealt by Ultimate goes with it.
+    stat(R"(^\+?([\d.]+)% additional spirit magi damage for every synthetic troop$)", "Damage", ModType::Additional, kMagi,
+         PerStat{.var = "synthetic troops in map"});
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% additional ultimate damage and ailment damage dealt by ultimate(?: \(multiplies\))? for all spirit magi for every ultimate used by a spirit magus recently(?:\. stacks up to (\d+) times?(?:\(s\))?)?\.?$)"),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = kMagi | bit(SkillTag::Ultimate);
+                         mod.per = PerStat{.var = "ultimates used recently", .multiplies = true, .maxSteps = m[2].matched ? std::stod(m[2].str()) : 3.0, .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Summon Rock Magus: Forging: its Ultimate's cooldown and a stack for each use of the last 6 s.
+    r.push_back(Rule{re(R"(^for each time minions summoned by the supported skill use their ultimate, \+?([\d.]+)% additional hit damage(?: \(multiplies\))? for their ultimate(?:\. lasts for 6 ?s)?(?:\. stacks up to (\d+) times?(?:\(s\))?)?\.?$)"),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("HitDamage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = kMagi | bit(SkillTag::Ultimate);
+                         mod.per = PerStat{.var = "own ultimates in the last 6 s", .multiplies = true, .maxSteps = m[2].matched ? std::stod(m[2].str()) : 3.0, .exact = true};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    stat(R"(^\+?([\d.]+)% additional cooldown recovery speed for the ultimate of minions summoned by the supported skill$)", "CooldownRecoverySpeed",
+         ModType::Additional, kMagi | bit(SkillTag::Ultimate));
+    // Contained Mind, Kismet: Green Shoot, Servant Cooldown.
+    stat(R"(^\+?([\d.]+)% additional cooldown recovery speed for minions$)", "CooldownRecoverySpeed", ModType::Additional, kMinion);
+    stat(R"(^spirit magi \+?([\d.]+)% cooldown recovery speed$)", "CooldownRecoverySpeed", ModType::Increased, kMagi);
+    stat(R"(^spirit magi's skill cooldown recovery speed \+?([\d.]+)%$)", "CooldownRecoverySpeed", ModType::Increased, kMagi);
+    // Talons of Abyss' second line.
+    r.push_back(Rule{re(R"(^for every (\d+) growth a spirit magus has, it \+?([\d.]+)% additional ultimate attack and cast speed$)"),
+                     [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Speed", ModType::Additional, std::stod(m[2].str()));
+                         mod.requiredTags = kMagi | bit(SkillTag::Ultimate);
+                         mod.per = PerStat{.var = "spirit magus growth", .per = std::stod(m[1].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Summon Thunder Magus: Heavy Arrow (load/Minions.cpp), Module: Ichi Storm (Troops.cpp minionCounts).
+    stat(R"(^when minions summoned by the supported skill are at stage 5 or higher and are empowered, \+?(\d+) base projectile quantity for their enhanced skill$)",
+         "MagusEmpoweredProjectiles", ModType::Base, kMagi);
+    stat(R"(^([\d.]+)% of the projectile speed bonus of minions summoned by this skill is also applied to the additional bonus for projectile damage$)",
+         "MinionProjectileSpeedToDamage", ModType::Base, kMinion);
+    // Modularization: Cluster: each of the Module's minions gives it to all of yours (addLine, Build.cpp, counts them).
+    stat(R"(^\+?([\d.]+)% additional minion damage for the summoner for every minion summoned by the supported skill$)", "MinionDamagePerSummoned",
+         ModType::Additional, kMinion);
+    // A Critical Strike of a Minion's (Spirit Rings, Vorax limbs): yours for as long as you have Minions out.
+    for (const auto& [pattern, flag] : {std::pair{R"(^gains attack aggression when minions land a critical strike$)", "GainAttackAggression"},
+                                        {R"(^gains spell aggression when minion spells land a critical strike$)", "GainSpellAggression"},
+                                        {R"(^gains hasten when minions land a critical strike$)", "Hasten"}})
+        r.push_back(Rule{re(pattern), [name = flag](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                             flagMod(name, out, "summons minions");
+                             return true;
+                         }});
+    // Debuffs on the enemy. Scorched Earth: the dummy stands in the Flame Terra. Feud: the dummy is the Terra's target (its
+    // bonus per enemy defeated does nothing). Infection: ASSUMED always up. Spontaneous Combustion: once something Reaps.
+    stat(R"(^\+?([\d.]+)% additional fire damage taken for enemies standing in .*burning terra$)", "DamageTaken", ModType::Additional, 0, {},
+         bit(DamageType::Fire));
+    stat(R"(^\+?([\d.]+)% additional damage taken by the enemy selected(?: by the supported skill)?$)", "DamageTaken", ModType::Additional, 0);
+    stat(R"(^-([\d.]+)% elemental and erosion resistance for enemies when the supported skill hits(?:\. lasts for [\d.]+ ?s)?$)", "Penetration",
+         ModType::Base, 0, {}, bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning) | bit(DamageType::Erosion), "", kEnemyDebuffGroup);
+    stat(R"(^after reaping an enemy on a fire terra, \+?([\d.]+)% additional damage taken by this enemy until it leaves the fire terra$)", "DamageTaken",
+         ModType::Additional, 0, {}, 0, "reaped on a fire terra");
+    // Sluggish Elder and its kind: read as Fueling's "fixed at" (ModParserWholeHeroes.cpp).
+    stat(R"(^minions summoned by this skill fix the erosion resistance of nearby enemies within [\d.]+ ?m at ([\d.]+)$)", "EnemyResistanceFixed",
+         ModType::Base, 0, {}, bit(DamageType::Erosion));
+}
+
 void addMinionLineRules(std::vector<Rule>& r) {
+    addMinionGapRules(r);
+    addFortifyAndMinionBlessingRules(r);
     addFollowerDebuffRules(r);
     addCoverageRules12(r);
     addCoverageRules11(r);

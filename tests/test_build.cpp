@@ -287,7 +287,12 @@ TEST_CASE("Full DPS skills worked out side by side read and give the same as one
         if (again) continue;
         several += full.parts.size() > 1;
         CHECK(read == readAlone);
-        CHECK(values == valuesAlone);
+        for (const auto& [var, value] : values) {   // by name, so a failure says which
+            INFO(var);
+            REQUIRE(valuesAlone.contains(var));
+            CHECK(value == valuesAlone.at(var));
+        }
+        CHECK(values.size() == valuesAlone.size());
     }
     CHECK(several >= 1);
 }

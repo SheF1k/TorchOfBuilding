@@ -137,6 +137,16 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
     const auto& fl = frigid["follower"]["player_lines"];
     check(std::ranges::any_of(fl, [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("Gains 1 stack(s) of Deflection every "); }),
           "Emergency Evasion gives the player Deflection at the follower's own pace");
+    // Focused Slash (owner, 2026-12-26): Fortify is yours, at the pace of its Steep Strikes: 30% + Transmutation's 70% of a use every 3 s.
+    nlohmann::json focused = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                            {"innate", {{"name", "Origin Tartarus: Focused Slash III"}, {"supports", {"Amplification", "Transmutation"}}}}}}};
+    FollowerEditor::writeLines(focused, followers, skills);
+    const auto& fortify = focused["follower"]["player_lines"];
+    check(shared(fortify, "Gains 8 stack(s) of Fortify every 3 s") != fortify.end() && shared(fortify, "Gains 2 stack(s) of Fortify every 3 s") != fortify.end() &&
+              shared(fortify, "Loses 3 stack(s) of Fortify every 3 s") != fortify.end() &&   // with each skill the follower casts
+              shared(fortify, "United Front : Fortify gains an additional effect: +2% Attack and Cast Speed") != fortify.end() &&
+              shared(fortify, "Fortify affects Followers as well") == fortify.end(),
+          "Focused Slash's Fortify and United Front reach the player");
     nlohmann::json tonic = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
                                           {"innate", {{"name", "Tartarus: Life Tonic III"}}}}}};
     FollowerEditor::writeLines(tonic, followers, skills);

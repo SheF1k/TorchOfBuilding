@@ -385,6 +385,7 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
         if (mod.stat == "MagusTriggerInterval") triggerInterval = mod.value;
         if (mod.stat == "MagusEmpowerDuration") empowerDuration *= std::max(0.0, 1.0 + mod.value / 100.0);
     }
+    double heavyArrow = 0.0;   // Heavy Arrow: the Enhanced Skill's hits with its extra Projectiles over those without
     for (const auto& [kind, name] : named) {
         const bool ultimateUnlocked = fullBloom || (b.magi.vigilant && (b.config.flag("merged magus uses ultimate") || softStorm));
         const bool triggeredOnly = kind == "ultimate" && !ultimateUnlocked && triggersUltimate > 0.0 && triggerInterval > 0.0;
@@ -511,6 +512,12 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
             count = 1.0;
             falloff = -1.0;
         }
+        if (m.enhanced && falloff >= 0.0 && s.minions.magusStage >= 5)
+            for (const Mod& mod : b.mods.mods())
+                if (mod.stat == "MagusEmpoweredProjectiles" && mod.skillScope == s.name) {
+                    const double each = 1.0 - falloff / 100.0;
+                    heavyArrow = (1.0 + (count + mod.value - 1.0) * each) / (1.0 + (count - 1.0) * each);
+                }
         if (falloff >= 0.0 && count > 1.0) {
             m.hits = 1.0 + (count - 1.0) * (1.0 - falloff / 100.0);
             m.rolls = count;
@@ -553,6 +560,18 @@ void loadMagus(BuildState& b, const GameData& data, const nlohmann::json& card, 
         // A buff-only Empower Skill (Thundercloud Surge) deals nothing; its cast still takes its time.
         s.minions.skills.push_back(std::move(m));
     }
+    if (heavyArrow > 1.0)   // while Empowered: up for the Empower Skill's share of the time, as Harvest Time's bonus
+        for (MainSkill::MinionSkill& m : s.minions.skills)
+            if (m.empower && m.euphoriaSeconds > 0.0) {
+                Mod mod;
+                mod.stat = "HitDamage";
+                mod.type = ModType::Additional;
+                mod.value = (heavyArrow - 1.0) * 100.0;
+                mod.requiredTags = bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus) | bit(SkillTag::EnhancedSkill);
+                mod.source = "Heavy Arrow";
+                mod.castBuffSeconds = m.euphoriaSeconds;
+                m.buffs.push_back(std::move(mod));
+            }
     loadMinionSupports(b, data);
 }
 
@@ -597,6 +616,22 @@ void LoadContext::bond() {
 // Synthetic Troops (owner, 2026-11-03). Command is the build's, from its gains a second (Config "command" sets it).
 void LoadContext::syntheticTroops() {
     if (b.config.flag("has synthetic troops")) {
+        // "if a Synthetic Troop Skill has been cast recently": in a fight you keep casting it (ASSUMED), as a Sentry Skill.
+        b.config.flags.try_emplace("synthetic troop skill cast recently", true);
+        // Mechanical Tree's "for every Synthetic Troop": every slotted troop skill's troops, up to the map's max.
+        static const Re kUpTo(R"(summons up to (\d+) minions)", Re::NoCase);
+        int out = 0;
+        for (const std::string& name : b.activeSkills)
+            if (const nlohmann::json* card = data.skill(name); card && (cardTags(*card) & bit(SkillTag::SyntheticTroop))) {
+                int count = 1;
+                std::smatch cm;
+                for (const auto& block : arr(*card, "description"))
+                    for (const auto& l : block)
+                        if (const std::string text = l.is_string() ? l.get<std::string>() : ""; rxSearch(text, cm, kUpTo))
+                            count = std::max(count, std::stoi(cm[1].str()));
+                out += troops(*card, count);
+            }
+        b.config.vars.try_emplace("synthetic troops in map", std::min(out, kMaxSyntheticTroopsInMap));
         const EvalContext character{0, 0, &b.config, "", nullptr};
         // Contained Mind: the troops out, one for each troop skill (owner, 2026-11-05), up to the map's max.
         int troopSkills = 0;

@@ -567,6 +567,8 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         // ASSUMED: the dummy counts as an enemy with the most Life.
         {re(R"(^(?:(?:the supported skill )?deals )?more damage to enemies with more life, up to \+?([\d.]+)% additional erosion damage$)"),
          "+$1% additional erosion damage"},
+        // Beyond Cure: the same wording for Wilt.
+        {re(R"(^deals more wilt damage to enemies with more life, up to \+?([\d.]+)% additional wilt damage$)"), "+$1% additional wilt damage"},
     };
 }
 

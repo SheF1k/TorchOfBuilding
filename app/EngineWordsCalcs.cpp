@@ -464,6 +464,9 @@ const char* const kFromMainFollowersTanglesStorms[] = {   // from main: follower
     QT_TRANSLATE_NOOP("EngineWords", "Elemental Infiltration"),
     QT_TRANSLATE_NOOP("EngineWords", "Barbarian Intimidation"),
     QT_TRANSLATE_NOOP("EngineWords", "Stealth (%1 stacks)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fortify: %1 stacks, %2 Attack and Cast Speed"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fortify"),
+    QT_TRANSLATE_NOOP("EngineWords", "Minions' Blessings: %1 Focus, %2 Agility, %3 Tenacity"),
     QT_TRANSLATE_NOOP("EngineWords", "Follower's Raging Warcry"),
 };
 

@@ -234,8 +234,6 @@ const std::vector<Re>& inertPatterns() {
         // never defeated, and area does nothing on one target.
         re(R"(^((?:while mystic mercury is active, )?using non-channeled attack skills grants mercury pts|)"
            R"([+-]?[\d.]+% area for realm of mercury.*|gains \d+ mercury pts upon defeating an enemy within realm of mercury)$)"),
-        // Swiftstep Spell's loss on stopping: 3 s once, not in a fight spent moving or standing.
-        re(R"(^loses this bonus if you stand still for more than [\d.]+ ?s, and -[\d.]+% additional damage(?: for the supported skill)?(?: for [\d.]+ ?s)?$)"),
         // The Rat Guard's timing: its Spell Damage line counts half the time (ModParserWholeMinions.cpp).
         re(R"(^every [\d.]+ ?s, if there are enemies within [\d.]+ ?m of you, places a rat guard at a random location nearby for [\d.]+ ?s$)"),
         // Thornfield: Sacrifice's other way to gain its stacks, which are held at max.
@@ -724,6 +722,10 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(\+\d+ max projectile amplification stacks|)"   // the stacks are set on the skill
         R"(followers gain \+[\d.]+% reaping duration for every .*|triggers a random follower warcry when casting this skill|)"
         R"(adds [\d.]+-[\d.]+ ailment base damage(?: to this skill)?|)"
+        // Swiftstep Spell's loss on stopping: 3 s once, not in a fight spent moving or standing. Leap Attack's speed by its
+        // distance is counted (Speed.cpp leapInPlace).
+        R"(loses this bonus if you stand still for more than [\d.]+ ?s\b.*|)"
+        R"(the closer the jump distance, the faster the base attack speed of this skill|)"
         // Flame Focus strikes only on a defeat.
         R"(this skill gains [\d.]+ focus pts when inflicting ignite\b.*|)"
         // Rosa's Holy Domain support slot: an Activation Medium there casts it by itself (owner, 2026-11-10); the

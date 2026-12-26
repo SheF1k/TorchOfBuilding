@@ -397,7 +397,7 @@
 {"in":"+12% Lightning Resistance","mods":[{"stat":"LightningResistance","type":"Base","value":12.0}],"ok":true}
 {"in":"+12% Minion Critical Strike Damage","mods":[{"requiredTags":35184372088832,"stat":"CritDamage","type":"Base","value":12.0}],"ok":true}
 {"in":"+12% Minion Damage","mods":[{"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
-{"in":"+12% Minion Damage if a Synthetic Troop Skill has been cast recently","inert":true,"ok":true}
+{"in":"+12% Minion Damage if a Synthetic Troop Skill has been cast recently","mods":[{"conditions":[{"atLeast":0.0,"flag":"synthetic troop skill cast recently","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% Minion Damage while having Bond","mods":[{"conditions":[{"atLeast":0.0,"flag":"having bond","negate":false,"var":""}],"requiredTags":35184372088832,"stat":"Damage","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% Movement Speed","mods":[{"stat":"MovementSpeed","type":"Increased","value":12.0}],"ok":true}
 {"in":"+12% Projectile Speed","mods":[{"stat":"ProjectileSpeed","type":"Increased","value":12.0}],"ok":true}
@@ -3042,7 +3042,7 @@
 {"in":"Gains Ferocity when dealing Physical Damage","mods":[{"stat":"Ferocity","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Fervor when there are enemies Nearby","mods":[{"stat":"FervorSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Fervor when this skill hits","mods":[{"stat":"FervorSource","type":"Flag","value":1.0}],"ok":true}
-{"in":"Gains Hasten when Minions land a Critical Strike","inert":true,"ok":true}
+{"in":"Gains Hasten when Minions land a Critical Strike","mods":[{"conditions":[{"atLeast":0.0,"flag":"summons minions","negate":false,"var":""}],"stat":"Hasten","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Incisive after casting Vendetta","mods":[{"stat":"IncisiveSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains Lv. 20 Precise: Acuteness Focus Buff","mods":[{"group":"precise: acuteness focus","stat":"GrantFocusBuff","type":"Flag","value":20.0}],"ok":true}
 {"in":"Gains Mystic Mercury","mods":[{"stat":"MysticMercurySource","type":"Flag","value":1.0}],"ok":true}
@@ -3261,7 +3261,7 @@
 {"in":"Max stacks of each Blessing: 4","mods":[{"stat":"BlessingMaxFixed","type":"Override","value":4.0}],"ok":true}
 {"in":"Mercury Baptism inflicts an Infiltration Effect of the same type as the highest recorded damage. If the highest recorded damage type is Fire, it inflicts Fire Infiltration. If the highest recorded damage type is Lightning, it inflicts Lightning Infiltration. If the highest recorded damage type is Cold, it inflicts Cold Infiltration","mods":[{"stat":"BaptismInfiltration","type":"Flag","value":1.0}],"ok":true}
 {"in":"Merges with Spirit Magi after casting the Trait Skill, entering the Vigilant state. Merged Spirit Magi gain 5 stack(s) of Breeze. Casting the Trait Skill again will remove the Vigilant state","mods":[{"requiredTags":36283883716608,"stat":"VigilantBreeze","type":"Base","value":5.0}],"ok":true}
-{"in":"Minion Damage penetrates 15% Elemental Resistance","inert":true,"ok":true}
+{"in":"Minion Damage penetrates 15% Elemental Resistance","mods":[{"damageTypes":14,"requiredTags":35184372088832,"stat":"Penetration","type":"Base","value":15.0}],"ok":true}
 {"in":"Minions +20% Attack and Cast Speed when they have Overload","mods":[{"stat":"OverloadSpeed","type":"Increased","value":20.0}],"ok":true}
 {"in":"Minions +6% additional damage for each type of Aura they are affected by","mods":[{"per":{"exact":false,"multiplies":false,"per":1.0,"var":"auras"},"requiredTags":35184372088832,"stat":"Damage","type":"Additional","value":6.0}],"ok":true}
 {"in":"Minions are immune to Cold Damage","mods":[{"group":"cold","requiredTags":35184372088832,"stat":"MinionImmune","type":"Base","value":1.0}],"ok":true}
@@ -3927,7 +3927,7 @@
 {"in":"You have a Lv. 15 Test Wrath","mods":[{"group":"test wrath","stat":"GrantSkill","type":"Flag","value":15.0}],"ok":true}
 {"in":"You have a Lv. 20 Precise Cruelty.","mods":[{"group":"precise cruelty","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}
 {"in":"You have a Lv. 20 Precise Spell Amplification.","mods":[{"group":"precise spell amplification","stat":"GrantSkill","type":"Flag","value":20.0}],"ok":true}
-{"in":"You lose 1 stack(s) of Fortify when a skill is cast","inert":true,"ok":true}
+{"in":"You lose 1 stack(s) of Fortify when a skill is cast","mods":[{"group":"3","stat":"FortifyLoss","type":"Base","value":1.0}],"ok":true}
 {"in":"You take 500 Secondary Physical Damage when Blocking","mods":[{"group":"damage|flat|Block|0","stat":"PoolLoss","type":"Base","value":500.0}],"ok":true}
 {"in":"Your Minions can only deal Elemental Damage","mods":[{"group":"elemental","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"Your Minions can only deal Erosion Damage","mods":[{"group":"erosion","requiredTags":35184372088832,"stat":"MinionOnlyDealDamage","type":"Flag","value":1.0}],"ok":true}

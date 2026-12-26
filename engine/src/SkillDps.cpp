@@ -136,14 +136,14 @@ bool isModelledStat(std::string_view stat) {
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
         "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
-        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "FortifyGain", "FortifyLoss", "FortifySpeed", "FortifyKept", "MinionsGainBlessings", "MinionMaxBlessings", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
         "DivineRealmMaxShareOutside", "DivineRealmMaxShareInside", "InflictDesecration", "BlessingToDesecration",
         "ExtremeDesecration", "BlessingTrigger",
         // The owner's rulings of 2026-11-03; MaxSyntheticTroops, SyntheticTroopsFixed and SelfIgnited are read in Build.cpp.
-        "NourishmentGain", "NourishmentCooldown", "NourishmentLoss", "NourishmentLossPerStack", "NourishmentDamage",
+        "MinionProjectileSpeedToDamage", "MagusEmpoweredProjectiles", "NourishmentGain", "NourishmentCooldown", "NourishmentLoss", "NourishmentLossPerStack", "NourishmentDamage",
         "NourishmentMaxStacks", "NourishmentEmpowerShare", "NourishmentOriginShare", "MaxSpiritMagi", "MagusSummonable",
         "EnhancedChanceZero", "NoNourishmentBonus", "WorldWithinArmor", "WorldWithinCap", "FullBloom", "FullBloomUltimateCooldown",
         "UltimateCooldownRecovery", "VigilantBreeze", "VigilantDrain", "BreezeGain", "BreezeGainCap", "BreezeLoss",
@@ -223,6 +223,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     characterTiming();   // Context.cpp
     blessingCounts();   // Blessings.cpp
     blessingEffects();   // Blessings.cpp
+    minionBlessings();   // Blessings.cpp
     defenceStates();   // DefenceStates.cpp
     defenceDamage();   // DefenceStates.cpp
     repentanceAndProfane();   // Buffs.cpp

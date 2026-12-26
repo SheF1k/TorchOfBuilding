@@ -231,12 +231,15 @@ const Row kRows[] = {
     {"mystic spread stacks", QT_TRANSLATE_NOOP("ConfigPage", "Mystic Spread stacks"), G::Skills, K::Count},
     {"follower fearless warcry stacks", QT_TRANSLATE_NOOP("ConfigPage", "Follower's Fearless Warcry stacks"), G::Skills, K::Count},
     {"stealth stacks", QT_TRANSLATE_NOOP("ConfigPage", "Stealth stacks"), G::Skills, K::Count},
+    {"fortify stacks", QT_TRANSLATE_NOOP("ConfigPage", "Fortify stacks"), G::Skills, K::Count},
     {"traumatized", QT_TRANSLATE_NOOP("ConfigPage", "Enemy has Trauma"), G::Debuffs, K::Flag},
     {"remaining forks", QT_TRANSLATE_NOOP("ConfigPage", "Forks left on hit"), G::Skills, K::Count},
     {"cold pulse hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Cold Pulse hits recently"), G::Skills, K::Count},
     {"double damage hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Double-damage hits recently"), G::Skills, K::Count},
     {"beam reaps per second", QT_TRANSLATE_NOOP("ConfigPage", "Beam Reaps per second"), G::Skills, K::Number},
     {"terra recast interval", QT_TRANSLATE_NOOP("ConfigPage", "Terra recast interval (s)"), G::Skills, K::Number, false, 0.1},
+    {"synthetic troop skill cast recently", QT_TRANSLATE_NOOP("ConfigPage", "Cast a Synthetic Troop Skill recently"), G::Skills, K::Flag},
+    {"reaped on a fire terra", QT_TRANSLATE_NOOP("ConfigPage", "Enemy Reaped on a Fire Terra"), G::Debuffs, K::Flag},
     {"cast terra at full charges", QT_TRANSLATE_NOOP("ConfigPage", "Recast Terra as soon as its charges are full"), G::Skills, K::Flag},
     {"having bond", QT_TRANSLATE_NOOP("ConfigPage", "Bond"), G::Skills, K::Flag},
     {"stack of bond", QT_TRANSLATE_NOOP("ConfigPage", "Bond stacks"), G::Skills, K::Count},
@@ -318,6 +321,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "energy", "energy spent", "remaining energy", "own projectile quantity",
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
+    "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map",
 };
 
 const std::map<std::string, const Row*, std::less<>>& table() {
