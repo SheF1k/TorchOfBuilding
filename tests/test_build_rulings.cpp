@@ -104,6 +104,10 @@ TEST_CASE("Second round of dropped lines (owner, 2026-11-02): Life/Mana states, 
     REQUIRE(withFervor > plain.dps);
     CHECK(with({fervor, loses}, {{"life lost", 70.0}}, {}, {}).dps == Approx(plain.dps));
     CHECK(with({fervor, loses}, {{"life lost", 40.0}}, {}, {}).dps == Approx(withFervor));
+    // The Config's Fervor is lost the same way, with its "while having Fervor" lines (report 59).
+    const char* having = "+30% additional damage while having Fervor";
+    CHECK(with({having}, {{"life lost", 70.0}}, {"fervor"}, {}).dps > withFervor * 1.2);
+    CHECK(with({having, loses}, {{"life lost", 70.0}}, {"fervor"}, {}).dps == Approx(plain.dps));
     CHECK(with({fervor, loses, "Has 130 point(s) of fixed Fervor Rating"}, {{"life lost", 70.0}}, {}, {}).dps ==
           Approx(with({fervor, "Has 130 point(s) of fixed Fervor Rating"}, {{"life lost", 70.0}}, {}, {}).dps));
 

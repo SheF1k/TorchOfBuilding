@@ -115,6 +115,9 @@ void CalcContext::fervor() {
         m.effectStat = "FervorBaseEffect";
         db.add(m);
     } else {
+        // Lost with the Config's Fervor on too: "while having Fervor" lines go with it (report 59). The switch is read
+        // first, so the Config tab can list it with why it does nothing.
+        if (cfg.flag("fervor") || flagSet("LosesFervor")) cfg.flags["fervor"] = false;
         cfg.vars["fervor rating"] = 0.0;
     }
 
