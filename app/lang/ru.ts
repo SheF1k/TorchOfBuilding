@@ -2756,6 +2756,215 @@
     </message>
 </context>
 <context>
+    <name>DummyPage</name>
+    <message>
+        <source>Average DPS in 5s</source>
+        <translation type="unfinished">Средний DPS за 5 с</translation>
+    </message>
+    <message>
+        <source>Press Recount to start a run</source>
+        <translation type="unfinished">Нажмите «Пересчитать», чтобы начать бой</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 с</translation>
+    </message>
+    <message>
+        <source>Cap %1</source>
+        <translation type="unfinished">Предел %1</translation>
+    </message>
+    <message>
+        <source>App Prediction %1</source>
+        <translation type="unfinished">Прогноз %1</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">Действует</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation type="unfinished">Нет</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="unfinished">Значение</translation>
+    </message>
+    <message>
+        <source>Uptime</source>
+        <translation type="unfinished">Время</translation>
+    </message>
+    <message>
+        <source>Pre-buffed</source>
+        <translation type="unfinished">С баффами</translation>
+    </message>
+    <message>
+        <source>Cold Start</source>
+        <translation type="unfinished">С нуля</translation>
+    </message>
+    <message>
+        <source>Pre-buffed: every buff up from the first hit, as the app averages them.
+Cold Start: from town; combat buffs (Fervor, Blessings, crit &quot;recently&quot; lines, ...) build up as you hit</source>
+        <translation type="unfinished">С баффами: все баффы действуют с первого удара, как их усредняет приложение.
+С нуля: из города; боевые баффы (рвение, благословения, строки о недавних критах и т. д.) набираются по ходу ударов</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation type="unfinished">В реальном времени</translation>
+    </message>
+    <message>
+        <source>Instant</source>
+        <translation type="unfinished">Мгновенно</translation>
+    </message>
+    <message>
+        <source>Live: the run plays out as on the game&apos;s dummy, until Stop recounting or the run length.
+Instant: the whole run length at once</source>
+        <translation type="unfinished">В реальном времени: бой идет как на манекене в игре, до остановки подсчета или до конца длительности.
+Мгновенно: вся длительность сразу</translation>
+    </message>
+    <message>
+        <source>The run&apos;s length from the first hit (Live: it stops by itself then, if not stopped before)</source>
+        <translation type="unfinished">Длительность боя с первого удара (в реальном времени он тогда остановится сам, если не остановить раньше)</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation type="unfinished"> с</translation>
+    </message>
+    <message>
+        <source>How fast the run plays: 1x as in game</source>
+        <translation type="unfinished">Скорость боя: 1x как в игре</translation>
+    </message>
+    <message>
+        <source>Once stopped, how many runs of the same length this one is compared with</source>
+        <translation type="unfinished">Со сколькими боями той же длительности сравнивать этот после остановки</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation type="unfinished">Начало</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation type="unfinished">Режим</translation>
+    </message>
+    <message>
+        <source>Run length</source>
+        <translation type="unfinished">Длительность</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished">Скорость</translation>
+    </message>
+    <message>
+        <source>Runs to compare</source>
+        <translation type="unfinished">Сколько боев сравнивать</translation>
+    </message>
+    <message>
+        <source>Dummy damage cap</source>
+        <translation type="unfinished">Предел урона по манекену</translation>
+    </message>
+    <message>
+        <source>The game&apos;s damage cap: 3T per player in every 6 frames (0.2 s), window by window on the run&apos;s own hits.
+The App Prediction line stays the app&apos;s DPS.</source>
+        <translation type="unfinished">Предел урона в игре: 3T на игрока за каждые 6 кадров (0.2 с), отрезок за отрезком по ударам этого боя.
+Линия «Прогноз» остается DPS, рассчитанным приложением.</translation>
+    </message>
+    <message>
+        <source>Span average</source>
+        <translation type="unfinished">Среднее за бой</translation>
+    </message>
+    <message>
+        <source>Highest in 5s</source>
+        <translation type="unfinished">Макс. за 5 с</translation>
+    </message>
+    <message>
+        <source>Average in 5s</source>
+        <translation type="unfinished">Среднее за 5 с</translation>
+    </message>
+    <message>
+        <source>Average DPS in a span of time</source>
+        <translation type="unfinished">Средний DPS за период</translation>
+    </message>
+    <message>
+        <source>Highest DPS in 5s: the best sliding 5 s window</source>
+        <translation type="unfinished">Наибольший DPS за 5 с: лучший отрезок в 5 с</translation>
+    </message>
+    <message>
+        <source>Average DPS in 5s: the last 5 s of the run</source>
+        <translation type="unfinished">Средний DPS за 5 с: последние 5 с боя</translation>
+    </message>
+    <message>
+        <source>This run</source>
+        <translation type="unfinished">Этот бой</translation>
+    </message>
+    <message>
+        <source>Median</source>
+        <translation type="unfinished">Медиана</translation>
+    </message>
+    <message>
+        <source>Once a run stops: this run beside many runs of the same length</source>
+        <translation type="unfinished">После остановки: этот бой рядом со многими боями той же длительности</translation>
+    </message>
+    <message>
+        <source>Buff Timeline</source>
+        <translation type="unfinished">Шкала баффов</translation>
+    </message>
+    <message>
+        <source>No buffs to show: this build has no cycle or combat buffs the app tracks yet</source>
+        <translation type="unfinished">Показывать нечего: у сборки нет циклов или боевых баффов, которые приложение пока отслеживает</translation>
+    </message>
+    <message>
+        <source>Debuff Timeline</source>
+        <translation type="unfinished">Шкала дебаффов</translation>
+    </message>
+    <message>
+        <source>No debuffs on the dummy are tracked yet</source>
+        <translation type="unfinished">Дебаффы на манекене пока не отслеживаются</translation>
+    </message>
+    <message>
+        <source>Advanced Dummy</source>
+        <translation type="unfinished">Расширенный манекен</translation>
+    </message>
+    <message>
+        <source>A window with how the run starts (Pre-buffed or Cold Start) and a timeline of the buffs and Rehan&apos;s cycle</source>
+        <translation type="unfinished">Окно с выбором начала боя (с баффами или с нуля) и шкалой баффов и цикла Рихана</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation type="unfinished">Урон</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished">Длительность</translation>
+    </message>
+    <message>
+        <source>Highest DPS in 5s</source>
+        <translation type="unfinished">Наибольший DPS за 5 с</translation>
+    </message>
+    <message>
+        <source>Recount</source>
+        <translation type="unfinished">Пересчитать</translation>
+    </message>
+    <message>
+        <source>No main skill.</source>
+        <translation type="unfinished">Нет основного навыка.</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Press Recount to start a run.</source>
+        <translation type="unfinished">Прогноз приложения: DPS &lt;b&gt;%1&lt;/b&gt;. Нажмите «Пересчитать», чтобы начать бой.</translation>
+    </message>
+    <message>
+        <source>Stop recounting</source>
+        <translation type="unfinished">Остановить подсчет</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Recounting...</source>
+        <translation type="unfinished">Прогноз приложения: DPS &lt;b&gt;%1&lt;/b&gt;. Идет подсчет...</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Stopped at %2 s; %3 runs of that length read a span average of %4 (median %5).</source>
+        <translation type="unfinished">Прогноз приложения: DPS &lt;b&gt;%1&lt;/b&gt;. Остановлено на %2 с; среднее за бой по %3 боям этой длительности %4 (медиана %5).</translation>
+    </message>
+</context>
+<context>
     <name>EngineWords</name>
     <message>
         <source>Overall</source>
@@ -6436,6 +6645,74 @@
     <message>
         <source>Elemental Resistance Penetration</source>
         <translation type="unfinished">к пробиванию сопротивлений стихиям</translation>
+    </message>
+    <message>
+        <source>Seething Spirit out</source>
+        <translation type="unfinished">Угрюмый дух призван</translation>
+    </message>
+    <message>
+        <source>Disarmed</source>
+        <translation type="unfinished">Обезоружен</translation>
+    </message>
+    <message>
+        <source>On crit stacks (%1 s, every %2 s)</source>
+        <translation type="unfinished">Слои при крите (%1 с, каждые %2 с)</translation>
+    </message>
+    <message>
+        <source>On crit (%1 s)</source>
+        <translation type="unfinished">При крите (%1 с)</translation>
+    </message>
+    <message>
+        <source>Buff on cast (%1 s)</source>
+        <translation type="unfinished">Бафф при применении (%1 с)</translation>
+    </message>
+    <message>
+        <source>Timed effect (%1 s)</source>
+        <translation type="unfinished">Временный эффект (%1 с)</translation>
+    </message>
+    <message>
+        <source>Wilt inflicted recently</source>
+        <translation type="unfinished">Недавно наложенное увядание</translation>
+    </message>
+    <message>
+        <source>%1 (%2 Attack Speed)</source>
+        <translation type="unfinished">%1 (%2 скорости атаки)</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: max Blessings</source>
+        <translation type="unfinished">Чудесная находка: максимум благословений</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: God of War&apos;s Blessing</source>
+        <translation type="unfinished">Чудесная находка: Благословение Бога войны</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: 10 casts</source>
+        <translation type="unfinished">Чудесная находка: 10 применений</translation>
+    </message>
+    <message>
+        <source>%1 buff stacks</source>
+        <translation type="unfinished">Слои баффа: %1</translation>
+    </message>
+    <message>
+        <source>Mirrored Shade</source>
+        <translation type="unfinished">Отражение</translation>
+    </message>
+    <message>
+        <source>Self-Destruct</source>
+        <translation type="unfinished">Самоуничтожение</translation>
+    </message>
+    <message>
+        <source>Ablaze</source>
+        <translation type="unfinished">Опаление</translation>
+    </message>
+    <message>
+        <source>Ill Will</source>
+        <translation type="unfinished">Злая воля</translation>
+    </message>
+    <message>
+        <source>Mountain of Sins</source>
+        <translation type="unfinished">Гора грехов</translation>
     </message>
 </context>
 <context>

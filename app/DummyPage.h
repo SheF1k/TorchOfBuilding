@@ -54,6 +54,7 @@ public:
     double shownMana() const;   // the Mana the hexagon shows now (negative: full)
     int chartPoints() const;
     int timelineRows() const;
+    QStringList timelineNames() const;   // as shown
     const tob::DummyReport& report() const { return report_; }
     const tob::DummyRun& currentRun() const { return run_; }
 

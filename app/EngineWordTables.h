@@ -8,5 +8,6 @@ using Texts = std::span<const char* const>;
 std::span<const Texts> sheetTexts();   // EngineWordsSheet.cpp
 std::span<const Texts> calcsTexts();   // EngineWordsCalcs.cpp
 std::span<const Texts> upgradesTexts();   // EngineWordsUpgrades.cpp
+std::span<const Texts> dummyTexts();   // EngineWordsDummy.cpp
 
 } // namespace enginewords

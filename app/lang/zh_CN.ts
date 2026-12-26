@@ -2756,6 +2756,215 @@
     </message>
 </context>
 <context>
+    <name>DummyPage</name>
+    <message>
+        <source>Average DPS in 5s</source>
+        <translation type="unfinished">5 秒内平均 DPS</translation>
+    </message>
+    <message>
+        <source>Press Recount to start a run</source>
+        <translation type="unfinished">按“重新统计”开始测试</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 秒</translation>
+    </message>
+    <message>
+        <source>Cap %1</source>
+        <translation type="unfinished">上限 %1</translation>
+    </message>
+    <message>
+        <source>App Prediction %1</source>
+        <translation type="unfinished">应用预测 %1</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">生效</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation type="unfinished">未生效</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="unfinished">数值</translation>
+    </message>
+    <message>
+        <source>Uptime</source>
+        <translation type="unfinished">覆盖率</translation>
+    </message>
+    <message>
+        <source>Pre-buffed</source>
+        <translation type="unfinished">增益已满</translation>
+    </message>
+    <message>
+        <source>Cold Start</source>
+        <translation type="unfinished">冷启动</translation>
+    </message>
+    <message>
+        <source>Pre-buffed: every buff up from the first hit, as the app averages them.
+Cold Start: from town; combat buffs (Fervor, Blessings, crit &quot;recently&quot; lines, ...) build up as you hit</source>
+        <translation type="unfinished">增益已满：从第一次击中起所有增益均生效，按应用的平均值计算。
+冷启动：从城镇出发；战斗增益（战意、祝福、最近暴击类词缀等）随击中逐渐积累</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation type="unfinished">实时</translation>
+    </message>
+    <message>
+        <source>Instant</source>
+        <translation type="unfinished">即时</translation>
+    </message>
+    <message>
+        <source>Live: the run plays out as on the game&apos;s dummy, until Stop recounting or the run length.
+Instant: the whole run length at once</source>
+        <translation type="unfinished">实时：与游戏中的假人一样逐步进行，直到停止统计或达到测试时长。
+即时：一次性算完整个测试时长</translation>
+    </message>
+    <message>
+        <source>The run&apos;s length from the first hit (Live: it stops by itself then, if not stopped before)</source>
+        <translation type="unfinished">从第一次击中起的测试时长（实时模式下到时自动停止，也可提前停止）</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation type="unfinished"> 秒</translation>
+    </message>
+    <message>
+        <source>How fast the run plays: 1x as in game</source>
+        <translation type="unfinished">测试进行的速度：1x 与游戏相同</translation>
+    </message>
+    <message>
+        <source>Once stopped, how many runs of the same length this one is compared with</source>
+        <translation type="unfinished">停止后，与多少次相同时长的测试进行对比</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation type="unfinished">开始方式</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation type="unfinished">模式</translation>
+    </message>
+    <message>
+        <source>Run length</source>
+        <translation type="unfinished">测试时长</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished">速度</translation>
+    </message>
+    <message>
+        <source>Runs to compare</source>
+        <translation type="unfinished">对比次数</translation>
+    </message>
+    <message>
+        <source>Dummy damage cap</source>
+        <translation type="unfinished">假人伤害上限</translation>
+    </message>
+    <message>
+        <source>The game&apos;s damage cap: 3T per player in every 6 frames (0.2 s), window by window on the run&apos;s own hits.
+The App Prediction line stays the app&apos;s DPS.</source>
+        <translation type="unfinished">游戏的伤害上限：每名玩家每 6 帧（0.2 秒）3T，按本次测试的击中逐段计算。
+“应用预测”线仍为应用计算的 DPS。</translation>
+    </message>
+    <message>
+        <source>Span average</source>
+        <translation type="unfinished">全程平均</translation>
+    </message>
+    <message>
+        <source>Highest in 5s</source>
+        <translation type="unfinished">5 秒最高</translation>
+    </message>
+    <message>
+        <source>Average in 5s</source>
+        <translation type="unfinished">5 秒平均</translation>
+    </message>
+    <message>
+        <source>Average DPS in a span of time</source>
+        <translation type="unfinished">一段时间内的平均 DPS</translation>
+    </message>
+    <message>
+        <source>Highest DPS in 5s: the best sliding 5 s window</source>
+        <translation type="unfinished">5 秒内最高 DPS：最佳的连续 5 秒</translation>
+    </message>
+    <message>
+        <source>Average DPS in 5s: the last 5 s of the run</source>
+        <translation type="unfinished">5 秒内平均 DPS：测试的最后 5 秒</translation>
+    </message>
+    <message>
+        <source>This run</source>
+        <translation type="unfinished">本次</translation>
+    </message>
+    <message>
+        <source>Median</source>
+        <translation type="unfinished">中位数</translation>
+    </message>
+    <message>
+        <source>Once a run stops: this run beside many runs of the same length</source>
+        <translation type="unfinished">测试停止后：本次测试与多次相同时长测试的对比</translation>
+    </message>
+    <message>
+        <source>Buff Timeline</source>
+        <translation type="unfinished">增益时间线</translation>
+    </message>
+    <message>
+        <source>No buffs to show: this build has no cycle or combat buffs the app tracks yet</source>
+        <translation type="unfinished">没有可显示的增益：该构筑没有应用目前会追踪的循环或战斗增益</translation>
+    </message>
+    <message>
+        <source>Debuff Timeline</source>
+        <translation type="unfinished">减益时间线</translation>
+    </message>
+    <message>
+        <source>No debuffs on the dummy are tracked yet</source>
+        <translation type="unfinished">目前没有追踪到假人身上的减益</translation>
+    </message>
+    <message>
+        <source>Advanced Dummy</source>
+        <translation type="unfinished">高级假人</translation>
+    </message>
+    <message>
+        <source>A window with how the run starts (Pre-buffed or Cold Start) and a timeline of the buffs and Rehan&apos;s cycle</source>
+        <translation type="unfinished">一个窗口，可选择开始方式（增益已满或冷启动），并显示增益和雷恩循环的时间线</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation type="unfinished">伤害</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished">持续时间</translation>
+    </message>
+    <message>
+        <source>Highest DPS in 5s</source>
+        <translation type="unfinished">5 秒内最高 DPS</translation>
+    </message>
+    <message>
+        <source>Recount</source>
+        <translation type="unfinished">重新统计</translation>
+    </message>
+    <message>
+        <source>No main skill.</source>
+        <translation type="unfinished">没有主技能。</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Press Recount to start a run.</source>
+        <translation type="unfinished">应用预测：&lt;b&gt;%1&lt;/b&gt; DPS。按“重新统计”开始测试。</translation>
+    </message>
+    <message>
+        <source>Stop recounting</source>
+        <translation type="unfinished">停止统计</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Recounting...</source>
+        <translation type="unfinished">应用预测：&lt;b&gt;%1&lt;/b&gt; DPS。正在统计...</translation>
+    </message>
+    <message>
+        <source>App Prediction: &lt;b&gt;%1&lt;/b&gt; DPS. Stopped at %2 s; %3 runs of that length read a span average of %4 (median %5).</source>
+        <translation type="unfinished">应用预测：&lt;b&gt;%1&lt;/b&gt; DPS。停止于 %2 秒；%3 次相同时长的测试全程平均为 %4（中位数 %5）。</translation>
+    </message>
+</context>
+<context>
     <name>EngineWords</name>
     <message>
         <source>Overall</source>
@@ -6436,6 +6645,74 @@
     <message>
         <source>Elemental Resistance Penetration</source>
         <translation type="unfinished">元素抗性穿透</translation>
+    </message>
+    <message>
+        <source>Seething Spirit out</source>
+        <translation type="unfinished">愠怒之灵在场</translation>
+    </message>
+    <message>
+        <source>Disarmed</source>
+        <translation type="unfinished">被缴械</translation>
+    </message>
+    <message>
+        <source>On crit stacks (%1 s, every %2 s)</source>
+        <translation type="unfinished">暴击时获得层数（%1 秒，间隔 %2 秒）</translation>
+    </message>
+    <message>
+        <source>On crit (%1 s)</source>
+        <translation type="unfinished">暴击时（%1 秒）</translation>
+    </message>
+    <message>
+        <source>Buff on cast (%1 s)</source>
+        <translation type="unfinished">施放时增益（%1 秒）</translation>
+    </message>
+    <message>
+        <source>Timed effect (%1 s)</source>
+        <translation type="unfinished">限时效果（%1 秒）</translation>
+    </message>
+    <message>
+        <source>Wilt inflicted recently</source>
+        <translation type="unfinished">最近施加的凋零</translation>
+    </message>
+    <message>
+        <source>%1 (%2 Attack Speed)</source>
+        <translation type="unfinished">%1（%2 攻击速度）</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: max Blessings</source>
+        <translation type="unfinished">妙手偶得：祝福满层</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: God of War&apos;s Blessing</source>
+        <translation type="unfinished">妙手偶得：征战之神的祝福</translation>
+    </message>
+    <message>
+        <source>Miraculous Gain: 10 casts</source>
+        <translation type="unfinished">妙手偶得：10 次施放</translation>
+    </message>
+    <message>
+        <source>%1 buff stacks</source>
+        <translation type="unfinished">%1增益层数</translation>
+    </message>
+    <message>
+        <source>Mirrored Shade</source>
+        <translation type="unfinished">镜影</translation>
+    </message>
+    <message>
+        <source>Self-Destruct</source>
+        <translation type="unfinished">自爆</translation>
+    </message>
+    <message>
+        <source>Ablaze</source>
+        <translation type="unfinished">灼燃</translation>
+    </message>
+    <message>
+        <source>Ill Will</source>
+        <translation type="unfinished">恶意</translation>
+    </message>
+    <message>
+        <source>Mountain of Sins</source>
+        <translation type="unfinished">如山罪愆</translation>
     </message>
 </context>
 <context>

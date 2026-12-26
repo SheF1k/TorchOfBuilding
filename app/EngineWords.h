@@ -1,10 +1,10 @@
 #pragma once
 // What the engine writes for the Sheet and Calcs tabs, in the app's language: rows, sources, the lines of a calculation;
-// and what the Upgrades tab's changes are called (UpgradeOptions.h).
+// what the Upgrades tab's changes are called (UpgradeOptions.h) and the Dummy's timeline rows.
 //
 // The engine writes them in English with the numbers and names already in ("Berserk: up 80% of the time"), and tests, sorting
 // and colours read them that way, so they are translated only where a row is filled in. EngineWordsSheet.cpp,
-// EngineWordsCalcs.cpp and EngineWordsUpgrades.cpp list the texts with %1, %2 ... for those parts, as tr() has them; a part that is a skill, talent,
+// EngineWordsCalcs.cpp and the others beside them list the texts with %1, %2 ... for those parts, as tr() has them; a part that is a skill, talent,
 // slate or game line gets the game's own text. A text with no translation stays in English, which the window check's language
 // run lists.
 #include <QString>

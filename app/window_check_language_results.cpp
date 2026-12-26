@@ -5,6 +5,7 @@
 #include "MainWindow.h"
 #include "NotesPage.h"
 #include "SummaryPage.h"
+#include "DummyPage.h"
 #include "Editors.h"
 #include "FollowerEditor.h"
 #include "GearView.h"
@@ -231,6 +232,39 @@ void checkUpgrades(MainWindow& w, const Check& check, QStringList& lines, const 
     }
 }
 
+// The Dummy before and after a run, and its Advanced window with both starts.
+void checkDummy(MainWindow& w, const Check& check, const QString& shots) {
+    auto* page = w.findChild<DummyPage*>("dummyPage");
+    check(page != nullptr, "the Dummy tab is there");
+    if (!page) return;
+    showResult(w, page);
+    checkPage(*page, "the Dummy", check, false, 30);
+    const auto run = [](DummyPage& on) {
+        on.findChild<QComboBox*>("dummyMode")->setCurrentIndex(1);   // Instant
+        on.findChild<QPushButton*>("dummyRecount")->click();
+        QApplication::processEvents();
+    };
+    run(*page);
+    checkPage(*page, "the Dummy after a run", check, false, 50);
+    save(w, shots, "dummy");
+    page->findChild<QPushButton*>("dummyAdvanced")->click();
+    auto* advanced = w.findChild<DummyPage*>("advancedDummyPage");
+    check(advanced != nullptr, "the Advanced Dummy opens");
+    if (!advanced) return;
+    for (int start : {0, 1}) {
+        advanced->findChild<QComboBox*>("dummyStart")->setCurrentIndex(start);
+        run(*advanced);
+        checkPage(*advanced, "the Advanced Dummy", check, false, 45);
+        QStringList left;
+        for (const QString& name : advanced->timelineNames())
+            if (english(name)) left << name;
+        check(advanced->timelineRows() > 0 && left.isEmpty(),
+              QString("its timelines' %1 rows: %2 in English %3").arg(advanced->timelineRows()).arg(left.size()).arg(left.join(", ")));
+    }
+    save(*advanced, shots, "dummy_advanced");
+    advanced->window()->close();
+}
+
 } // namespace
 
 void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList& lines) {
@@ -242,4 +276,5 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     checkTree(w, "sheetTree", "the Sheet", 200, 0, check, lines, shots);
     checkTree(w, "calcsTree", "Calcs", 40, 0, check, lines, shots);
     checkUpgrades(w, check, lines, shots);
+    checkDummy(w, check, shots);
 }
