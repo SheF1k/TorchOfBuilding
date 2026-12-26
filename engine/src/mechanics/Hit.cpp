@@ -42,6 +42,10 @@ void CalcContext::enemySide() {
     // Gemma's Dress Licker: "Converts 100% of Physical Damage taken by enemies within the range of Purgatory to Fire
     // Damage", taken the same way. ASSUMED: like the Dirge, it keeps its Physical bonuses.
     physicalTakenAsFire = !physicalTakenAsLightning && flagSet("PhysicalTakenAsFire");
+    // Reactive Rainbow: "For every 2% excess chance to avoid Elemental Ailments, +0.7% chance to inflict Elemental Resistance Reversal on
+    // enemies when dealing Elemental Damage"; tlidb's hover: "Changes the enemy's original Elemental Resistance to a corresponding
+    // negative value". ASSUMED: rolled for each time you deal damage, before your cuts and Penetration; not for Minions' damage.
+    resistanceReversal = std::clamp(r.defences.excessAilmentAvoidance * base("ResistanceReversalPerExcessAvoidance") / 100.0, 0.0, 1.0);
 }
 
 // The enemy's armor mitigation for a damage type, lowered by Juggernaut's "-10% additional Armor" stacks, which add
@@ -79,7 +83,8 @@ double CalcContext::enemyRes(const ModDB& d, const EvalContext& c) {
     for (const Mod& m : d.mods())
         if (m.stat == "Penetration" && m.type == ModType::Base && m.group == kEnemyDebuffGroup && d.applies(m, c))
             cuts += d.effectiveValue(m, c);
-    double resistance = (build.enemy.resistance - cuts) * (1.0 + increase / 100.0);
+    const bool reverses = (c.damageTypes & (bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning))) && !(c.skillTags & bit(SkillTag::Minion));
+    double resistance = (build.enemy.resistance * (reverses ? 1.0 - 2.0 * resistanceReversal : 1.0) - cuts) * (1.0 + increase / 100.0);
     if (cuts < 0.0) resistance = std::min(resistance, std::max(kEnemyResistanceCap, build.enemy.resistance));
     return resistance - (all - cuts);
 }

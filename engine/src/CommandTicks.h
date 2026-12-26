@@ -13,9 +13,10 @@ inline constexpr double kShareAfterGain = 1.0 / 3.0;   // within a tick the lowe
 
 // One tick: a burst lands, a tenth of the return comes off, then a tenth of the gain goes on. Returns the lower value
 // (after the return); `c` is left at the higher one (after the gain).
-inline double tick(double& c, double gainPerSecond, double burst, double cap) {
+// `returnScale`: Command Return Speed.
+inline double tick(double& c, double gainPerSecond, double burst, double cap, double returnScale) {
     c = std::min(c + burst, cap);
-    const double back = c > 0.0 ? kReturn + kReturnPerTen * std::floor(c / 10.0) : 0.0;
+    const double back = c > 0.0 ? (kReturn + kReturnPerTen * std::floor(c / 10.0)) * returnScale : 0.0;
     const double low = std::max(c - back * kTick, 0.0);
     c = std::min(low + gainPerSecond * kTick, cap);
     return low;

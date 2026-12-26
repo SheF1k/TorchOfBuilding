@@ -125,6 +125,7 @@ struct CalcContext {
     double castsPerBurst = 0.0;
     double burstCharges = 0.0;   // Spell Burst charges a burst consumes (Max Spell Burst); it casts one time more
     void halveSpellBurst();
+    void slowSpellBurst();
     void waveBursts();
     void spellBurst();
     void spellBurstTiming();
@@ -216,6 +217,7 @@ struct CalcContext {
     double castDamage{};
     void enemySide();
     void damageRolls();
+    double resistanceReversal{};   // Reactive Rainbow: the share of your hits at the enemy's Elemental Resistance turned negative
     void collectConversions();
     void trinityPenetration();
     void erosionPenFromElemental();
@@ -390,6 +392,7 @@ struct CalcContext {
     void afflictionEffect();
     void maxAffliction();
     void trueFlame();
+    double afflictionPerPoint();
     double frostbiteEffect(const EvalContext& c);
     double groupSum(std::string_view stat, const std::string& group);
     double ailmentRollFactor(const std::string& ailment, double hitCritChance);
@@ -556,6 +559,7 @@ struct CalcContext {
     void troopRotation();
     void minionSpellBurst();
     void mainHandForMinions();
+    void minionStates();
     DamageRange minionWeapon{};   // the main-hand weapon's damage, part of the Minions' Base Damage
     void minionCounts();
     void troopSkillMods();

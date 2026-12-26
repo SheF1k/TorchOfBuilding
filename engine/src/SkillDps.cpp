@@ -136,7 +136,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
         "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
-        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "FortifyGain", "FocusBase", "MinionNoSpellBurst", "MinionsGainMainHand", "ScorchFireResistance", "SupportMainSkillInTurn", "GrantDew", "FortifyLoss", "FortifySpeed", "FortifyKept", "MinionsGainBlessings", "MinionMaxBlessings", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "FortifyGain", "FocusBase", "MinionNoSpellBurst", "MinionsGainMainHand", "MinionsGainBelt", "MinionHasten", "MinionAttackAggression", "AfflictionPoint", "ResistanceReversalPerExcessAvoidance", "CommandReturnSpeed", "ScorchFireResistance", "SupportMainSkillInTurn", "GrantDew", "FortifyLoss", "FortifySpeed", "FortifyKept", "MinionsGainBlessings", "MinionMaxBlessings", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -249,6 +249,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     redShoes();   // DefenceUses.cpp
     deflectionSources();   // DefenceUses.cpp
     mobilitySkills();   // Speed.cpp
+    slowSpellBurst();   // SpellBurst.cpp
     ferocity();   // Buffs.cpp
     elementalAilments();   // Ailments.cpp
     damageTypesDealt();   // Dirges.cpp

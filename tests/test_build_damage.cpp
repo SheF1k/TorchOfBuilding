@@ -9,6 +9,39 @@ using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
 
+TEST_CASE("Escalating Affliction, Elemental Resistance Reversal, Frozen Ripples' Max Spell Burst") {
+    const auto with = [](const char* skill, std::vector<std::string> lines) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}}}}})).dps;
+    };
+    // 0.1% to 3% a point, rolled each second: 1.55% on average against 1%, 2.03% when Damage is Lucky.
+    const char* each = "+10 Affliction inflicted per second";
+    const char* escalating = "Changes the effect of each point of Affliction to: 0.1% - +3% additional Damage Over Time taken. Refreshes every 1s and is "
+                             "affected by Lucky Damage bonuses";
+    const double plain = with("Path of Flames", {each});
+    CHECK(with("Path of Flames", {each, escalating}) == Approx(plain * 2.55 / 2.0));
+    CHECK(with("Path of Flames", {each, escalating, "Your and Minions' damage gains Lucky"}) ==
+          Approx(with("Path of Flames", {each, "Your and Minions' damage gains Lucky"}) * (1.0 + 0.1 + 2.9 * 2.0 / 3.0) / 2.0));
+    CHECK(with("Path of Flames", {escalating}) == Approx(with("Path of Flames", {})));
+
+    // 200% avoidance is 100% too much: 50 steps of 0.7%, 35% of the damage at the resistance turned negative.
+    const char* reversal = "For every 2% excess chance to avoid Elemental Ailments, +0.7% chance to inflict Elemental Resistance Reversal on enemies when dealing "
+                           "Elemental Damage";
+    const double res = BuildState{}.enemy.resistance / 100.0, bolt = with("Chain Lightning", {});
+    REQUIRE(res > 0.0);
+    CHECK(with("Chain Lightning", {reversal, "+200% chance to avoid Elemental Ailments"}) == Approx(bolt * (1.0 - res * 0.3) / (1.0 - res)));
+    CHECK(with("Chain Lightning", {reversal, "+100% chance to avoid Elemental Ailments"}) == Approx(bolt));
+
+    // Movement Speed at 200% of base still counts, its additional bonuses too; past it, not.
+    const char* ripples = "+1 Max Spell Burst when Movement Speed is not higher than 200% of base";
+    const double three = with("Chain Lightning", {"+3 Max Spell Burst"}), four = with("Chain Lightning", {"+4 Max Spell Burst"});
+    REQUIRE(four > three);
+    CHECK(with("Chain Lightning", {"+3 Max Spell Burst", ripples}) == Approx(four));
+    CHECK(with("Chain Lightning", {"+3 Max Spell Burst", ripples, "+100% Movement Speed"}) == Approx(four));
+    CHECK(with("Chain Lightning", {"+3 Max Spell Burst", ripples, "+101% Movement Speed"}) == Approx(three));
+    CHECK(with("Chain Lightning", {"+3 Max Spell Burst", ripples, "+90% Movement Speed", "+10% additional Movement Speed"}) == Approx(three));
+}
+
 TEST_CASE("Lucky Critical Strike rolls crit twice") {
     nlohmann::json build = youga();
     const double base = calculateMainSkillDps(loadBuild(gameData(), build)).critChance;

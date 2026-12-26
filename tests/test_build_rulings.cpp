@@ -245,7 +245,9 @@ TEST_CASE("Gear-triggered curses, Grudge's Paralysis, Mystic Spread and the Sage
           "FireInfiltrationEffect ColdInfiltrationEffect LightningInfiltrationEffect ");
     CHECK(stats("+25 Affliction Per Second if the supported skill has dealt damage recently") == "AfflictionPerSecond ");
     // A minion line: only for Affliction the minions inflict, nothing for yours (owner, 2026-10-29).
-    CHECK(parseModLine("+8 Affliction inflicted per second by Minions", "test").inert);
+    const ParseResult theirs = parseModLine("+8 Affliction inflicted per second by Minions", "test");
+    REQUIRE(theirs.mods.size() == 1);
+    CHECK((theirs.mods[0].requiredTags & bit(SkillTag::Minion)) != 0);
     CHECK(stats("When the supported skill deals Damage Over Time, it inflicts 8 Affliction on the enemy. Effect Cooldown: 1 s") ==
           "AfflictionPerSecond ");
     CHECK(stats("Affliction grants an additional 45.5% effect to the supported skill") == "AfflictionEffect ");

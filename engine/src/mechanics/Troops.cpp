@@ -36,6 +36,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     r.pausesForCasts = false;   // the minions attack on through your casts
     troopMods();   // Troops.cpp
     mainHandForMinions();   // Troops.cpp
+    minionStates();   // Troops.cpp
     magusTraits();   // Magi.cpp
     troopUses();   // Troops.cpp
     recentlySummoned();   // Troops.cpp
@@ -65,13 +66,17 @@ void CalcContext::minionArmor() {
 
 // Isomorphic Arms: "Minions gain the Main-Hand Weapon's bonuses": tlidb's hover: "Includes a weapon's Base Damage and affixes, but
 // does not affect Minions' Base Attack Speed and Base Critical Strike Rating". The weapon's damage, its local lines
-// included, joins the Minions' Base Damage, each skill taking its own % of it, for Spells as for Attacks (owner's clip, 2026-12-26: a Grim
-// Phantom with no supports hits for 177 bare-handed, 433-441 with a 189 Physical sword whose +69% Physical Damage alone gives at most
-// x1.69). All of it, whatever its type, is
-// dealt as the skill's: "Deals Spell Fire Damage equal to 111% of Base Damage" (Blazing Dance's card, shown by the owner). Its gear Attack Speed and gear Critical Strike Rating lines change only the weapon's base, so they stay out.
+// included, joins the Minions' Base Damage, each skill taking its own % of it, for Spells as for Attacks (owner's clip,
+// 2026-12-26: a Grim Phantom with no supports hits for 177 bare-handed, 433-441 with a 189 Physical sword whose +69% Physical
+// Damage alone gives at most x1.69). All of it, whatever its type, is dealt as the skill's: "Deals Spell Fire Damage equal to 111%
+// of Base Damage" (Blazing Dance's card, shown by the owner). Its gear Attack Speed and gear Critical Strike Rating lines change
+// only the weapon's base, so they stay out.
+// Comradeship: "Minions gain the Belt's bonuses". ASSUMED: the belt's lines, as the weapon's affixes.
 void CalcContext::mainHandForMinions() {
-    if (!flagSet("MinionsGainMainHand")) return;
-    for (const Mod& m : build.mainHandMods) {
+    std::vector<Mod> gained;
+    if (flagSet("MinionsGainMainHand")) gained = build.mainHandMods;
+    if (flagSet("MinionsGainBelt")) gained.insert(gained.end(), build.beltMods.begin(), build.beltMods.end());
+    for (const Mod& m : gained) {
         // Minion lines and enemy debuffs reach them already; "for Main-Hand Weapons" lines are the weapon's swings.
         if ((m.requiredTags & (bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus) | bit(SkillTag::SyntheticTroop))) || m.stat.starts_with("Weapon") ||
             m.stat.ends_with("DamageTaken") || m.stat.starts_with("EnemyResistance") || m.stat.starts_with("MinionAilment") ||
@@ -81,12 +86,38 @@ void CalcContext::mainHandForMinions() {
         own.requiredTags |= bit(SkillTag::Minion);
         troopDb.add(std::move(own));
     }
-    if (build.weapons.empty() || normalizeText(build.weapons.front().slot).starts_with("off")) return;
+    if (!flagSet("MinionsGainMainHand") || build.weapons.empty() || normalizeText(build.weapons.front().slot).starts_with("off")) return;
     for (const DamageRange& d : build.weapons.front().damage) {
         minionWeapon.min += d.min;
         minionWeapon.max += d.max;
     }
     if (minionWeapon.avg() > 0.0) r.breakdown.add("Troops", std::format("Isomorphic Arms: the Main-Hand Weapon adds {:.4g} Base Damage", minionWeapon.avg()));
+}
+
+// The Minions' own Hasten (Vorax: "Minions have Hasten") and Attack Aggression (the Nether King: "Both you and your Minions have Attack
+// Aggression"), as yours (Buffs.cpp). ASSUMED: "+30% Attack Aggression Effect" raises theirs too, being the same talent's
+// second line; your Hasten Effect does not reach theirs.
+// Their Affliction (Warlord: "+8 Affliction inflicted per second by Minions"; owner, 2026-10-29: only for their own): their Damage Over
+// Time holds the enemy at 100 points, +1% each to it, by their Minion Affliction Effect.
+void CalcContext::minionStates() {
+    auto add = [&](std::string_view stat, double value, const char* source, TagMask tags = 0) {
+        Mod m = builtin(std::string(stat), ModType::Additional, value, source);
+        m.requiredTags = bit(SkillTag::Minion) | tags;
+        troopDb.add(std::move(m));
+    };
+    if (flagSet("MinionHasten"))
+        for (const char* stat : {"CastSpeed", "AttackSpeed"}) add(stat, 8.0, "Hasten");
+    if (flagSet("MinionAttackAggression")) {
+        const double value = 5.0 * (1.0 + db.sum(ModType::Increased, {"AttackAggressionEffect"}, ctx) / 100.0) * db.more({"AttackAggressionEffect"}, ctx);
+        add("AttackSpeed", value, "Attack Aggression");
+        add("Damage", value, "Attack Aggression", bit(SkillTag::Attack));
+    }
+    const EvalContext minion{s.tags | troopTags, 0, &cfg, s.name, &resolver};
+    if (const double rate = troopDb.sum(ModType::Base, {"AfflictionPerSecond"}, minion); rate > 0.0) {
+        double points = 100.0;
+        if (fight > 0.0) points *= rampAverage(points / rate);
+        add("DotDamageTaken", points * (1.0 + troopDb.sum(ModType::Increased, {"AfflictionEffect"}, minion) / 100.0) * troopDb.more({"AfflictionEffect"}, minion), "Affliction");
+    }
 }
 
 void CalcContext::troopMods() {

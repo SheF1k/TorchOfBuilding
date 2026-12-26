@@ -51,8 +51,8 @@ int troopCount(const BuildState& b, const nlohmann::json& card, int level) {
 // 40, 36, 39, 36 with a 7-tick cycle. Within a tick it shows the lower value for two thirds of the time. ASSUMED: hits see
 // that time average. A gain of 13 or less holds nothing. Bursts ("Gains 19.5 Command", Dark Gate's Euphoria) come once per
 // their skill's cooldown (owner).
-double averageCommand(double gainPerSecond, double cap, const std::vector<CommandBurst>& bursts) {
-    if (cap <= 0.0 || (bursts.empty() && gainPerSecond <= command::kReturn)) return 0.0;
+double averageCommand(double gainPerSecond, double cap, const std::vector<CommandBurst>& bursts, double returnScale) {
+    if (cap <= 0.0 || (bursts.empty() && gainPerSecond <= command::kReturn * returnScale)) return 0.0;
     constexpr int kSettleTicks = 1200, kTicks = 2400;
     double value = 0.0, total = 0.0;
     std::vector<double> next(bursts.size(), 0.0);
@@ -64,7 +64,7 @@ double averageCommand(double gainPerSecond, double cap, const std::vector<Comman
                 burst += bursts[i].amount;
                 next[i] += bursts[i].interval;
             }
-        const double low = command::tick(value, gainPerSecond, burst, cap);
+        const double low = command::tick(value, gainPerSecond, burst, cap, returnScale);
         if (tick >= kSettleTicks) total += low + (value - low) * command::kShareAfterGain;
     }
     return total / kTicks;
@@ -660,16 +660,20 @@ void LoadContext::syntheticTroops() {
         }
         // A support's gain (Maniacal Army) is scoped to its skill, and counts all the same.
         // Gains that need the troops to hit (group "combat") are kept apart for the Dummy, which starts them at the first hit.
-        double idleGain = 0.0, combatGain = 0.0;
-        for (const Mod& m : b.mods.mods())
-            if (const EvalContext own{m.requiredTags, 0, &b.config, m.skillScope, nullptr};
-                m.stat == "CommandPerSecond" && b.mods.applies(m, own))
-                (m.group == "combat" ? combatGain : idleGain) += b.mods.effectiveValue(m, own);
+        double idleGain = 0.0, combatGain = 0.0, returnScale = 1.0;
+        for (const Mod& m : b.mods.mods()) {
+            if (m.stat != "CommandPerSecond" && m.stat != "CommandReturnSpeed") continue;
+            const EvalContext own{m.requiredTags, 0, &b.config, m.skillScope, nullptr};
+            if (!b.mods.applies(m, own)) continue;
+            if (m.stat == "CommandReturnSpeed") returnScale += b.mods.effectiveValue(m, own) / 100.0;
+            else (m.group == "combat" ? combatGain : idleGain) += b.mods.effectiveValue(m, own);
+        }
+        returnScale = std::max(0.0, returnScale);
         const double commandCap = 100.0 + b.mods.sum(ModType::Base, {"MaxCommand"}, character);
         const bool commandSet = b.config.vars.contains("command");
-        b.config.vars.try_emplace("command", averageCommand(idleGain + combatGain, commandCap, commandBursts));
+        b.config.vars.try_emplace("command", averageCommand(idleGain + combatGain, commandCap, commandBursts, returnScale));
         if (!commandSet && commandCap > 0.0 && (idleGain + combatGain > 0.0 || !commandBursts.empty())) {
-            CommandGains g{idleGain, combatGain, commandCap, b.config.varOr("command", 0.0), {}, {}};
+            CommandGains g{idleGain, combatGain, commandCap, b.config.varOr("command", 0.0), returnScale, {}, {}};
             for (const CommandBurst& burst : commandBursts) {
                 g.bursts.emplace_back(burst.amount, burst.interval);
                 g.burstSkills.push_back(burst.skill);

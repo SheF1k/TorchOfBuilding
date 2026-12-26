@@ -30,6 +30,15 @@ void CalcContext::halveSpellBurst() {
             db.add(builtin("MaxSpellBurst", ModType::Base, std::floor(most / 2.0) - base("MaxSpellBurst"), "Halves Spell Burst Upper Limit"));
 }
 
+// Frozen Ripples: "+1 Max Spell Burst when Movement Speed is not higher than 200% of base": the whole Movement Speed, its
+// additional bonuses too, once every buff is in. Until then it holds (the boots' Movement Speed reads Max Spell Burst itself).
+void CalcContext::slowSpellBurst() {
+    constexpr const char* kOfBase = "movement speed of base";
+    if (cfg.var(kOfBase) || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.stat == "MaxSpellBurst" && !m.conditions.empty() && m.conditions.front().var == kOfBase; })) return;
+    const auto set = cfg.var("movement speed");
+    cfg.vars[kOfBase] = set ? 100.0 + *set : (100.0 + db.sum(ModType::Increased, {"MovementSpeed"}, ctx)) * db.more({"MovementSpeed"}, ctx);
+}
+
 // An eruption (a wave) that finds Spell Burst full spends it for "+100% additional Hit Damage for these Fire Bombs
 // for each stack consumed" (owner, 2026-11-03): every hit of the part the card names in that wave (all its Comets,
 // the Fire Bombs, the Torrents, the Thunderstrike; "Area Damage": all of it). Spell Burst never casts the Terra

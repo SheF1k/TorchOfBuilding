@@ -137,7 +137,7 @@ std::vector<double> commandSeries(const CommandGains& g, std::size_t frames, boo
                 burst += amount;
             }
         }
-        const double low = command::tick(c, g.idle + (fight ? g.combat : 0.0), burst, g.cap);
+        const double low = command::tick(c, g.idle + (fight ? g.combat : 0.0), burst, g.cap, g.returnScale);
         for (long i = 0; i < ticksPerFrame; ++i) {
             const long f = k * ticksPerFrame + i;
             if (f >= 0 && f < static_cast<long>(frames)) out[static_cast<std::size_t>(f)] = i + 1 < ticksPerFrame ? low : c;

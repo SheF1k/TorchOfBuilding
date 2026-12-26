@@ -294,7 +294,11 @@ void LoadContext::wornGear() {
             }
         }
         if (isWeaponSlot(slot)) loadWeaponItem(b, lines, slot, source);
-        else addLines(b, lines, source);
+        else {
+            const std::size_t before = b.mods.mods().size();
+            addLines(b, lines, source);
+            if (looseKey(slot) == "belt") b.beltMods.assign(b.mods.mods().begin() + static_cast<std::ptrdiff_t>(before), b.mods.mods().end());
+        }
         {
             // "+120 gear Energy Shield" lines are local (owner): the item's Energy Shield is their sum x (1 + its own
             // "+X% gear Energy Shield"), added to Max Energy Shield like a flat line. An Off Hand shield's too

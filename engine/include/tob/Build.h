@@ -281,6 +281,7 @@ inline constexpr double kPassiveSupportSlotEnergy[5] = {10, 10, 15, 50, 100};
 // that reads Command steps (thresholds and "for every N Command").
 struct CommandGains {
     double idle = 0.0, combat = 0.0, cap = 100.0, average = 0.0;
+    double returnScale = 1.0;   // "-65% Command Return Speed per second" (Iron Nest): 0.35
     std::vector<std::pair<double, double>> bursts;
     std::vector<std::string> burstSkills;   // the skill whose cast gives each burst
     std::vector<double> steps;
@@ -314,6 +315,7 @@ struct BuildState {
     MainSkill main;
     std::vector<WeaponStats> weapons;        // main hand first
     std::vector<Mod> mainHandMods;           // the main-hand weapon's lines that are not local to it (Isomorphic Arms)
+    std::vector<Mod> beltMods;               // the belt's lines (Comradeship)
     std::vector<std::string> activeSkills;   // names, including the main skill
     // Each skill's level with its "+X Skill Level" modifiers, as the calculation uses it (the Skills tab shows it):
     // active and passive skills by name, supports as "<skill>|<support>".

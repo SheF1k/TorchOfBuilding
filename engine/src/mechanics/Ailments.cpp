@@ -753,6 +753,15 @@ void CalcContext::maxAffliction() {
     for (Mod& m : extra) db.add(std::move(m));
 }
 
+// The additional Damage Over Time a point of Affliction gives, in %: 1, or Escalating Affliction's "0.1% - +3% ... Refreshes every 1s
+// and is affected by Lucky Damage bonuses": a new roll each second, so its average over the fight.
+double CalcContext::afflictionPerPoint() {
+    const Mod* m = db.findOverride("AfflictionPoint", ctx);
+    if (!m) return 1.0;
+    const double low = std::stod(m->group);
+    return low + (m->value - low) * rollShare(ctx, false);
+}
+
 // True Flame (core talent, 2026-10-28): "When an enemy is Ignited, 65% of the additional bonus to Damage Over Time
 // taken from Affliction is also applied to your Fire Hit Damage". Affliction's bonus is +1% per point (100 held)
 // times Affliction Effect; 65% of it is a separate additional Fire Hit Damage multiplier (owner). The enemy is Ignited
@@ -764,7 +773,7 @@ void CalcContext::trueFlame() {
             affliction = std::clamp(cfg.varOr("affliction", 100.0), 0.0, 100.0);
         if (fight > 0.0 && !cfg.var("affliction") && base("AfflictionPerSecond") > 0 && base("AfflictionInitial") < affliction)
             affliction *= rampAverage(affliction / base("AfflictionPerSecond"));
-        const double bonus = affliction * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
+        const double bonus = affliction * afflictionPerPoint() * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
                              db.more({"AfflictionEffect"}, ctx);
         if (cfg.flag("ignited") && bonus > 0.0) {
             Mod m = builtin("HitDamage", ModType::Additional, share / 100.0 * bonus, "True Flame");
@@ -819,7 +828,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         }
     }
     const double afflictionFactor =
-        1.0 + affliction / 100.0 * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
+        1.0 + affliction * afflictionPerPoint() / 100.0 * (1.0 + db.sum(ModType::Increased, {"AfflictionEffect"}, ctx) / 100.0) *
                   db.more({"AfflictionEffect"}, ctx);
     // Skill level and main stats scale ailment damage like hits (confirmed). The flat-damage share
     // is not scaled by added damage effectiveness (owner's best guess, untested).

@@ -1621,6 +1621,43 @@ TEST_CASE("Isomorphic Arms: Minions gain the main-hand weapon's damage and affix
     CHECK(with("Summon Grim Phantom", "Main Hand", base, {arms, "+30% additional Spell Damage for Minions when wielding a Wand or Tin Staff"}) == Approx(armed * 1.3));
 }
 
+TEST_CASE("Comradeship, the Minions' own Hasten, Aggression and Affliction, Command Return Speed") {
+    const auto with = [](const char* skill, std::vector<std::string> belt, std::vector<std::string> ring = {}) {
+        return calculateMainSkillDps(loadBuild(gameData(), {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"level", 20}, {"supports", nlohmann::json::array()}}}}}},
+                                                            {"items", {{{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", belt}},
+                                                                       {{"slot", "Left Ring"}, {"name", "Test Ring"}, {"lines", ring}}}}}));
+    };
+    const char* belts = "[Comradeship] Minions gain the Belt's bonuses.";
+    for (const char* skill : {"Summon Grim Phantom", "Summon Fire Magus"}) {
+        INFO(skill);
+        const double plain = with(skill, {}).dps;
+        REQUIRE(plain > 0.0);
+        CHECK(with(skill, {"+50% additional damage"}).dps == Approx(plain));
+        CHECK(with(skill, {belts, "+50% additional damage"}).dps == Approx(plain * 1.5));
+        CHECK(with(skill, {belts, "+50% additional Minion Damage"}).dps == Approx(plain * 1.5));   // once
+        CHECK(with(skill, {belts}, {"+50% additional damage"}).dps == Approx(plain));              // the belt's only
+    }
+    // Attack Aggression: +5% Attack Damage and Attack Speed (whole 1/15 s), more with its Effect; nothing for Spells.
+    const double guard = with("Summon Machine Guard", {}).dps, phantom = with("Summon Grim Phantom", {}).dps;
+    const char* aggression = "Both you and your Minions have Attack Aggression";
+    CHECK(with("Summon Machine Guard", {aggression}).dps >= Approx(guard * 1.05));
+    CHECK(with("Summon Machine Guard", {aggression, "+100% Attack Aggression Effect"}).dps > with("Summon Machine Guard", {aggression}).dps);
+    CHECK(with("Summon Grim Phantom", {aggression}).dps == Approx(phantom));
+    CHECK(with("Summon Machine Guard", {"Minions have Hasten"}).dps > guard);
+    CHECK(with("Summon Machine Guard", {"Has Hasten"}).dps == Approx(guard));   // yours is not theirs
+    // Their Affliction, at 100 points, doubles their Damage Over Time: a Fire Magus' Blazing Spin, not its hits.
+    const double magus = with("Summon Fire Magus", {}).dps;
+    const char* affliction = "+8 Affliction inflicted per second by Minions";
+    const double spin = with("Summon Fire Magus", {affliction}).dps - magus;
+    CHECK(spin > 0.0);
+    CHECK(spin < magus);
+    CHECK(with("Summon Fire Magus", {affliction, "+50% Minion Affliction Effect"}).dps - magus == Approx(1.5 * spin));
+    CHECK(with("Summon Fire Magus", {"+8 Affliction inflicted per second"}).dps == Approx(magus));
+    // Iron Nest: a gain of 12 a second only flickers against a return of 13; at 35% of it, it holds.
+    CHECK(with("Summon Machine Guard", {"+12 Command per second"}).dps < guard * 1.02);
+    CHECK(with("Summon Machine Guard", {"+12 Command per second", "-65% Command Return Speed per second"}).dps > guard * 1.2);
+}
+
 TEST_CASE("Minions' Life and Armor in their damage") {
     const GameData& data = gameData();
     // Peril of Synthetic Troops: shares of your own Max Life and Energy Shield on their base.

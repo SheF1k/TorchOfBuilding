@@ -1961,6 +1961,54 @@ static void addPassedOverRules(std::vector<Rule>& r) {
                          out.push_back(make("MinionsGainMainHand", ModType::Flag, 1.0));
                          return true;
                      }});
+    // Comradeship (a belt's Blending Ritual).
+    r.push_back(Rule{re(R"(^(?:\[comradeship\] )?minions gain the belt's bonuses$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionsGainBelt", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^minions have hasten$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MinionHasten", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^both you and your minions have attack aggression$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("GainAttackAggression", ModType::Flag, 1.0));
+                         out.push_back(make("MinionAttackAggression", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    // Warlord (reworded in ModParserPreprocess.cpp).
+    r.push_back(Rule{re(R"(^\+?([\d.]+) minion affliction inflicted per second$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("AfflictionPerSecond", ModType::Base, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Minion);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Escalating Affliction (Ailments.cpp afflictionPerPoint).
+    r.push_back(Rule{re(R"(^changes the effect of each point of affliction to: \+?([\d.]+)% ?- ?\+?([\d.]+)% additional damage over time taken\. refreshes every [\d.]+ ?s and is affected by lucky damage bonuses$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("AfflictionPoint", ModType::Override, std::stod(m[2].str()));
+                         mod.group = m[1].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Reactive Rainbow's second line (Hit.cpp enemySide).
+    r.push_back(Rule{re(R"(^for every ([\d.]+)% excess chance to avoid elemental ailments, \+([\d.]+)% chance to inflict elemental resistance reversal on enemies when dealing elemental damage$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ResistanceReversalPerExcessAvoidance", ModType::Base, std::stod(m[2].str()) / std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Iron Nest, Modularization: Resonance (load/Minions.cpp).
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% command return speed per second$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CommandReturnSpeed", ModType::Increased, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Frozen Ripples (SpellBurst.cpp slowSpellBurst).
+    r.push_back(Rule{re(R"(^\+?(\d+) max spell burst when movement speed is not higher than ([\d.]+)% of base$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("MaxSpellBurst", ModType::Base, std::stod(m[1].str()));
+                         mod.conditions.push_back({"", true, "movement speed of base", std::stod(m[2].str()) + 1e-6});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
     // Fire's Allure (prism core): with its "Inflicts Scorch instead of Ignite" (Ailments.cpp).
     r.push_back(Rule{re(R"(^nearby enemies within [\d.]+ ?m -([\d.]+)% fire resistance for each stack of scorch on them$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

@@ -1906,7 +1906,7 @@
 {"in":"+77% Critical Strike Damage","mods":[{"stat":"CritDamage","type":"Base","value":77.0}],"ok":true}
 {"in":"+78% Spell Critical Strike Damage","mods":[{"requiredTags":2,"stat":"CritDamage","type":"Base","value":78.0}],"ok":true}
 {"in":"+8 Affliction inflicted per second","mods":[{"stat":"AfflictionPerSecond","type":"Base","value":8.0}],"ok":true}
-{"in":"+8 Affliction inflicted per second by Minions","inert":true,"ok":true}
+{"in":"+8 Affliction inflicted per second by Minions","mods":[{"requiredTags":35184372088832,"stat":"AfflictionPerSecond","type":"Base","value":8.0}],"ok":true}
 {"in":"+8 Dexterity","mods":[{"stat":"Dexterity","type":"Base","value":8.0}],"ok":true}
 {"in":"+8 Intelligence","mods":[{"stat":"Intelligence","type":"Base","value":8.0}],"ok":true}
 {"in":"+8 Strength","mods":[{"stat":"Strength","type":"Base","value":8.0}],"ok":true}
