@@ -843,6 +843,112 @@ TEST_CASE("A follower's Pain Amplification multiplies the DoT the dummy takes (o
     CHECK(amplified.hitDps == Approx(plain.hitDps));
 }
 
+// Follower lines that used to count as no DPS effect (coverage pass, 2026-12-26): against the same build without them.
+TEST_CASE("A follower's debuffs on the enemy and its buffs for allies") {
+    // Test Strike deals Physical hits; the dummy's 30% Physical armor mitigation is this build's own.
+    auto run = [](const char* skill, const std::vector<nlohmann::json>& follower, const nlohmann::json& vars = nlohmann::json::object(),
+                  std::vector<std::string> ailments = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        build["config"]["enemy"]["armor_physical"] = 30.0;
+        for (const auto& [k, v] : vars.items()) build["config"]["vars"][k] = v;
+        build["follower"] = {{"name", "Test Follower"}, {"player_lines", follower}, {"ailments", ailments}};
+        const BuildState state = loadBuild(attackData(), build);
+        for (const LineReport& l : state.lines)
+            if (l.source.starts_with("Follower")) CHECK(l.ok);
+        return calculateMainSkillDps(state);
+    };
+    const double plain = run("Test Strike", {}).dps;
+    REQUIRE(plain > 0.0);
+    // Berserking Blade: Trauma from any source.
+    for (const char* taken : {"+30% additional Physical Damage taken by the target for 4s when this skill hits an enemy with Trauma",
+                              "The target takes +30% additional Physical Damage for 4s when this skill hits an enemy with Trauma"}) {
+        CHECK(run("Test Strike", {taken}).dps == Approx(plain));
+        CHECK(run("Test Strike", {taken}, {}, {"Trauma"}).dps == Approx(plain * 1.3));
+    }
+    // Armor cuts add up, Armor Break counts them.
+    const char* onCrit = "-30% Armor to the target for 4s when this skill lands a Critical Strike";
+    const char* onTrauma = "-15% Armor to the target for 4s when this skill hits an enemy with Trauma";
+    const char* armorBreak = "Wound Ravager : Inflicts Armor Break on enemies when this skill hits: +3% additional Physical Damage taken for 4s for every 10% Armor lost";
+    CHECK(run("Test Strike", {onCrit}).dps == Approx(plain * (1.0 - 0.3 * 0.7) / 0.7));
+    CHECK(run("Test Strike", {onTrauma}).dps == Approx(plain));
+    CHECK(run("Test Strike", {armorBreak}).dps == Approx(plain));
+    CHECK(run("Test Strike", {onCrit, onTrauma, armorBreak}, {}, {"Trauma"}).dps == Approx(plain * (1.0 - 0.3 * 0.55) / 0.7 * 1.135));
+    // Elemental Infiltration: Test Strike is Physical, so only Elemental damage gains.
+    const char* infiltration = "While having 3 types of Elemental Resonance, inflicts Elemental Infiltration when this skill hits";
+    const char* toCold = "Converts 100% of Physical Damage to Cold Damage";
+    CHECK(run("Test Strike", {infiltration}).dps == Approx(plain));
+    CHECK(run("Test Strike", {infiltration, toCold}).dps == Approx(run("Test Strike", {toCold}).dps * 1.5));
+    // Synergy Shift: -60% to the follower's one element, +30% to the others; two elements share the 30 stacks.
+    auto shifted = [&](std::vector<nlohmann::json> lines, const nlohmann::json& vars = nlohmann::json::object()) {
+        lines.push_back(toCold);
+        return run("Test Strike", lines, vars).dps;
+    };
+    const double cold = shifted({});
+    const double res = loadBuild(attackData(), attackBuild(false, false)).enemy.resistance;
+    const std::string from = "Synergy Shift from the follower's damage: ";
+    CHECK(shifted({from + "100% Cold"}) == Approx(cold * (160.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Fire"}) == Approx(cold * (70.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "50% Cold, 50% Fire"}) == Approx(cold * (115.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Cold", "Deep Etch : +30% Synergy Shift Effect"}) == Approx(cold * (178.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Cold"}, {{"synergy shift stacks", 10.0}}) == Approx(cold * (120.0 - res) / (100.0 - res)));
+    CHECK(shifted({"While Black Hole is active, gains Synergy Shift"}) == Approx(cold));
+    // Raging Warcry: 5 Attack hits a cast.
+    const std::string raging = "Casts this skill to unleash a Warcry: Deals 50-50 Spell Physical Damage to affected enemies and inflicts 5 stack(s) of "
+                               "debuff: +50% additional Attack Hit Damage taken for 4s while the debuff effect exists. Loses 1 stack of debuff when hit by an attack";
+    const SkillDpsResult base = run("Test Strike", {});
+    const double hits = base.castsPerSecond * std::max(1.0, base.hitsPerCast);
+    REQUIRE(hits > 1.25);
+    CHECK(run("Test Strike", {raging}).dps == Approx(plain * (1.0 + 0.5 * 1.25 / hits)));
+    CHECK(run("Test Strike", {raging + " every 8 s"}).dps == Approx(plain * (1.0 + 0.5 * 0.625 / hits)));
+    CHECK(run("Test Bolt", {raging}).dps == Approx(run("Test Bolt", {}).dps));
+    // Fearless Warcry: 6 stacks by default, 5 s of every 8 s.
+    const std::string fearless = "Casts this skill to unleash a Warcry: +6% additional Attack Damage and Ailment Damage dealt by attacks for allies for each "
+                                 "Warcry Skill cast. Stacks up to 6 times";
+    CHECK(run("Test Strike", {fearless}).dps == Approx(plain * 1.36));
+    CHECK(run("Test Strike", {{{"text", fearless}, {"uptime", 0.625}}}).dps == Approx(plain * 1.225));
+    CHECK(run("Test Strike", {fearless}, {{"follower fearless warcry stacks", 2.0}}).dps == Approx(plain * 1.12));
+    // Mystic Spread past 4 stacks.
+    const char* circle = "Grants 1 stack of Mystic Spread to allies when casting this skill. There is a 50% chance for allies within this skill's area to "
+                         "gain 1 additional stack of Mystic Spread for each stack of Spell Burst this unit consume";
+    const nlohmann::json burst = {{"follower max spell burst", 5.0}};
+    CHECK(run("Test Bolt", {circle, "Spell Overflow : +2 Max Mystic Spread"}, burst).dps == Approx(run("Test Bolt", {circle}, burst).dps * 1.14 * 1.14));
+    // Stealth: only with Wilt to inflict.
+    const char* shroud = "The caster and you gain 1 stack of Stealth when inflicting Wilt while in Ashen Shroud state";
+    auto moving = [&](std::vector<nlohmann::json> lines, std::vector<std::string> ailments) {
+        lines.push_back("+1% damage for every +1% Movement Speed");
+        return run("Test Strike", lines, {}, ailments).dps;
+    };
+    const double still = moving({}, {"Wilt"}), ten = moving({shroud}, {"Wilt"}), twelve = moving({shroud, "+2 Max Stealth Stacks"}, {"Wilt"});
+    CHECK(moving({shroud}, {}) == Approx(moving({}, {})));
+    CHECK(ten > still * 1.05);
+    CHECK((twelve - still) == Approx((ten - still) * 1.2));
+}
+
+TEST_CASE("Follower lines read as the bonus they give") {
+    const ParseResult stalker = parseModLine("Casts this skill to fire 1 Projectile forward. The Projectile generates an area centered on itself that follows its "
+                                             "movement. While inside this area, allies gain Euphoria: +8% additional Damage Over Time");
+    REQUIRE(stalker.mods.size() == 1);
+    CHECK(stalker.mods[0].stat == "DotDamage");
+    CHECK(stalker.mods[0].value == 8.0);
+    const ParseResult archery = parseModLine("Casts this skill to place 1 Sentry(ies) that lasts 4s. 1 to Max Sentry Quantity for this unit and you while the Sentries last.");
+    REQUIRE(archery.mods.size() == 1);
+    CHECK(archery.mods[0].stat == "MaxSentryQuantity");
+    const ParseResult glacial = parseModLine("Glacial Trajectory : Projectile Amplification gains an additional base effect: +0.4% additional Cold Damage per stack");
+    REQUIRE(glacial.mods.size() == 1);
+    CHECK(glacial.mods[0].damageTypes == bit(DamageType::Cold));
+    REQUIRE(glacial.mods[0].per);
+    CHECK(glacial.mods[0].per->var == "projectile amplification");
+    const ParseResult sweep = parseModLine("Momentum Sweep : Grants 1 stack of buff to this unit and allies when this skill hits, +10% Skill Area per stack. "
+                                           "Stacks up to 5 time(s). Lasts 4s");
+    REQUIRE(sweep.mods.size() == 1);
+    CHECK(sweep.mods[0].value == 50.0);
+    const ParseResult control = parseModLine("Deep Suppression : +50% Crowd Control Effects taken by the target for 4s when this skill hits an enemy");
+    REQUIRE(control.mods.size() == 1);
+    CHECK(control.mods[0].stat == "CrowdControlEffect");
+}
+
 TEST_CASE("A follower's Reaping Agony reaps the dummy's DoT on its own Recovery Time (owner, 2026-12-05, issue #11)") {
     nlohmann::json build = attackBuild(false, false);
     build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"},

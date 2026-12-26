@@ -35,6 +35,25 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Shackles of Malice: Defile: "When the supported skill hits a target, +43% additional Curse Effect for the target
         // for 4s": the dummy is hit all fight, so always up (owner, 2026-12-04: its own multiplier on the curse).
         {re(R"(^when the supported skill hits a target, (.+) for the target for [\d.]+ ?s$)"), "$1"},
+        // A follower's debuffs on the enemy it keeps hitting, up all fight: Berserking Blade's Physical Damage taken and the Armor
+        // cuts. "with Trauma / Paralysis" asks the enemy for it, whoever inflicts it. ASSUMED: the follower crits often enough
+        // for its "lands a Critical Strike"; its Steep Strikes' uptime is the editor's.
+        {re(R"(^\+?([\d.]+)% additional physical damage taken by the target for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target physical taken $1 with $2"},
+        {re(R"(^the target takes \+?([\d.]+)% additional physical damage for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target physical taken $1 with $2"},
+        {re(R"(^-([\d.]+)% armor to the target for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target armor cut $1 with $2"},
+        {re(R"(^-([\d.]+)% armor to the target for [\d.]+ ?s when (?:this skill lands a critical strike|a steep strike from this skill hits an enemy)$)"),
+         "follower target armor cut $1"},
+        {re(R"(^\+?([\d.]+)% crowd control effects taken by the target for [\d.]+ ?s when this skill hits an enemy$)"), "+$1% crowd control effects"},
+        {re(R"(^casts this skill to unleash a warcry: \+?([\d.]+)% additional attack damage(?: and ailment damage dealt by attacks)?(?: for allies)? for each warcry skill cast\. stacks up to (\d+) times?(?:\(s\))?$)"),
+         "follower fearless warcry $1 at most $2"},
+        // Star Stalker follows the Elite you fight, so you stand to gain its Euphoria for as long as it lasts (the editor's uptime).
+        {re(R"(^casts this skill to fire 1 projectile forward\. .*allies gain euphoria: (.+)$)"), "$1"},
+        // Bond of Archery's own card line.
+        {re(R"(^casts this skill to place 1 sentry(?:\(?ies\)?)? that lasts [\d.]+ ?s\. \+?(\d+) to max sentry quantity for this unit and you while the sentries last\.?$)"),
+         "max sentry quantity +$1"},
         // Pain Amplification, a follower support (owner, 2026-12-05, issue #11: it applies): "+12% additional Damage Over Time
         // taken by the target for 8s", a debuff on the dummy, up all fight while the follower keeps using the skill.
         // ASSUMED: its "Clears 10 Affliction when this skill deals damage. Interval: 2s" is left out; the player's own

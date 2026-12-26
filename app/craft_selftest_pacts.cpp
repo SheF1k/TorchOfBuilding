@@ -62,6 +62,59 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
                     "Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time "
                     "against the same target") != wl.end(),
           "a follower's Reaping Agony is written as the follower's own reap");
+    // Debuffs on "the target" and what your buffs gain reach the player; an ailment asked for is not one inflicted.
+    nlohmann::json mammoth = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                            {"innate", {{"name", "Tartarus: Nether Grasp III"}}},
+                                            {"skills", {{{"name", "Origin Tartarus: Berserking Blade III"}, {"supports", {"Armor Penetration", "Transmutation"}}},
+                                                        {{"name", "Origin Tartarus: Spiral Strike III"}}}}}}};
+    FollowerEditor::writeLines(mammoth, followers, skills);
+    const auto& ml = mammoth["follower"]["player_lines"];
+    const auto holds = [&](const char* part) {
+        return std::ranges::any_of(ml, [&](const nlohmann::json& l) { return (l.is_string() ? l.get<std::string>() : l.value("text", "")).find(part) != std::string::npos; });
+    };
+    check(holds("+30% additional Physical Damage taken by the target") && holds("-15% Armor to the target for 4s when this skill hits an enemy with Trauma") &&
+              holds("when a Steep Strike from this skill hits an enemy"),
+          "Berserking Blade's Physical Damage taken and Armor cuts reach the player");
+    check(std::ranges::find(mammoth["follower"]["ailments"], "Wilt") == mammoth["follower"]["ailments"].end(), "\"when inflicting Wilt\" is not an ailment the follower inflicts");
+    // Elemental Infiltration: an Ignite on Split Firebolt, a Cold skill inflicting Cold Infiltration and a Lightning skill make all three Resonances.
+    const auto resonance = [&](const std::vector<std::string>& innate, const std::vector<std::string>& bolt) {
+        std::string cold, coldMod;   // a Cold skill whose drop pool can inflict Cold Infiltration
+        for (const auto& [skill, pools] : followers["mods"].items())
+            if (cold.empty() && skill.starts_with("Tartarus: ") && skill.ends_with(" III"))
+                for (const auto& m : pools["drop"])
+                    for (const auto& l : m["lines"])
+                        if (l.get<std::string>().find("nflicts Cold Infiltration") != std::string::npos) cold = skill, coldMod = m.value("name", "");
+        nlohmann::json lioness = {{"follower", {{"letter", {{"title", "Leonora Golden-Mane Bastion"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                                {"innate", {{"name", innate.at(0)}}},
+                                                {"skills", {{{"name", "Origin Tartarus: Split Firebolt III"}, {"supports", bolt}}, {{"name", cold}, {"supports", {coldMod}}}}}}}};
+        FollowerEditor::writeLines(lioness, followers, skills);
+        return std::ranges::any_of(lioness["follower"]["player_lines"], [](const nlohmann::json& l) {
+            return (l.is_string() ? l.get<std::string>() : l.value("text", "")).find("inflicts Elemental Infiltration") != std::string::npos;
+        });
+    };
+    check(resonance({"Tartarus: Lightning Storm III"}, {"Additional Ignite"}), "Elemental Infiltration counts when the follower has all three Resonances");
+    check(!resonance({"Tartarus: Lightning Storm III"}, {}) && !resonance({"Tartarus: Ice Lances III"}, {"Additional Ignite"}),
+          "Elemental Infiltration stays off without an Ignite or a Lightning skill");
+    // Synergy Shift: the follower's elements, by its skills' uses (Black Hole itself is Physical).
+    const auto shift = [&](const char* innate, const char* other) {
+        nlohmann::json rat = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                            {"innate", {{"name", innate}}},
+                                            {"skills", {{{"name", "Origin Tartarus: Black Hole III"}}, {{"name", other}}}}}}};
+        FollowerEditor::writeLines(rat, followers, skills);
+        for (const auto& l : rat["follower"]["player_lines"])
+            if (l.is_string() && l.get<std::string>().starts_with("Synergy Shift from")) return l.get<std::string>();
+        return std::string();
+    };
+    check(shift("Tartarus: Frost Terra III", "Tartarus: Ice Lances III") == "Synergy Shift from the follower's damage: 100% Cold",
+          "Synergy Shift lowers the one element the follower deals");
+    const std::string both = shift("Tartarus: Lightning Storm III", "Tartarus: Ice Lances III");
+    check(both.find("% Cold, ") != std::string::npos && both.ends_with("% Lightning"), "Synergy Shift's stacks are shared by two elements");
+    nlohmann::json roar = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                         {"innate", {{"name", "Tartarus: Nether Grasp III"}}},
+                                         {"skills", {{{"name", "Origin Tartarus: Raging Warcry III"}}}}}}};
+    FollowerEditor::writeLines(roar, followers, skills);
+    check(std::ranges::any_of(roar["follower"]["player_lines"], [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().ends_with("hit by an attack every 4 s"); }),
+          "Raging Warcry's debuff carries the time between its casts");
     // Breakthrough: Adaptive Armor's lines are always up; Frost Shield's own are up 4 s of 6 s.
     nlohmann::json lion = {{"follower", {{"letter", {{"title", "Leonora Golden-Mane Bastion"}, {"rarity", "ULT"}, {"slots", 2}}},
                                          {"innate", {{"name", "Tartarus: Ice Lances III"}}},

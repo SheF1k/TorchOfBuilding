@@ -101,6 +101,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
 - `leapBuff` (Buffs.cpp): built-in mods (Leap Attack's buff, whole on the leap that consumes a Demolisher Charge). reads the first pass's casts a second.
 - `valkyriesHymn` (Buffs.cpp): built-in mods (Valkyrie's Hymn); Config valkyrie's hymn stacks. before the damage it scales.
+- `stealth` (Buffs.cpp, if): writes Config "stealth stacks"; built-in mods. before every step that reads Movement Speed
 - `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "spell aggression", "torment"; built-in mods. after `movementAndStacks` (stalker, stalkerStacks); `stackBuffs` (Config "feline stimulant at max")
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods
@@ -131,6 +132,8 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `ailmentsOnEnemy` (Ailments.cpp): writes ailments. after `collectConversions` (conversions); `elementalAilments` (noElementalAilments)
 - `numbed` (Ailments.cpp, if): writes Config "numbed", "numbed stacks"; built-in mods. after `ailmentsOnEnemy` (ailments)
 - `ailmentTypeCounts` (Ailments.cpp): writes Config "affected by ailments", "ailment types", "ailment types without freeze", "elemental ailment types". after `frostbite` (Config frostbitten, Config frozen); `ignite` (Config ignited, minionAilments); `ailmentsOnEnemy` (ailments)
+- `followerDebuffs` (EnemyDebuffs.cpp): writes Config "traumatized", "follower fearless warcry stacks"; built-in mods (Armor Break, Raging Warcry). after `ailmentTypeCounts` (ailments), `crowdControl` (Config paralyzed); reads the first pass's "hits per second"
+- `synergyShift` (EnemyDebuffs.cpp): writes Config "synergy shift stacks"; built-in mods (Penetration as an enemy debuff)
 - `firstFlake` (EnemyDebuffs.cpp, if): writes Config "frostbite rating"; r.frostbiteRating. after `frostbite` (Config frostbite rating, r.frostbiteRating); `ailmentTypeCounts` (ailments)
 - `troopsAndMagi` (Troops.cpp, branch)
   - `troopMods` (Troops.cpp): writes command, levelFactor, magus, troopDb, troopTags
