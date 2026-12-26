@@ -31,7 +31,7 @@ QColor nearbyColour() { return theme::readable(QColor(225, 70, 55), theme::curre
 
 double roundedMetres(double m) { return std::clamp(std::round(m * 10.0) / 10.0, 0.0, PositionMap::kMaxMetres); }
 
-QString metresText(double m) { return QString::number(m, 'f', 1) + " m"; }
+QString metresText(double m) { return PositionBox::tr("%1 m").arg(QString::number(m, 'f', 1)); }
 
 } // namespace
 
@@ -42,7 +42,7 @@ PositionMap::PositionMap(QWidget* parent) : QWidget(parent) {
     setFixedSize(430, 430 + kRuler);
     setFocusPolicy(Qt::ClickFocus);
     setCursor(Qt::CrossCursor);
-    setAccessibleName("Position map");
+    setAccessibleName(tr("Position map"));
     keyTimer_ = new QTimer(this);
     keyTimer_->setSingleShot(true);
     keyTimer_->setInterval(350);
@@ -154,7 +154,7 @@ void PositionMap::drawRings(QPainter& p) const {
         p.drawEllipse(c, m * ppm, m * ppm);
         if (m > range_) continue;
         p.setPen(t.muted);
-        p.drawText(QRectF(c.x() + 4, c.y() - m * ppm, 60, 16), Qt::AlignLeft | Qt::AlignVCenter, QString("%1 m").arg(m));
+        p.drawText(QRectF(c.x() + 4, c.y() - m * ppm, 60, 16), Qt::AlignLeft | Qt::AlignVCenter, PositionBox::tr("%1 m").arg(m));
     }
     for (const auto& [m, colour] : {std::pair{kNearby, nearbyColour()}, {kProximity, proximityColour()}}) {
         QColor fill = colour;
@@ -179,7 +179,7 @@ void PositionMap::drawRuler(QPainter& p) const {
         const bool five = m % 5 == 0;
         p.setPen(QPen(five ? t.text : t.muted, 1));
         p.drawLine(QPointF(x, y), QPointF(x, y + (five ? 9 : 5)));
-        if (five) p.drawText(QRectF(x - 24, y + 10, 48, 14), Qt::AlignCenter, m == 0 ? QString("0 m") : QString::number(std::abs(m)));
+        if (five) p.drawText(QRectF(x - 24, y + 10, 48, 14), Qt::AlignCenter, m == 0 ? PositionBox::tr("%1 m").arg(0) : QString::number(std::abs(m)));
     }
     // Where the player's distance falls on it, on the player's side.
     const double side = std::cos(position_.angle * std::numbers::pi / 180.0) < 0.0 ? -1.0 : 1.0;
@@ -263,7 +263,7 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 10);
     layout->setSpacing(0);
-    auto* title = new QLabel("Position");
+    auto* title = new QLabel(tr("Position"));
     title->setObjectName("configBoxTitle");
     layout->addWidget(title);
     auto* body = new QHBoxLayout;
@@ -276,14 +276,14 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     auto* side = new QVBoxLayout;
     side->setSpacing(8);
     body->addLayout(side, 1);
-    auto* hint = new QLabel("Click or drag to choose where you stand. Once the map is clicked, the arrow keys move you "
-                            "0.1 m (1 m with Shift).");
+    auto* hint = new QLabel(tr("Click or drag to choose where you stand. Once the map is clicked, the arrow keys move you "
+                               "0.1 m (1 m with Shift)."));
     hint->setObjectName("configHint");
     hint->setWordWrap(true);
     side->addWidget(hint);
     auto* row = new QHBoxLayout;
     row->setSpacing(6);
-    auto* label = new QLabel("Distance to the dummy (m)");
+    auto* label = new QLabel(tr("Distance to the dummy (m)"));
     label->setObjectName("configLabel");
     row->addWidget(label);
     metres_ = new QLineEdit;
@@ -294,7 +294,7 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     reset_ = new QToolButton;
     reset_->setObjectName("reset");
     reset_->setText(QString::fromUtf8("↺"));
-    reset_->setToolTip("Back to the app's own distance");
+    reset_->setToolTip(tr("Back to the app's own distance"));
     reset_->setCursor(Qt::PointingHandCursor);
     row->addWidget(reset_);
     row->addStretch(1);
@@ -311,12 +311,12 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     side->addSpacing(6);
     auto* zoom = new QHBoxLayout;
     zoom->setSpacing(0);
-    auto* zoomLabel = new QLabel("Map shows");
+    auto* zoomLabel = new QLabel(tr("Map shows"));
     zoomLabel->setObjectName("configLabel");
     zoom->addWidget(zoomLabel);
     zoom->addSpacing(8);
     for (const double m : kRanges) {
-        auto* b = new QPushButton(QString("%1 m").arg(m));
+        auto* b = new QPushButton(PositionBox::tr("%1 m").arg(m));
         b->setObjectName("segment");
         b->setCheckable(true);
         b->setFixedWidth(56);
@@ -348,6 +348,8 @@ PositionBox::PositionBox(QWidget* parent) : QFrame(parent) {
     });
 }
 
+QStringList PositionBox::words() const { return {tr("Position"), tr("Distance to the dummy (m)")}; }
+
 void PositionBox::setRange(double metres) {
     map_->setRange(metres);
     for (const auto& [m, b] : ranges_) b->setChecked(m == metres);
@@ -362,11 +364,11 @@ void PositionBox::describe(const PlayerPosition& p, bool set) {
     }
     reset_->setVisible(set);
     auto line = [](const QColor& colour, const QString& name, double reach, bool in) {
-        return QString("<span style='color:%1'>%2</span> (within %3 m): <b>%4</b>")
-            .arg(theme::css(colour), name).arg(reach).arg(in ? "yes" : "no");
+        return tr("<span style='color:%1'>%2</span> (within %3 m): <b>%4</b>")
+            .arg(theme::css(colour), name).arg(reach).arg(in ? tr("yes") : tr("no"));
     };
-    state_->setText(line(proximityColour(), "In Proximity", kProximity, p.metres <= kProximity) + "<br>" +
-                    line(nearbyColour(), "Nearby", kNearby, p.metres <= kNearby));
+    state_->setText(line(proximityColour(), tr("In Proximity"), kProximity, p.metres <= kProximity) + "<br>" +
+                    line(nearbyColour(), tr("Nearby"), kNearby, p.metres <= kNearby));
 }
 
 void PositionBox::show(const std::optional<PlayerPosition>& set, double assumedMetres, std::optional<bool> matters) {
@@ -380,8 +382,8 @@ void PositionBox::show(const std::optional<PlayerPosition>& set, double assumedM
                 break;
             }
     describe(map_->position(), set.has_value());
-    QString note = set ? QString() : QString("Not set: the app assumes %1.").arg(metresText(p.metres));
-    if (matters && !*matters) note += (note.isEmpty() ? "" : " ") + QString("The distance does not change this build's DPS.");
+    QString note = set ? QString() : tr("Not set: the app assumes %1.").arg(metresText(p.metres));
+    if (matters && !*matters) note += (note.isEmpty() ? "" : " ") + tr("The distance does not change this build's DPS.");
     note_->setText(note);
     note_->setVisible(!note.isEmpty());
 }

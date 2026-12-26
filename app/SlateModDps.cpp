@@ -4,10 +4,21 @@
 #include "SlateEditor.h"
 #include "CraftBoard.h"
 #include "ModDps.h"
+#include "Theme.h"
 
 #include <QAbstractItemView>
 #include <QComboBox>
+#include <QCursor>
 #include <QDialog>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QSettings>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
 
 namespace {
 // Into the slot's list: in its place, or after the last one (craftPick).
@@ -83,8 +94,9 @@ ModDpsPass SlateEditor::modDpsPass() {
         ask.build = [this, key, value, index = slot.index, moves = netherKing && slot.group == 1] {
             return withCraft([&](nlohmann::json& t) { putAt(t[key], index, value); }, moves);
         };
-        ask.show = [row = QPointer<PickRow>(craftOptionRows_[k])](const ModDpsValue& v) {
+        ask.show = [this, row = QPointer<PickRow>(craftOptionRows_[k])](const ModDpsValue& v) {
             if (row) row->setDps(v);
+            craftValueIn();
         };
         ask.onScreen = ModDps::onScreen(craftOptionRows_[k]);
         pass.asks.push_back(std::move(ask));
@@ -106,6 +118,83 @@ ModDpsPass SlateEditor::modDpsPass() {
         pass.asks.push_back(std::move(ask));
     }
     return pass;
+}
+
+// "Sort by DPS%" (a tester's request, 2026-12-22), kept between runs.
+QPushButton* SlateEditor::makeCraftSort() {
+    const bool kept = !QCoreApplication::organizationName().isEmpty();   // not from the self-check
+    craftSort_ = new QPushButton(tr("Sort by DPS%"));
+    craftSort_->setCheckable(true);
+    craftSort_->setToolTip(tr("Lists the talents by the DPS each would add, best first"));
+    craftSort_->setChecked(kept && QSettings().value("slateSortByDps", false).toBool());
+    craftSort_->setVisible(modDps_->active());
+    theme::onChange(craftSort_, [b = craftSort_] { b->setStyleSheet(theme::colouredButton(theme::current().gain)); });
+    craftSortTimer_ = new QTimer(crafter_);
+    craftSortTimer_->setSingleShot(true);
+    craftSortTimer_->setInterval(300);
+    connect(craftSortTimer_, &QTimer::timeout, this, [this] {
+        // Rows do not move under the pointer while values are still coming; once all are in, the list is put in
+        // order wherever it is.
+        if (!modDps_->pending() || !craftRowsHost_->visibleRegion().contains(craftRowsHost_->mapFromGlobal(QCursor::pos())))
+            sortCraftOptions();
+        else craftValueIn();   // looked at again shortly: the last value may have come meanwhile
+    });
+    connect(craftSort_, &QPushButton::toggled, this, [this, kept](bool on) {
+        if (kept) QSettings().setValue("slateSortByDps", on);
+        showCraftOptions();   // off: back in the game's order
+    });
+    return craftSort_;
+}
+
+void SlateEditor::craftValueIn() {
+    if (craftSort_ && craftSort_->isChecked() && !craftSortTimer_->isActive()) craftSortTimer_->start();
+}
+
+void SlateEditor::sortCraftOptions() {
+    if (!craftSort_ || !craftSort_->isChecked() || craftOptionRows_.size() != craftShown_.size()) return;
+    // Those with a value first; one that cannot be picked, or has no value yet, after them.
+    const auto known = [this](std::size_t i) {
+        const ModDpsValue& v = craftOptionRows_[i]->dps();
+        return v.known && !std::isnan(v.change);
+    };
+    std::vector<std::size_t> order(craftShown_.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        if (known(a) != known(b)) return known(a);
+        if (!known(a)) return false;
+        const ModDpsValue &x = craftOptionRows_[a]->dps(), &y = craftOptionRows_[b]->dps();
+        return x.change != y.change ? x.change > y.change : x.amount > y.amount;   // both without end from 0 DPS: the amounts
+    });
+    if (std::is_sorted(order.begin(), order.end())) return;
+    std::vector<CraftOption> shown;
+    std::vector<PickRow*> rows;
+    for (const std::size_t i : order) {
+        shown.push_back(craftShown_[i]);
+        rows.push_back(craftOptionRows_[i]);
+    }
+    craftShown_ = std::move(shown);
+    craftOptionRows_ = std::move(rows);
+    // The layout's own items, put back in the new order: taking each row out and adding it again searches the whole
+    // list for it, 0.3 s on a named slate's 800.
+    std::map<QWidget*, QLayoutItem*> items;
+    std::vector<QLayoutItem*> others;   // the stretch at the end
+    while (craftRows_->count() > 0) {
+        QLayoutItem* item = craftRows_->takeAt(craftRows_->count() - 1);
+        if (item->widget()) items[item->widget()] = item;
+        else others.push_back(item);
+    }
+    for (PickRow* row : craftOptionRows_) craftRows_->addItem(items.at(row));
+    for (QLayoutItem* item : others) craftRows_->addItem(item);
+}
+
+QStringList SlateEditor::craftRowsForTest() const {
+    std::vector<std::pair<int, QString>> at;
+    craftRows_->activate();
+    for (std::size_t i = 0; i < craftOptionRows_.size(); ++i) at.emplace_back(craftOptionRows_[i]->y(), craftShown_[i].text);
+    std::stable_sort(at.begin(), at.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    QStringList out;
+    for (const auto& [y, text] : at) out << text;
+    return out;
 }
 
 ModDpsValue SlateEditor::craftSlotDps(int slot) const {

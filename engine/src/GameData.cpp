@@ -4,6 +4,7 @@
 #include <cctype>
 #include <fstream>
 #include <future>
+#include <regex>
 #include <stdexcept>
 
 namespace tob {
@@ -38,6 +39,14 @@ void addSupportRules(nlohmann::json& skills, const nlohmann::json& rules) {
             if (skills.contains(name) && rule.is_object()) skills[name]["support_rule"] = rule;
 }
 
+// Spells Spell Tangle, Manifold Entanglement and Activation Medium: Tangle name as ones they "Cannot support" (their cards;
+// Lightning Storm: owner, 2026-12-26), so never Tangled, by Youga's "Tanglable" Clockwork Core either. The kinds of skill the
+// cards leave out (Channeled, Terra, ...) are read from the tags.
+void markUntanglable(nlohmann::json& skills) {
+    for (const char* name : {"Lightning Storm", "Scorching Pulse", "Whirlwind Blade"})
+        if (const auto it = skills.find(name); it != skills.end() && it->is_object()) (*it)["cannot_tangle"] = true;
+}
+
 // Skills only Synthetic Troops and Spirit Magi use (minions.json: its skill table and each troop's minion skills) are
 // marked "minion_skill": the hero's skill slots never offer them (owner, 2026-12-04).
 void markMinionSkills(nlohmann::json& skills, const nlohmann::json& minions) {
@@ -66,6 +75,26 @@ void markMinionSkills(nlohmann::json& skills, const nlohmann::json& minions) {
     // troop skill Aimed Shot's).
     for (const char* name : {"Aember Rain"})
         if (const auto it = skills.find(name); it != skills.end() && it->is_object()) (*it)["not_slotted"] = true;
+}
+
+// The New God's core talents, which sit on no board: Pedigree of Gods rolls them. The Order and Chaos ones (the Realms) are
+// gone from the game (owner, 2026-12-23), so only those that devour.
+nlohmann::json newGodTalents(const nlohmann::json& slates) {
+    nlohmann::json out = nlohmann::json::array();
+    if (!slates.is_object()) return out;
+    for (const auto& e : slates.value("pools", nlohmann::json::object()).value("New God", nlohmann::json::array())) {
+        std::string text = e.value("text", "");
+        if (e.value("kind", "") != "core" || text.find("devouring Six Gods") == std::string::npos) continue;
+        if (const auto cap = text.find("(Max Active Divinity"); cap != std::string::npos) text.erase(cap);
+        nlohmann::json mods = nlohmann::json::array();
+        for (std::size_t a = 0; a <= text.size();) {
+            const std::size_t b = std::min(text.find(" | ", a), text.size());
+            mods.push_back(text.substr(a, b - a));
+            a = b + 3;
+        }
+        out.push_back({{"name", e.value("name", "")}, {"mods", mods}});
+    }
+    return out;
 }
 
 } // namespace
@@ -104,6 +133,7 @@ GameData GameData::load(const std::string& dataDir) {
     d.keystones = readJson(dir + "keystones.json", false);
     d.moduleAffixes = readJson(dir + "module_affixes.json", false);
     d.minions = readJson(dir + "minions.json", false);
+    d.newGodCores = newGodTalents(readJson(dir + "slates.json", false));
     const nlohmann::json supportRules = readJson(dir + "support_rules.json", false);
     d.skills = skills.get();
     // Hand-kept cards for skills tlidb has no card for (True Flame Immolation); scraped cards win.
@@ -137,6 +167,7 @@ GameData GameData::load(const std::string& dataDir) {
             }
         }
     addSupportRules(d.skills, supportRules);
+    if (d.skills.is_object()) markUntanglable(d.skills);
     markMinionSkills(d.skills, d.minions);
     d.indexSkills();
     return d;
@@ -162,6 +193,8 @@ const nlohmann::json* GameData::coreTalent(const std::string& name) const {
             if (looseKey(c.value("name", "")) == key) return &c;
         }
     }
+    for (const auto& c : newGodCores)
+        if (looseKey(c.value("name", "")) == key) return &c;
     return nullptr;
 }
 

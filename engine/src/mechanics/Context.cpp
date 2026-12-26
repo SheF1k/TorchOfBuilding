@@ -3,6 +3,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "Reach.h"
 
 #include <sstream>
 
@@ -27,20 +28,8 @@ void CalcContext::situationDefaults() {
             cfg.flags[c.flag] = holds;
         }
     if (!cfg.var("enemy count")) cfg.vars["enemy count"] = cfg.flag("not fighting an elite") ? 1.0 : kEliteEnemyCount;
-    // Nearby is within 6 m, Proximity within 4 m (owner, 2026-10-28): assumed unless the Config switches say the player
-    // stands further away; out of Nearby is out of Proximity too. Enemies counted "nearby" or "in proximity" are the
-    // enemy count while in range, none otherwise. Enemies inside a Solar Ring / Corona count as within 3 m (owner).
-    if (!cfg.flag("enemy outside the solar ring") &&
-        std::any_of(db.mods().begin(), db.mods().end(), [](const Mod& m) { return m.stat == "SolarRing"; })) {
-        cfg.flags["not nearby the enemy"] = false;
-        cfg.flags["not in proximity of the enemy"] = false;
-    }
-    // A distance set (the Config tab's Position box, owner 2026-12-09) says both, unless their own switches do.
-    if (const auto metres = build.config.var("metres from the dummy")) {
-        for (const auto& [flag, reach] : {std::pair{"not nearby the enemy", 6.0}, {"not in proximity of the enemy", 4.0}})
-            if (!cfg.flags.contains(flag)) cfg.flags[flag] = *metres > reach + 1e-9;
-    }
-    if (cfg.flag("not nearby the enemy")) cfg.flags["not in proximity of the enemy"] = true;
+    // Enemies counted "nearby" or "in proximity" are the enemy count while in range, none otherwise.
+    setReach(cfg, db);
     if (!cfg.var("enemies nearby"))
         cfg.vars["enemies nearby"] = cfg.flag("not nearby the enemy") ? 0.0 : *cfg.var("enemy count");
     if (!cfg.var("enemies in proximity"))
@@ -52,12 +41,17 @@ void CalcContext::situationDefaults() {
     } else {
         BuildState withElixirs = build;   // the Elixir Effects' defences (Tenacity Dew's Max Elemental Resistance)
         for (const Mod& m : elixirs) withElixirs.mods.add(m);
+        if (cfg.flag("elixir skill active") && !build.config.flags.contains("elixir skill active")) {
+            defenceFlags.insert("elixir skill active");   // and in laterDefences
+            withElixirs.config.flags["elixir skill active"] = true;
+        }
         r.defences = calculateDefences(withElixirs);
     }
     for (const auto& [var, value] : {std::pair{"max life", r.defences.maxLife}, {"max mana", r.defences.maxMana},
                                      {"max energy shield", r.defences.maxEnergyShield},
                                      {"life sealed", r.defences.sealedLifePercent},
-                                     {"mana sealed", r.defences.sealedManaPercent}})
+                                     {"mana sealed", r.defences.sealedManaPercent},
+                                     {"sealed mana points", r.defences.sealedMana}})   // Lunar Eclipse's "every 100 Mana sealed"
         if (!cfg.var(var)) cfg.vars[var] = value;
     // "For every 1% Fire Resistance, ...": the uncapped total (owner, 2026-11-02).
     for (const auto& [var, res] : {std::pair{"fire resistance", &r.defences.fire}, {"cold resistance", &r.defences.cold},
@@ -106,13 +100,21 @@ void CalcContext::defenceFlag(const std::string& flag) {
 }
 
 void CalcContext::laterDefences() {
-    if (defenceFlags.empty() && defenceMods.empty()) return;
+    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks) return;
     BuildState later = build;
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
     for (const std::string& f : defenceFlags) later.config.flags[f] = true;
+    if (defenceFlags.contains("blur")) later.config.vars["blur rating"] = cfg.varOr("blur rating", 0.0);
+    if (defenceStacks) {
+        if (tenacity > 0.0) later.config.vars["tenacity blessing"] = tenacity;
+        if (const auto shouted = cfg.var("enemies affected by warcry")) later.config.vars["enemies affected by warcry"] = *shouted;
+        if (const auto sentries = cfg.var("sentries")) later.config.vars["sentries"] = *sentries;
+        if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
+    }
     r.defences = calculateDefences(later);
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
+    if (chargeKnown) shieldCharge();   // DefenceStates.cpp
 }
 
 // "if you have Regained in the last 8s" and "for each time you have Regained in the last 8s" (owner, 2026-12-04: on
@@ -146,6 +148,7 @@ void CalcContext::varResolver() {
         if (name == "bombs before detonating") return cfg.varOr(name, db.sum(ModType::Base, {"MaxBombs"}, ctx));
         if (auto plus = name.find(" + "); plus != std::string::npos)
             return db.varValue(name.substr(0, plus), ctx) + db.varValue(name.substr(plus + 3), ctx);
+        if (name == "your hits in the last 2 s") return cfg.varOr("your hits per second", 0.0) * 2.0;   // Calibrate
         if (name == "evasion") return cfg.varOr(name, r.defences.evasion);   // Config sets it
         if (name == "projectile speed") return db.sum(ModType::Increased, {"ProjectileSpeed"}, ctx);
         // "for every +1% Movement Speed" (Wild Lightning): the sheet's Movement Speed, the "+X% Movement Speed" lines added
@@ -156,6 +159,24 @@ void CalcContext::varResolver() {
         if (name == "skill area")
             return db.sum(ModType::Increased, {"SkillArea"}, ctx) +
                    db.sum(ModType::Base, {"BeamLengthToArea"}, ctx) / 100.0 * db.sum(ModType::Increased, {"BeamLength"}, ctx);
+        // Ignition Point's "the bonus and additional bonus to Skill Area". ASSUMED: taken together, as they widen the area.
+        if (name == "total skill area bonus")
+            return ((1.0 + db.sum(ModType::Increased, {"SkillArea"}, ctx) / 100.0) * db.more({"SkillArea"}, ctx) - 1.0) * 100.0;
+        // Radical Evolution Theory: your Origin of Spirit Magus Effect, additional lines included, in percent.
+        if (name == "origin effect bonus") {
+            const EvalContext you{0, 0, &cfg, "", nullptr};
+            return ((1.0 + db.sum(ModType::Increased, {"OriginEffect"}, you) / 100.0) * db.more({"OriginEffect"}, you) - 1.0) * 100.0;
+        }
+        // Circle of Life: "Gains Growth equal to 80% of the nearest Spirit Magus every 1s" (owner, 2026-12-23: held at that share).
+        // The main Magus' Growth; another skill's Magi count their initial Growth (ASSUMED).
+        if (name == "your growth") {
+            if (const auto set = cfg.var(name)) return *set;
+            return db.sum(ModType::Base, {"OwnGrowthShare"}, EvalContext{0, 0, &cfg, "", nullptr}) / 100.0 * magiGrowth();
+        }
+        if (name == "spirit magi growth") return magiGrowth();   // Nourishing Spring Rain: only the Magi have Growth (owner, 2026-12-23)
+        // Frostbloom: the enemy's Frostbite Rating past 100 (Config "frostbite rating" sets the rating).
+        if (name == "frostbite rating above 100")
+            return cfg.flag("frostbitten") ? std::max(0.0, cfg.varOr("frostbite rating", r.frostbiteRating) - 100.0) : 0.0;
         // Crosser / Last Stand's "for every +3% Attack or Spell Block Chance": the two added together (owner, 2026-11-01).
         if (name == "attack or spell block chance") return db.sum(ModType::Base, {"AttackBlock", "SpellBlock"}, ctx);
         if (name == "attack block chance") return db.sum(ModType::Base, {"AttackBlock"}, ctx);
@@ -367,16 +388,19 @@ double CalcContext::skillCost() {
 }
 
 double CalcContext::skillCostPerCast() {
-    return flagSet("ManaCostToLife") ? 0.0 : skillCost();
+    return skillCost() * (1.0 - lifeCostShare());
 }
 
-void CalcContext::skillCosts() {
-    const double skillCost = this->skillCost();
-    const bool costsLife = flagSet("ManaCostToLife");
-    // "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
-    // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
-    // the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
-    const double useRate = cfg.varOr("useRate per second", r.castsPerSecond);
+// The share (0-1) of the cost paid with Life: Arcane all of it, Ice Pulse half (its corroded line all of a Spell Skill's).
+double CalcContext::lifeCostShare() {
+    return flagSet("ManaCostToLife") ? 1.0 : std::clamp(base("ManaCostToLifeShare") / 100.0, 0.0, 1.0);
+}
+
+// The Mana the skill spends a second at `useRate` uses a second: its cost, and
+// "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
+// Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
+// the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
+double CalcContext::manaSpentPerSecond(double useRate) {
     double pctMana = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "ManaConsumedPerCast" && db.applies(m, ctx)) {
@@ -384,10 +408,15 @@ void CalcContext::skillCosts() {
             pctMana += m.value / 100.0 * (every > 0.0 && useRate > 0.0 ? std::min(1.0, 1.0 / (every * useRate)) : 1.0);
         }
     const double unsealedMana = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
+    return (skillCostPerCast() + pctMana * unsealedMana) * useRate;
+}
+
+void CalcContext::skillCosts() {
+    const double skillCost = this->skillCost();
+    const double lifeCost = skillCost * lifeCostShare();
     if (!cfg.var("mana consumed recently"))
         cfg.vars["mana consumed recently"] =
-            rosaManaPerSecond >= 0.0 ? rosaManaPerSecond * kRecentlySeconds
-                                     : ((costsLife ? 0.0 : skillCost) + pctMana * unsealedMana) * useRate * kRecentlySeconds;
+            (rosaManaPerSecond >= 0.0 ? rosaManaPerSecond : manaSpentPerSecond(cfg.varOr("useRate per second", r.castsPerSecond))) * kRecentlySeconds;
     r.manaConsumedPerSecond = *cfg.var("mana consumed recently") / kRecentlySeconds;
     double consumedPerCast = 0.0, lifePerSecond = 0.0;
     for (const Mod& m : db.mods()) {
@@ -395,12 +424,14 @@ void CalcContext::skillCosts() {
         if (m.stat == "LifeConsumedPerCast") consumedPerCast += m.value;
         else if (m.stat == "LifeConsumedPerSecond") lifePerSecond += m.value;
     }
-    r.lifeCostPerCast = costsLife ? skillCost : 0.0;
+    // "When you use Attack Skills": a share of the casts, so averaged over them all.
+    if (consumedPerCast > 0.0) consumedPerCast *= usedShare(cfg.varOr("casts per second", r.castsPerSecond));
+    r.lifeCostPerCast = lifeCost;
     r.lifeConsumedPerCast = consumedPerCast;
     r.lifeConsumedPerSecond = lifePerSecond;
     if (!cfg.var("life consumed recently")) {
         double perCast = consumedPerCast;
-        if (const double maxLife = cfg.varOr("max life", 0.0); costsLife && maxLife > 0.0) perCast += skillCost / maxLife * 100.0;
+        if (const double maxLife = cfg.varOr("max life", 0.0); maxLife > 0.0) perCast += lifeCost / maxLife * 100.0;
         // Casts from the first pass (an attack's rate is worked out later in this one).
         const double casts = cfg.varOr("casts per second", r.castsPerSecond);
         cfg.vars["life consumed recently"] = kRecentlySeconds * (perCast * casts + lifePerSecond);

@@ -40,7 +40,7 @@ double nourishedShare(double usesPerSecond, double interval, int gain, int maxSt
 }
 
 void CalcContext::magusTraits() {
-    magusCtx = EvalContext{troopTags, 0, &cfg, s.name, &resolver};
+    magusCtx = EvalContext{magus ? troopTags : bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus), 0, &cfg, s.name, &resolver};
     // Vigilant (owner, 2026-11-07): a Merged Magus. Breeze is +16% additional damage a stack, the stacks adding (tlidb hover);
     // Happiest Reunion's "+5% additional damage (multiplies)" for every Spirit Magus there is, the Magi in the map. The stacks
     // come from the Life loop (calculateMainSkillDps) or Config "breeze stacks".
@@ -107,23 +107,34 @@ double CalcContext::nourishInterval() {
 // +30% additional: stacks are charges, and only the share of uses with one counts. ASSUMED: Empower and Origin Effect
 // add up, and the Trait Skill is on its cooldown, shortened by your Cooldown Recovery Speed.
 // With Gentle Zephyr only Ultimates lose stacks, and only they get the bonus (owner, 2026-11-04).
+// Nourishing Spring Rain (a revived memory): Synthetic Troops take it too while Spirit Magi are out, and lose stacks 2% less often
+// for every 1% chance of the Magi's to use Enhanced Skills. ASSUMED: those Magi are at their initial Growth's Stage.
 void CalcContext::magusNourishment() {
     const bool onlyUltimates = magusStat("NoNourishmentBonus") > 0.0;
-    if (magus && magusStat("NourishmentGain") > 0.0 && magusStat("NourishmentDamage") > 0.0) {
+    const bool troopsToo = !magus && !build.magi.inMap.empty() && magusStat("NourishTroops") > 0.0 && !onlyUltimates;
+    double loss = magusStat("NourishmentLoss");
+    if (troopsToo) {
+        const double enhanced = magusStat("EnhancedChanceZero") > 0.0 ? 0.0
+                                : std::clamp((magiGrowth() >= 200.0 ? 30.0 : 0.0) + db.sum(ModType::Base, {"EnhancedSkillChance"}, magusCtx), 0.0, 100.0);
+        loss = std::max(0.0, loss - magusStat("NourishTroopsLessLoss") * enhanced);
+    }
+    if ((magus || troopsToo) && magusStat("NourishmentGain") > 0.0 && magusStat("NourishmentDamage") > 0.0) {
         double uses = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
             const MainSkill::MinionSkill& ms = s.minions.skills[i];
             if (!onlyUltimates || ms.ultimate) uses += perSecond[i] * (ms.enhanced ? useHits(ms) / ms.sharedHits : 1.0);
         }
         const double interval = nourishInterval();
+        double held = 0.0;
         const double share = nourishedShare(uses, interval, static_cast<int>(magusStat("NourishmentGain")),
-                                            static_cast<int>(magusStat("NourishmentMaxStacks")), magusStat("NourishmentLoss") / 100.0,
-                                            magusStat("NourishmentLossPerStack") / 100.0);
+                                            static_cast<int>(magusStat("NourishmentMaxStacks")), loss / 100.0,
+                                            magusStat("NourishmentLossPerStack") / 100.0, &held);
         EvalContext empowerCtx = ctx;
         empowerCtx.skillTags |= bit(SkillTag::Empower);
         const double effect = 1.0 + magusStat("NourishmentEmpowerShare") / 100.0 * db.sum(ModType::Increased, {"EmpowerEffect"}, empowerCtx) / 100.0 +
                               magusStat("NourishmentOriginShare") / 100.0 * db.sum(ModType::Increased, {"OriginEffect"}, ctx) / 100.0;
         const double bonus = magusStat("NourishmentDamage") * effect * share;
+        if (magus) naturesParty(held, share, effect, onlyUltimates);
         if (onlyUltimates) {
             ultimateBonus = bonus;
         } else {
@@ -131,9 +142,56 @@ void CalcContext::magusNourishment() {
             m.requiredTags = troopTags;
             troopDb.add(std::move(m));
         }
+        traitStat(r, "Nourished uses", traitPercent(share),
+                  {{"Stacks gained", std::format("{:g} every {:.3g} s", magusStat("NourishmentGain"), interval)}, {"Additional damage on average", std::format("{:+.1f}%", bonus)}});
         r.breakdown.add("Troops", std::format("Nourishment: {:g} stacks every {:.3g} s, on {:.0f}% of uses: +{:.1f}% additional damage on average",
                                               magusStat("NourishmentGain"), interval, share * 100.0, bonus));
     }
+}
+
+// Nature's Party (a revived memory of Growing Breeze): Nourishment's additional base effects, by Magus, each stack adding.
+// ASSUMED: they take the same effect bonuses as its damage; the averages count the stacks held on average; the Frostbite Rating
+// is the Frost Magus' own; Armor is yours, as World Within's. The Thunder Magus' Numbed is on the dummy from the load
+// (load/Minions.cpp). With Gentle Zephyr only Ultimates get them. The Life and Energy Shield are left out; the damage
+// transferred to a Rock Magus is in Defence.cpp.
+void CalcContext::naturesParty(double held, double share, double effect, bool onlyUltimates) {
+    const double stacks = held * effect;
+    if (stacks <= 0.0) return;
+    auto give = [&](const char* stat, ModType type, double value, DamageTypeMask types = 0) {
+        if (value == 0.0) return;
+        Mod m = builtin(stat, type, value, "Nature's Party");
+        m.requiredTags = troopTags | (onlyUltimates ? bit(SkillTag::Ultimate) : TagMask{0});
+        m.damageTypes = types;
+        troopDb.add(std::move(m));
+        r.breakdown.add("Troops", std::format("Nature's Party: {:.3g} Nourishment stacks held: {:+.4g} {}", held, value, stat));
+    };
+    if (s.is("Summon Frost Magus") && cfg.flag("frostbitten") && r.frostbiteRating > 0.0) {
+        const double each = magusStat("NourishFrostbite");
+        double cap = kFrostbiteRatingCap;
+        for (const Mod& m : db.mods())
+            if (m.stat == "FrostbiteRatingCap" && db.applies(m, ctx)) cap = std::max(cap, m.value);
+        const bool ownVar = cfg.var("frostbite rating") == r.frostbiteRating;
+        r.frostbiteRating = std::max(r.frostbiteRating, std::min(cap, r.frostbiteRating + each * stacks));
+        if (ownVar) cfg.vars["frostbite rating"] = r.frostbiteRating;
+        if (each > 0.0) r.breakdown.add("Troops", std::format("Nature's Party: {:.3g} Nourishment stacks held: Frostbite Rating {:.4g}", held, r.frostbiteRating));
+    } else if (s.is("Summon Thunder Magus") && cfg.flag("numbed")) {
+        give("Damage", ModType::Additional, magusStat("NourishLightning") * stacks, bit(DamageType::Lightning));
+    } else if (s.is("Summon Fire Magus")) {
+        give("CritHitDamage", ModType::Additional, magusStat("NourishCritDamage") * stacks);
+        give("CritRating", ModType::Increased, magusStat("NourishCritRating") * stacks);
+    } else if (s.is("Summon Rock Magus")) {
+        const double added = std::min(magusStat("NourishArmorCap"), magusStat("NourishArmor") / 100.0 * r.defences.armor) * stacks;
+        for (const char* stat : {"AddedDamageMin", "AddedDamageMax"}) give(stat, ModType::Base, added, bit(DamageType::Physical));
+    } else if (s.is("Summon Erosion Magus") && magusStat("NourishDeterioration") > 0.0 && !onlyUltimates) {
+        deteriorating = share;
+    }
+}
+
+// The Growth of the Spirit Magi out, for a skill that is not theirs: the main Magus' own, else their initial Growth (ASSUMED).
+double CalcContext::magiGrowth() {
+    const EvalContext magi{bit(SkillTag::Minion) | bit(SkillTag::SpiritMagus), 0, &cfg, "", nullptr};
+    const double other = build.magi.inMap.empty() ? 0.0 : 100.0 + db.sum(ModType::Base, {"MagusGrowth"}, magi);
+    return cfg.varOr("spirit magus growth", other);
 }
 
 // Full Bloom (owner, 2026-11-04): 50% of the Magus' speed gain over its card is additional damage, by the skill's Attack or
@@ -232,6 +290,72 @@ void CalcContext::magusTriggers() {
         r.breakdown.add("Troops", std::format("{} triggered while {} lasts ({:.0f}% of the time): {:.3g} a second, {:.3g} hits each{}",
                                               ms.name, e.name, uptime * 100.0, magusTriggered[i], magusTriggerHits[i],
                                               magusTriggerBoost[i] > 1.0 ? std::format(", its buffs in full x{:.3f}", magusTriggerBoost[i]) : ""));
+    }
+}
+
+// Bonuses a minion's hits or casts stack up (owner, 2026-12-23: from the hit rate and the uptime). Each stack lasts its own
+// seconds (ASSUMED: a new one does not refresh the others), so a rate of h a second holds min(max, h x seconds).
+//   Blazing Spin: the Magus' own hits while the Empower Skill lasts.
+//   Bleak Grass: on the dummy, shared by the Magi. An Enhanced use lands its hits together, so the stacks are counted use by
+//     use: of the uses in the last 2 s, each a Bleak Grass by its share of them, k of them hold min(4, k x its hits) stacks.
+//   Firebird: one stack a cast.
+void CalcContext::minionHitStacks() {
+    using By = MainSkill::MinionSkill::HitStacks::By;
+    auto triggered = [&](std::size_t j) { return j < magusTriggered.size() ? magusTriggered[j] : 0.0; };
+    auto hitsOf = [&](std::size_t j) {
+        return perSecond[j] * useHits(s.minions.skills[j]) + triggered(j) * (j < magusTriggerHits.size() ? magusTriggerHits[j] : 0.0);
+    };
+    std::vector<Mod> added;
+    for (std::size_t i = 0; i < n; ++i)
+        for (const MainSkill::MinionSkill::HitStacks& h : s.minions.skills[i].hitStacks) {
+            Mod m = h.mod;
+            double held = 0.0;
+            if (h.by == By::OwnHitOnEnemy) {
+                const double uses = perSecond[i] + triggered(i);
+                double all = 0.0;
+                for (std::size_t j = 0; j < n; ++j)
+                    if (s.minions.skills[j].cooldown <= 0.0) all += perSecond[j] + triggered(j);
+                if (uses <= 0.0 || all <= 0.0) continue;
+                const double share = std::min(1.0, uses / all), perUse = hitsOf(i) / uses;
+                const double window = all * h.seconds * s.minions.troops * alive;
+                auto average = [&](int count) {   // (held, x taken) over the uses' chances
+                    double chance = std::pow(1.0 - share, count), stacks = 0.0, taken = 0.0;
+                    for (int k = 0; k <= count; ++k) {
+                        double p = chance;
+                        if (share >= 1.0) p = k == count ? 1.0 : 0.0;
+                        const double here = std::min(h.max, k * perUse);
+                        stacks += p * here;
+                        taken += p * std::pow(1.0 + h.mod.value / 100.0, here);
+                        if (share < 1.0) chance *= static_cast<double>(count - k) / (k + 1) * share / (1.0 - share);
+                    }
+                    return std::pair{stacks, taken};
+                };
+                const int low = static_cast<int>(std::floor(window));
+                const double part = window - low;
+                const auto [stacksLow, takenLow] = average(low);
+                const auto [stacksHigh, takenHigh] = average(low + 1);
+                held = (1.0 - part) * stacksLow + part * stacksHigh;
+                m.value = ((1.0 - part) * takenLow + part * takenHigh - 1.0) * 100.0;
+                r.erosionTakenFromMinions = m.value;
+            } else {
+                double rate = perSecond[i], up = 1.0;
+                if (h.by == By::AnyHitWhileUp) {
+                    rate = 0.0;
+                    for (std::size_t j = 0; j < n; ++j)
+                        if (!s.minions.skills[j].persistent) rate += hitsOf(j);
+                    up = std::min(1.0, perSecond[i] * h.whileSeconds);
+                }
+                held = std::min(h.max, rate * h.seconds) * up;
+                m.value *= held;
+            }
+            if (held <= 0.0) continue;
+            m.requiredTags |= troopTags;
+            r.breakdown.add("Troops", std::format("{}: {:.3g} stacks held on average: {:+.3g}% ({})", s.minions.skills[i].name, held, m.value, m.stat));
+            added.push_back(std::move(m));
+        }
+    for (const Mod& m : added) {
+        troopDb.add(m);
+        for (ModDB& own : skillDbs) own.add(m);
     }
 }
 

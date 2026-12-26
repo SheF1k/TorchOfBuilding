@@ -58,7 +58,7 @@ const std::vector<Re>& inertPatterns() {
            R"(deals \d+-\d+ |generates \d+ additional(?! steep strike)|base condensation time|cast speed affects|)"
            R"(this skill's shotgun effect|casts the skill|casts this skill|lasts \d|activates the aura|supports |)"
            R"(non-main skills|tanglable main|bonuses and additional bonuses to cooldown|duration increases apply|)"
-           R"(spacetime overlord|nearby enemies are guaranteed|consumes \d+% of current mana|)"
+           R"(spacetime overlord|consumes \d+% of current mana|)"
            R"(automatically summons|)"
            // Vendetta's Sting and Swift Stalk: load/Hero.cpp puts Vendetta / Endless Vendetta in the third slot.
            R"(replace the skill in the third slot with vendetta$|replace vendetta with endless vendetta$|)"
@@ -85,9 +85,9 @@ const std::vector<Re>& inertPatterns() {
            R"(skill's max base |the skill fires |the skill's shotgun effect|cannot support |)"
            R"(defeating enemies can increase|)"
            // Chromatic Shot: its shots hitting the same enemy are its Shotgun Effect (its 80% falloff); Lightchaser's
-           // tracking only steers them. Weaken lowers the enemy's damage; Activation Medium: Root triggers a buff skill.
+           // tracking only steers them. Activation Medium: Root triggers a buff skill.
            R"(the projectiles shot by this skill can hit the same enemy|enhances the tracking ability|)"
-           R"([+-]?[\d.]+% weaken effect received|triggers the supported skill upon stopping moving|)"
+           R"(triggers the supported skill upon stopping moving|)"
            // Spirit Magus summons: the minion's own skills and survival; its buff to the player is Origin.
            R"(summons \d+ |(base|empower|enhanced) skill: |ultimate: |)"
            R"(when using a mobility skill, you can use \d+ stacks? of agility blessing to reset|)"
@@ -151,6 +151,10 @@ const std::vector<Re>& inertPatterns() {
            // Ring of Blades' card: blades stay out, each hits at most every 0.25 s (Channelling.cpp channelledSpell).
            R"(^after channeling, projectiles will remain for [\d.]+ ?s\.?$|)"
            R"(^for the same enemy, projectiles can deal damage once every [\d.]+ ?s at the fastest\.?$|)"
+           // Howling Gale's card: its rate, 1.5 x Cast Speed bonuses, is worked out in Channelling.cpp (channelledSpell); the
+           // Gale never runs out while channelling.
+           R"(^base attack frequency: 1\.5$|^bonuses and additional bonuses for cast speed are also applied to gale's attack frequency\.?$|)"
+           R"(^each channeled stack \+?[\d.]+ ?s duration for gale\.?$|)"
            // Groundshaker: the fissure's damage is modelled (Attacks.cpp); its spreading speed only moves when it lands.
            R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
@@ -230,6 +234,14 @@ const std::vector<Re>& inertPatterns() {
         // never defeated, and area does nothing on one target.
         re(R"(^((?:while mystic mercury is active, )?using non-channeled attack skills grants mercury pts|)"
            R"([+-]?[\d.]+% area for realm of mercury.*|gains \d+ mercury pts upon defeating an enemy within realm of mercury)$)"),
+        // Swiftstep Spell's loss on stopping: 3 s once, not in a fight spent moving or standing.
+        re(R"(^loses this bonus if you stand still for more than [\d.]+ ?s, and -[\d.]+% additional damage(?: for the supported skill)? for [\d.]+ ?s$)"),
+        // The Rat Guard's timing: its Spell Damage line counts half the time (ModParserWholeMinions.cpp).
+        re(R"(^every [\d.]+ ?s, if there are enemies within [\d.]+ ?m of you, places a rat guard at a random location nearby for [\d.]+ ?s$)"),
+        // Thornfield: Sacrifice's other way to gain its stacks, which are held at max.
+        re(R"(^when reaping elites inside the supported skill's terra, there's a [\d.]+% chance to grant \d+ stacks?(?:\(s\))? of buff$)"),
+        // Scorching Pulse's second pulse: read by Speed.cpp triggeredCasts.
+        re(R"(^if there's any flame core within [\d.]+ ?m when this skill is used, then this skill is triggered again after [\d.]+ ?s$)"),
         // Berserking Blade's buff (Skill Area, nothing on one target) and how it stacks; Activation Medium: Start's trigger on
         // starting to move, kept up the whole fight (owner, 2026-10-27).
         re(R"(^(grant a stack of buff when this skill defeats an enemy or hits an elite|stacks up to \d+ times?\.?|)"
@@ -279,7 +291,7 @@ const std::vector<Re>& inertPatterns() {
            R"(spacetime illusion no longer has casting actions and is only limited by cast frequency\.?|)"
            R"(cast twisted spacetime again to move it and extend its duration by [\d.]+ ?s?|)"
            R"(after moving, twisted spacetime inflicts turbulence on enemies within, having them share the damage it records equally and clearing the records|)"
-           R"([+-]?[\d.]+% additional (?:spacetime turbulence duration|duration for twisted spacetime and spacetime turbulence)|)"
+           R"([+-]?[\d.]+% (?:additional )?(?:spacetime turbulence duration|duration for twisted spacetime and spacetime turbulence)|twisted spacetime only follows you|)"
            R"(reduces the casting interval of twisted spacetime by [\d.]+ ?s on defeat|)"
            R"(twisted spacetime only inflicts spacetime turbulence on elites within its area\. records are not cleared when there are no elites within its area|)"
            R"(enemies with spacetime turbulence are deemed as being within twisted spacetime|)"
@@ -490,6 +502,15 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         result.ok = true;
         return true;
     }
+    // Sage's Ingredient: "When Reaping, +10% chance to Reap 2 times" (Ailments.cpp, Reaping).
+    static const Re kReapTwice = re(R"(^when reaping, \+?([\d.]+)% chance to reap 2 times$)");
+    if (std::smatch m; rxMatch(s, m, kReapTwice)) {
+        Mod mod = make("ReapTwiceChance", ModType::Base, std::stod(m[1].str()));
+        mod.source = source;
+        result.mods.push_back(std::move(mod));
+        result.ok = true;
+        return true;
+    }
     if (tryFixed(s, result, source)) return true;
     // Whole lines with no DPS effect whose later sentence would otherwise parse on its own. Centralize: "Consumes half
     // of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed" (the dummy never hits you).
@@ -498,6 +519,8 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
     static const Re kInertWhole = re(
         // Harmonious Field facts the loader reads (Build.cpp: Empower buffs); follower mods for the follower's own skill.
         R"(^(?:follower's own skill only|causes \d+ explosion that deals [\d.]+-[\d.]+ spell fire damage\. disappears after taking \d+ hit|for every [\d.]+% area bonus, the distance of fire torrents \+[\d.]+%|the damage from multiple fire torrents can be stacked|explosions caused by ash also detonate ash|forks into \d+-\d+ projectiles?(?:\(s\))? on hit|(?:each )?moonblade forks up to \d+ times?(?:\(s\))?|max bite charge: \d+ stacks|after jumping off the ground, they can jump toward enemies they have hit before|the shotgun effect takes effect when dealing damage to the same enemy more than once|small fangs fired this way can hit the same enemy|[\d.]+ ?s movement interval for the swamp terra(?: generated by the supported skill)?|the skill can only generate 1 terra|fires \d+ projectile in a row|this effect affects the empower skill's base effects\. the interval of the triggered skill is no longer calculated separately(?: for each enemy)?|on hit, shadow shot moves the existing swamp terra to the location of the hit and causes another explosion|when bite charge reaches \d+ stacks or higher, casting this skill consumes \d+ stacks to fire a massive fang at the target, dealing [\d.]+-[\d.]+ spell physical damage to enemies within [\d.]+ ?m|[+-]?[\d.]+% skill area for subsequent projectile explosions in the same skill cast(?: for each projectile fired)?|[+-]?[\d.]+% additional empower effect(?: for this skill)? for every 1 channeled stack|)"
+        // The New God's defensive cores: Falling Stars, Revealed Truth, Ruined City.
+        R"(after a stack of agility blessing is devoured, .*|after (?:blur|barrier) is devoured, .*|)"
         R"(if the channeling of this skill stops at max channeled stacks, \+[\d.]+ ?s duration for sentries in this area\.?|consumes half of current fervor rating when hit\b.*|)"
                                              R"(triggers lv\. [\d.]+ (?:brisk wind|stoneskin) (?:upon starting to move|when moving)\b.*|)"
                                              R"([\d.]+ damaged absorbed damage\b.*|gains a stack of buff for each evasion\b.*|)"
@@ -508,7 +531,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
                                              // Forking Thunder's card facts the loader reads.
                                              R"((?:electric spear )?forks up to \d+ times?(?:\(s\))?|forks into \d+ projectiles?(?:\(s\))? by default|)"
                                              R"(bonuses to projectile quantity apply to the number of secondary projectiles for each fork, up to \+\d+|)"
-                                             // Read by the loader (load/Skills.cpp): Manifold Entanglement's Tangles, Burst of
+                                             // Manifold Entanglement only places a Tangled skill's Tangles sooner. Burst of
                                              // Anger's refresh (up the whole fight against an Elite); Twisted Spacetime is up
                                              // the whole fight already, so a shorter casting interval changes nothing.
                                              R"(creates tangles equal to max tangle quantity when you use the supported skill|)"
@@ -531,16 +554,26 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(loses \d+ points?(?:\(s\))? of order on defeat|)"
         R"(when defeating (?:an enemy|the enemies), this skill .*|when defeating the enemies, [+-]?[\d.]+% chance to be triggered again .*|)"
         R"(when the supported skill(?:'s clones)? defeats? an enemy, .*|)"
+        // Coverage pass, 2026-12-26: how a skill behaves, already in its numbers (Icy Blade's and Blazing Bullet's parts all
+        // hit; damage over time is refreshed before it ends; the Electric Field's seconds are in Attacks.cpp), or on other enemies.
+        // Crescent Slash: Vile's early settling deals the Deterioration that was coming anyway.
+        R"(immediately settles the deterioration damage on enemies after the combo finisher deals damage|)"
+        R"(explosions are considered a part of steep strike|multiple explosions and steep strikes can hit the same enemy|)"
+        R"(the explosion and steep strike caused by the skill can hit the same enemy|projectiles and their explosion can hit the same enemy|)"
+        R"(damage over time effect lasts [\d.]+ ?s|the electric field lasts [\d.]+ ?s|thundercloud duration \+?[\d.]+ ?s for every stack|)"
+        R"(the skill moves an existing shadow swamp to the target's location on hit\..*|this skill can refract \d+ times? in its base state|)"
+        R"(strike once every [\d.]+ ?s|this skill can summon up to \d+ lightning storms?|)"   // Projectiles.cpp stormStrikes
+        R"(when the projectile vanishes, the character blinks to the location of the projectile and gains a buff|loses the buff when casting another skill|)"
+        R"(when casting the supported skill, gains a buff|buffs grant \+?[\d.]+% warcry cast speed for the next warcry|)"
+        R"(the effect has a [\d.]+ ?s interval against the same target\. the interval refreshes immediately when [\d.]+ ?m away from the target|)"
         // The dummy never attacks or hits you (owner): evading, being hit, taking damage, losing Life to damage.
         R"([+-]?[\d.]+% chance to gain blur when evading|)"
         // Blur Rating for movement: no Blur on the dummy, where the owner stands still (2026-12-05).
         R"(gains [\d.]+ points? of blur rating for every [\d.]+ ?m of movement|)"
         R"([+-]?[\d.]+% chance to (?:be traumatized|wilt) when (?:you are )?hit by a cursed enemy|)"
-        R"([+-]?[\d.]+% vigilance effect gained by the supported skill if damage was taken in the last [\d.]+ ?s|)"
         R"(gains \d+ stacks?(?:\(s\))? of buff for every [\d.]+% of max life lost to damage|)"
         R"(when hit while having at least \d+ stacks?(?:\(s\))? of agility blessing, .*deflection\b.*|)"
-        // Effects on you: Crowd Control and ailments you receive, damage you deal to yourself.
-        R"(effects of control effects received [+-]?[\d.]+%|[+-]?[\d.]+% (?:ignite|numbed|paralysis) effect received|)"
+        // Damage you deal to yourself.
         R"(inflicts trauma that deals [\d.]+ damage on yourself on critical strike|takes [\d.]+ true damage every [\d.]+ ?s|)"
         // Area and radius do nothing on one target (owner); projectile spread waits for a shotgun setting (owner,
         // 2026-10-27); aiming and targeting.
@@ -549,9 +582,35 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(for each stack of debuff, [+-]?[\d.]+% base radius for explosions generated by the supported skill|)"
         R"(when a projectile(?: of the supported skill)? hits, for every 1 frostbite rating the enemy has, [\d.]+% base radius for the generated explosion\b.*|)"
         R"(when at stage \d+ or higher, [+-]?[\d.]+% base radius for the skill|)"
-        R"([+-]?[\d.]+% (?:jump radius and tracking radius|mechanical part pick-up radius|turmoil radius|spread radius)\b.*|)"
+        R"([+-]?[\d.]+% (?:jump radius and tracking radius|mechanical part pick-up radius|turmoil radius|spread radius)\b.*|max stacks: 6|)"
+        // Read off the card by load/Minions.cpp (a Spirit Magus' and a troop's skills) and centralizedLoading (Skills.cpp).
+        R"(each strike deals attack physical damage equal to [\d.]+% of base damage|)"
+        R"(each stack of the buff \+?[\d.]+% critical strike damage for [\d.]+ ?s, stacking up to \d+ times?|)"
+        R"(when at stage \d or higher, (?:while the skill lasts, hitting an enemy affected by this skill grants a stack of buff|)"
+        R"(enemies take \+?[\d.]+% additional erosion damage(?: \(multiplies\))? for [\d.]+ ?s after being hit by the skill\. stacks up to \d+ times?|)"
+        R"(for each enemy within [\d.]+ ?m, [\d.]+% additional damage and \+?[\d.]+% skill area(?: for this skill)?\. stacks up to \d+ times?|)"
+        R"(the skill deals \+?[\d.]+% additional damage for every \d+ frostbite rating the enemy has|)"
+        R"(\+?[\d.]+% travel speed for the spikes launched by the skill)|)"
+        R"(for every enemy hit by the projectiles fired by this skill, gains \d+ stacks? of a buff: adds [\d.]+% of cold damage as fire damage\. stacks up to \d+ times?\. lasts for [\d.]+ ?s|)"
+        R"(when casting a horizontal projectile skill, \+?[\d.]+% chance to \+\d+ projectile quantity for the skill|)"
+        // Machine Guards only use Overpower on the dummy, never Onslaught Punch (owner, 2026-11-03), so Iron Fist's, Crushing
+        // Blow's and Pummel's lines (a buff from casting it) do nothing.
+        R"(\+?[\d.]+% additional damage for the (?:onslaught punch cast by|overpower of) minions summoned by the supported skill|)"
+        R"(when casting dark gate, minions summoned by the supported skill gain a buff: \+?[\d.]+% additional damage for the next onslaught punch|)"
+        // Dual Resonance: one explosion on the dummy, so one secondary at most.
+        R"(multiple secondary explosions can hit the same enemy, and the shotgun effect falloff coefficient is [\d.]+%|)"
+        // Still Charge's Still Momentum: Movement Speed while moving.
+        R"(after standing still, gains still momentum when casting the supported skill|loses still momentum upon moving if active\b.*|)"
+        R"(this effect lasts until the supported skill's demolisher charge is fully restored|)"
         R"(the supported skill's (?:projectile and explosion area are larger\b|falling star area can move forward$).*|)"
         R"(the ice spikes generated by the supported skill will no longer deviate|)"
+        R"(this skill's demolisher charge recovery speed bonuses are also applied to ice spike generation interval|this skill gains 1 demolisher charge|)"
+        R"([+-]?[\d.]+% additional ice spike interval(?: for the supported skill)?|)"
+        R"((?:the supported skill )?now has the damage over time tag(?:\. this damage over time can't be spread)?|)"
+        // Lightning Shot: Offshoot: they strike other enemies (owner, 2026-12-23).
+        R"(when the supported skill's chain lightning hits, generates \d+ secondary chain lightnings that aren't affected by quantity bonuses|)"
+        // Banshee: Ill Omen on other, non-Elite enemies.
+        R"(inflicts \d+ stacks of ill omen on \d+ nearby non-elite enemies after triggering ill omen|)"
         R"(the landing points(?:'s| of the supported skill's) projectiles are more focused after splitting|)"
         R"((?:while the buff is active, )?[+-]?[\d.]+ ?° (?:max )?projectile spreading angle(?: for the supported skill)?|)"
         R"(the supported skill's projectiles (?:are guaranteed to aim at enemies|will aim at different targets in front of you)|)"
@@ -597,7 +656,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(creates a bastion centered on you\. you take [+-]?[\d.]+% additional damage from enemies outside the bastion|)"
         R"(affected allies take [+-]?[\d.]+% additional elemental damage\b.*|)"
         R"([+-]?[\d.]+% max elemental and erosion resistances to affected allies\b.*|)"
-        R"(blocking is not guaranteed|when they differ, the higher one gains lucky block|)"
+        R"(blocking is not guaranteed|)"
         // Pactspirit farming events.
         R"(after revealing a bounty order, .*|during the surgical preparation phase, .*|in the paint phase of each round, .*|)"
         R"(must be carried at all times in shelley's operating theater\)?|)"
@@ -660,7 +719,9 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"((?:silences|disarms) this unit for [\d.]+ ?s after casting this skill\. .*|)"
         R"(when casting this skill, there is a [\d.]+% chance to trigger it one additional time.*|)"
         R"(projectiles from this skill return to the caster and always penetrate|)"
-        R"(\+\d+ max projectile amplification stacks|projectile amplification gains an additional base effect: .*|)"
+        R"((?:while (?:black hole is active|this skill lasts), )?gains synergy shift(?: while this skill lasts)?|)"   // the Follower tab writes it with the follower's elements
+        R"(gains a type of elemental resonance when inflicting ignite, .*|)"   // read with what it leads to (FollowerEditor.cpp)
+        R"(\+\d+ max projectile amplification stacks|)"   // the stacks are set on the skill
         R"(followers gain \+[\d.]+% reaping duration for every .*|triggers a random follower warcry when casting this skill|)"
         R"(adds [\d.]+-[\d.]+ ailment base damage(?: to this skill)?|)"
         // Flame Focus strikes only on a defeat.
@@ -1532,8 +1593,8 @@ ParseResult parseUncached(std::string_view line, const std::string& source) {
         result.error = "empty line";
         return result;
     }
-    // Counts nothing works out: Elixir of Immortality's Temporary Life and Mana, and an amount of sealed Mana (the engine's
-    // "mana sealed" is a percent). Reported, or they would count as 0 without saying so.
+    // Counts nothing works out: Elixir of Immortality's Temporary Life and Mana, and an amount of sealed Mana outside Lunar
+    // Eclipse's wording (preprocess() reads that one; the engine's "mana sealed" is a percent). Reported, or they would count as 0 without saying so.
     static const Re kUncounted = re(R"(\bfor every (?:temporary life equal to|[\d.]+ mana sealed\b))");
     if (rxSearch(s, kUncounted)) {
         result.error = "a count the engine does not work out";

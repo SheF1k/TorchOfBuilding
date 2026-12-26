@@ -17,15 +17,20 @@ namespace tob::calc {
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
 //   (owner, ruling 15). The Seething Spirit's casts cost your Life too, as consumed (owner's recordings, 2026-11-09:
 //   Warrior's "Consumes 2% of current Life when you use Attack Skills" took 2% for its casts while you were Disarmed).
-// - Regain (owner, ruling 16; the Defences): every Regain Interval, its % of the missing Life at once, and the share
+// - Regain (owner, ruling 16; the Defences): every Regain Interval, its % of the missing Life at once (sealed Life counts
+//   as missing: tlidb Life Regain; owner, 2026-12-25), and the share
 //   turned into Restoration Over Time as that % of the missing Life over 2 s in 0.1 s ticks, the first at once (owner's
 //   clips, 2026-11-08). Regain needs a hit of yours unless Split Form makes it passive (`load.regains`).
 // - Restores of a share of the missing Life every interval ("When inflicting Numbed, restores 3% Missing Life", owner
-//   2026-12-04), the first one interval into the part.
+//   2026-12-04; sealed Life counts as missing, as for Regain, 2026-12-25), the first one interval into the part.
 // - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives 0.9 s into Berserk,
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
+// - Restoration Skills (Defences::restorationSkills: Life Tonic, Resurrection Warcry), cast and charged as in HitSurvival.cpp:
+//   by hand at Low Life, a trigger on its own condition. ASSUMED: one on Energy Shield or a Severe Injury is never cast here.
 // Life never drops below 1 (a cost cannot kill).
+// Falling into Low Life opens a window of `load.lowWindow` s (The Brave's Dirge's damage; owner, 2026-12-25: by the Life cycle, as
+// here); falling into it again starts the window anew. Life that is always low (sealed) never falls into it.
 // The Berserk cycle (lifeCycle) runs the build-up and Berserk one after the other, each for its length, as one swing
 // (owner's recording, 2026-11-09, Ritual of Offering: Life went 1332-1439 of 1491, down in Berserk, back up in the
 // build-up); each part reads its own stretch of it. Regain waits while no hit lands and comes at the first
@@ -36,7 +41,7 @@ constexpr double kLowShare = 0.35, kFullShare = 0.95;
 
 struct Totals {
     double missing = 0.0, life = 0.0, consumed = 0.0, selfTaken = 0.0;
-    int steps = 0, low = 0, full = 0;
+    int steps = 0, low = 0, full = 0, entered = 0;
 };
 
 LifeSwing averages(const Totals& tot) {
@@ -49,20 +54,19 @@ LifeSwing averages(const Totals& tot) {
     out.selfDamagePerSecond = tot.selfTaken / seconds;
     out.lowShare = static_cast<double>(tot.low) / tot.steps;
     out.fullShare = static_cast<double>(tot.full) / tot.steps;
+    out.enteredShare = static_cast<double>(tot.entered) / tot.steps;
     return out;
 }
 
 // Life over time in steps of kStep, one load at a time.
 class LifeSim {
 public:
-    explicit LifeSim(const Defences& d, const std::vector<SkillDpsResult::LifeTonic>& tonics = {})
+    explicit LifeSim(const Defences& d)
         : d_(d), maxLife_(std::max(0.0, d.maxLife)), top_(std::max(0.0, d.unsealedLife)),
           regainEvery_(std::max(kStep, d.lifeRegainInterval)),
           ticks_(std::max(1, static_cast<int>(std::lround(d.regainRestorationSeconds / kTick)))), life_(top_),
           nextRegain_(regainEvery_) {
-        // shortcut: uses the sustained Elixir cadence, revisit when the dummy tracks starting charges or defeats.
-        for (const auto& tonic : tonics)
-            tonics_.push_back({tonic, tonic.every, 0.0});
+        for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges)});
     }
     bool valid() const { return maxLife_ > 0.0 && top_ > 0.0; }
     double life() const { return life_; }
@@ -74,6 +78,11 @@ public:
         nextCast_ = load.casts > 0.0 ? t + 1.0 / load.casts : kMaxRun * 2.0;
         nextSpirit_ = load.spiritCasts > 0.0 ? t + load.spiritDelay + 1.0 / load.spiritCasts : kMaxRun * 2.0;
         nextRestore_ = load.restoreEvery > 0.0 ? t + load.restoreEvery : kMaxRun * 2.0;
+        nextLoss_.clear();
+        nextGain_.clear();
+        if (!load.rates) return;
+        for (const Defences::Loss& l : load.rates->losses) nextLoss_.push_back(t + l.every);
+        for (const Defences::Restore& r : load.rates->restores) nextGain_.push_back(t + r.every);
     }
     void run(const LifeLoad& load, int steps, Totals& tot) {
         for (int i = 0; i < steps; ++i) advance(load, tot);
@@ -85,12 +94,62 @@ private:
         life_ -= amount;
         (isConsumed ? tot.consumed : tot.selfTaken) += amount;
     }
+    // The Defences' own losses and restores of Life that come at a rate. ASSUMED: damage you take from your own lines leaves Life
+    // alone while there is Energy Shield.
+    void rates(const Defences& d, double t, Totals& tot) {
+        using Loss = Defences::Loss;
+        using Restore = Defences::Restore;
+        for (std::size_t i = 0; i < d.losses.size(); ++i) {
+            const Loss& l = d.losses[i];
+            if (l.every <= 0.0 || l.pool == Loss::Pool::Shield || (l.pool == Loss::Pool::Damage && d_.maxEnergyShield > 0.0)) continue;
+            for (; nextLoss_[i] <= t; nextLoss_[i] += l.every)
+                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Current ? life_ : maxLife_), l.pool == Loss::Pool::Life, tot);
+        }
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < d.restores.size(); ++i) {
+            const Restore& r = d.restores[i];
+            if (r.every <= 0.0 || r.pool != Restore::Pool::Life) continue;
+            for (; nextGain_[i] <= t; nextGain_[i] += r.every)
+                life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - life_)));
+        }
+    }
+    static long long toSteps(double seconds) { return std::max(1LL, std::llround(seconds / kStep)); }
+    // The Restoration Skills: charges coming back, the heals under way, and the next cast.
+    void drink() {
+        for (std::size_t i = 0; i < stock_.size(); ++i)
+            if (Stock& s = stock_[i]; s.next > 0 && step_ >= s.next) {
+                ++s.charges;
+                s.next = s.charges < static_cast<int>(d_.restorationSkills[i].charges) ? step_ + toSteps(d_.restorationSkills[i].every) : 0;
+            }
+        bool active = !healing_.empty();
+        for (const Healing& h : healing_) life_ = std::min(top_, life_ + h.each);
+        std::erase_if(healing_, [&](const Healing& h) { return step_ >= h.until || (life_ >= top_ && !h.skill->sticky); });
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < stock_.size(); ++i) {
+            const Defences::RestorationSkill& s = d_.restorationSkills[i];
+            const bool wanted = s.on == RestorationTrigger::On::Ready ||
+                                (s.on == RestorationTrigger::On::Life && !active && life_ < std::min(top_, s.below / 100.0 * maxLife_));
+            if (stock_[i].charges <= 0 || step_ < stock_[i].ready || !wanted) continue;
+            --stock_[i].charges;
+            stock_[i].ready = s.cooldown > 0.0 ? step_ + toSteps(s.cooldown) : 0;
+            if (stock_[i].next == 0 && s.every > 0.0) stock_[i].next = step_ + toSteps(s.every);
+            active = true;
+            const double amount = s.life * (life_ < kLowShare * maxLife_ ? s.atLowLife : 1.0);
+            if (s.seconds <= 0.0) {
+                life_ = std::min(top_, life_ + amount);
+                continue;
+            }
+            std::erase_if(healing_, [&](const Healing& h) { return h.skill == &s; });   // cast again: its heal starts anew
+            if (life_ < top_ || s.sticky) healing_.push_back({&s, amount / toSteps(s.seconds), step_ + toSteps(s.seconds)});
+        }
+    }
     void advance(const LifeLoad& load, Totals& tot) {
         const double t = ++step_ * kStep;
         take(load.perSecondShare / 100.0 * life_ * kStep, true, tot);
         life_ = std::min(top_, life_ + d_.lifeRegenPerSecond * kStep);
         if (load.selfDamageInterval > 0.0)
             for (; nextSelf_ <= t; nextSelf_ += load.selfDamageInterval) take(load.selfDamageShare / 100.0 * life_, false, tot);
+        if (load.rates) rates(*load.rates, t, tot);
         if (load.casts > 0.0)
             for (; nextCast_ <= t; nextCast_ += 1.0 / load.casts) take(load.perCastFlat + load.perCastShare / 100.0 * life_, true, tot);
         if (load.spiritCasts > 0.0)
@@ -99,42 +158,27 @@ private:
         if (load.regains) {
             if (nextRegain_ <= t - 1.5 * kStep) nextRegain_ = t;   // waited while no hit landed: one at the first hit
             for (; nextRegain_ <= t; nextRegain_ += regainEvery_) {
-                const double missing = top_ - life_;
-                life_ += d_.lifeRegain / 100.0 * missing;
+                const double missing = maxLife_ - life_;   // sealed Life too
+                life_ = std::min(top_, life_ + d_.lifeRegain / 100.0 * missing);
                 if (d_.lifeRegainAsRestoration > 0.0)
                     restoring_.push_back({d_.lifeRegainAsRestoration / 100.0 * missing / ticks_, ticks_, nextRegain_});
             }
         }
         if (load.restoreEvery > 0.0)
-            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ += load.restoreShare / 100.0 * (top_ - life_);
+            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ = std::min(top_, life_ + load.restoreShare / 100.0 * (maxLife_ - life_));
         for (Restoration& r : restoring_)
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
-        for (auto& [tonic, next, end] : tonics_) {
-            if (tonic.instant) {
-                // Every cast gives it all again, also within the duration of the one before.
-                for (; next <= t; next += tonic.every) life_ += maxLife_ * tonic.percent / 100.0;
-                continue;
-            }
-            double from = t - kStep;
-            const double perSecond = maxLife_ * (tonic.percent / 100.0) / tonic.duration;
-            if (next <= t) {
-                life_ += perSecond * std::max(0.0, std::min(next, end) - from);
-                from = next;
-                // As for other Elixirs, a recast renews this slot's effect.
-                end = next + tonic.duration;
-                next += tonic.every;
-            }
-            life_ += perSecond * std::max(0.0, std::min(t, end) - from);
-        }
-        if (life_ >= top_)
-            for (auto& tonic : tonics_)
-                if (!tonic.cast.persistsAtFullLife) tonic.end = 0.0;
         life_ = std::min(life_, top_);
+        drink();
         tot.missing += (maxLife_ - life_) / maxLife_ * 100.0;
         tot.life += life_;
         tot.low += life_ < kLowShare * maxLife_ ? 1 : 0;   // Low and Full Life as the Config's switches (load/Config.cpp)
         tot.full += life_ >= kFullShare * maxLife_ ? 1 : 0;
+        const bool low = life_ < load.lowBelow / 100.0 * maxLife_;
+        if (low && !low_) enteredUntil_ = t + load.lowWindow;
+        low_ = low;
+        tot.entered += t <= enteredUntil_ ? 1 : 0;
         ++tot.steps;
     }
 
@@ -143,6 +187,17 @@ private:
         int left;
         double next;
     };
+    struct Stock {
+        int charges;
+        long long next = 0, ready = 0;   // the step the next charge comes at (0: full, or never); castable from `ready`
+    };
+    struct Healing {
+        const Defences::RestorationSkill* skill;
+        double each;      // a step
+        long long until;
+    };
+    std::vector<Stock> stock_;   // one per Restoration Skill
+    std::vector<Healing> healing_;
     const Defences& d_;
     double maxLife_, top_, regainEvery_;
     int ticks_;
@@ -150,11 +205,9 @@ private:
     long long step_ = 0;
     double nextSelf_ = 0.0, nextCast_ = 0.0, nextSpirit_ = 0.0, nextRestore_ = 0.0, nextRegain_;
     std::vector<Restoration> restoring_;
-    struct ActiveTonic {
-        SkillDpsResult::LifeTonic cast;
-        double next, end;
-    };
-    std::vector<ActiveTonic> tonics_;
+    std::vector<double> nextLoss_, nextGain_;   // for LifeLoad::rates, each one's next time
+    bool low_ = true;               // at Low Life when last looked at: the start is no fall into it
+    double enteredUntil_ = -1.0;
 };
 } // namespace
 
@@ -173,7 +226,13 @@ LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
         if (chunk > 0 && std::abs(average - last) <= kSettled * sim.top()) break;
         last = average;
     }
-    return averages(tot);
+    LifeSwing out = averages(tot);
+    if (load.lowWindow > 0.0) {   // falls come seconds apart, at any rate: counted over longer than a stretch
+        tot = {};
+        sim.run(load, 12 * kChunkSteps, tot);
+        out.enteredShare = averages(tot).enteredShare;
+    }
+    return out;
 }
 
 // The Berserk cycle: the build-up (`a`, `secondsA` long) then Berserk (`b`, `secondsB`), over and over, as one swing.
@@ -204,10 +263,9 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
 }
 
 std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
-                                 double seconds, int fps, double firstA,
-                                 const std::vector<SkillDpsResult::LifeTonic>& tonics) {
+                                 double seconds, int fps, double firstA) {
     std::vector<double> out;
-    LifeSim sim(d, tonics);
+    LifeSim sim(d);
     const auto frames = static_cast<std::size_t>(std::max(0L, std::lround(seconds * fps)));
     auto steps = [](double s) { return s > 0.0 ? std::max(1, static_cast<int>(std::lround(s / kStep))) : 0; };
     const std::pair<const LifeLoad*, int> parts[] = {{&a, steps(secondsA)}, {&b, steps(secondsB)}};

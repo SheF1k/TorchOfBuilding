@@ -45,6 +45,11 @@ struct SheetStat {
     std::vector<SheetSource> sources;
 };
 
+// The Sheet section of the hero trait's own figures (Special Ammo chance, Rampage uptime, ...).
+inline constexpr const char* kHeroTraitGroup = "Hero Trait Effects";
+// And of The Three Saints' (a tester's request, 2026-12-23): each element's levels and how often it is picked.
+inline constexpr const char* kSaintsGroup = "The Three Saints";
+
 struct BerserkParts;
 
 // A combat state that builds up from a cold start (the Dummy tab's Cold Start, owner 2026-11-09,
@@ -130,6 +135,8 @@ struct LifeLoad;
 struct SkillDpsResult {
     std::vector<ComponentDps> components;
     std::vector<SheetStat> sheet;   // character-sheet totals for the main skill, in display order
+    std::vector<SheetStat> gearStats;    // a worn legendary's own figures, shown the same way (kSaintsGroup)
+    std::vector<SheetStat> traitStats;   // the hero trait's own figures, for the results panel; the sheet ends with them too
     DamageByType sheetRanges{};     // attacks: the main hand's hit per type at 100% weapon damage, before crit and the enemy
     std::vector<AilmentDps> ailments;
     // Vendetta's Sting: the gap between Vendetta casts and the time one takes (s), 0 without it.
@@ -143,6 +150,7 @@ struct SkillDpsResult {
     int endlessCasts = 0;
     double hitDps = 0.0;        // dps = hitDps + ailment DPS + reapingDps + explosionDps + deteriorationDps (+ illOmenDps)
     double reapingDps = 0.0;
+    double bombThrowsPerSecond = 0.0;   // Escapist's
     double reapsPerSecond = 0.0;   // reaps a second from every source (the next pass's Blur gains from Reaping)
     // Blur gained on Reaping, from the reaps' own timing (Ailments.cpp blurOnReaps; 0: not worked out): its time
     // average, its average when each reap lands, and the seconds between Blur coming back.
@@ -199,6 +207,9 @@ struct SkillDpsResult {
     // The main skill's Life costs (skillCosts): a flat Life cost per cast (Life points), and "consumes X% of current Life"
     // per cast and per second (%). Seething Silhouette's Life swing reads them (owner, 2026-11-09).
     double lifeCostPerCast = 0.0, lifeConsumedPerCast = 0.0, lifeConsumedPerSecond = 0.0;
+    double minionAttacksPerSecond = 0.0;       // every Minion of the skill's together
+    double summonUsesPerSecond = 0.0;          // the Summon Skill itself, in a settled fight
+    double whimsyExplosionsPerSecond = 0.0;    // Escapist's (SpellBurst.cpp)
     double manaConsumedPerSecond = 0.0;        // the main skill's Mana costs a second ("for every 10% Mana consumed")
     std::vector<std::string> enemyAilments;     // the ailments on the enemy ("Ignite", "Numbed", ...), for the next pass
     double focusDps = 0.0;      // Focus skills' strikes (Acute Strike, Glacial Spikes, ...), in dps
@@ -208,11 +219,16 @@ struct SkillDpsResult {
     double uncappedDps = 0.0;       // dps before the game's damage cap (equal unless Config "damage cap" lowers dps)
     double averageHit = 0.0;        // one projectile, after every factor
     double castsPerSecond = 0.0;
+    double usedShare = 1.0;   // of those, the casts you use yourself, not triggered ones ("when using a skill")
     double atMaxPartHitsPerSecond = 0.0;   // a Beam's at-max part (Fire Explosion, Icy Blade): its hits a second
     double shadowHitsPerSecond = 0.0;   // Shadows' hits a second (Thunder Spike: Numb's chance rolls on them)
     double magusEnhancedPerSecond = 0.0;   // a Spirit Magus' Enhanced Skill uses a second (each Magus)
     double magusUltimatePerSecond = 0.0;   // its Ultimates a second
     double magusUsesPerSecond = 0.0;       // all its skill uses a second (Savage Growth counts them)
+    // Divineshot's magazine reads these with every buff and value the calculation works out in (skills that consume ammo
+    // only): the larger of the increased Attack and Cast Speed (%), the increased Projectile Speed (%), and what
+    // multiplies Magic Shot's duration.
+    double ammoSpeedBonus = 0.0, ammoProjectileSpeed = 0.0, magicShotDuration = 1.0;
     double hitsPerCast = 0.0;       // after shotgun falloff
     double tangles = 1.0;
     double projectiles = 1.0;       // whole projectiles per cast or attack
@@ -254,6 +270,7 @@ struct SkillDpsResult {
     double tripleDamageChance = 0.0;     // rolled before Double Damage (owner, 2026-11-03)
     double quadrupleShare = 0.0;         // of the Double Damage hits, the share that deal Quadruple instead
     double deteriorationStacksPerSecond = 0.0;
+    double erosionTakenFromMinions = 0.0;   // Bleak Grass' stacks on the enemy: % additional Erosion Damage taken, on average
     double cappedWindows = 0.0;     // share of 0.2 s windows over the damage cap (Config "damage cap per window")
     // A Combo skill's hits in their order (comboAttack), so the window cap plays a Starter and a Finisher at their own
     // sizes. Each stage's `damage` is one attack's average (crit and Double Damage in); chains of `chains` attacks walk
@@ -285,6 +302,9 @@ struct SkillDpsResult {
         std::vector<std::pair<double, double>> chances;
     };
     BarrageWaves barrageWaves;
+    // Charges held in town (Lightning Storm's "+1 Max Charges"): a Cold Start's casts beside the first, `openingGap` s apart.
+    int openingCasts = 0;
+    double openingGap = 0.0;
     double unfiredBolts = 0.0;
     double multistrikeAttacks = 1.0;     // expected attacks per Multistrike chain (1 = no Multistrike)
     double demolisherEvery = 0.0;        // seconds between Demolisher Charges gained (0: none)
@@ -311,12 +331,6 @@ struct SkillDpsResult {
     std::vector<DpsFactor> factors; // every multiplier on the hit, for breakdowns and tests
     Breakdown breakdown;
     Defences defences;   // Max Life, Mana, Energy Shield and seals (not shown in the app yet)
-    struct LifeTonic {
-        double every, duration, percent;  // seconds between casts, seconds per effect, % Max Life per effect
-        bool persistsAtFullLife = false;
-        bool instant = false;   // all of `percent` at each cast
-    };
-    std::vector<LifeTonic> lifeTonics;
 };
 
 // Rehan's Berserk cycle, part by part (calculateMainSkillDps), for the Dummy simulator (tob/Dummy.h): the build-up's

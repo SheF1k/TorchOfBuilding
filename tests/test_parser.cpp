@@ -826,11 +826,11 @@ TEST_CASE("Skill-card and legendary wordings of Frostbite, Numbed and Paralysis"
 
 TEST_CASE("Defence and utility lines have no DPS effect, unless they mention damage") {
     for (const char* line : {"Taunts Nearby enemies.",
-                             "+15 Defensive Skill Level", "Gains max stacks of Deflection on Evade",
-                             "+12% Evade upper limit", "You lose 1 stack(s) of Fortify when a skill is cast",
-                             "Reverse Knocks Back enemies every 0.3s", "+3 Max Restoration Skill Charges",
-                             "Restoration Skills: +20% Restoration Effect", "+10% Bond gaining speed",
-                             "+10% Projectile Size", "+20% Projectile Range", "Cannot block Attacks",
+                             "+15 Defensive Skill Level",
+                             "You lose 1 stack(s) of Fortify when a skill is cast",
+                             "Reverse Knocks Back enemies every 0.3s",
+                             "+10% Bond gaining speed",
+                             "+10% Projectile Size", "+20% Projectile Range",
                              "+120 Fire Damage Reflection",
                              }) {
         INFO(line);
@@ -1079,8 +1079,9 @@ TEST_CASE("Blessing sources: dummy-test triggers count, others are recognised wi
     CHECK(mobility.conditions[0].flag == "used mobility skill recently");
     CHECK(parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s if you have Blocked recently").mods.at(0).stat ==
           "TenacityBlessingSourceOffDummy");
-    CHECK(parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s when having Barrier").mods.at(0).stat ==
-          "TenacityBlessingSourceOffDummy");
+    const ParseResult barrier = parseModLine("Gains 1 stack(s) of Tenacity Blessing every 1 s when having Barrier");
+    CHECK(barrier.mods.at(0).stat == "TenacityBlessingSource");
+    CHECK(barrier.mods.at(0).conditions.at(0).flag == "barrier is active");
     CHECK(parseModLine("After taking a hit, gains 1 stack of Tenacity Blessing every 0.25 s for 2 s").mods.at(0).stat ==
           "TenacityBlessingSourceOffDummy");
     // Sources that need something else in the build.
@@ -1211,8 +1212,8 @@ TEST_CASE("Block: chance lines parse, block triggers are inert (the dummy never 
     CHECK(ronin.mods[1].stat == "AttackBlock");
     CHECK(ronin.mods[1].value == -30.0);
     for (const Mod& mod : ronin.mods) CHECK(mod.conditions.at(0).flag == "dual wielding");
-    for (const char* line : {"Counterattack triggered on Block", "Paralyze enemies Nearby when Blocking",
-                             "You take 500 Secondary Physical Damage when Blocking"}) {
+    CHECK(parseModLine("You take 500 Secondary Physical Damage when Blocking").mods.at(0).group == "damage|flat|Block|0");
+    for (const char* line : {"Counterattack triggered on Block", "Paralyze enemies Nearby when Blocking"}) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         CHECK(r.ok);
@@ -1220,9 +1221,8 @@ TEST_CASE("Block: chance lines parse, block triggers are inert (the dummy never 
     }
 }
 
-TEST_CASE("Physique is cosmetic and Fortitude defensive; a line's other parts still count") {
-    for (const char* line : {"Enlarges Physique by 20%", "+10% Physique while the skill lasts",
-                             "Gains a stack of Fortitude when using a Melee Skill", "+2 Max Fortitude Stacks"}) {
+TEST_CASE("Physique is cosmetic; a line's other parts still count") {
+    for (const char* line : {"Enlarges Physique by 20%", "+10% Physique while the skill lasts"}) {
         INFO(line);
         const ParseResult r = parseModLine(line);
         CHECK(r.ok);
@@ -1757,16 +1757,8 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "+100% chance to gain Blur when evading",
           "+10% chance to be Traumatized when hit by a Cursed enemy",
           "+10% chance to Wilt when you are hit by a Cursed enemy",
-          "+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s",
           "Gains 1 stack(s) of buff for every 20% of Max Life lost to damage",
-          "When hit while having at least 10 stack(s) of Agility Blessing, consumes 10 stack(s) of Agility Blessing instead of losing Deflection. Interval: 3 s",
-          "Effects of Control Effects received +50%",
-          "-30% Ignite Effect received",
-          "-45% Numbed Effect received",
-          "-45% Paralysis Effect received",
-          "-100% Ignite Effect received",
           "Inflicts Trauma that deals 100 Damage on yourself on Critical Strike",
-          "Takes 10 True Damage every 0.1s",
           "+180% Warcry Area",
           "-25% additional Explosion Area for the supported skill",
           "+10% base radius for each explosion",
@@ -1807,16 +1799,12 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "After being teleported, all Spirit Magus will switch targets to the enemies with the highest Rarity within 5m.",
           "Moves in the target direction when casting Dark Gate",
           "The supported skill cannot change directions",
-          "Gains immunity to Elemental Ailment for 4 s after casting the supported skill",
-          "Gains immunity to Wilt and Trauma for 4 s after casting the supported skill",
           "Elemental Shield Absorption Rate: 100%",
           "Elemental Shield is restored 8s after it is broken",
           "You gain an Elemental Shield that absorbs up to 2500 Elemental Damage",
           "Creates a bastion centered on you. You take -20% additional damage from enemies outside the bastion",
           "Affected allies take -5% additional Elemental Damage while this skill lasts",
-          "Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts",
           "Blocking is not guaranteed",
-          "When they differ, the higher one gains Lucky Block",
           "After revealing a Bounty Order, gains 2 chance(s) to refresh Bounty Orders",
           "During the Surgical Preparation phase, Surgical Instrument refresh attempts +2 (takes effect immediately after entering the Surgical Preparation phase)",
           "In the Paint phase of each round, you gain 2 Brushstroke Effect refresh attempt(s). (Only takes effect if you are carrying this Pactspirit)",
@@ -2602,15 +2590,28 @@ TEST_CASE("Profane, Repentance, Hammer of Ash: Upheaval and the pummel line pars
 }
 
 TEST_CASE("Damage lines no rule reads are reported, not passed over for a word in them") {
-    for (const char* line : {"For every Temporary Life equal to 5% of Base Max Life or Temporary Mana equal to Base Max Mana, +3% additional "
-                             "damage, up to +25%",
-                             "For every 100 Mana sealed, +1% additional damage for the supported skill, up to +53% additional damage",
-                             "+48% additional damage dealt to enemies in the center of Self-Destruct Protocol activated by Minions summoned "
-                             "by the supported skill"})
-        CHECK_FALSE(parseModLine(line, "test").ok);
+    // Elixir of Immortality's is read since 2026-12-25 (test_build_defences.cpp); one like it that no rule knows still is not.
+    CHECK_FALSE(parseModLine("For every Temporary Life equal to 5% of Base Max Life, +3% additional damage for allies, up to +25%", "test").ok);
     // Thunder Slash: Blade Cluster's extra Steep Strikes never hit the same enemy (owner, 2026-12-10).
     CHECK(parseModLine("Generates 2 additional Steep Strikes when the supported skill launches a Steep Strike", "test").inert);
     // What enemies deal and what you take stays without effect on damage.
     CHECK(parseModLine("-12% additional damage dealt by Blinded enemies", "test").inert);
-    CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").inert);
+    CHECK(parseModLine("-9% additional damage taken when any Minion exists (up to -60% additional damage)", "test").mods.at(0).stat == "ElixirTakenLess");
+}
+
+TEST_CASE("Defence lines read whole keep their conditions, ranges and a core talent's name in front") {
+    CHECK(parseModLine("[Shell] Your Max Life is set to 100").mods.at(0).type == ModType::Override);
+    CHECK(parseModLine("[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance").mods.at(0).stat ==
+          "AvoidElementalAilmentsPerErosion");
+    CHECK(parseModLine("Immune to Ignite Damage").mods.at(0).stat == "ImmuneToIgniteDamage");   // not a map's Scorch
+    CHECK(parseModLine("+12% Evade upper limit").mods.at(0).stat == "MaxEvade");
+    CHECK(parseModLine("Cannot block Attacks").mods.at(0).stat == "CannotBlockAttacks");
+    CHECK(parseModLine("[Determined] Upon taking fatal damage, you have a 50% chance to keep at least 1 Life").mods.at(0).stat == "FatalSave");
+    CHECK(parseModLine("12% of damage taken is transferred to a random Minion, and 25% chance for enemies to explode when defeated by Minions' "
+                       "Attacks or Spells, dealing True Damage equal to 250% of their Max Life to enemies within a 6m radius")
+              .mods.at(0).stat == "TakenToMinion");
+    CHECK(parseModLine("Immune to Trauma while Fervor is active").mods.at(0).stat == "ImmuneToTrauma");
+    CHECK(parseModLine("Immune to Trauma while Fervor is active").mods.at(0).conditions.at(0).flag == "fervor");
+    CHECK(parseModLine("Potent Resistance : +5% Max Elemental and Erosion Resistances to affected allies while this skill lasts").mods.at(0).stat ==
+          "MaxFireResistance");
 }

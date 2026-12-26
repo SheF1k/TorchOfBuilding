@@ -53,6 +53,7 @@ void CalcContext::addTurbulence() {
     const double bonus = base("TurbulenceRecordBonus");
     r.turbulenceDps = dot * record / 100.0 * (1.0 + bonus / 100.0);
     r.dps += r.turbulenceDps;
+    traitStat(r, "Twisted Spacetime records", std::format("{:.4g}%", record * (1.0 + bonus / 100.0)), {{"Of Damage Over Time and Reaping", ""}});
     r.breakdown.add("Spacetime Turbulence", std::format("{:g}% of {:.4g} DoT and Reaping DPS, +{:g}% recorded: {:.4g} True DPS",
                                                         record, dot, bonus, r.turbulenceDps));
 }

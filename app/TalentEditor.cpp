@@ -1,4 +1,6 @@
 #include "TalentEditor.h"
+#include "Keywords.h"
+#include "Lang.h"
 #include "CheckColour.h"
 #include "GameImages.h"
 #include "GearView.h"
@@ -56,6 +58,16 @@ namespace {
 QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 // --- The hover card, as the game's talent cards (owner, 2026-11-08) -------------------------------------------
+// The words of the English texts the build and the boards hold, as shown.
+QString coreShown(const QString& name) { return name == "Replacement core talent" ? TalentEditor::tr("Replacement core talent") : lang::name(name); }
+// A core talent's line, or one a prism's mutation adds to it (coreCards).
+QString modShown(const QString& line) {
+    const QString prism = "Prism: ";
+    return line.startsWith(prism) ? TalentEditor::tr("Prism: ") + prismLine(line.mid(prism.size())) : lang::line(line);
+}
+// How the one problem that is only a reminder starts.
+QString levelRequired() { return TalentEditor::tr("Level required:"); }
+
 // A dark card: the talent's kind in tan with its points ("3/3") on the right, a thin rule with a diamond, then its
 // lines at the allocated points and, below "Next level", at one more point (the game shows a line times its points:
 // Goddess of Hunting's +3% Attack and Cast Speed reads +9% at 3/3). The app's own notes (reflection, prism area,
@@ -65,6 +77,7 @@ struct TalentCard {
     struct Block {
         QString label;   // "Next level", or empty
         QStringList lines;
+        bool names = false;   // the lines are core talents' English names
         QStringList prism;   // what an Ethereal Prism's area adds, after the lines in the game's blue-violet
     };
     QString title, counter;
@@ -135,11 +148,11 @@ public:
         int want = QFontMetrics(head).horizontalAdvance(card.title + "    " + card.counter);
         for (const auto& b : card.blocks)
             for (const QStringList* list : {&b.lines, &b.prism})
-                for (const QString& l : *list) want = std::max(want, QFontMetrics(body).horizontalAdvance(l));
+                for (const QString& l : *list) want = std::max(want, QFontMetrics(body).horizontalAdvance(b.names ? lang::name(l) : l));
         const int inner = std::clamp(want + 4, 190, 340);
         setFixedWidth(inner + 32);
         auto label = [&](const QString& text, const QString& style, int px, Qt::TextFormat format = Qt::PlainText) {
-            auto* l = new QLabel(text);
+            auto* l = new keywords::Label(text);
             l->setTextFormat(format);
             l->setWordWrap(true);
             l->setStyleSheet(style + QString(" font-size: %1px; background: transparent;").arg(px));
@@ -147,7 +160,9 @@ public:
         };
         auto* top = new QHBoxLayout;
         top->setSpacing(12);
-        top->addWidget(label(card.title, "color: #c9a57c;", 16), 1, Qt::AlignVCenter);
+        keywords::Label* title = label(card.title, "color: #c9a57c;", 16);
+        title->setName();
+        top->addWidget(title, 1, Qt::AlignVCenter);
         if (!card.counter.isEmpty()) {
             QLabel* counter = label(card.counter, "color: #f2f2f2;", 16);
             counter->setWordWrap(false);
@@ -164,7 +179,11 @@ public:
         for (std::size_t i = 0; i < card.blocks.size(); ++i) {
             if (i > 0) v->addSpacing(4);
             if (!card.blocks[i].label.isEmpty()) v->addWidget(label(card.blocks[i].label, "color: #8c8d92;", 13));
-            for (const QString& l : card.blocks[i].lines) v->addWidget(label(l, "color: #ececec;", 14));
+            for (const QString& l : card.blocks[i].lines) {
+                keywords::Label* line = label(card.blocks[i].names ? lang::name(l) : l, "color: #ececec;", 14);
+                if (card.blocks[i].names) line->setWhole(keywords::core(l));
+                v->addWidget(line);
+            }
             for (const QString& l : card.blocks[i].prism) v->addWidget(label(l, "color: #9ea8f4;", 14));
         }
         if (!card.notes.isEmpty()) {
@@ -190,7 +209,7 @@ public:
             at.moveLeft(std::max(at.left(), area.left()));
             at.moveTop(std::max(at.top(), area.top()));
         }
-        move(at.topLeft());
+        move(keywords::place(this, at.topLeft(), size()));
         setUpdatesEnabled(true);
         show();
         raise();
@@ -203,6 +222,7 @@ private:
         setObjectName("talentCard");
         setAttribute(Qt::WA_ShowWithoutActivating);
         roundHoverCard(this);
+        keywords::holdable(this);
         setStyleSheet("#talentCard { border-radius: " + QString::number(theme::radius()) + "px; border: 1px solid #44454b; background: qlineargradient(x1:0, y1:0, x2:0, "
                       "y2:1, stop:0 #232428, stop:1 #1c1d21); }");
         auto* outer = new QVBoxLayout(this);
@@ -358,7 +378,7 @@ QStringList dropUnreachableCores(nlohmann::json& panel, const nlohmann::json& bo
     const int total = panelTotal(panel);
     for (const auto& c : panel.value("core", nlohmann::json::array())) {
         const int need = coreNeed(board, c.get<std::string>());
-        if (total < need) removed << QString("%1 (needs %2 points)").arg(qs(c.get<std::string>())).arg(need);
+        if (total < need) removed << TalentEditor::tr("%1 (needs %2 points)").arg(lang::name(qs(c.get<std::string>()))).arg(need);
         else kept.push_back(c);
     }
     panel["core"] = kept;
@@ -376,7 +396,7 @@ QStringList missingCores(const nlohmann::json& panel, const nlohmann::json& boar
     if (!mainGod && !tiers.empty()) tiers = {*tiers.begin()};
     for (int need : tiers)
         if (total >= need && (mainGod ? !chosen.contains(need) : chosen.empty()))
-            out << QString("Core talent in %1 not selected (%2-point tier)").arg(qs(board.value("name", ""))).arg(need);
+            out << TalentEditor::tr("Core talent in %1 not selected (%2-point tier)").arg(lang::name(qs(board.value("name", "")))).arg(need);
     return out;
 }
 
@@ -384,7 +404,7 @@ QStringList missingCores(const nlohmann::json& panel, const nlohmann::json& boar
 // linked prerequisites (fully allocated), core talents.
 QStringList panelProblems(const nlohmann::json& board, const nlohmann::json& panel, bool mainGod) {
     QStringList out;
-    const QString name = qs(board.value("name", ""));
+    const QString name = lang::name(qs(board.value("name", "")));
     const auto alloc = allocation(panel);
     const auto prism = prismSlot(panel);
     const auto inverse = inverseSlot(panel);
@@ -401,44 +421,44 @@ QStringList panelProblems(const nlohmann::json& board, const nlohmann::json& pan
         if (points <= 0) continue;
         const auto [col, row] = cell;
         if (cell == prism || cell == inverse) {
-            out << QString("%1: points in the %2 slot (column %3, row %4)")
-                       .arg(name, cell == prism ? "prism" : "Inverse Image").arg(col + 1).arg(row + 1);
+            out << TalentEditor::tr("%1: points in the %2 slot (column %3, row %4)")
+                       .arg(name, cell == prism ? TalentEditor::tr("Prism") : lang::name("Inverse Image")).arg(col + 1).arg(row + 1);
             continue;
         }
         const nlohmann::json* n = shownNode(board, panel, col, row);
         if (!n) {
-            out << QString("%1: no talent at column %2, row %3").arg(name).arg(col + 1).arg(row + 1);
+            out << TalentEditor::tr("%1: no talent at column %2, row %3").arg(name).arg(col + 1).arg(row + 1);
             continue;
         }
-        const QString talent = QString("column %1, row %2").arg(col + 1).arg(row + 1);
+        const QString talent = TalentEditor::tr("column %1, row %2").arg(col + 1).arg(row + 1);
         const int max = effectiveMax(panel, *n, col, row);
-        if (points > max) out << QString("%1: too many points in %2 (%3 of %4)").arg(name, talent).arg(points).arg(max);
+        if (points > max) out << TalentEditor::tr("%1: too many points in %2 (%3 of %4)").arg(name, talent).arg(points).arg(max);
         int left = 0;
         for (int c = 0; c < col; ++c) left += byCol[c];
         if (left < requiredPoints(panel, *n, col, row))
-            out << QString("%1: not enough points for column %2 (needs %3 in earlier columns, has %4)")
+            out << TalentEditor::tr("%1: not enough points for column %2 (needs %3 in earlier columns, has %4)")
                        .arg(name).arg(col + 1).arg(requiredPoints(panel, *n, col, row)).arg(left);
         if (noPrerequisites(panel, *n, col, row)) continue;
         for (const auto& link : board.value("links", nlohmann::json::array()))
             if (link["to"][0] == col && link["to"][1] == row &&
                 std::pair{link["from"][0].get<int>(), link["from"][1].get<int>()} != inverse &&
                 !linkFromReflected(board, panel, link["from"][0], link["from"][1]) && !full(link["from"][0], link["from"][1]))
-                out << QString("%1: %2 needs column %3, row %4 fully allocated")
+                out << TalentEditor::tr("%1: %2 needs column %3, row %4 fully allocated")
                            .arg(name, talent).arg(link["from"][0].get<int>() + 1).arg(link["from"][1].get<int>() + 1);
     }
     const int total = panelTotal(panel);
     const auto cores = panel.value("core", nlohmann::json::array());
-    if (cores.size() > (mainGod ? 2u : 1u)) out << QString("%1: too many core talents").arg(name);
+    if (cores.size() > (mainGod ? 2u : 1u)) out << TalentEditor::tr("%1: too many core talents").arg(name);
     std::set<int> thresholds;
     for (const auto& c : cores)
         for (const auto& option : board["core_talents"])
             if (option.value("name", "") == c.get<std::string>()) {
                 const int need = option.value("required_points", 24);
                 if (total < need)
-                    out << QString("%1: not enough points for core talent %2 (needs %3, has %4)")
-                               .arg(name, qs(c.get<std::string>())).arg(need).arg(total);
+                    out << TalentEditor::tr("%1: not enough points for core talent %2 (needs %3, has %4)")
+                               .arg(name, lang::name(qs(c.get<std::string>()))).arg(need).arg(total);
                 if (mainGod && !thresholds.insert(need).second)
-                    out << QString("%1: two core talents from the %2-point tier (pick one at 12 and one at 24)").arg(name).arg(need);
+                    out << TalentEditor::tr("%1: two core talents from the %2-point tier (pick one at 12 and one at 24)").arg(name).arg(need);
             }
     return out;
 }
@@ -1114,7 +1134,7 @@ public:
             column->setSpacing(10);
             QString name;
             for (const auto& b : boards)
-                if (b.value("slug", "") == god) name = QString::fromStdString(b.value("name", god));
+                if (b.value("slug", "") == god) name = lang::name(QString::fromStdString(b.value("name", god)));
             auto* title = new QLabel(name);
             title->setAlignment(Qt::AlignHCenter);
             title->setWordWrap(true);
@@ -1136,23 +1156,24 @@ public:
                 b->setCursor(Qt::PointingHandCursor);
                 QString boardName = QString::fromStdString(slug);
                 for (const auto& bd : boards)
-                    if (bd.value("slug", "") == slug) boardName = QString::fromStdString(bd.value("name", slug));
+                    if (bd.value("slug", "") == slug) boardName = lang::name(QString::fromStdString(bd.value("name", slug)));
                 // Its hover: the panel's name and emblem, what kind of panel it is and its core talents.
                 TalentCard card;
                 card.title = boardName;
                 card.picture = boardImage(slug);
                 card.pictureSize = 72;
                 TalentCard::Block kind;
-                kind.lines << (slug == god ? QString("Base Talent Panel") : "Advanced Talent Panel of " + name);
+                kind.lines << (slug == god ? TalentEditor::tr("Base Talent Panel") : TalentEditor::tr("Advanced Talent Panel of %1").arg(name));
                 card.blocks.push_back(kind);
                 if (const nlohmann::json* bd = findBoard(boards, slug); bd && bd->contains("core_talents")) {
                     TalentCard::Block cores;
-                    cores.label = "Core Talents";
+                    cores.label = TalentEditor::tr("Core Talents");
+                    cores.names = true;
                     for (const auto& c : (*bd)["core_talents"]) cores.lines << QString::fromStdString(c.value("name", ""));
                     if (!cores.lines.isEmpty()) card.blocks.push_back(cores);
                 }
-                if (usedHere) card.notes << "On another Talent Page";
-                else if (!can) card.notes << "Not available on this Talent Page";
+                if (usedHere) card.notes << TalentEditor::tr("On another Talent Page");
+                else if (!can) card.notes << TalentEditor::tr("Not available on this Talent Page");
                 cards_[b] = card;
                 b->installEventFilter(this);
                 b->setStyleSheet("QToolButton { border: none; background: transparent; } QToolButton:hover { background: "
@@ -1189,13 +1210,13 @@ public:
         v->addStretch(1);
         auto* foot = new QHBoxLayout;
         foot->addStretch(1);
-        auto* caption = new QLabel(row == 0 ? "Select a Base Talent Panel" : row == 1 ? "Select an Advanced Talent Panel" : "Select any Talent Panel");
+        auto* caption = new QLabel(row == 0 ? TalentEditor::tr("Select a Base Talent Panel") : row == 1 ? TalentEditor::tr("Select an Advanced Talent Panel") : TalentEditor::tr("Select any Talent Panel"));
         caption->setStyleSheet("QLabel { color: #d8dce4; font-size: 16px; padding: 6px 60px; background: qlineargradient(x1:0, y1:0, "
                                "x2:1, y2:0, stop:0 rgba(10,14,22,0), stop:0.2 rgba(10,14,22,170), stop:0.8 rgba(10,14,22,170), "
                                "stop:1 rgba(10,14,22,0)); }");
         foot->addWidget(caption);
         if (!current.empty()) {
-            auto* cancel = new QPushButton("Cancel");
+            auto* cancel = new QPushButton(TalentEditor::tr("Cancel"));
             cancel->setObjectName("pickCancel");
             glassButton(cancel);
             connect(cancel, &QPushButton::clicked, this, [this] {
@@ -1278,7 +1299,7 @@ protected:
             g.setFont(f);
             g.setPen(QColor(232, 233, 236));
             g.drawText(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), Qt::AlignCenter,
-                       isEnabled() ? QString("%1/%2").arg(std::min(points, need)).arg(need) : QString("Core"));
+                       isEnabled() ? QString("%1/%2").arg(std::min(points, need)).arg(need) : TalentEditor::tr("Core"));
         }
         // The badge with the points it needs, at the lower left.
         const double br = std::max(9.0, r * 0.3);
@@ -1302,7 +1323,7 @@ public:
     CoreDialog(const std::vector<const nlohmann::json*>& options, const QString& current, int pagePoints, const QColor& accent,
                const std::string& board, const std::function<QString(const QString&)>& dpsLine, QWidget* parent)
         : QDialog(parent) {
-        setWindowTitle("Core talent");
+        setWindowTitle(TalentEditor::tr("Core talent"));
         setStyleSheet("QDialog { background: #14161b; } QLabel { color: #e8e8e8; }");
         auto* outer = new QVBoxLayout(this);
         auto* cards = new QHBoxLayout;
@@ -1320,7 +1341,7 @@ public:
                                     .arg(chosen ? "#25361f" : "#1b1d22", chosen ? "#6cf04a" : "#8a7440")
                                     .arg(theme::radius()));
             auto* v = new QVBoxLayout(card);
-            auto* orb = new QLabel(name.left(1));
+            auto* orb = new QLabel(coreShown(name).left(1));
             orb->setFixedSize(64, 64);
             orb->setAlignment(Qt::AlignCenter);
             orb->setStyleSheet(QString("QLabel { border-radius: 32px; border: 3px solid #c9ced6; color: white; font-size: 26px;"
@@ -1333,7 +1354,7 @@ public:
                 orb->setStyleSheet("QLabel { border: none; background: transparent; }");
             }
             v->addWidget(orb, 0, Qt::AlignHCenter);
-            auto* title = new QLabel(name);
+            auto* title = new QLabel(coreShown(name));
             title->setStyleSheet("QLabel { font-size: 17px; font-weight: bold; }");
             v->addWidget(title);
             auto* rule = new QFrame;
@@ -1341,8 +1362,8 @@ public:
             rule->setStyleSheet("color: #55585f");
             v->addWidget(rule);
             QStringList mods;
-            for (const auto& m : option->value("mods", nlohmann::json::array())) mods << qs(m.get<std::string>());
-            auto* text = new QLabel(mods.join("\n"));
+            for (const auto& m : option->value("mods", nlohmann::json::array())) mods << modShown(qs(m.get<std::string>()));
+            auto* text = new keywords::Label(mods.join("\n"));
             text->setWordWrap(true);
             text->setStyleSheet("QLabel { color: #c8ccd4; font-size: 14px; }");
             v->addWidget(text);
@@ -1356,15 +1377,15 @@ public:
             }
             v->addStretch(1);
             if (chosen) {
-                auto* done = new QLabel("Selected");
+                auto* done = new QLabel(TalentEditor::tr("Selected"));
                 done->setStyleSheet("QLabel { color: #8cf06a; font-size: 16px; }");
                 v->addWidget(done, 0, Qt::AlignHCenter);
             } else if (pagePoints < need) {
-                auto* locked = new QLabel(QString("Needs %1 points on this page").arg(need));
+                auto* locked = new QLabel(TalentEditor::tr("Needs %1 points on this page").arg(need));
                 locked->setStyleSheet("QLabel { color: #8a8e96; }");
                 v->addWidget(locked, 0, Qt::AlignHCenter);
             } else {
-                auto* select = new QPushButton("Select");
+                auto* select = new QPushButton(TalentEditor::tr("Select"));
                 select->setObjectName(name);
                 select->setStyleSheet("QPushButton { color: #15171c; font-size: 16px; font-weight: bold; padding: 6px 30px; border: none;"
                                       " background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #c9b6e4, stop:1 #e6d9c0); }"
@@ -1383,14 +1404,14 @@ public:
         auto* buttons = new QHBoxLayout;
         buttons->addStretch(1);
         if (!current.isEmpty()) {
-            auto* remove = new QPushButton("Remove core talent");
+            auto* remove = new QPushButton(TalentEditor::tr("Remove core talent"));
             connect(remove, &QPushButton::clicked, this, [this] {
                 chosen_.clear();
                 accept();
             });
             buttons->addWidget(remove);
         }
-        auto* cancel = new QPushButton("Cancel");
+        auto* cancel = new QPushButton(TalentEditor::tr("Cancel"));
         connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
         buttons->addWidget(cancel);
         outer->addLayout(buttons);
@@ -1400,6 +1421,50 @@ public:
 private:
     QString chosen_;
 };
+
+std::vector<TalentEditor::Cell> TalentEditor::cells(const nlohmann::json& board, const nlohmann::json& panel) {
+    std::vector<Cell> out;
+    std::map<std::pair<int, int>, int> index;
+    const auto prism = prismSlot(panel), inverse = inverseSlot(panel);
+    for (int c = 0; c < kCols; ++c)
+        for (int r = 0; r < kRows; ++r) {
+            const std::pair at{c, r};
+            const nlohmann::json* n = at == prism || at == inverse ? nullptr : shownNode(board, panel, c, r);
+            if (!n) continue;
+            Cell cell{c, r, effectiveMax(panel, *n, c, r), requiredPoints(panel, *n, c, r), -1};
+            if (!noPrerequisites(panel, *n, c, r))
+                for (const auto& link : board.value("links", nlohmann::json::array())) {
+                    const std::pair from{link["from"][0].get<int>(), link["from"][1].get<int>()};
+                    if (link["to"][0] == c && link["to"][1] == r && from != prism && from != inverse &&
+                        !linkFromReflected(board, panel, from.first, from.second))
+                        cell.after = index.at(from);   // the column before: made already
+                }
+            index[at] = static_cast<int>(out.size());
+            out.push_back(cell);
+        }
+    return out;
+}
+
+std::vector<std::vector<std::string>> TalentEditor::cores(const nlohmann::json& board, int page) {
+    std::vector<std::vector<std::string>> out(page == 0 ? 2 : 1);
+    for (const auto& c : board["core_talents"])
+        out[page == 0 && c.value("required_points", 24) >= 24 ? 1 : 0].push_back(c.value("name", ""));
+    return out;
+}
+
+int TalentEditor::coreNeeds(const nlohmann::json& board, const std::string& core) { return coreNeed(board, core); }
+
+std::vector<std::string> TalentEditor::otherPanels(const nlohmann::json& talents, int page) {
+    std::vector<std::string> out;
+    if (page < 1 || talents.empty()) return out;
+    std::set<std::string> used;
+    for (const auto& t : talents) used.insert(t.value("board", ""));
+    for (const auto& [god, list] : professions())
+        if (page > 1 || god == talents[0].value("board", ""))
+            for (const std::string& slug : list)
+                if (!used.contains(slug)) out.push_back(slug);
+    return out;
+}
 
 QStringList TalentEditor::problems(const nlohmann::json& build, const nlohmann::json& boards) {
     QStringList out;
@@ -1415,19 +1480,19 @@ QStringList TalentEditor::problems(const nlohmann::json& build, const nlohmann::
         if (slug.empty()) continue;
         const nlohmann::json* board = findBoard(boards, slug);
         if (!board) {
-            out << QString("Row %1: unknown panel %2").arg(r + 1).arg(qs(slug));
+            out << tr("Row %1: unknown panel %2").arg(r + 1).arg(lang::name(qs(slug)));
             continue;
         }
-        const QString page = QString("Talent Page %1").arg(r + 1);
-        if (r == 0 && !isGod(slug)) out << page + " must be a god";
+        const QString page = tr("Talent Page %1").arg(r + 1);
+        if (r == 0 && !isGod(slug)) out << tr("%1 must be a god").arg(page);
         if (r == 0) god = slug;
         if (r == 1 && (!professions().contains(god) ||
                        std::ranges::find(professions().at(god), slug) == professions().at(god).end()))
-            out << page + " must be one of the main god's professions";
-        if (r >= 2 && isGod(slug)) out << page + " must be a profession";
-        if (!used.insert(slug).second) out << QString("%1 is used twice").arg(qs(board->value("name", "")));
-        if (level < kPageLevel[r]) out << QString("%1 opens at character level %2 (level %3)").arg(page).arg(kPageLevel[r]).arg(level);
-        if (r == 0 && panel.contains("prism")) out << "Prisms only go in profession pages";
+            out << tr("%1 must be one of the main god's professions").arg(page);
+        if (r >= 2 && isGod(slug)) out << tr("%1 must be a profession").arg(page);
+        if (!used.insert(slug).second) out << tr("%1 is used twice").arg(lang::name(qs(board->value("name", ""))));
+        if (level < kPageLevel[r]) out << tr("%1 opens at character level %2 (level %3)").arg(page).arg(kPageLevel[r]).arg(level);
+        if (r == 0 && panel.contains("prism")) out << tr("Prisms only go in profession pages");
         out << panelProblems(*board, panel, r == 0);
         total += points;
     }
@@ -1435,17 +1500,17 @@ QStringList TalentEditor::problems(const nlohmann::json& build, const nlohmann::
     for (int r = 0; r < static_cast<int>(talents.size()); ++r) {
         prisms += talents[r].contains("prism");
         inverses += talents[r].contains("inverse");
-        if (r == 0 && talents[r].contains("inverse")) out << "An Inverse Image only goes in a profession page";
+        if (r == 0 && talents[r].contains("inverse")) out << tr("An Inverse Image only goes in a profession page");
         if (const auto slot = tob::inverseSlot(talents[r]); slot && !inverseSlotAllowed(*slot))
-            out << QString("Talent Page %1: an Inverse Image cannot go in column %2, row %3 (its reflection would overlap it)")
+            out << tr("Talent Page %1: an Inverse Image cannot go in column %2, row %3 (its reflection would overlap it)")
                        .arg(r + 1).arg(slot->first + 1).arg(slot->second + 1);
     }
-    if (prisms > 1) out << QString("%1 Ethereal Prisms installed (one allowed)").arg(prisms);
-    if (inverses > 1) out << QString("%1 Inverse Images installed (one allowed)").arg(inverses);
+    if (prisms > 1) out << tr("%1 Ethereal Prisms installed (one allowed)").arg(prisms);
+    if (inverses > 1) out << tr("%1 Inverse Images installed (one allowed)").arg(inverses);
     // More than 115 is never allowed; more than the level gives is a reminder that a higher level is needed.
-    if (total > kMaxPoints) out << QString("Too many points: %1 spent, %2 at most").arg(total).arg(kMaxPoints);
+    if (total > kMaxPoints) out << tr("Too many points: %1 spent, %2 at most").arg(total).arg(kMaxPoints);
     else if (total > pointsAtLevel(level))
-        out << QString("Level required: %1 talent points need character level %2 (level %3 gives %4)")
+        out << levelRequired() + tr(" %1 talent points need character level %2 (level %3 gives %4)")
                    .arg(total).arg(total - kExtraPoints + 1).arg(level).arg(pointsAtLevel(level));
     return out;
 }
@@ -1456,15 +1521,15 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
     dpsAsker_->done = [this] { dpsCame(); };
     auto* outer = new QVBoxLayout(this);
     auto* head = new QHBoxLayout;
-    head->addWidget(new QLabel("Character level"));
+    head->addWidget(new QLabel(tr("Character level")));
     level_ = new QSpinBox;
     level_->setRange(1, 100);
-    level_->setToolTip(QString("Talent Pages open at levels %1, %2, %3 and %4").arg(kPageLevel[0]).arg(kPageLevel[1]).arg(kPageLevel[2]).arg(kPageLevel[3]));
+    level_->setToolTip(tr("Talent Pages open at levels %1, %2, %3 and %4").arg(kPageLevel[0]).arg(kPageLevel[1]).arg(kPageLevel[2]).arg(kPageLevel[3]));
     head->addWidget(level_);
     head->addSpacing(16);
     spent_ = new QLabel;
     head->addWidget(spent_);
-    auto* hint = new QLabel("Left-click a talent to add a point, right-click to remove one. Hover for details.");
+    auto* hint = new QLabel(tr("Left-click a talent to add a point, right-click to remove one. Hover for details."));
     head->addSpacing(20);
     head->addWidget(hint, 1);
     outer->addLayout(head);
@@ -1513,7 +1578,7 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
     notice_->setVisible(false);
     updateMessages();
     messageLayout->addWidget(notice_);
-    cancelPlace_ = new QPushButton("Cancel placing");
+    cancelPlace_ = new QPushButton(tr("Cancel placing"));
     glassButton(cancelPlace_);
     cancelPlace_->setVisible(false);
     updateMessages();
@@ -1589,8 +1654,8 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
         // as a hidden list: what the selection page offers, and how a pick is applied.
         auto* pick = new QHBoxLayout;
         pick->setSpacing(14);
-        row.reselect = new QPushButton("Reselect");
-        row.reset = new QPushButton("Reset");
+        row.reselect = new QPushButton(tr("Reselect"));
+        row.reset = new QPushButton(tr("Reset"));
         row.reselect->setObjectName(QString("reselect%1").arg(r));
         row.reset->setObjectName(QString("reset%1").arg(r));
         for (QPushButton* b : {row.reselect, row.reset}) {
@@ -1607,8 +1672,8 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
         middle->addLayout(pick);
         top->addLayout(middle, 1);
         auto* install = new QVBoxLayout;
-        row.prism = new QPushButton("Install Prism");
-        row.inverse = new QPushButton("Inverse Image");
+        row.prism = new QPushButton(tr("Install Prism"));
+        row.inverse = new QPushButton(tr("Inverse Image"));
         for (QPushButton* b : {row.prism, row.inverse}) {
             b->setMinimumSize(170, 34);
             // As in game: a pale button with a thin light edge (Install Prism), dark glass when it cannot be used.
@@ -1675,7 +1740,7 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
             if (updating_ || !build_) return;
             const int level = build_->value("character_level", kDefaultLevel);
             if (level < kPageLevel[r] && !rows_[r].board->currentData().toString().isEmpty()) {   // closed at this level
-                refuse({QString("Talent Page %1 opens at character level %2 (level %3)").arg(r + 1).arg(kPageLevel[r]).arg(level)});
+                refuse({tr("Talent Page %1 opens at character level %2 (level %3)").arg(r + 1).arg(kPageLevel[r]).arg(level)});
                 refreshRow(r);
                 return;
             }
@@ -1794,13 +1859,13 @@ QStringList TalentEditor::newProblems(const nlohmann::json& after) const {
     const QStringList before = problems(*build_, boards_);
     QStringList added;
     for (const QString& p : problems(after, boards_))   // spending past the level's points is allowed, with a reminder
-        if (!before.contains(p) && !p.startsWith("Level required")) added << p;
+        if (!before.contains(p) && !p.startsWith(levelRequired())) added << p;
     return added;
 }
 
 // Shows why the last change was refused (cleared by the next allowed one).
 void TalentEditor::refuse(const QStringList& reasons) {
-    notice_->setText(reasons.isEmpty() ? QString() : "Not allowed: " + reasons.join("; "));
+    notice_->setText(reasons.isEmpty() ? QString() : tr("Not allowed: ") + reasons.join("; "));
     notice_->setVisible(!reasons.isEmpty());
     updateMessages();
 }
@@ -1829,7 +1894,7 @@ void TalentEditor::click(int row, int col, int r, int delta) {
     panel(row)["nodes"] = nodes;
     panel(row)["core"] = after["talents"][row]["core"];
     if (!dropped.isEmpty()) {
-        notice_->setText(QString("Core talent removed from Talent Page %1: %2").arg(row + 1).arg(dropped.join(", ")));
+        notice_->setText(tr("Core talent removed from Talent Page %1: %2").arg(row + 1).arg(dropped.join(", ")));
         notice_->setVisible(true);
         updateMessages();
     }
@@ -1849,9 +1914,9 @@ void TalentEditor::editPrism(int row, bool inverse) {
     int installedOn = -1;
     for (int r = 0; r < 4; ++r)
         if (panel(r).contains(key)) installedOn = r;
-    const QString what = inverse ? QString("An Inverse Image") : prismName(installedOn < 0 ? nlohmann::json::object() : panel(installedOn)["prism"]);
+    const QString what = inverse ? tr("An Inverse Image") : prismShown(installedOn < 0 ? nlohmann::json::object() : panel(installedOn)["prism"]);
     const QString note = installedOn < 0 ? QString()
-                                         : QString("%1 is installed on Talent Page %2; one is installed at a time. "
+                                         : tr("%1 is installed on Talent Page %2; one is installed at a time. "
                                                    "Click it on the tree to edit it or take it off.")
                                                .arg(what).arg(installedOn + 1);
     PrismInventoryDialog dialog(prisms_, inventory, inverse, note, installedOn < 0, this);
@@ -1988,35 +2053,36 @@ bool TalentEditor::eventFilter(QObject* watched, QEvent* event) {
 namespace {
 
 // "3x4" -> "3x4 Rectangle", as the game names an area.
-QString areaName(const std::string& area) { return QString::fromStdString(area.empty() ? "1x1" : area) + " Rectangle"; }
+QString areaName(const std::string& area) { return TalentEditor::tr("%1 Rectangle").arg(QString::fromStdString(area.empty() ? "1x1" : area)); }
 
 // An installed Ethereal Prism's card, as the game's (owner's screenshots, 2026-11-08) in the Gear tab's card: orange
 // for a legendary prism, purple for a rare one; its Effect Area, its Base Affix (red) and its Random Affixes: the
 // area's expansion and slots 2 and 3 (a legendary prism rolls 3, a rare one 2), empty ones as "Empty affix".
 ItemCard prismItemCard(const nlohmann::json& prism) {
     ItemCard card;
-    card.name = prismName(prism);
+    card.name = prismShown(prism);
+    card.translated = !lang::english();
     const bool legendary = prism.value("rarity", "legendary") != "rare";
     card.rarity = legendary ? "legendary" : "rare";
-    card.typeLine = "Prism";
+    card.typeLine = TalentEditor::tr("Prism");
     card.picture = prismImage(prismName(prism).toStdString());
     card.bands = true;
-    card.rows.push_back({"Effect Area: " + areaName(prism.value("area", "")), QColor(), false, 0});
-    card.headings[1] = "Base Affix";
+    card.rows.push_back({TalentEditor::tr("Effect Area: %1").arg(areaName(prism.value("area", ""))), QColor(), false, 0});
+    card.headings[1] = TalentEditor::tr("Base Affix");
     for (const QString& line : QString::fromStdString(prism.value("base_text", "")).split(" | "))
-        if (!line.trimmed().isEmpty()) card.rows.push_back({line.trimmed(), tierColor(0), false, 1});
+        if (!line.trimmed().isEmpty()) card.rows.push_back({prismLine(line.trimmed()), tierColor(0), false, 1});
     std::vector<std::pair<QString, QColor>> random;
     if (prism.contains("area") && prism.value("area", "") != "1x1")
-        random.push_back({"The area of effect expands to " + areaName(prism.value("area", "")), tierColor(2)});
+        random.push_back({lang::line(qs("The area of effect expands to " + prism.value("area", "") + " Rectangle")), tierColor(2)});
     for (const char* key : {"slot2", "slot3"})
         if (prism.contains(key))
             for (const QString& line : QString::fromStdString(prism.value(key, "")).split(" | "))
-                if (!line.trimmed().isEmpty()) random.push_back({line.trimmed(), std::string(key) == "slot3" ? tierColor(1) : tierColor(2)});
+                if (!line.trimmed().isEmpty()) random.push_back({prismLine(line.trimmed()), std::string(key) == "slot3" ? tierColor(1) : tierColor(2)});
     const int most = legendary ? 3 : 2;
-    card.headings[2] = QString("Random Affix (%1/%2)").arg(std::min<int>(int(random.size()), most)).arg(most);
+    card.headings[2] = (lang::name("Random Affix") + " (%1/%2)").arg(std::min<int>(int(random.size()), most)).arg(most);
     for (const auto& [line, colour] : random) card.rows.push_back({line, colour, false, 2});
     for (int k = int(random.size()); k < most; ++k) {
-        ItemCard::Row empty{"Empty affix", tierColor(1), false, 2};
+        ItemCard::Row empty{TalentEditor::tr("Empty affix"), tierColor(1), false, 2};
         empty.textColor = QColor("#8a847c");
         card.rows.push_back(empty);
     }
@@ -2026,17 +2092,17 @@ ItemCard prismItemCard(const nlohmann::json& prism) {
 // An installed Inverse Image's card, as the game's: red, its 3x3 area and its three tempered effects.
 ItemCard inverseItemCard(const nlohmann::json& inverse) {
     ItemCard card;
-    card.name = "Inverse Image";
+    card.name = lang::name("Inverse Image");
+    card.translated = !lang::english();
     card.rarity = "vorax";
-    card.typeLine = "Prism";
+    card.typeLine = TalentEditor::tr("Prism");
     card.picture = prismImage("Inverse Image");
     card.bands = true;
-    card.rows.push_back({"Effect Area: 3x3 Rectangle", QColor(), false, 0});
-    card.headings[1] = "Fixed Affix";
-    auto value = [](double v) { return (v >= 0 ? "+" : "") + QString::number(v, 'g', 6) + "%"; };
-    card.rows.push_back({value(inverse.value("micro", -100.0)) + " all reflected Micro Talent Effects", tierColor(1), false, 1});
-    card.rows.push_back({value(inverse.value("medium", -100.0)) + " all reflected Medium Talent Effects", tierColor(1), false, 1});
-    card.rows.push_back({value(inverse.value("legendary", -100.0)) + " all reflected Legendary Medium Talent Effects", tierColor(0), false, 1});
+    card.rows.push_back({TalentEditor::tr("Effect Area: %1").arg(areaName("3x3")), QColor(), false, 0});
+    card.headings[1] = lang::name("Fixed Affix");
+    card.rows.push_back({reflectedLine(0, inverse.value("micro", -100.0)), tierColor(1), false, 1});
+    card.rows.push_back({reflectedLine(1, inverse.value("medium", -100.0)), tierColor(1), false, 1});
+    card.rows.push_back({reflectedLine(2, inverse.value("legendary", -100.0)), tierColor(0), false, 1});
     return card;
 }
 
@@ -2050,7 +2116,7 @@ void TalentEditor::showCard(QAbstractButton* b, bool dps) {
         const bool prism = slot->look == TalentNode::Look::Prism;
         if (!p.contains(prism ? "prism" : "inverse")) return;
         ItemCard card = prism ? prismItemCard(p["prism"]) : inverseItemCard(p["inverse"]);
-        card.notes << (prism ? "Replaces the talent in this slot. Click for its menu." : "Reflects the 3x3 around this slot. Click for its menu.");
+        card.notes << (prism ? tr("Replaces the talent in this slot. Click for its menu.") : tr("Reflects the 3x3 around this slot. Click for its menu."));
         hideTalentCard();
         if (!prismCard_) {
             prismCard_ = new ItemCardPopup(this);
@@ -2127,12 +2193,12 @@ DpsAsk TalentEditor::nodeDpsAsk(int page, int col, int row) const {
     };
     ask.builds.push_back(*build_);
     if (current < max) {
-        add("Allocating <b>one</b> point: %1 DPS", current + 1);
-        if (max - current > 1) add("Allocating <b>all</b> points: %1 DPS", max);
+        add(tr("Allocating <b>one</b> point: %1 DPS"), current + 1);
+        if (max - current > 1) add(tr("Allocating <b>all</b> points: %1 DPS"), max);
     }
     if (current > 0) {
-        add("Unallocating <b>one</b> point: %1 DPS", current - 1);
-        if (current > 1) add("Unallocating <b>all</b> points: %1 DPS", 0);
+        add(tr("Unallocating <b>one</b> point: %1 DPS"), current - 1);
+        if (current > 1) add(tr("Unallocating <b>all</b> points: %1 DPS"), 0);
     }
     if (ask.labels.isEmpty()) ask.builds.clear();
     return ask;
@@ -2256,7 +2322,7 @@ QString TalentEditor::coreDpsText(int page, int tier, const QString& name) const
     if (base <= 0.0) return {};
     nlohmann::json after = *build_;
     after["talents"][page]["core"] = cores;
-    return QString(chosen ? "Removing this core talent: %1 DPS" : "Selecting this core talent: %1 DPS")
+    return QString(chosen ? tr("Removing this core talent: %1 DPS") : tr("Selecting this core talent: %1 DPS"))
         .arg(dpsChangeHtml(dpsOf_(after) / base - 1.0));
 }
 
@@ -2276,18 +2342,18 @@ void TalentEditor::refreshWarnings() {
     for (int r = 0; r < 4; ++r)
         if (const nlohmann::json* board = boardData(panel(r).value("board", ""))) missing << missingCores(panel(r), *board, r == 0);
     const int available = pointsAtLevel(build_->value("character_level", kDefaultLevel));
-    spent_->setText(QString("Talent points: %1 spent of %2 (level %3 + %4)")
+    spent_->setText(tr("Talent points: %1 spent of %2 (level %3 + %4)")
                         .arg(spent()).arg(available).arg(build_->value("character_level", kDefaultLevel) - 1).arg(kExtraPoints));
     QStringList shown;
     for (const QString& i : issues)   // "Level required" is a reminder, the rest rule breaks
         shown << QString("<span style=\"color:%1\">")
-                         .arg(i.startsWith("Level required") ? checkcolour::name() : theme::current().error.name()) +
+                         .arg(i.startsWith(levelRequired()) ? checkcolour::name() : theme::current().error.name()) +
                      i.toHtmlEscaped() + "</span>";
     for (const QString& m : missing) shown << checkcolour::span(m.toHtmlEscaped());
     warnings_->setText(shown.join("<br>"));
     warnings_->setVisible(!shown.isEmpty());
     updateMessages();
-    for (int r = 0; r < 4; ++r) rows_[r].points->setText(QString("%1 Talent Points spent in current panel").arg(panelPoints(r)));
+    for (int r = 0; r < 4; ++r) rows_[r].points->setText(tr("%1 Talent Points spent in current panel").arg(panelPoints(r)));
 }
 
 void TalentEditor::refresh() {
@@ -2312,7 +2378,7 @@ void TalentEditor::refreshRow(int r) {
     const bool wasUpdating = updating_;
     updating_ = true;
     row.board->clear();
-    row.board->addItem("(none)", QString());
+    row.board->addItem("(None)", QString());   // never shown: a hidden list
     for (const auto& b : boards_) {
         const std::string s = b.value("slug", "");
         bool allowed = false;
@@ -2329,9 +2395,9 @@ void TalentEditor::refreshRow(int r) {
 
     const nlohmann::json* board = boardData(slug);
     const QColor accent = godColour(slug);
-    const QString name = board ? qs(board->value("name", slug)) : QString(r == 0 ? "Choose a god" : "Choose a profession");
+    const QString name = board ? lang::name(qs(board->value("name", slug))) : QString(r == 0 ? tr("Choose a god") : tr("Choose a profession"));
     const bool locked = build_->value("character_level", kDefaultLevel) < kPageLevel[r];
-    row.tab->setText(QString("  Talent Page %1%2\n  %3").arg(r + 1).arg(locked ? QString("  (opens at level %1)").arg(kPageLevel[r]) : QString()).arg(name));
+    row.tab->setText(tr("  Talent Page %1%2\n  %3").arg(r + 1).arg(locked ? tr("  (opens at level %1)").arg(kPageLevel[r]) : QString()).arg(name));
     // The page's entry as in game: its emblem in a ringed circle, on a gradient from its god's colour to dark; the
     // chosen page has a white edge and glow. An empty page is grey.
     const QPixmap emblem = boardImage(slug);
@@ -2362,24 +2428,24 @@ void TalentEditor::refreshRow(int r) {
     for (int k = 0; k < 2; ++k) {
         const QString chosen = board ? coreIn(*board, p, r, k) : QString();
         int need = r == 0 ? (k == 0 ? 12 : 24) : 24;
-        QString tip = "<b>Core talent</b>";
+        QString tip = "<b>" + tr("Core talent") + "</b>";
         std::vector<nlohmann::json> storage;
         if (board)
             for (const auto* option : coreCards(*board, p, r, k, storage))
                 if (qs(option->value("name", "")) == chosen) {
                     need = option->value("required_points", need);
-                    tip = "<b>" + chosen.toHtmlEscaped() + "</b>";
-                    for (const auto& m : option->value("mods", nlohmann::json::array())) tip += "<br>" + qs(m.get<std::string>()).toHtmlEscaped();
+                    tip = "<b>" + coreShown(chosen).toHtmlEscaped() + "</b>";
+                    for (const auto& m : option->value("mods", nlohmann::json::array())) tip += "<br>" + modShown(qs(m.get<std::string>())).toHtmlEscaped();
                 }
         row.core[k]->setEnabled(board != nullptr);
         // The chosen core talent's picture fills the round button (its name is in the tooltip); without one, its name.
         const QPixmap pic = chosen.isEmpty() ? QPixmap() : coreTalentImage(slug, chosen.toStdString());
         row.core[k]->setIcon(pic.isNull() ? QIcon() : QIcon(pic));
         row.core[k]->setIconSize(QSize(80, 80));
-        row.core[k]->setText(chosen.isEmpty() ? QString("Core\n%1").arg(need)
-                             : pic.isNull()   ? twoLines(chosen) + QString("\n%1").arg(need)
+        row.core[k]->setText(chosen.isEmpty() ? tr("Core\n%1").arg(need)
+                             : pic.isNull()   ? twoLines(coreShown(chosen)) + QString("\n%1").arg(need)
                                               : QString());
-        row.core[k]->setToolTip(tip + "<br><br>Click to choose the core talent.");
+        row.core[k]->setToolTip(tip + "<br><br>" + tr("Click to choose the core talent."));
         row.core[k]->setProperty("cardPicture", pic);
         auto* orb = static_cast<CoreOrb*>(row.core[k]);
         orb->accent = accent;
@@ -2473,10 +2539,10 @@ void TalentEditor::refreshNodes(int r) {
             if (std::pair{c, rr} == inverse) {
                 const auto& inv = p["inverse"];
                 b->look = TalentNode::Look::Inverse;
-                b->setText("Inverse Image");
+                b->setText(lang::name("Inverse Image"));
                 b->icon = prismImage("Inverse Image");
-                b->setToolTip(QString("<b>Inverse Image</b><br>Mirrors the 3x3 around this slot to the opposite corner."
-                                      "<br>Micro %1%, Medium %2%, Legendary Medium %3% effect")
+                b->setToolTip(("<b>" + lang::name("Inverse Image") + "</b><br>" + tr("Mirrors the 3x3 around this slot to the opposite corner.") + "<br>" +
+                               tr("Micro %1%, Medium %2%, Legendary Medium %3% effect"))
                                   .arg(inv.value("micro", -100.0)).arg(inv.value("medium", -100.0)).arg(inv.value("legendary", -100.0)));
                 b->update();
                 continue;
@@ -2484,58 +2550,58 @@ void TalentEditor::refreshNodes(int r) {
             // A reflected talent shows its values at the Inverse Image's effect (owner): "+10% additional ..." at
             // +50% reads "+15% ...", and an untempered line (-100%) reads 0.
             const double effect = source ? tob::inverseEffect(p, tob::talentType(*n)) : 1.0;
-            QString first = n->value("mods", nlohmann::json::array()).empty() ? qs(n->value("name", ""))
-                                                                              : scaleLine(qs((*n)["mods"][0].get<std::string>()), effect);
-            QString tip = "<b>" + qs(n->value("name", "")).toHtmlEscaped() + "</b>";
+            QString first = n->value("mods", nlohmann::json::array()).empty() ? lang::name(qs(n->value("name", "")))
+                                                                              : lang::line(scaleLine(qs((*n)["mods"][0].get<std::string>()), effect));
+            QString tip = "<b>" + lang::name(qs(n->value("name", ""))).toHtmlEscaped() + "</b>";
             for (const auto& m : n->value("mods", nlohmann::json::array()))
-                tip += "<br>" + scaleLine(qs(m.get<std::string>()), effect).toHtmlEscaped();
-            tip += QString("<br><br>Points: %1 / %2").arg(points).arg(max);
+                tip += "<br>" + lang::line(scaleLine(qs(m.get<std::string>()), effect)).toHtmlEscaped();
+            tip += tr("<br><br>Points: %1 / %2").arg(points).arg(max);
             // The card: its lines at its points, and at one more point below "Next level".
             TalentCard card;
-            card.title = qs(n->value("name", ""));
+            card.title = lang::name(qs(n->value("name", "")));
             card.counter = QString("%1/%2").arg(points).arg(max);
             auto linesAt = [&](int k) {
                 QStringList out;
-                for (const auto& m : n->value("mods", nlohmann::json::array())) out << scaleLine(qs(m.get<std::string>()), effect * k);
+                for (const auto& m : n->value("mods", nlohmann::json::array())) out << lang::line(scaleLine(qs(m.get<std::string>()), effect * k));
                 return out;
             };
             if (points > 0) card.blocks.push_back({{}, linesAt(points)});
-            if (points < max) card.blocks.push_back({"Next level", linesAt(points + 1)});
+            if (points < max) card.blocks.push_back({tr("Next level"), linesAt(points + 1)});
             QStringList notes;
             if (requiredPoints(p, *n, c, rr) > 0) {
-                tip += QString("<br>Needs %1 points in earlier columns").arg(requiredPoints(p, *n, c, rr));
+                tip += "<br>" + tr("Needs %1 points in earlier columns").arg(requiredPoints(p, *n, c, rr));
             }
             if (source) {
-                tip += QString("<br><br>Reflected from column %1, row %2 at %3% effect; no prerequisites")
+                tip += tr("<br><br>Reflected from column %1, row %2 at %3% effect; no prerequisites")
                            .arg(source->first + 1).arg(source->second + 1)
                            .arg((effect - 1.0) * 100.0);
-                notes << QString("Reflected from column %1, row %2 at %3% effect; no prerequisites")
+                notes << tr("Reflected from column %1, row %2 at %3% effect; no prerequisites")
                              .arg(source->first + 1).arg(source->second + 1).arg((effect - 1.0) * 100.0);
             }
             // A prism's "All <type> Talent within the area also gain: X" (owner): shown on each talent of that type in
             // its area, per allocated point (an amplified prism's values are already boosted, owner).
             QString gained;
             if (inArea) {
-                tip += "<br><br>In the prism's area";
-                QString areaNote = "In the prism's area";
+                tip += tr("<br><br>In the prism's area");
+                QString areaNote = tr("In the prism's area");
                 static const QRegularExpression withinArea(R"(^All (Micro|Medium|Legendary Medium) Talent within the area also gain: (.*)$)");
                 const auto m = withinArea.match(qs(p["prism"].value("slot2", "")));
                 const int kind = !m.hasMatch() ? 0 : m.captured(1) == "Micro" ? 1 : m.captured(1) == "Medium" ? 3 : 4;
                 if (kind == tob::talentType(*n)) {
                     const double scale = 1.0;
                     QStringList lines;
-                    for (const QString& l : m.captured(2).split(" | ")) lines << scaleLine(l, scale);
+                    for (const QString& l : m.captured(2).split(" | ")) lines << lang::line(scaleLine(l, scale));
                     gained = lines.join(", ");
-                    tip += "; per allocated point it also gains:<br>" + lines.join("<br>").toHtmlEscaped();
+                    tip += tr("; per allocated point it also gains:") + "<br>" + lines.join("\n").toHtmlEscaped().replace("\n", "<br>");
                     // On the card, as in game: with the talent's own lines, in blue-violet, at the block's points.
                     for (TalentCard::Block& block : card.blocks) {
                         const int at = block.label.isEmpty() ? points : points + 1;
-                        for (const QString& l : m.captured(2).split(" | ")) block.prism << scaleLine(l, scale * at);
+                        for (const QString& l : m.captured(2).split(" | ")) block.prism << lang::line(scaleLine(l, scale * at));
                     }
                     if (points > 0) {
                         QStringList total;
-                        for (const QString& l : m.captured(2).split(" | ")) total << scaleLine(l, scale * points);
-                        tip += QString("<br>With %1 point(s): %2").arg(points).arg(total.join(", ").toHtmlEscaped());
+                        for (const QString& l : m.captured(2).split(" | ")) total << lang::line(scaleLine(l, scale * points));
+                        tip += tr("<br>With %1 point(s): %2").arg(points).arg(total.join(", ").toHtmlEscaped());
                     }
                 }
                 notes << areaNote;
@@ -2546,22 +2612,22 @@ void TalentEditor::refreshNodes(int r) {
                     std::pair{link["from"][0].get<int>(), link["from"][1].get<int>()} != inverse &&
                     !linkFromReflected(*board, p, link["from"][0], link["from"][1]))
                 {
-                    tip += QString("<br>Needs column %1, row %2 fully allocated")
+                    tip += tr("<br>Needs column %1, row %2 fully allocated")
                                .arg(link["from"][0].get<int>() + 1).arg(link["from"][1].get<int>() + 1);
                 }
             if (std::pair{c, rr} == prism) {
                 b->look = TalentNode::Look::Prism;
                 b->legendaryPrism = p["prism"].value("rarity", "legendary") != "rare";
-                b->setText("Prism " + prismName(p["prism"]).remove("Ethereal Prism: ").remove("Ethereal Prism"));
+                b->setText(lang::english() ? "Prism " + prismName(p["prism"]).remove("Ethereal Prism: ").remove("Ethereal Prism") : prismShown(p["prism"]));
                 b->icon = prismImage(prismName(p["prism"]).toStdString());
-                QString prismTip = "<b>" + prismName(p["prism"]).toHtmlEscaped() + "</b>";
+                QString prismTip = "<b>" + prismShown(p["prism"]).toHtmlEscaped() + "</b>";
                 for (const char* key : {"core_replace", "core_add", "lines"})
                     for (const auto& l : p["prism"].value(key, nlohmann::json::array()))
-                        prismTip += "<br>" + qs(l.get<std::string>()).toHtmlEscaped();
-                if (p["prism"].contains("area")) prismTip += "<br>Area " + qs(p["prism"].value("area", ""));
+                        prismTip += "<br>" + prismLine(qs(l.get<std::string>())).toHtmlEscaped();
+                if (p["prism"].contains("area")) prismTip += "<br>" + tr("Area") + " " + qs(p["prism"].value("area", ""));
                 for (const char* key : {"slot2", "slot3"})
-                    if (p["prism"].contains(key)) prismTip += "<br>" + qs(p["prism"].value(key, "")).toHtmlEscaped();
-                b->setToolTip(prismTip + "<br><br>Replaces the talent in this slot");
+                    if (p["prism"].contains(key)) prismTip += "<br>" + prismLine(qs(p["prism"].value(key, ""))).toHtmlEscaped();
+                b->setToolTip(prismTip + "<br><br>" + tr("Replaces the talent in this slot"));
                 b->update();
                 continue;
             }
@@ -2589,9 +2655,9 @@ void TalentEditor::startPlacing(int page, bool inverse, int index) {
     placingInverse_ = inverse;
     placingIndex_ = index;
     showPage(page);
-    const QString what = inverse ? QString("the Inverse Image") : prismName((*build_)["prism_inventory"][index]);
-    notice_->setText(QString("Click a talent on Talent Page %1 to install %2 there (hover to see %3). Right-click or Cancel to stop.")
-                         .arg(page + 1).arg(what, inverse ? "what it reflects; installing resets the page" : "its area"));
+    const QString what = inverse ? tr("the Inverse Image") : prismShown((*build_)["prism_inventory"][index]);
+    notice_->setText(tr("Click a talent on Talent Page %1 to install %2 there (hover to see %3). Right-click or Cancel to stop.")
+                         .arg(page + 1).arg(what, inverse ? tr("what it reflects; installing resets the page") : tr("its area")));
     notice_->setVisible(true);
     updateMessages();
     cancelPlace_->setVisible(true);
@@ -2616,29 +2682,29 @@ QString TalentEditor::placementPreview(int page, int col, int row) const {
     if (!board) return {};
     const nlohmann::json& item = (*build_)[inventory_key(placingInverse_)][placingIndex_];
     auto label = [&](const nlohmann::json* n) {
-        return !n ? QString("(empty)")
-                  : n->value("mods", nlohmann::json::array()).empty() ? qs(n->value("name", "")) : qs((*n)["mods"][0].get<std::string>());
+        return !n ? tr("(empty)")
+                  : n->value("mods", nlohmann::json::array()).empty() ? lang::name(qs(n->value("name", ""))) : lang::line(qs((*n)["mods"][0].get<std::string>()));
     };
     const auto alloc = allocation(p);
-    const QString name = placingInverse_ ? QString("the Inverse Image") : prismName(item);
+    const QString name = placingInverse_ ? tr("the Inverse Image") : prismShown(item);
     if (placingInverse_ && !inverseSlotAllowed({col, row}))
-        return "<b>The Inverse Image cannot go here</b><br>In the middle of the page its reflection would overlap it.";
-    QString out = "<b>Install " + name.toHtmlEscaped() + " here</b><br>Replaces: " + label(nodeAt(*board, col, row)).toHtmlEscaped();
+        return "<b>" + tr("The Inverse Image cannot go here") + "</b><br>" + tr("In the middle of the page its reflection would overlap it.");
+    QString out = "<b>" + tr("Install %1 here").arg(name.toHtmlEscaped()) + "</b><br>" + tr("Replaces: ") + label(nodeAt(*board, col, row)).toHtmlEscaped();
     if (const auto it = alloc.find({col, row}); it != alloc.end() && it->second > 0)
-        out += QString(" (its %1 points come back)").arg(it->second);
+        out += tr(" (its %1 points come back)").arg(it->second);
     if (placingInverse_) {   // reflected half a turn about the page's centre, replacing what is there
-        out += "<br><br>Reflects, row by row:";
+        out += tr("<br><br>Reflects, row by row:");
         const auto target = inverseTargetArea({col, row});
         for (int r = 0; r < kRows; ++r) {
             QStringList cells;
             for (int c = 0; c < kCols; ++c)
                 if (std::find(target.begin(), target.end(), tob::Cell{c, r}) != target.end())
                     cells << label(nodeAt(*board, kCols - 1 - c, kRows - 1 - r));
-            if (!cells.isEmpty()) out += QString("<br>Row %1: %2").arg(r + 1).arg(cells.join(" | ").toHtmlEscaped());
+            if (!cells.isEmpty()) out += tr("<br>Row %1: %2").arg(r + 1).arg(cells.join(" | ").toHtmlEscaped());
         }
-        out += "<br><br>Installing resets this page (all its points come back).";
+        out += tr("<br><br>Installing resets this page (all its points come back).");
     } else if (item.contains("area")) {
-        out += "<br><br>Effect Area " + qs(item.value("area", "")).toHtmlEscaped() + " covers:";
+        out += "<br><br>" + tr("Effect Area %1 covers:").arg(qs(item.value("area", "")).toHtmlEscaped());
         for (const auto& [c, r] : tob::prismAreaCells({col, row}, item.value("area", "")))
             if (std::pair{c, r} != std::pair{col, row}) {
                 const nlohmann::json* n = shownNode(*board, p, c, r);
@@ -2646,7 +2712,7 @@ QString TalentEditor::placementPreview(int page, int col, int row) const {
                 const auto it = alloc.find({c, r});
                 out += QString("<br>%1 %2").arg(it != alloc.end() && it->second > 0 ? "●" : "○", label(n).toHtmlEscaped());
             }
-        if (item.contains("slot2")) out += "<br><br>Allocated (●) talents there gain: " + qs(item.value("slot2", "")).toHtmlEscaped();
+        if (item.contains("slot2")) out += "<br><br>" + tr("Allocated (%1) talents there gain: ").arg("●") + prismLine(qs(item.value("slot2", ""))).toHtmlEscaped();
     }
     return out;
 }
@@ -2676,11 +2742,11 @@ bool TalentEditor::install(int page, bool inverse, int index, int col, int row) 
         index >= static_cast<int>((*build_)[inventory_key(inverse)].size()))
         return false;
     if (inverse && !inverseSlotAllowed({col, row})) {
-        refuse({"an Inverse Image cannot go in the middle of the page (its reflection would overlap it)"});
+        refuse({tr("an Inverse Image cannot go in the middle of the page (its reflection would overlap it)")});
         return false;
     }
     if ((inverse ? prismSlot(panel(page)) : inverseSlot(panel(page))) == std::pair{col, row}) {
-        refuse({QString("the %1 is in that slot").arg(inverse ? "Ethereal Prism" : "Inverse Image")});
+        refuse({inverse ? tr("the Ethereal Prism is in that slot") : tr("the Inverse Image is in that slot")});
         return false;
     }
     nlohmann::json after = *build_;
@@ -2706,9 +2772,9 @@ bool TalentEditor::install(int page, bool inverse, int index, int col, int row) 
     }
     *build_ = std::move(after);
     stopPlacing();
-    notice_->setText(inverse ? QString("Inverse Image installed on Talent Page %1; the page was reset.").arg(page + 1)
-                             : QString("%1 installed on Talent Page %2.").arg(prismName(item)).arg(page + 1) +
-                                   (dropped.isEmpty() ? QString() : " Core talent removed: " + dropped.join(", ")));
+    notice_->setText(inverse ? tr("Inverse Image installed on Talent Page %1; the page was reset.").arg(page + 1)
+                             : tr("%1 installed on Talent Page %2.").arg(prismShown(item)).arg(page + 1) +
+                                   (dropped.isEmpty() ? QString() : tr(" Core talent removed: ") + dropped.join(", ")));
     notice_->setVisible(true);
     updateMessages();
     refreshRow(page);
@@ -2737,8 +2803,8 @@ bool TalentEditor::takeOff(int page, bool inverse) {
     // The talent comes back empty, so whatever it leads to must not need it yet (the game refuses too).
     const QStringList broken = newProblems(after);
     if (!broken.isEmpty()) {
-        refuse(QStringList{QString("You can't remove the %1 until you've fully allocated the prerequisite Talent Nodes")
-                               .arg(inverse ? "Inverse Image" : "Prism")} +
+        refuse(QStringList{tr("You can't remove the %1 until you've fully allocated the prerequisite Talent Nodes")
+                               .arg(inverse ? lang::name("Inverse Image") : tr("Prism"))} +
                broken);
         return false;
     }
@@ -2771,8 +2837,8 @@ PrismDps TalentEditor::prismDps(bool inverse) {
 
 void TalentEditor::slotMenu(int page, bool inverse) {
     QMenu menu(this);
-    QAction* edit = menu.addAction("Edit affixes...");
-    QAction* off = menu.addAction(QString("Remove (back to the %1 inventory)").arg(inverse ? "Inverse Image" : "prism"));
+    QAction* edit = menu.addAction(tr("Edit affixes..."));
+    QAction* off = menu.addAction(inverse ? tr("Remove (back to the Inverse Image inventory)") : tr("Remove (back to the prism inventory)"));
     QAction* picked = menu.exec(QCursor::pos());
     if (picked == off) takeOff(page, inverse);
     if (picked != edit) return;
@@ -2928,7 +2994,7 @@ void TalentEditor::showSummaryCard(int page, int col, int row, QWidget* hovered)
         const bool prism = node->look == TalentNode::Look::Prism;
         if (!p.contains(prism ? "prism" : "inverse")) return;
         ItemCard card = prism ? prismItemCard(p["prism"]) : inverseItemCard(p["inverse"]);
-        card.notes << (prism ? "Replaces the talent in this slot." : "Reflects the 3x3 around this slot.");
+        card.notes << (prism ? tr("Replaces the talent in this slot.") : tr("Reflects the 3x3 around this slot."));
         hideTalentCard();
         if (!prismCard_) {
             prismCard_ = new ItemCardPopup(this);
@@ -2942,7 +3008,7 @@ void TalentEditor::showSummaryCard(int page, int col, int row, QWidget* hovered)
     if (prismCard_) prismCard_->hide();
     TalentCard card = node && !node->card.title.isEmpty() ? node->card : cardFromTip(b->toolTip());
     if (card.picture.isNull()) card.picture = b->property("cardPicture").value<QPixmap>();
-    card.notes.removeIf([](const QString& n) { return n.startsWith("Click"); });   // nothing is edited from the Summary
+    card.notes.removeAll(tr("Click to choose the core talent."));   // nothing is edited from the Summary
     if (node && dpsOf_) {
         const std::optional<DpsLines> lines = dpsAsker_->ask(*build_, QString("%1,%2,%3").arg(page).arg(col).arg(row),
                                                              [&] { return nodeDpsAsk(page, col, row); });

@@ -15,7 +15,7 @@ class QObject;
 // Talents, Slates, Pactspirits and Follower boards, which copy the game) keep their own colours in every theme (owner,
 // 2026-12-06); their hover cards follow the theme.
 //
-// Shapes are the App style (View > App style, owner 2026-12-06), apart from the colour theme: Soft (the default) has
+// Shapes are the App style (Settings > Theme, owner 2026-12-06), apart from the colour theme: Soft (the default) has
 // corners of radius() on cards, panels, hover cards and boxes, radiusSmall() on buttons, inputs, drop-downs, tabs and
 // list rows, and pills (height / 2) on chips; Square has sharp corners everywhere. Both: 1 px borders (2 px only for a
 // chosen or rarity frame). Round orbs and portraits stay round in both.
@@ -31,11 +31,11 @@ int radius();                // cards, panels, hover cards, tooltips, group boxe
 int radiusSmall();           // buttons, inputs, drop-downs, tabs, list rows, scroll handles: 4 Soft, 0 Square
 int pill(int height);        // chips and tags: height / 2 Soft, 0 Square
 QString shapeId(Shape s);    // "soft", "square": saved in the settings ("appStyle")
-QString shapeName(Shape s);  // the View menu's text
+QString shapeName(Shape s);  // the Settings window's text
 
 struct Tokens {
     QString id;     // saved in the settings ("theme")
-    QString name;   // the View menu's text
+    QString name;   // the Settings window's text
     bool dark = true;
 
     // The app around the boards.

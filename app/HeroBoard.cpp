@@ -257,7 +257,7 @@ void TraitBoard::paintEvent(QPaintEvent*) {
             f.setPixelSize(12);
             p.setFont(f);
             p.setPen(QColor("#e8e4f0"));
-            p.drawText(QRectF(n.at.x() - r, n.at.y() + r * 0.15, 2 * r, r * 0.8), Qt::AlignHCenter | Qt::AlignTop, "choose");
+            p.drawText(QRectF(n.at.x() - r, n.at.y() + r * 0.15, 2 * r, r * 0.8), Qt::AlignHCenter | Qt::AlignTop, tr("Choose"));
         }
         if (n.picked) {
             // The game's tick at the bottom of a picked hex.
@@ -266,7 +266,7 @@ void TraitBoard::paintEvent(QPaintEvent*) {
                 const QPointF b(n.at.x(), n.at.y() + r * 0.78);
                 p.drawPolyline(QPolygonF({b + QPointF(-6, -5), b + QPointF(-1, 0), b + QPointF(7, -8)}));
             }
-            if (n.level > 0) drawPill(p, QPointF(n.at.x(), n.at.y() + r + (n.hex ? 3 : -8)), QString("LV.%1").arg(n.level),
+            if (n.level > 0) drawPill(p, QPointF(n.at.x(), n.at.y() + r + (n.hex ? 3 : -8)), tr("LV.%1").arg(n.level),
                                       n.kind == BoardNode::Option ? 16 : 22);
         }
         if (!n.badge.isNull()) {
@@ -288,7 +288,7 @@ void TraitBoard::paintEvent(QPaintEvent*) {
     p.setFont(f);
     for (const BoardNode& n : nodes_)
         if (n.kind == BoardNode::Memory && !n.name.isEmpty()) {
-            p.setPen(n.name == "Special" ? QColor("#f0a050") : QColor("#dcd8e4"));
+            p.setPen(n.tier == 3 ? QColor("#f0a050") : QColor("#dcd8e4"));
             p.drawText(QRectF(n.at.x() - 80, n.at.y() - n.radius - 30, 160, 24), Qt::AlignCenter, n.name);
         }
     if (!footer_.isEmpty()) {

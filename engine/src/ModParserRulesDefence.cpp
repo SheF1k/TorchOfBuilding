@@ -8,6 +8,7 @@
 #include <cmath>
 #include <format>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <regex>
 #include <set>
@@ -18,8 +19,108 @@
 
 namespace tob::parser {
 
+namespace {
+
+// What starts the Energy Shield Charge at once and what keeps hits from stopping it (Defence.cpp setShieldCharge), and
+// Fortitude's stacks (mechanics/DefenceStates.cpp).
+TOB_NOINLINE void addShieldChargeRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re(R"(^immediately starts energy shield charge upon entering low energy shield status$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeOnLow", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^energy shield starts to charge when blocking$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeOnBlock", ModType::Flag, 1.0));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^energy shield charge started by (hit|crit|tangle|spellburst|reaping) every ([\d.]+) s(?: and kept ([\d.]+) s)?$)"),   // ModParserPreprocess.cpp
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("ShieldChargeStart", ModType::Base, std::stod(m[2].str()));
+                         mod.group = m[1].str() == "spellburst" ? "SpellBurst" : capitalised(m[1].str());
+                         out.push_back(std::move(mod));
+                         if (m[3].matched) out.push_back(make("ShieldChargeFirm", ModType::Base, std::stod(m[3].str())));
+                         return true;
+                     }});
+    auto firm = [&r](const char* pattern, double seconds) {   // seconds 0: the line's own
+        r.push_back(Rule{re(pattern), [seconds](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             out.push_back(make("ShieldChargeFirm", ModType::Base, seconds > 0.0 ? seconds : std::stod(m[1].str())));
+                             return true;
+                         }});
+    };
+    firm(R"(^energy shield charge cannot be interrupted$)", 1e9);
+    firm(R"(^energy shield charge started recently cannot be interrupted by damage$)", 4.0);   // recently: 4 s
+    firm(R"(^energy shield charge cannot be interrupted by damage for ([\d.]+) ?s after it starts$)", 0.0);
+    r.push_back(Rule{re(R"(^energy shield charge cannot be interrupted when energy shield is below ([\d.]+)%$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ShieldChargeFirmBelow", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^gains a stack of fortitude when (?:using|casting) a (melee|projectile) skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("FortitudeSource", ModType::Flag, 1.0);
+                         mod.group = capitalised(m[1].str());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^owns ([\d.]+) additional stacks?(?:\(s\))? of fortitude$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AdditionalFortitude", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^\+?([\d.]+) max fortitude stacks?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MaxFortitude", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
+} // namespace
+
 void addDefenceRules(std::vector<Rule>& r) {
+    // Sentinel's missing-pool restoration applies to the pools left by a resolved block.
+    r.push_back(Rule{re(std::string("^restores ") + kNum + "% missing life and energy shield when blocking$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("MissingPoolsRestoreOnBlock", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    for (ModType t : {ModType::Increased, ModType::Additional}) {
+        r.push_back(qualifiedRule("energy shield charge speed", "EnergyShieldChargeSpeed", t));
+        r.push_back(qualifiedRule("energy shield charge interval", "EnergyShieldChargeInterval", t));
+    }
+    addShieldChargeRules(r);
+    r.push_back(Rule{re(std::string("^when casting a skill, lose ") + kNum + "% of current life and energy shield$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("CurrentPoolsLossOnCast", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // --- Defences ------------------------------------------------------------------------------
+    // Barrier (Defence.cpp setBarrier); its sources are whole lines in ModParserRaw.cpp.
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% (additional )?barrier shield$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierShield", m[3].matched ? ModType::Additional : ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([+-]?[\d.]+)% barrier absorption rate$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BarrierAbsorption", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^adds ([\d.]+)% (?:of )?armor to barrier shield$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ArmorToBarrier", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([+-]?)\(?(?:[\d.]+–)?([\d.]+)\)?% (additional )?mana regeneration speed$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenSpeed", m[3].matched ? ModType::Additional : ModType::Increased, (m[1].str() == "-" ? -1.0 : 1.0) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^(?:regenerates |\+)\(?(?:[\d.]+–)?([\d.]+)\)? (?:mana per second|mana regeneration per second)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("ManaRegenFlat", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
     // A gear slot's Defense (Dual Kismet: Heartless, Headless): "+30% additional Helmet, Glove, and Boot Defense",
     // "-50% Helmet Defense", "+100% Chest Armor Defense". One mod for each slot named (LoadContext::gearSlotDefence).
     r.push_back(Rule{re(std::string("^") + kNum +
@@ -33,6 +134,33 @@ void addDefenceRules(std::vector<Rule>& r) {
                              const char* slot = s == "helmet" ? "Helmet" : s == "chest armor" ? "Chest" : s == "glove" ? "Gloves" : "Boots";
                              out.push_back(make(std::string("GearDefenseFor:") + slot, type, std::stod(m[1].str())));
                          }
+                         return true;
+                     }});
+    // "+40% Defense gained from Chest Armor", "+50% Evasion gained from Helmet", "+15% Energy Shield gained from Shield",
+    // "+30% additional Defense gained from Shield": the same, for one slot and for all its defences or one of them.
+    r.push_back(Rule{re(std::string("^") + kNum +
+                        R"(% (additional )?(defense|armor|evasion|energy shield) gained from (helmet|chest armor|gloves?|boots?|shield)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const std::string of = m[3].str(), s = m[4].str();
+                         const char* slot = s == "helmet"        ? "Helmet"
+                                            : s == "chest armor" ? "Chest"
+                                            : s == "shield"      ? "Off Hand"
+                                            : s[0] == 'g'        ? "Gloves"
+                                                                 : "Boots";
+                         const char* stat = of == "armor"           ? "GearArmorFor:"
+                                            : of == "evasion"       ? "GearEvasionFor:"
+                                            : of == "energy shield" ? "GearShieldFor:"
+                                                                    : "GearDefenseFor:";
+                         out.push_back(make(std::string(stat) + slot, m[2].matched ? ModType::Additional : ModType::Increased,
+                                            std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Master Defender Pendant. ASSUMED: "all Armor" is Helmet, Chest, Gloves and Boots, not the shield.
+    r.push_back(Rule{re(std::string("^") + kNum + "% defense from all armor$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double value = std::stod(m[1].str());
+                         for (const char* slot : {"Helmet", "Chest", "Gloves", "Boots"})
+                             out.push_back(make(std::string("GearDefenseFor:") + slot, ModType::Increased, value));
                          return true;
                      }});
     // "+5% Max Life and Max Energy Shield", "+3% Max Life, Max Mana, and Max Energy Shield".
@@ -78,6 +206,12 @@ void addDefenceRules(std::vector<Rule>& r) {
                          const bool life = m[2].str().starts_with("max life");
                          out.push_back(make(life ? "MaxLife" : "Armor", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(life ? "MaxEnergyShield" : "Evasion", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Devouring Tide. ASSUMED: "fixed" replaces everything else that gives Fire Resistance.
+    r.push_back(Rule{re(std::string("^fire resistance is fixed at ") + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FireResistance", ModType::Override, std::stod(m[1].str())));
                          return true;
                      }});
     // Resistances (tlidb Resistance): "+12% Fire Resistance", "+8% Elemental and Erosion Resistance", "+5% Fire and
@@ -203,11 +337,19 @@ void addDefenceRules(std::vector<Rule>& r) {
                          out.push_back(make("EnergyShieldBypass", ModType::Base, 50.0));
                          return true;
                      }});
-    // "+12% Critical Strike Damage Mitigation": less of the extra damage of Critical Strikes you take. Parsed for
-    // the EHP; not used until an enemy crit chance is chosen.
+    // "+12% Critical Strike Damage Mitigation": less of the extra damage of Critical Strikes you take. Read by
+    // the EHP when enemies can crit (Defence.cpp).
     r.push_back(Rule{re(std::string("^") + kNum + "% critical strike damage mitigation$"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("CritDamageMitigation", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Malign Embrace: every hit you take is a Critical Strike while the enemy is Nearby.
+    r.push_back(Rule{re(R"(^nearby enemies are guaranteed to land critical strikes$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("EnemyGuaranteedCrit", ModType::Flag, 1.0);
+                         mod.conditions.push_back({kNotNearby, true});
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // "+18% Injury Buffer": that share of each hit you take is deducted over the next 4 s (HitSurvival.cpp). Enemies' own
@@ -245,6 +387,16 @@ void addDefenceRules(std::vector<Rule>& r) {
                              out.push_back(make("BlockRatio", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make(m[2].matched ? "MaxBlockRatio" : "BlockRatio", ModType::Base,
                                             std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Last Stand's shield bonus is strict: at exactly the given Life percentage it is still off.
+    r.push_back(Rule{re(std::string("^") + kNum + "% block ratio when life is lower than " + kNum + "%$"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlockRatio", ModType::Base, std::stod(m[1].str()));
+                         const double lost = 100.0 - std::stod(m[2].str());
+                         mod.conditions.push_back({.var = "life lost",
+                                                   .atLeast = std::nextafter(lost, std::numeric_limits<double>::infinity())});
+                         out.push_back(std::move(mod));
                          return true;
                      }});
     // Last Stand: "Block Ratio is set to 0%" replaces the ratio whatever adds to it.

@@ -6,6 +6,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
+#include <QLayout>
 #include <QPainter>
 #include <QPushButton>
 #include <QStyleFactory>
@@ -54,6 +55,19 @@ protected:
 void roundHoverCard(QWidget* card) {
     card->setAttribute(Qt::WA_TranslucentBackground);
     card->installEventFilter(new CardBackground(card));
+}
+
+void fitHoverCard(QWidget* card) {
+    card->ensurePolished();
+    // Contents added while the card is up are shown by their layout only later, and count as nothing until then: the card
+    // measured 2 px (sliding from one slate to the next, 2026-12-24).
+    for (QWidget* child : card->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
+        if (!child->isWindow() && !child->testAttribute(Qt::WA_WState_ExplicitShowHide)) child->show();
+    QLayout* layout = card->layout();
+    layout->invalidate();
+    layout->activate();
+    const int width = card->minimumWidth() == card->maximumWidth() ? card->maximumWidth() : layout->totalSizeHint().width();
+    card->resize(width, layout->hasHeightForWidth() ? layout->totalHeightForWidth(width) : layout->totalSizeHint().height());
 }
 
 HoverStyle::HoverStyle() : QProxyStyle(QStyleFactory::create("Fusion")) {}

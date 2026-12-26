@@ -111,14 +111,17 @@ bool CalcContext::sourceWorks(std::string_view need) {
     return false;                                    // OffDummy
 }
 
-TOB_NOINLINE double CalcContext::generation(const std::string& t) {
-    double rate = 0.0;
+TOB_NOINLINE double CalcContext::generation(const std::string& t, double* gainsPerSecond) {
+    double rate = 0.0, all = 0.0;
     const std::string prefix = t + "BlessingSource";
     for (const Mod& m : db.mods()) {
         if (m.type != ModType::Flag || m.value == 0.0 || !m.stat.starts_with(prefix) || !db.applies(m, ctx)) continue;
         if (!sourceWorks(std::string_view(m.stat).substr(prefix.size()))) continue;
         const auto bar1 = m.group.find('|'), bar2 = m.group.rfind('|');
-        if (m.group.empty() || bar1 == bar2 || !hitsPerSecond || !castsPerSecond) return kUnbounded;
+        if (m.group.empty() || bar1 == bar2 || !hitsPerSecond || !castsPerSecond) {
+            if (gainsPerSecond) *gainsPerSecond = kUnbounded;
+            return kUnbounded;
+        }
         const std::string trigger = m.group.substr(0, bar1);
         const double interval = std::stod(m.group.substr(bar1 + 1, bar2 - bar1 - 1));
         double stacks = std::stod(m.group.substr(bar2 + 1));
@@ -148,7 +151,9 @@ TOB_NOINLINE double CalcContext::generation(const std::string& t) {
         double gains = triggers * m.value;
         if (interval > 0.0 && gains > 0.0) gains = 1.0 / (interval + 1.0 / gains);
         rate += gains * stacks;
+        all += gains;
     }
+    if (gainsPerSecond) *gainsPerSecond = all;
     return rate;
 }
 
@@ -232,7 +237,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     const bool source = canGain && (hasSource(t) || (!alsoFrom.empty() && hasSource(alsoFrom)));
     const auto configured = cfg.var(var);
     double regular = std::min(max, configured.value_or(source ? max : 0.0));
-    const double rate = !source ? 0.0 : generation(t) + (alsoFrom.empty() ? 0.0 : generation(alsoFrom));
+    double gains = 0.0, alsoGains = 0.0;
+    const double rate = !source ? 0.0 : (generation(t, &gains) + (alsoFrom.empty() ? 0.0 : generation(alsoFrom, &alsoGains))) * blessingGainKept(t);
     const bool full = regular >= max;   // before consumption, for "at max" (ASSUMED)
     // A bonus for one damage type (Thunderclap's Lightning) spends the stacks whatever the cast deals: its type is asked
     // for with it, or no mod with a type applies here.
@@ -275,6 +281,16 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         r.breakdown.add("Buffs", std::format("{} Blessing spent on each cast: {:.2f} stacks/s gained against {:.2f} "
                                              "spent, {:.2f} held", t, rate, demand, regular));
     }
+    // Perched River (owner, 2026-12-23): a stack lost on each Spell Burst, which comes as soon as it is charged (the first
+    // pass's bursts a second). As above: with the gain keeping up the stacks stay; otherwise each gained one goes at once.
+    double lostPerBurst = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "BlessingLostPerBurst" && m.group == t && db.applies(m, ctx)) lostPerBurst += m.value;
+    if (const double lost = lostPerBurst * cfg.varOr("spell bursts per second", 0.0); lost > 0.0 && !configured) {
+        if (rate < lost) regular = 0.0;
+        r.breakdown.add("Buffs", std::format("{} Blessing lost on each Spell Burst: {:.2f} stacks/s gained against {:.2f} lost, {:.2f} held",
+                                             t, rate, lost, regular));
+    }
     veryLuckySpend(t, rate, regular, configured.has_value());
     // "for each time <Type> Blessing was consumed recently" (owner, 2026-11-10): the stacks spent in the last 4 s.
     {
@@ -294,12 +310,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     for (const Mod& m : db.mods()) {
         if (m.stat != "BlessingPeriodicConsume" || !m.group.starts_with(t + "|") || !db.applies(m, ctx)) continue;
         const double period = std::stod(m.group.substr(t.size() + 1));
-        const double taken = configured ? regular : std::min(regular, rate * period);
+        const double taken = takeEvery(period, rate, configured.has_value(), regular);   // NewGod.cpp
         added.push_back(builtin("Damage", ModType::Additional, m.value * taken, m.source));
-        if (!configured && regular > 0.0) {
-            const double fill = regular / rate;   // 0 when the rate is unbounded
-            regular = fill < period ? regular * (1.0 - fill / (2.0 * period)) : rate * period / 2.0;
-        }
         r.breakdown.add("Buffs", std::format("{} Blessing taken every {:g} s: {:.2f} stacks ({:.2f}/s gained), "
                                              "{:.2f} held on average", t, period, taken, rate, regular));
     }
@@ -328,6 +340,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         }
         db.add(buffs);
         if (!configured) regular *= 1.0 - refill / (2.0 * period);
+        traitStat(r, "God's Boon cast every", traitSeconds(period), {{"Cooldown", traitSeconds(cooldown)}, {"Focus Blessing refills in", traitSeconds(refill)}});
+        traitStat(r, "God's Boon buffs uptime", traitPercent(std::min(1.0, characterDuration(10.0) / period)), {{"Focus Blessing consumed", std::format("{:g}", consumed)}});
         r.breakdown.add("Buffs", std::format("God's Boon: every {:.2f} s (cooldown {:.2f} s, Focus refills in {:.2f} s), "
                                              "{:g} stacks consumed, buffs up {:.0f}% of the time{}", period, cooldown, refill,
                                              consumed, std::min(1.0, characterDuration(10.0) / period) * 100.0,
@@ -341,6 +355,8 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
         r.breakdown.add("Buffs", std::format("Banquet: {:g} Agility stacks lost at max, back at {:.2f}/s, up {:.0f}% of the time",
                                              lost, rate, uptime * 100.0));
     }
+    devourBlessing(t, rate, configured.has_value(), regular);   // NewGod.cpp
+    if (source) loseBlessings(t, rate, gains + alsoGains, configured.has_value(), regular);   // StackLoss.cpp
     // Cold Start (owner, 2026-11-09): the regular stacks build up from 0 at the gain a second (each source's interval
     // counted), the permanent ones held from town. Without the rates (no first pass) they come at the first hit.
     if (source && regular > 0.0)
@@ -348,7 +364,10 @@ TOB_NOINLINE double CalcContext::blessingStacks(const std::string& t, double max
     double total = regular + base("Additional" + t + "Blessing");
     if (fixedMax) total = std::min(total, fixedMax->value);
     cfg.vars[var] = total;
-    if (total > 0) cfg.flags[var + " active"] = true;
+    if (total > 0) {
+        cfg.flags[var + " active"] = true;
+        defenceFlag(var + " active");   // Divine Ember's "cannot restore Life ... if you have gained Agility Blessing recently"
+    }
     if (max > 0 && full && regular >= max - 1e-9) cfg.flags[var + " at max"] = true;
     return total;
 }
@@ -428,6 +447,7 @@ void CalcContext::multistrikeMaxSpeed() {
 void CalcContext::desecration() {
     const double stacks = std::clamp(cfg.varOr("desecration stacks", desecrationMax), 0.0, desecrationMax);
     cfg.flags.try_emplace("desecrated", stacks > 0.0);
+    traitStat(r, "Desecration stacks", std::format("{:g} of {:g}", stacks, desecrationMax));
     Mod m = builtin("DamageTaken", ModType::Additional, (std::pow(1.15, stacks) - 1.0) * 100.0, std::format("Desecration ({:g} stacks)", stacks));
     m.damageTypes = bit(DamageType::Erosion);
     db.add(m);
@@ -513,6 +533,11 @@ void CalcContext::blessingEffects() {
         if (const Mod* sacrifice = db.findOverride("TenacityBase", ctx))
             db.add(builtin("Damage", ModType::Additional, sacrifice->value * tenacity * blessingEffect("tenacity"),
                            "Tenacity Blessing (Sacrifice)"));
+        else {   // 4% less damage taken a stack, each stack multiplying (tlidb); defenceStates works the defences out again
+            const double less = 100.0 * (1.0 - std::pow(std::max(0.0, 1.0 - 0.04 * blessingEffect("tenacity")), tenacity));
+            defenceMods.push_back(builtin("IncomingDamage", ModType::Additional, -less, "Tenacity Blessing"));
+            r.breakdown.add("Defences", std::format("Tenacity Blessing: {:.3g} stacks, {:.3g}% less damage taken", tenacity, less));
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 # Run from a VS Developer PowerShell after: cmake --preset msvc; cmake --build --preset msvc-release --target TorchOfBuilding
 # -StartBuild <build.json>: the package also ships that build and opens on it (data\start_build.txt names it); without
 # it the app starts on a fresh build.
-param([string]$Version = "0.12.10-alpha", [string]$StartBuild = "")
+param([string]$Version = "0.13.2-alpha", [string]$StartBuild = "")
 
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\..\.."
@@ -17,6 +17,7 @@ New-Item -ItemType Directory -Force "$out\data\json", "$out\data\builds" | Out-N
 Copy-Item "$root\build\msvc\app\Release\TorchOfBuilding.exe" $out
 # Game data (scrape failure logs are not needed) and the example build.
 Get-ChildItem "$root\data\json\*.json" | Where-Object { $_.Name -notlike "*_failures.json" } | Copy-Item -Destination "$out\data\json"
+Copy-Item "$root\data\json\lang" "$out\data\json" -Recurse   # the game's text in other languages (app\Lang.h)
 # Only the builds kept in git: other files in data\builds are the owner's own and stay out of the package.
 git -C $root ls-files "data/builds/*.json" | ForEach-Object { Copy-Item (Join-Path $root $_) "$out\data\builds" }
 if ($StartBuild) {
@@ -36,10 +37,11 @@ Copy-Item "$root\data\icons\*.png" "$out\data\icons"
 # The Follower tab shows the Tartarus skill pictures in skills\ and the followers' head icons in followers\.
 # The Hero page shows the hero portraits in heroes\, trait icons in traits\, memories in memories\ and the Scent Bottle
 # Ingredients in ingredients\ (cut from the owner's game screenshots).
+# The Upgrades tab shows what crafting takes from currency\ (tools\scraper\currency_icons.py).
 # The Talents tab shows each god's splash art and portrait from talent_art\ (tools\art\talent_art_from_screenshots.py),
 # and item cards show the blending marks from marks\ (scraper "images").
 foreach ($sub in "slates", "slates_hd", "talents", "talent_art", "marks", "pactspirits", "fates", "pactnodes", "prisms", "gear",
-         "skills", "followers", "heroes", "traits", "memories", "ingredients") {
+         "skills", "followers", "heroes", "traits", "memories", "ingredients", "currency", "netherrealm") {
     if (Test-Path "$root\data\icons\$sub") { Copy-Item "$root\data\icons\$sub" "$out\data\icons\$sub" -Recurse }
 }
 Copy-Item "$PSScriptRoot\ALPHA_README.txt" "$out\README.txt"

@@ -282,6 +282,25 @@ TEST_CASE("Prefilter: Re answers as std::regex", "[parser][prefilter]") {
 }
 
 // The analysis reads nearly every pattern of the rule tables, so the parser stays fast (Debug most of all).
+// The loader's patterns meet lines as the game writes them, in any case.
+TEST_CASE("Prefilter: Re without case answers as std::regex::icase", "[parser][prefilter]") {
+    for (const char* pattern : {R"(^\+?[\d.]+% chance to gain \d+ stacks? of (eternal \w+) on defeat$)", R"(While the Supported Skill lasts)",
+                                R"(^(.+?) when equipped in the (left|right) ring slot$)", R"(^\s*cooldown: ?[\d.]+ ?s\.?\s*$)"}) {
+        const parser::Re re(pattern, parser::Re::NoCase);
+        const std::regex plain(pattern, std::regex::icase);
+        for (const std::string text : {"+5% chance to gain 1 stack of Eternal Guard on Defeat", "+3% damage while the supported skill lasts",
+                                       "+3% Damage WHILE THE SUPPORTED SKILL LASTS", "+10% Max Life when equipped in the Left Ring slot",
+                                       "Cooldown: 4 s", "COOLDOWN: 4 S.", "+4% damage", ""}) {
+            CAPTURE(pattern, text);
+            std::smatch mine, theirs;
+            CHECK(re.match(text, mine) == std::regex_match(text, theirs, plain));
+            CHECK(mine.size() == theirs.size());
+            CHECK(re.search(text) == std::regex_search(text, plain));
+            CHECK(re.replace(text, "#") == std::regex_replace(text, plain, "#"));
+        }
+    }
+}
+
 TEST_CASE("Prefilter: the rule tables are read", "[parser][prefilter]") {
     std::size_t rules = 0, unread = 0;
     std::ostringstream report;

@@ -4,9 +4,11 @@
 #include "FeedbackCheck.h"
 #include "MainWindow.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QDialog>
 #include <QEventLoop>
 #include <QFile>
 #include <QLineEdit>
@@ -29,6 +31,17 @@ QAction* action(const MainWindow& w, const QString& text) {
     for (QAction* a : w.findChildren<QAction*>())
         if (a->text() == text) return a;
     return nullptr;
+}
+
+QAbstractButton* setting(const QWidget& w, const QString& name) {
+    auto* dialog = w.findChild<QDialog*>("settingsDialog");
+    if (!dialog)
+        if (auto* open = w.findChild<QAction*>("openSettings")) {
+            open->trigger();
+            dialog = w.findChild<QDialog*>("settingsDialog");
+            if (dialog) dialog->close();
+        }
+    return dialog ? dialog->findChild<QAbstractButton*>(name) : nullptr;
 }
 
 QLineEdit* searchBox(const MainWindow& w, const QString& hintStart) {
@@ -55,9 +68,15 @@ constexpr Area kAreas[] = {
     {"feedback", [](Run& run) { checkFeedback(run.w, run.check, run.lines); }},
     {"updates", [](Run& run) { checkUpdates(run.w, run.check, run.lines); }},
     {"import", gameImport},
+    {"netherrealm", netherrealm},
     {"themes", themes},
     {"config", config},
     {"results", results},
+    {"autodps", autodps},
+    {"settings", settings},
+    {"wording", wording},
+    {"upgrades", upgrades},
+    {"keywords", keywordCards},
 };
 
 // The areas TOB_UITEST_AREAS names, or all but the ones it names with a "-"; not set, all of them. A name that is no area
@@ -114,6 +133,11 @@ void startWindowCheck(MainWindow& w) {
     const auto run = set("TOB_UITEST_RECOVER")       ? recovery
                      : set("TOB_UITEST_THEMES")      ? themeSwitches
                      : set("TOB_UITEST_CONFIG_EXIT") ? configExit
+                     : set("TOB_UITEST_LANGUAGE")    ? (qEnvironmentVariable("TOB_UITEST_LANGUAGE") == "tabs"      ? languageTabs
+                                                        : qEnvironmentVariable("TOB_UITEST_LANGUAGE") == "results" ? languageResults
+                                                                                                                   : language)
+                     : set("TOB_UITEST_REOPEN")      ? reopenStart
+                     : set("TOB_UITEST_RESTART")     ? restart
                      : set("TOB_UITEST_FRESH")       ? freshStart
                                                      : runAreas;
     QTimer::singleShot(1500, &w, [&w, report, run] {
@@ -124,6 +148,7 @@ void startWindowCheck(MainWindow& w) {
             failed = failed || !ok;
         };
         run(w, check, lines);
+        if (lines.isEmpty()) return;   // the start that restarts itself: the next one reports
         QFile out(report);
         if (out.open(QIODevice::WriteOnly | QIODevice::Text)) out.write(lines.join('\n').toUtf8() + '\n');
         QApplication::exit(failed ? 1 : 0);

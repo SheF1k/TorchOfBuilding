@@ -2,6 +2,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
 
@@ -17,17 +18,64 @@ TOB_NOINLINE void CalcContext::spellSheetRanges() {
     const double lo = s.baseMin * perHitBase + addedMin, hi = s.baseMax * perHitBase + addedMax;
     const double common = skillLevelDamageMultiplier(s.level) * (1.0 + mainStatPerPoint * mainStat / 100.0);
     DamageByType unit{};
-    unit[index(s.damageType)] = {1.0, 1.0};
+    unit[index(s.damageType)] = {lo, hi};
+    for (DamageType t : kAllDamageTypeList)
+        if (t != s.damageType) unit[index(t)] = addedTo(t);   // flat damage of the other types
     for (const DamagePortion& p : withGained(applyConversions(unit, conversions))) {
-        EvalContext hc = ctx;
+        EvalContext hc = ctx, oc = ctx;
         hc.damageTypes = p.history;
-        const double scale = p.damage.min * common * (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
+        oc.damageTypes = bit(p.origin);
+        const double scale = common * (1.0 + db.sum(ModType::Increased, {"Damage", "HitDamage"}, hc) / 100.0) *
                              db.more({"Damage", "HitDamage"}, hc);
-        const double pLo = lo * scale * db.more({"MinDamage"}, hitCtx);
+        const double pLo = p.damage.min * scale * db.more({"MinDamage"}, oc);
         DamageRange& d = r.sheetRanges[index(p.type)];
         d.min += pLo;
-        d.max += std::max(pLo, hi * scale * db.more({"MaxDamage"}, hitCtx));
+        d.max += std::max(pLo, p.damage.max * scale * db.more({"MaxDamage"}, oc));
     }
+}
+
+CalcContext::ManaRates CalcContext::manaRates(const Defences& d, double uses, double hits) {
+    // Base flat Mana regeneration: the in-game Mana help.
+    const double speed = std::max(0.0, 1.0 + db.sum(ModType::Increased, {"ManaRegenSpeed"}, character) / 100.0) * db.more({"ManaRegenSpeed"}, character);
+    ManaRates out{(7.0 + db.sum(ModType::Base, {"ManaRegenFlat"}, character)) * speed, (1.75 + db.sum(ModType::Base, {"ManaRegenPct"}, character)) * speed};
+    // A cap from the event rate and each source's interval. For compound skills the Config can supply eligible player events.
+    const bool spellSkill = (s.tags & bit(SkillTag::Spell)) != 0;
+    for (const Mod& m : db.mods()) {
+        const bool onHit = m.stat == "ManaRestoreOnHit", onUse = m.stat == "ManaRestoreOnUse";
+        if (!onHit && !onUse && m.stat != "ManaRestoreOnSpellUsePct") continue;
+        if (!db.applies(m, character) || (!onHit && !onUse && !spellSkill)) continue;
+        const double rate = onHit ? cfg.varOr("eligible mana restoration hits per second", hits)
+                                  : cfg.varOr("eligible mana restoration uses per second", onUse && !skillUsed(s) ? 0.0 : uses);
+        const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / std::stod(m.group));
+        (onHit || onUse ? out.restoreFlat : out.restorePct) += amount;
+    }
+    for (const Defences::Restore& m : d.restores)
+        if (m.pool == Defences::Restore::Pool::Mana && m.every > 0.0 && m.of != Defences::Restore::Of::Missing)
+            (m.of == Defences::Restore::Of::Flat ? out.restoreFlat : out.restorePct) += m.amount / m.every;
+    return out;
+}
+
+void CalcContext::manaRecoverySheet(SkillDpsResult& out) {
+    if (flagSet("MysticMercurySource")) return;   // Unsullied Blade only restores Mana through Realm of Mercury.
+    // Each row only when a line in use changes it, as the sheet's other rows.
+    const auto changed = [&](ModType type, std::string_view stat) { return !db.contributions(type, {stat}, character).empty(); };
+    const bool faster = changed(ModType::Increased, "ManaRegenSpeed") || changed(ModType::Additional, "ManaRegenSpeed");
+    const bool direct = !s.neverByHand && !sentry && !channelled && !(s.tags & (bit(SkillTag::Summon) | bit(SkillTag::Minion)));
+    const ManaRates rates = manaRates(out.defences, direct ? std::max(0.0, out.castsPerSecond - triggeredMainCasts(false)) : 0.0,
+                                      direct && out.averageHit > 0.0 ? out.castsPerSecond * out.hitsPerCast : 0.0);
+    const auto [flat, percent, restoreFlat, restorePct] = rates;
+    if (faster || changed(ModType::Base, "ManaRegenFlat"))
+        out.sheet.push_back({"Mana", "Flat Mana Regeneration per Second", std::format("{:.6g}", flat), {}});
+    if (faster || changed(ModType::Base, "ManaRegenPct"))
+        out.sheet.push_back({"Mana", "Mana Regeneration % per Second", std::format("{:.6g}%", percent), {}});
+    out.defences.manaRecovery = flat + restoreFlat + (percent + restorePct) / 100.0 * out.defences.maxMana;
+    // An attack's rate is not known where the costs are worked out on the first pass.
+    out.defences.manaSpent = build.config.var("mana consumed recently") ? out.manaConsumedPerSecond : manaSpentPerSecond(out.castsPerSecond);
+    out.defences.manaSpent += out.defences.manaLoss();
+    if (restoreFlat > 0.0)
+        out.sheet.push_back({"Mana", "Potential Mana Restoration per Second", std::format("{:.6g}", restoreFlat), {}});
+    if (restorePct > 0.0)
+        out.sheet.push_back({"Mana", "Potential Mana Restoration % per Second", std::format("{:.6g}%", restorePct), {}});
 }
 
 // --- Character sheet: the totals the in-game sheet shows, each with every source behind it -------------
@@ -504,6 +552,24 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
     if (appliedLineReadsVar("armor")) configured(scaledRow("Total Armor", "Armor", d.armor, nullptr), "armor", d.armor);
     if (appliedLineReadsVar("evasion"))
         configured(scaledRow("Total Evasion", "Evasion", d.evasion, "Character level"), "evasion", d.evasion);
+    if (d.missingPoolsRestoreOnBlock > 0.0) {
+        auto& row = w.add(group, "Missing Life and Energy Shield restored on block", SheetRows::pct(d.missingPoolsRestoreOnBlock));
+        w.sources(row, db, ModType::Base, {"MissingPoolsRestoreOnBlock"}, dc, true);
+    }
+    if (d.maxEnergyShield > 0.0) {
+        for (const auto& [label, stat, multiplier] : {
+                 std::tuple{"Energy Shield Charge Speed Multiplier", "EnergyShieldChargeSpeed", d.energyShieldChargeSpeedMultiplier},
+                 std::tuple{"Energy Shield Charge Interval Multiplier", "EnergyShieldChargeInterval", d.energyShieldChargeIntervalMultiplier}}) {
+            if (multiplier == 1.0) continue;
+            auto& row = w.add(group, label, std::format("{:g}%", multiplier * 100.0));
+            w.sources(row, db, ModType::Increased, {stat}, dc, true);
+            w.sources(row, db, ModType::Additional, {stat}, dc, true);
+        }
+    }
+    if (d.currentPoolsLossOnCast > 0.0) {
+        auto& row = w.add(group, "Current Life and Energy Shield lost per cast", SheetRows::pct(d.currentPoolsLossOnCast));
+        w.sources(row, db, ModType::Base, {"CurrentPoolsLossOnCast"}, dc, true);
+    }
     if (readsBlock) {
         w.bonus(group, "Attack Block Chance", db, ModType::Base, {"AttackBlock"}, ctx);
         w.bonus(group, "Spell Block Chance", db, ModType::Base, {"SpellBlock"}, ctx);
@@ -522,6 +588,8 @@ TOB_NOINLINE void CalcContext::sheetDefense(SheetRows& w, bool readsBlock) {
                                                 {"SealedLifeToEnergyShield", d.sealedLife, "of Sealed Life"}})
             for (const auto& x : db.contributions(ModType::Base, {stat}, dc))
                 row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% {})", from * x.value / 100.0, x.value, label)});
+        for (const auto& x : db.contributions(ModType::Base, {"ManaToEnergyShield"}, dc))
+            row->sources.push_back({x.mod->source, std::format("{:+.0f} ({:g}% of Max Mana)", shieldFromMana(d.maxMana, *x.mod, x.value), x.value)});
         configured(row, "max energy shield", d.maxEnergyShield);
     }
     if (appliedLineReadsVar("max mana"))

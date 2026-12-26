@@ -118,6 +118,7 @@ void CalcContext::contingencyMachines() {
         if (machines > 0.0 && interval > 0.0) {
             const double uptime = std::min(1.0, kContingencyMachineSeconds * overloadsPerSecond);
             machineCasts = machines / interval * uptime;
+            traitStat(r, "Contingency Machines uptime", traitPercent(uptime), {{"Machines", std::format("{:g}", machines)}, {"Casts a second", std::format("{:.3g}", machineCasts)}});
             r.breakdown.add("Escapist", std::format("Contingency Inspiration Machines: {:g} up {:.0f}% of the time, {:.3f} casts a second",
                                                     machines, uptime * 100.0, machineCasts));
         }

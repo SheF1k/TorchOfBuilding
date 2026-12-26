@@ -13,6 +13,7 @@
 #include <QEventLoop>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QTabWidget>
@@ -124,6 +125,9 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     while (settle.elapsed() < 20000 && page->relevanceBusy()) QApplication::processEvents(QEventLoop::AllEvents, 50);
     lines << QString("     Config pass settled in %1 ms").arg(settle.elapsed());
     check(!page->relevanceBusy(), "the Config tab finds which rows change the DPS");
+    QTabWidget* tabs = w.findChild<QTabWidget*>("editTabs");   // the rows are made as the tab opens
+    const int before = tabs ? tabs->currentIndex() : -1;
+    if (tabs) tabs->setCurrentIndex(tabs->indexOf(page));
     QStringList names;
     for (const std::string& n : page->shownNames()) names << QString::fromStdString(n);
     lines << "     Config: " + names.join(", ");
@@ -185,9 +189,59 @@ static void checkConfigTab(QWidget& w, const std::function<void(bool, const QStr
     if (showAll) showAll->setChecked(false);
     check(all > page->shownNames().size(), QString("Show all configurations adds the worked-out values (%1 rows)").arg(all));
     checkPosition(w, check);
+    if (tabs) tabs->setCurrentIndex(before);
 }
 
-void windowcheck::config(Run& run) { checkConfigTab(run.w, run.check, run.lines); }
+// Report 59: with "Loses Fervor at Low Life" at Low Life the Fervor row stays listed and says why it does nothing; a
+// fixed Fervor Rating keeps it (owner, 2026-11-02), and so does Low Life off.
+static void checkFervorNote(windowcheck::Run& run) {
+    auto* page = run.w.findChild<ConfigPage*>();
+    auto* tabs = run.w.findChild<QTabWidget*>("editTabs");
+    if (!page || !tabs) return run.check(false, "the Config tab exists");
+    const int before = tabs->currentIndex();
+    tabs->setCurrentIndex(tabs->indexOf(page));
+    auto settle = [page] {
+        windowcheck::wait(700);   // the edit's recalculation starts the pass
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < 20000 && page->relevanceBusy()) QApplication::processEvents(QEventLoop::AllEvents, 50);
+    };
+    auto row = [page](const std::string& name) -> ConfigRow* {
+        for (ConfigRow* r : page->findChildren<ConfigRow*>())
+            if (r->name() == name && !r->isHidden()) return r;
+        return nullptr;
+    };
+    auto note = [&row] { return row("fervor") ? row("fervor")->note() : QString("no row"); };
+    const QString text = run.box->toPlainText();
+    const QString loses = text + "\nHave Fervor\nLoses Fervor at Low Life";
+    run.box->setPlainText(loses);
+    settle();
+    const QString fullLife = note();
+    auto* showAll = page->findChild<QPushButton*>("showAll");
+    if (showAll) showAll->setChecked(true);
+    if (ConfigRow* low = row("low life"))
+        for (QPushButton* b : low->findChildren<QPushButton*>())
+            if (b->text() == "On") b->click();
+    if (showAll) showAll->setChecked(false);
+    settle();
+    run.check(!fullLife.contains("Low Life") && note().contains("Loses Fervor at Low Life") && row("low life"),
+              "Config's Fervor row says Fervor is lost at Low Life, beside the Low Life switch (" + note() + ")");
+    if (const QString dir = qEnvironmentVariable("TOB_UITEST_CONFIG_SHOT"); !dir.isEmpty()) run.w.grab().save(QDir(dir).filePath("config_fervor.png"));
+    run.box->setPlainText(loses + "\nHas 130 point(s) of fixed Fervor Rating");
+    settle();
+    run.check(!note().contains("Low Life"), "a fixed Fervor Rating keeps Fervor at Low Life: no note");
+    for (int i = 0; i < 3; ++i) {
+        run.undo->trigger();
+        settle();
+    }
+    run.check(run.box->toPlainText() == text, "Undo takes the Fervor steps back");
+    tabs->setCurrentIndex(before);
+}
+
+void windowcheck::config(Run& run) {
+    checkConfigTab(run.w, run.check, run.lines);
+    checkFervorNote(run);
+}
 
 // TOB_UITEST_CONFIG_EXIT (with a build named by TOB_OPEN, issue #3): the Config steps on that build, then the window
 // closes at once, its passes still running; the process must exit cleanly (exit code 0). A Mobility build with long

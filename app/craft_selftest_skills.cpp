@@ -174,6 +174,27 @@ void checkPickerLevel(SkillsEditor& cards, nlohmann::json& build, const SkillPic
             slot0["supports"][k].value("name", "").find('(') == std::string::npos)
             open = k;
     std::unique_ptr<SkillPicker> supports = cards.supportPicker(open);
+    if (supports) {   // it opens before their DPS is known, by name, and then ranks them (2026-12-23)
+        const QStringList first = supports->shownForTest();
+        const bool unranked = std::all_of(first.begin(), first.end(), [&](const QString& n) { return std::isnan(supports->changeForTest(n)); });
+        supports->waitRanksForTest();
+        const QStringList ranked = supports->shownForTest();
+        bool best = true;
+        for (qsizetype i = 1; i < ranked.size(); ++i) {
+            const double a = supports->changeForTest(ranked[i - 1]), b = supports->changeForTest(ranked[i]);
+            best = best && (std::isnan(b) || (!std::isnan(a) && a >= b));
+        }
+        check(first.size() > 10 && unranked && best && !std::isnan(supports->changeForTest(ranked.front())) &&
+                  QSet<QString>(first.begin(), first.end()) == QSet<QString>(ranked.begin(), ranked.end()),
+              "the support picker opens before the DPS changes are worked out, then sorts them best first");
+        // The same figures as the slot's ranked list, which is worked out before it returns.
+        const QComboBox* list = cards.rankSupportsForTest(open);
+        int same = 0, other = 0;
+        for (int i = 0; i < list->count(); ++i)
+            if (const double c = supports->changeForTest(list->itemText(i)); !std::isnan(c) && list->itemData(i, Qt::UserRole + 7).isValid())
+                (std::abs(c - list->itemData(i, Qt::UserRole + 7).toDouble()) < 1e-9 ? same : other)++;
+        check(same > 10 && other == 0, "the picker's figures are the ranked list's");
+    }
     QString support;
     double before = 0.0, at1 = std::numeric_limits<double>::quiet_NaN();
     if (supports) {
@@ -216,11 +237,12 @@ void checkSupportTooltips(const Selftest& self) {
     for (QComboBox* c : skillTab.findChildren<QComboBox*>())
         if (c->view()->viewport()->property("tobSupportSlot").toInt() == 3 && c->view()->viewport()->property("tobSupportSlot").isValid())
             slot4 = c;
+    skillTab.rankSupportsForTest(3);   // a dropdown is filled as it opens
     check(slot4 && slot4->findText("Mass Effect") < 0 && slot4->findText("Control Spell") >= 0 &&
               slot4->findText("Ailment Termination") >= 0,
           "support dropdowns leave out supports that cannot support the skill");
     check(slot4 && slot4->findText("Multiple Projectiles") < 0 && skillTab.removeSupport(0) &&
-              slot4->findText("Multiple Projectiles") >= 0,
+              skillTab.rankSupportsForTest(3)->findText("Multiple Projectiles") >= 0,
           "a support the skill has in another slot is not offered again until that slot is emptied");
 }
 
@@ -256,7 +278,7 @@ void checkSupportRanking(const Selftest& self) {
     const qint64 ms = timer.elapsed();
     if (!slot2) slot2 = rankTab.rankSupportsForTest(1);
     bool sorted = slot2->count() > 10, currentZero = false;
-    const int first = slot2->itemText(0) == "(empty)" ? 1 : 0;   // "(empty)" stays pinned at the top
+    const int first = slot2->itemText(0) == "(Empty)" ? 1 : 0;   // "(Empty)" stays pinned at the top
     for (int i = 0; i < slot2->count(); ++i) {
         const QVariant v = slot2->itemData(i, Qt::UserRole + 7);
         if (i < first) continue;
@@ -294,7 +316,7 @@ void checkSupportRanking(const Selftest& self) {
     SkillsEditor failTab(game.skills, game.traits);
     QString bad;   // a support the build does not use anywhere yet
     for (int i = 0; i < slot2->count() && bad.isEmpty(); ++i)
-        if (slot2->itemText(i) != "(empty)" &&
+        if (slot2->itemText(i) != "(Empty)" &&
             failing.dump().find("\"" + slot2->itemText(i).toStdString() + "\"") == std::string::npos)
             bad = slot2->itemText(i);
     failTab.setDpsFunction([&](const nlohmann::json& b) {
@@ -569,6 +591,7 @@ void checkSkillHoverCards(const Selftest& self) {
             supports->clickSlotForTest(4);
         }
         if (supports && three.size() == 3) {
+            supports->waitRanksForTest();
             const double openedChange = supports->changeForTest(three[2]);
             supports->clickForTest(three[0]);
             supports->waitRanksForTest();   // worked out again for slot 5, with the picked one in slot 4
@@ -893,6 +916,23 @@ void checkSkillSlots(const Selftest& self) {
           "Activation Medium in slot 1");
     check(std::abs(slotted - before) <= before * 1e-9, "same DPS after slotting skills");
 
+    {   // Settings > Default roll: a new Activation Medium's and canvas support's lines start at it.
+        nlohmann::json b = build;
+        SkillsEditor tab(game.skills, game.traits);
+        tab.setBuild(&b);
+        tab.selectSkillForTest("active", 0);
+        const std::vector<SkillPicker::Placement> medium = {{0, 0.0, "Activation Medium: Preparation"}};
+        const auto& sup = b["skills"]["active"][0]["supports"][0];
+        tab.applySupports(medium);
+        const bool top = sup.is_object() && !sup.contains("values");
+        const std::vector<std::string> best = tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup);
+        defaultroll::setPercent(0);
+        tab.applySupports(medium);
+        check(top && sup.contains("values") && !sup["values"].empty() &&
+                  tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup) != best,
+              "a new Activation Medium starts at the default roll");
+        defaultroll::setPercent(100);
+    }
     {   // Each medium line has its own tier box (owner); changing one keeps the other line's roll.
         nlohmann::json mediumBuild = build;
         SkillsEditor mediumTab(game.skills, game.traits);

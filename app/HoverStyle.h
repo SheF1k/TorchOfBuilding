@@ -12,6 +12,9 @@ class QWidget;
 // A hover card window with rounded corners: see-through outside its style sheet's "border-radius" box. A see-through
 // window skips the style sheet background (Qt sets WA_NoSystemBackground with it), so the card paints it itself.
 void roundHoverCard(QWidget* card);
+// A hover card at the height its wrapped lines take at its own width, before it is placed on the screen. adjustSize()
+// measures them at a guessed width and stops at two thirds of the screen: the card then grew once shown, off the bottom.
+void fitHoverCard(QWidget* card);
 
 class HoverStyle : public QProxyStyle {
 public:

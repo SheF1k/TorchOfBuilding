@@ -39,6 +39,9 @@ class Re {
 public:
     // Built as the parser always built its patterns: ECMAScript | optimize.
     explicit Re(std::string pattern);
+    // Case ignored (std::regex::icase), for texts as the game writes them.
+    enum NoCaseTag { NoCase };
+    Re(std::string pattern, NoCaseTag);
 
     bool match(const std::string& s) const;
     bool match(const std::string& s, std::smatch& m) const;
@@ -47,8 +50,8 @@ public:
     std::string replace(const std::string& s, const std::string& format) const;
 
     // Whether the regex may match `s` (false: it cannot).
-    bool mayMatch(std::string_view s) const { return full_.test(s); }
-    bool maySearch(std::string_view s) const { return partial_.test(s); }
+    bool mayMatch(std::string_view s) const { return may(full_, s); }
+    bool maySearch(std::string_view s) const { return may(partial_, s); }
 
     const std::regex& regex() const { return regex_; }
     const std::string& pattern() const { return pattern_; }
@@ -56,7 +59,10 @@ public:
     const Prefilter& searchFilter() const { return partial_; }
 
 private:
+    bool may(const Prefilter& filter, std::string_view s) const;
+
     std::string pattern_;
+    bool noCase_ = false;
     std::regex regex_;
     Prefilter full_;
     Prefilter partial_;

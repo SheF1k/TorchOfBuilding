@@ -1,6 +1,257 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.2-alpha
+------------
+Languages
+- The whole app is now in Simplified Chinese and Russian: every tab, menu and window. Choose one under Settings >
+  General > Language; it is applied when the app starts.
+- Still in English: the affixes a Netherrealm map rolls, error texts, the reasons in the Unsupported affixes window, and a
+  few names and lines with no translation to take from the game's own text.
+- Search boxes find names in English and in your language.
+- No native speaker has checked the wording yet. "Suggest a better translation..." in Settings > General is still the way
+  to correct it.
+
+Skills
+- Spell Tangle casts take whole 1/30 s frames, as in game. Clockwork Core's Tangles keep the exact Cast Speed.
+- Lightning Storm places one storm each cooldown with 10 strikes of its own. Skill Duration adds strikes, and Raging Storm
+  puts its storms down together.
+- Manifold Entanglement no longer makes a skill a Tangle on its own. Lightning Storm, Scorching Pulse and Whirlwind Blade
+  are never Tangled.
+- Youga's Fifth Cosmic Velocity counts. It and Surging Inspiration roll for Spell Burst Charge on every cast of a burst.
+- "When using a skill" means cast by hand: casts triggered by an Activation Medium no longer give Spell Burst Charge,
+  Fortitude, Demolisher Charge or Rage, or restore Life and Mana.
+- Newly counted: Serpent Bind, Ring of Ice: Cascade, Charged Pummel's Charge Reduction and Connected, Spider Tank:
+  Steamroll, Vigilant Guard, Barbarian Intimidation, Witch Antelope's Paralysis and Weaken, Ceaseless Tide, the Vorax
+  neck's Terra Charge, and Vigilance effect.
+
+Followers
+- Many follower debuffs and ally buffs now count in your DPS, among them Berserking Blade, Raging Warcry, Fearless Warcry,
+  Star Stalker, Glacial Trajectory, Spell Overflow, Bond of Archery, Momentum Sweep and Spiral Strike.
+- A saved build takes the new lines once you change something on its Follower tab.
+- Lines "against Traumatized enemies" count while the enemy has Trauma.
+
+Fervor
+- Fervor is fully off when a line removes it at Low Life, as Ghost Slaughter's does, so "while having Fervor" lines no
+  longer count then. A note in Config says why its Fervor switch does nothing.
+
+Pactspirits
+- One card adds up everything a Pactspirit gives, with each stat once and where it comes from.
+
+Fixes
+- A prism effect of two lines no longer shows "<br>" in a talent's tooltip.
+
+0.13.1-alpha
+------------
+Languages
+- Simplified Chinese and Russian: Settings > General > Language, applied when the app starts. Settings, the Gear tab, the
+  Crafter, New item and the Skills tab are translated so far. The rest of the app will be translated in future patches.
+- Both are drafts no native speaker has checked yet. "Suggest a better translation..." in Settings > General sends a
+  better wording, as a public GitHub issue.
+- Builds, share codes and DPS are the same in every language.
+
+Defences and recovery
+- Many more defence lines count, from gear, skills, supports, hero traits, slates and your follower.
+- Tenacity Blessing, Fortitude, Barrier, Bulwark, Stoneskin, Temporary Life and short buffs count in max hit.
+- New on the Main tab: Life, Energy Shield and Mana you recover and spend a second, Energy Shield Charge, Tonics, what
+  saves you from Fatal Damage, what you are immune to, and the Ignite, Trauma or Wilt Damage you survive.
+- It also shows what your Synthetic Troops and Spirit Magi survive, and the hit on you that would kill a Minion taking
+  damage for you.
+- Hits over time play out the Energy Shield Charge, Tonics, Barriers, and what you restore when hit, on Block or at Low
+  Life.
+- The Sheet shows Mana Regeneration from every source, and Energy Shield Charge Speed and Interval.
+- New in Config: Enemies you defeat a second, a Boss Nearby, common enemies Nearby, and Energy Shield not full.
+
+DPS that can change
+- "Origin of Thunder gains an additional effect" and the Fire, Ice, Rock and Erosion lines like it.
+- Sage's Ingredient with a chance to Reap 2 times.
+- Damage lines "while Barrier is active", Thrill Barrier and Hardened Barrier, on a build with a source of Barrier.
+- The Brave's Dirge, Red Shoes of Cruelty, Witch's Cauldron, Elixir of Immortality, Ghost Slaughter, Ice Pulse, Obscure,
+  Preparation, Stone Refinement and Mind Control: Enthrall.
+- Rehan's Life Regain counts sealed Life as missing.
+
+Netherrealm
+- Follow my game no longer misses the map or mixes up its affixes, which it did on some launches of the game.
+- 81 more affixes, 173 in all, among them Deep Space's constant effects.
+- Curses, crowd control on you, and lost Blessings, Fervor and Blur count. Rare monsters that heal or gain Energy Shield
+  take longer to kill.
+- Every affix, Compass and Probe line that is not counted says why.
+
+Upgrades
+- Its defence rules use the same numbers as the Main tab.
+
+Crafting
+- 94 lower affix tiers with bigger numbers than a better tier are gone, such as +43 to +50 Cold Skill Level on boots.
+- Three-line affixes no longer lose their first and last line in the Crafter right after a change of tab or tier.
+- Haze prisms you craft or import have their own name and picture.
+
+0.13.0-alpha
+------------
+Netherrealm (new tab)
+- Compares your build in town and on a map: DPS, kill time, max hits, damage over time, resistances and more, with what
+  each map affix, Compass and Probe does on its own.
+- Laid out like the game's map panel, with its Probe and Compass slots. Add affixes from a searchable list.
+- Follow my game fills the map in from the game's log as you enter one.
+- Frosted, Numbed, Weakened, Blind, Scorch, Slow and Paralysis count as always up on a map that puts them on you, unless
+  your build is immune.
+- An affix the app can't work out is listed as not counted.
+
+Upgrades
+- Find upgrades looks for the gear affixes, legendaries and supports that raise your DPS most together, also ones that
+  only pay off as a set. Add a set to your build in one Undo step.
+- Rules keep your resistances, Life, Energy Shield, Movement Speed or a minimum max hit, and say what may change. Hero
+  Memories, Pactspirits and talents can be tried too (off at first).
+- Crafting cost (off at first) shows the average tries, materials and price of each craft, with prices from
+  tlicompanion.com.
+- Part worth is now called DPS breakdown.
+
+Keywords
+- Keywords on cards and item text are underlined, as in game. Point at one to read what it means. Hold Ctrl to keep a
+  card in place while you do.
+
+Calculation
+- Builds load three to four times as fast.
+- Royal Cycle, Revered Light, Imperious Verdict, Iron and Bloom and Mind Infusion have one of their alternative lines,
+  not all of them at once.
+- Monsters have a 5% base Critical Strike chance, so effective HP is about 2% lower without crit mitigation.
+- Gear that lowers Life or Energy Shield Regain counts.
+
+Main tab
+- The Affixes tab is gone. When affixes are left out of the DPS, the Main tab says so and lists them with the reason.
+
+0.12.15-alpha
+-------------
+Settings
+- One Settings window replaces the View and Settings menus. Theme, App style and the animations are there now.
+- Default roll: how far up its range a newly picked affix starts, 100% as before. It covers gear, Hero Memories,
+  Activation Mediums, canvas supports, Fates and prisms, and the DPS shown beside affixes. Saved items keep their rolls.
+- Interface size makes text, pictures and buttons bigger. It is applied by a restart that keeps your build.
+- Open the app on a new build or on the last one, choose the builds folder and how often to autosave, and set what a
+  dummy run starts with.
+- Reset to defaults.
+
+Saving
+- Saving over a build keeps the version it replaces as a backup. Settings opens their folder and sets how many to keep.
+- A crash or a full disk while saving no longer damages the build file, and a save that fails says so.
+
+Interface
+- The window opens maximized the first time, then as you left it.
+- The Main tab keeps half its height for the Defences, however many skills count in Full DPS.
+- Hover cards of slates, items, the Hero and the Follower no longer run off the screen.
+- Labels, buttons and messages all start with a capital, and the sources in the Sheet and Calcs are no longer cut short.
+
+Calculation
+- An untempered Inverse Image keeps the reflected talents that have no number, such as "Inflicts Lightning Infiltration
+  on Critical Strike".
+
+0.12.14-alpha
+-------------
+Skills and supports
+- About 120 more lines of skills, supports, Kismets and legendaries count. Lines that do nothing on the dummy no longer
+  show as unread.
+- Frost Impact: a use with a Demolisher Charge drops 4 waves of Ice Spikes, 3 of which hit the dummy (Config can change
+  it), and a Frost-Seal on a Frozen enemy gives the charge back.
+- Lightning Beam: its Thunderbolts count, with Aftershock, Reverberation and Salvo.
+- Charged Pummel has one Electric Field at a time, or 3 with Electric Charge.
+- Terra skills are always cast at full charges. When the charges take longer to fill than the Terra lasts, the dummy has
+  no Terra in between, also with Activation Medium: Terra.
+- Haunting Abomination: Hail Mary and Misdeeds, Hammer of Ash: Blast Quake and Quickfire, and Moon Strike: Lunar Ring
+  and Lunar Eclipse count.
+- Rehan's Starfall Wasteland counts.
+- Fixed: Valkyrie's Hymn's stacks and Ice Shot: Ice Blast's bonus per Frostbite Rating counted as 0.
+- Still Charge counts only on the first use after you stop. Config can count it on every use.
+
+Defences
+- Block chance shows when it is Lucky (Silent Avowal's Cause Without Effect).
+
+Import from Game
+- A Hero Memory's "+2 to Hero Trait Level" is imported when the price check searched its Hero Memory Trait Level.
+
+0.12.13-alpha
+-------------
+Talents and slates
+- Pedigree of Gods offers the New God's six core talents, which devour the Six Gods' Blessings. The Realms of Order
+  and Chaos, which are gone from the game, are removed.
+- Judgment: a copied Effect Increase Multiplier counts again for the slates on its line, and "Regenerates X% Mana per
+  second" scales on a boosted slate.
+- R or a right-click turns Judgment and Banishment on the board.
+- A slate's right-click menu has Duplicate.
+
+Gear
+- New items start at full Energy.
+- A worn slot's right-click menu has Duplicate too.
+- The Crafter shows its Basic, Advanced and Ultimate Affix tabs as soon as it opens.
+
+Calculation
+- A Spell's hit takes flat damage of every type, not only its own.
+- Law of Trinity and The Three Saints pick the element with the smallest share more often than before. With a Spell as
+  the main skill, the Main tab and the Sheet show The Three Saints' levels and how often each element is picked.
+- Skill Levels that count a Resistance (Fire Lord's Pyric Stride) count.
+- Thunderbolt Overload splits at most 3 times, and deals 30% additional damage for each Split past 3.
+- Divineshot's Reload Speed, Special Ammo chance and Magic Shot duration count every bonus, such as Fleeting Sky's,
+  Blessings and Hasten.
+- Zealot of War's Magazine Capacity counts Split Quantity from the whole build.
+- "Defense gained from Chest Armor" (also Helmet and Shield) counts.
+
+0.12.12-alpha
+-------------
+Speed
+- Editing no longer freezes for a moment after each change, most of all on the Skills tab of a new build.
+- The support picker opens at once and sorts itself by DPS when the numbers are in.
+- Settings > Auto-update DPS (on by default): turn it off to edit without recalculating, then press Recalculate (F5).
+
+Results
+- Hero Trait Effects, on the Main tab and in the Sheet, shows your trait's own figures: magazine size and reload time
+  for Carino, Berserk and Burst for Rehan, Realm of Mercury for Rosa, Tide Effect for Selena and so on.
+
+Slates
+- The Inscribe Divinity window has Sort by DPS%, which lists the talents that change your DPS most first.
+
+Calculation
+- "While channeling" lines (Windbreath Dispersion) count with a channelled skill. Config can turn them off.
+
+Gear
+- Law of Greed rolls one of its three "per stack of Max Spell Burst" lines, as in game: pick it in the Crafter. A saved
+  one that has all three keeps the damage line when you edit it.
+- Vorax limbs offer Folklore of Locking Fingers' two ring-slot lines again.
+
+0.12.11-alpha
+-------------
+Speed
+- The app starts faster, and Undo, Redo and the Summary tab no longer redraw what has not changed.
+- A click recalculates at once, and each click is its own Undo step.
+- Builds with several Full DPS skills calculate up to four times faster.
+
+Skills
+- The same active skill can go in two slots, each copy with its own level, supports and Full DPS part. Of two copies
+  of an Empower Skill, Warcry, Curse, Defensive or Elixir skill, only the stronger one's effect counts.
+- Activation Medium: Tangle's casts count as Spell Tangles.
+- Frost Core, Fire Burst, Sparkle, Thunder Core, Thundercloud, Ice Bond and Split Firebolt's Small Fireballs read
+  their damage type.
+- Shadow skills show their Shadow Tracking Area in the breakdown.
+
+Defence
+- Injury Buffer lines count: part of each hit is taken over the next 4 s. The defence panel shows the biggest hit you
+  survive on impact and after the 4 s, and Config sets the seconds between enemy hits.
+- Enemy Critical Strikes: Config sets their chance and damage, Malign Embrace makes Nearby enemies always crit, and
+  Critical Strike Damage Mitigation counts. "Crit max hit" shows the biggest crit you survive.
+- Rock Magus' and Erosion Magus' Origins cut the damage you take.
+
+Calculation
+- Death's Touch and Demons' Touch: the fixed weapon Critical Strike Rating and Attack Speed work from gloves, and the
+  weapon's own lines no longer scale them.
+- Honed Edge's Critical Strike Rating for every 45 Base Damage on the weapon counts.
+- The Ultimate One: only the main skill can be Tangled or trigger Spell Burst.
+- Realm of Mercury's fixed cast cost counts once.
+- Synthetic Troops: Machinist's Dirge's Triple Damage and Ocean of Rock's Bond count.
+- Kitty Express' Attack Aggression, Witch of the Night's Focus Blessing and Bond's max-stack damage need their stacks
+  at the max.
+
+Fixes
+- Effortless Command's three core talent mutations can be picked in the prism window.
+- A build link opened while the app is running no longer opens a second window.
+- A skill's damage and projectile lines show as Used, not "No DPS effect".
+
 0.12.10-alpha
 -------------
 Skills

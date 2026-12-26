@@ -101,5 +101,5 @@ issue says so.
 
 ## Limits
 
-Per install: 5 reports and 200 build uploads a day, 10 requests a minute; 100 reports a day overall. Reports up to
+Per install: 5 reports, 30 suggested translations and 200 build uploads a day, 10 requests a minute; 100 reports a day overall. Reports up to
 6 MB (a 4 MB screenshot), builds up to 2 MB.

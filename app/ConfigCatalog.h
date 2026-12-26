@@ -3,6 +3,7 @@
 #include <QString>
 
 #include <string>
+#include <vector>
 
 // What the Config tab knows about each Config name (owner, 2026-11-11): the wording shown, the box it sits in, how it
 // is edited and whether it shows only with "Show all configurations". The names stay the engine's (build files keep
@@ -17,7 +18,7 @@ enum class ConfigKind {
 };
 
 struct ConfigEntry {
-    QString label;
+    QString label;   // in English: configLabelShown() gives what to show
     ConfigGroup group = ConfigGroup::Combat;
     ConfigKind kind = ConfigKind::Flag;
     bool advanced = false;   // a value the engine works out from the build: shown with "Show all configurations"
@@ -27,9 +28,11 @@ struct ConfigEntry {
 };
 
 QString configGroupTitle(ConfigGroup group);
+QString configLabelShown(const std::string& name, const QString& label);   // in the running language
 
 // The entry for a Config name; `isFlag` says which kind of read it was (a switch or a value).
 ConfigEntry describeConfig(const std::string& name, bool isFlag);
 
 // Names the engine sets itself on every pass (cycles, per-hit states): never shown, editing them would do nothing.
+std::vector<std::string> configNames();   // the table's, for the window check
 bool configNameIsInternal(const std::string& name, bool isFlag);

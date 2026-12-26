@@ -1,7 +1,9 @@
 #include "Editors.h"
+#include "Lang.h"
 #include "LinkHandler.h"
 #include "MainWindow.h"
 #include "NewItemWizard.h"
+#include "Preferences.h"
 #include "window_check.h"
 
 #include <QAction>
@@ -22,15 +24,23 @@
 #include <vector>
 
 int main(int argc, char* argv[]) {
+    // Named before the application exists: its size on screen is a setting, and Qt takes that only at the start.
+    QCoreApplication::setOrganizationName("TorchOfBuilding");
+    QCoreApplication::setApplicationName("TorchOfBuilding");
+    linkhandler::useDevSettings();
+    prefs::applyScale();
     QApplication app(argc, argv);
-    QApplication::setOrganizationName("TorchOfBuilding");
-    QApplication::setApplicationName("TorchOfBuilding");
+    prefs::fitWindowsToScreen();
+    lang::start();
     QIcon icon;
     for (int size : {16, 24, 32, 48, 64, 128, 256}) icon.addFile(QString(":/icon/TorchOfBuilding_%1.png").arg(size));
     QApplication::setWindowIcon(icon);
-    if (linkhandler::beforeWindow()) return 0;   // TOB_SETTINGS_DIR; a link handed to the open window
+    if (linkhandler::beforeWindow()) return 0;   // a link handed to the open window
     MainWindow w;
-    w.resize(1280, 800);
+    // The dev hooks' screenshots and checks are made at one size.
+    const auto dev = [](const char* name) { return !qEnvironmentVariableIsEmpty(name); };
+    if (dev("TOB_SHOT") || dev("TOB_UITEST") || dev("TOB_SHOT_SIZE")) w.resize(1280, 800);
+    else prefs::placeWindow(w);
     // Dev: TOB_SHOT_SIZE=<width>x<height> for screenshots of a bigger window.
     if (const QStringList size = qEnvironmentVariable("TOB_SHOT_SIZE").split('x'); size.size() == 2)
         w.resize(size[0].toInt(), size[1].toInt());
@@ -43,7 +53,7 @@ int main(int argc, char* argv[]) {
                 if (auto* gear = w.findChild<GearEditor*>()) {
                     for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
                         for (int i = 0; i < tabs->count(); ++i)
-                            if (tabs->tabText(i) == "Gear") tabs->setCurrentIndex(i);
+                            if (tabs->tabBar()->tabData(i).toString() == "gear") tabs->setCurrentIndex(i);
                     for (ItemTile* tile : gear->findChildren<ItemTile*>()) {
                         emit tile->hovered();
                         QApplication::processEvents();
@@ -59,7 +69,7 @@ int main(int argc, char* argv[]) {
                 for (QTabWidget* tabs : w.findChildren<QTabWidget*>())
                     if (tabs->objectName() == "editTabs")
                         for (int i = 0; i < tabs->count(); ++i)
-                            if (tabs->tabText(i) == edit) tabs->setCurrentIndex(i);
+                            if (tabs->tabBar()->tabData(i).toString() == edit.toLower()) tabs->setCurrentIndex(i);
             // On the Gear tab, also the hover cards of the first worn and the first inventory items.
             if (qEnvironmentVariable("TOB_SHOT_EDIT") == "Gear")
                 if (auto* gear = w.findChild<GearEditor*>()) {
@@ -165,12 +175,12 @@ int main(int argc, char* argv[]) {
                 }
             }
             for (QTabWidget* tabs : w.findChildren<QTabWidget*>()) {
-                if (tabs->count() == 0 || tabs->tabText(0) != "Main") continue;
+                if (tabs->objectName() != "resultTabs") continue;
                 for (int i = 0; i < tabs->count(); ++i) {
                     tabs->setCurrentIndex(i);
                     // TOB_SHOT_GROUP=<name> opens that Sheet group's stats instead and scrolls to it.
                     const QString group = qEnvironmentVariable("TOB_SHOT_GROUP");
-                    if (auto* tree = tabs->currentWidget()->findChild<QTreeWidget*>(); tree && tabs->tabText(i) == "Sheet")
+                    if (auto* tree = tabs->currentWidget()->findChild<QTreeWidget*>(); tree && i == 1)   // the Sheet
                         for (int g = group.isEmpty() ? 1 : 0; g < tree->topLevelItemCount() && (!group.isEmpty() || g < 2); ++g) {
                             QTreeWidgetItem* top = tree->topLevelItem(g);
                             if (!group.isEmpty() && top->text(0) != group) continue;

@@ -1,9 +1,11 @@
 // The window check's updater part: version order, a stand-in GitHub serving a release (its list, zip and checksum),
 // the download and unpacking, the hand-over script on a scratch folder, and the build reopened where it was.
+#include "window_check.h"
 #include "FeedbackCheck.h"
 #include "MainWindow.h"
 #include "Updater.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QCryptographicHash>
@@ -179,7 +181,7 @@ void checkSwap(const std::function<void(bool, const QString&)>& check, const QSt
 
 // The build as the player left it, reopened by the next version: unsaved edits, the file and the open tabs.
 void checkUpdates(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines) {
-    check(w.findChild<QAction*>("checkUpdates") && w.findChild<QAction*>("settingCheckUpdates"),
+    check(w.findChild<QAction*>("checkUpdates") && windowcheck::setting(w, "settingCheckUpdates"),
           "Help has Check for updates and Settings has Check for updates on start");
     checkVersions(check);
     QTemporaryDir scratch;

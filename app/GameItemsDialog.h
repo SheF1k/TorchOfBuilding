@@ -68,6 +68,7 @@ private:
     std::vector<int> tileItem_;      // each tile's index into items_
     TileGrid* grid_;
     QLabel* empty_;
+    QPushButton* folder_ = nullptr;
     QLabel* log_;
     QPushButton* add_;
     QPushButton* all_;

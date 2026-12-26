@@ -1,0 +1,5611 @@
+{
+ "_comment": "The game's keywords with the text of their cards, from tlidb's hover cards (scraper `keywords`). forms: the wordings that open the card.",
+ "keywords": [
+  {
+   "id": 101,
+   "name": "Elemental Ailment",
+   "forms": [
+    "Elemental Ailment",
+    "Elemental Ailments"
+   ],
+   "lines": [
+    "Ignite, Frostbite, Freeze, and Numbed"
+   ]
+  },
+  {
+   "id": 102,
+   "name": "Nearby",
+   "forms": [
+    "Near",
+    "Nearby",
+    "nearby"
+   ],
+   "lines": [
+    "Within 6m"
+   ]
+  },
+  {
+   "id": 105,
+   "name": "Fatal Damage",
+   "forms": [
+    "Fatal Damage",
+    "fatal damage"
+   ],
+   "lines": [
+    "The instance of damage that defeats the target"
+   ]
+  },
+  {
+   "id": 106,
+   "name": "Split",
+   "forms": [
+    "Splits"
+   ],
+   "lines": [
+    "Upon hitting a target, a Parabolic Projectile Splits into multiple secondary Projectiles"
+   ]
+  },
+  {
+   "id": 107,
+   "name": "Jump",
+   "forms": [
+    "Jump",
+    "Jump(s)",
+    "Jumps"
+   ],
+   "lines": [
+    "Upon hitting a target, a horizontal Projectile or Chain Skill jumps to another target nearby"
+   ]
+  },
+  {
+   "id": 108,
+   "name": "Multistrike",
+   "forms": [
+    "Multistrike",
+    "Multistrikes"
+   ],
+   "lines": [
+    "Chance to perform an additional attack when using Attack Skills. If the chance exceeds 100%, one additional attack will be performed with every 100% of the chance.",
+    "+20% Attack Speed during Multistrikes.",
+    "Multistrikes consume skill resources as normal and will be interrupted if there are insufficient resources. Moving or using other non-instant skills will interrupt Multistrike.",
+    "Mobility, Channeled Skills, and Sentry skills cannot Multistrike"
+   ]
+  },
+  {
+   "id": 109,
+   "name": "Penetrate",
+   "forms": [
+    "Penetrate",
+    "Penetration(s)"
+   ],
+   "lines": [
+    "Horizontal Projectiles pass through the targets they hit, continuing along their original trajectory until reaching the Penetration limit."
+   ]
+  },
+  {
+   "id": 111,
+   "name": "Main-Hand Weapon",
+   "forms": [
+    "Main-Hand Weapon",
+    "Main-Hand Weapons"
+   ],
+   "lines": [
+    "The weapon held in the Character's right hand is the Main-Hand Weapon"
+   ]
+  },
+  {
+   "id": 112,
+   "name": "Off-Hand Weapon",
+   "forms": [
+    "Off-Hand",
+    "Off-Hand Weapon",
+    "Off-Hand Weapons"
+   ],
+   "lines": [
+    "The weapon held in the Character's left hand is the Off-Hand Weapon"
+   ]
+  },
+  {
+   "id": 113,
+   "name": "Reflect",
+   "forms": [
+    "Reflect",
+    "Reflection"
+   ],
+   "lines": [
+    "Reflects negative effects back to the attacker. You will still be affected by the reflected effects"
+   ]
+  },
+  {
+   "id": 116,
+   "name": "Lucky",
+   "forms": [
+    "Luck",
+    "Lucky"
+   ],
+   "lines": [
+    "Performs a random check or random roll twice and picks the result that benefits you the most"
+   ]
+  },
+  {
+   "id": 117,
+   "name": "Unlucky",
+   "forms": [
+    "Unlucky"
+   ],
+   "lines": [
+    "Performs a random check or random roll twice and picks the result that benefits you the least"
+   ]
+  },
+  {
+   "id": 120,
+   "name": "Elemental",
+   "forms": [
+    "Elemental"
+   ],
+   "lines": [
+    "Fire, Cold, and Lightning"
+   ]
+  },
+  {
+   "id": 121,
+   "name": "Low Life",
+   "forms": [
+    "Low Life"
+   ],
+   "lines": [
+    "When current Life is under 35% of Max Life"
+   ]
+  },
+  {
+   "id": 124,
+   "name": "Elite",
+   "forms": [
+    "Elite",
+    "Elites"
+   ],
+   "lines": [
+    "Elite monsters include rare monsters and bosses"
+   ]
+  },
+  {
+   "id": 126,
+   "name": "Severe Injury",
+   "forms": [
+    "Severe Injury"
+   ],
+   "lines": [
+    "Takes damage that exceeds 50% of the sum of Max Life and Max Energy Shield within 0.5s"
+   ]
+  },
+  {
+   "id": 128,
+   "name": "Low Mana",
+   "forms": [
+    "Low Mana"
+   ],
+   "lines": [
+    "When current Mana is under 35% of Max Mana"
+   ]
+  },
+  {
+   "id": 130,
+   "name": "Sealed Mana",
+   "forms": [
+    "Sealed Mana"
+   ],
+   "lines": [
+    "A portion of Mana is reserved to maintain persistent effects such as auras"
+   ]
+  },
+  {
+   "id": 132,
+   "name": "Dual Wielding",
+   "forms": [
+    "Dual Wielding",
+    "While Dual Wielding"
+   ],
+   "lines": [
+    "When using two One-Handed Weapons, one in each hand"
+   ]
+  },
+  {
+   "id": 133,
+   "name": "Unarmed",
+   "forms": [
+    "Unarmed"
+   ],
+   "lines": [
+    "When the character has no weapons equipped"
+   ]
+  },
+  {
+   "id": 135,
+   "name": "Steep Strike",
+   "forms": [
+    "Steep Strike",
+    "Steep Strikes"
+   ],
+   "lines": [
+    "Slash Strike Skills are cast in Sweep Slash form by default. When casting the skill, there is a chance that it will be cast in Steep Strike form. Some skills gain Steep Strike attempts at specific times. When there are Steep Strike attempts, the skill will be cast in Steep Strike form and consume 1 Steep Strike attempt."
+   ]
+  },
+  {
+   "id": 136,
+   "name": "Phantom",
+   "forms": [
+    "Shadow",
+    "Shadows"
+   ],
+   "lines": [
+    "Shadow Strike creates a Shadow that strikes at other targets with the same attack. If no other targets are present, it will strike the character's target.",
+    "Multiple Shadows can attack the same target, and the Shadows' Shotgun Effect falloff coefficient is 70%",
+    "Shadow damage and character damage are independent of each other"
+   ]
+  },
+  {
+   "id": 137,
+   "name": "Affliction",
+   "forms": [
+    "Affliction"
+   ],
+   "lines": [
+    "When the Affliction inflicted per second is not 0, the Damage Over Time dealt will continuously inflicts Affliction on the target",
+    "The target takes 1% additional Damage Over Time for every Affliction point",
+    "The max Affliction is 100"
+   ]
+  },
+  {
+   "id": 138,
+   "name": "Reaping",
+   "forms": [
+    "Reaping",
+    "Reaps"
+   ],
+   "lines": [
+    "Deals a certain amount of True Damage to the target, equivalent to the damage from all DoT effects over a certain period of time"
+   ]
+  },
+  {
+   "id": 139,
+   "name": "Injury Buffer",
+   "forms": [
+    "Injury Buffer"
+   ],
+   "lines": [
+    "Delays a portion of Hit Damage taken in the next 4s."
+   ]
+  },
+  {
+   "id": 140,
+   "name": "Reconjuring",
+   "forms": [
+    "Reconjuring"
+   ],
+   "lines": [
+    "Gains additional Life Restoration but cannot use skills or be targeted. Loses this status once fully healed"
+   ]
+  },
+  {
+   "id": 141,
+   "name": "Aggressiveness",
+   "forms": [
+    "Aggressiveness"
+   ],
+   "lines": [
+    "Minions become more aggressive and will target enemies within a greater area"
+   ]
+  },
+  {
+   "id": 142,
+   "name": "Enemy Count",
+   "forms": [
+    "Enemy Count",
+    "each enemy",
+    "every enemy"
+   ],
+   "lines": [
+    "Each Normal or Magic monster counts as 1 monster",
+    "Each Rare monster counts as 2 monsters",
+    "Each Boss counts as 5 monsters"
+   ]
+  },
+  {
+   "id": 149,
+   "name": "Demolisher Charge",
+   "forms": [
+    "Demolisher Charge"
+   ],
+   "lines": [
+    "Impact Skills gain 1 Demolisher Charge at regular intervals.",
+    "Using a Demolisher Skill will consume its charges and convert the skill into a stronger form"
+   ]
+  },
+  {
+   "id": 150,
+   "name": "Distant",
+   "forms": [
+    "Distant",
+    "distant"
+   ],
+   "lines": [
+    "6m away"
+   ]
+  },
+  {
+   "id": 151,
+   "name": "Terra Charge",
+   "forms": [
+    "Terra Charge"
+   ],
+   "lines": [
+    "Terra Skills gain 1 Terra Charge at regular intervals.",
+    "Using a Terra Skill will consume all of its charges, and every consumed charge will enhance the skill"
+   ]
+  },
+  {
+   "id": 152,
+   "name": "Full Life",
+   "forms": [
+    "Full Life"
+   ],
+   "lines": [
+    "When current Life is above 95% of Max Life"
+   ]
+  },
+  {
+   "id": 154,
+   "name": "Damage Transfer",
+   "forms": [
+    "Damage Transfer",
+    "Transfers",
+    "transferred"
+   ],
+   "lines": [
+    "Transfers a part of the Hit Damage and Secondary Damage taken to other units.",
+    "Up to 60% of the damage taken from each hit can be transferred, and up to 90% of total damage taken can be transferred"
+   ]
+  },
+  {
+   "id": 155,
+   "name": "Contact Target",
+   "forms": [
+    "Contact Target",
+    "contacting its target",
+    "contacts the target"
+   ],
+   "lines": [
+    "When a Parabolic Projectile lands or hits an enemy"
+   ]
+  },
+  {
+   "id": 157,
+   "name": "Enhanced Skill",
+   "forms": [
+    "Enhanced Skill",
+    "Enhanced Skills"
+   ],
+   "lines": [
+    "Chance to change the skill into a stronger Enhanced Skill when Spirit Magus uses a Base Skill. The chance can be increased, and at 100%, Spirit Magi will no longer use Base Skills and always use Enhanced Skills"
+   ]
+  },
+  {
+   "id": 158,
+   "name": "Ultimate",
+   "forms": [
+    "Ultimate"
+   ],
+   "lines": [
+    "When in a certain state, Spirit Magi use their Ultimate with extremely high strength"
+   ]
+  },
+  {
+   "id": 159,
+   "name": "Deflection",
+   "forms": [
+    "Deflection"
+   ],
+   "lines": [
+    "Additionally reduces damage taken by 6% for every stack of Deflection, up to 4 stack(s). When hit, consumes all stacks of Deflection"
+   ]
+  },
+  {
+   "id": 160,
+   "name": "Proximity",
+   "forms": [
+    "Proximity",
+    "proximity"
+   ],
+   "lines": [
+    "Within 4m"
+   ]
+  },
+  {
+   "id": 161,
+   "name": "Armor Effective Rate",
+   "forms": [
+    "Armor Effective Rate"
+   ],
+   "lines": [
+    "Effective Damage Reduction Provided by Armor: 100% by default for Physical Damage. 60% by default for Non-Physical Damage."
+   ]
+  },
+  {
+   "id": 163,
+   "name": "Full Mana",
+   "forms": [
+    "Full Mana"
+   ],
+   "lines": [
+    "When the current Mana is higher than 95% of the Max Mana"
+   ]
+  },
+  {
+   "id": 165,
+   "name": "Additional Settlement",
+   "forms": [
+    "Additional Settlement",
+    "Additionally settles"
+   ],
+   "lines": [
+    "This settlement does not count as Reaping."
+   ]
+  },
+  {
+   "id": 166,
+   "name": "Preparation",
+   "forms": [
+    "Prepares",
+    "prepare"
+   ],
+   "lines": [
+    "If the skill is ready, triggers the skill once. If the skill is on cooldown, triggers the skill once immediately after the cooldown ends."
+   ]
+  },
+  {
+   "id": 167,
+   "name": "Resonance Activation",
+   "forms": [
+    "Activates Resonance"
+   ],
+   "lines": [
+    "When activating Resonance, triggers all skills supported by [Activation Medium: Resonance]."
+   ]
+  },
+  {
+   "id": 169,
+   "name": "Instruction",
+   "forms": [
+    "Instruction",
+    "Instruction(s)"
+   ],
+   "lines": [
+    "Instructions can be received by [Activation Medium: Instruction] to enhance skills triggered by it."
+   ]
+  },
+  {
+   "id": 171,
+   "name": "Lock",
+   "forms": [
+    "Locks On"
+   ],
+   "lines": [
+    "[Activation Medium: Track] can trigger skills supported by it, with the locked-on enemy as the target."
+   ]
+  },
+  {
+   "id": 172,
+   "name": "Lock",
+   "forms": [
+    "Locked-On"
+   ],
+   "lines": [
+    "[Activation Medium: Lock On] can lock on enemies."
+   ]
+  },
+  {
+   "id": 176,
+   "name": "Effective",
+   "forms": [
+    "Effective"
+   ],
+   "lines": [
+    "The portion that doesn't exceed the fixed upper limit"
+   ]
+  },
+  {
+   "id": 178,
+   "name": "Excess",
+   "forms": [
+    "Excess"
+   ],
+   "lines": [
+    "The portion that exceeds the fixed upper limit"
+   ]
+  },
+  {
+   "id": 179,
+   "name": "Compulsory Damage Type Conversion",
+   "forms": [
+    "Compulsory Damage Type Conversion",
+    "forcibly converts"
+   ],
+   "lines": [
+    "Converts all damage to a corresponding damage type and ignores conventional damage conversion effects.",
+    "Added damage is applied before damage conversion and does not conflict with this effect.",
+    "Only affected by bonuses and additional bonuses of the converted damage type."
+   ]
+  },
+  {
+   "id": 180,
+   "name": "Ill Omen",
+   "forms": [
+    "Ill Omen"
+   ],
+   "lines": [
+    "Inflicts enemies affected by Ominous Curse with 1 stack of Ill Omen whenever their Damage Over Time, Reaping Damage, Spacetime Turbulence Damage, and additional damage taken reaches a certain percentage of their Max Life (8% for non-Elite enemies and 5% for Elite enemies)",
+    "Maximum stacks of Ill Omen: 10",
+    "Upon reaching max stacks, eliminates non-Elite enemies and deals True Damage equal to 20% of Max Life to Elite enemies"
+   ]
+  },
+  {
+   "id": 309,
+   "name": "Weapon Amplification",
+   "forms": [
+    "Weapon Amplification"
+   ],
+   "lines": [
+    "Additionally increases Physical Damage"
+   ]
+  },
+  {
+   "id": 310,
+   "name": "Rejuvenation",
+   "forms": [
+    "Rejuvenation"
+   ],
+   "lines": [
+    "Increases Base Life Restoration"
+   ]
+  },
+  {
+   "id": 314,
+   "name": "Spell Amplification",
+   "forms": [
+    "Spell Amplification"
+   ],
+   "lines": [
+    "Additionally increases Damage for Spell Skills"
+   ]
+  },
+  {
+   "id": 321,
+   "name": "Erosion Amplification",
+   "forms": [
+    "Erosion Amplification"
+   ],
+   "lines": [
+    "Additionally increases Erosion Damage and increases Erosion Penetration"
+   ]
+  },
+  {
+   "id": 327,
+   "name": "Frost Terra",
+   "forms": [
+    "Frost Terra"
+   ],
+   "lines": [
+    "Conjures a Frost Terra at the target location, which deals damage continuously to enemies and inflicts Slow periodically"
+   ]
+  },
+  {
+   "id": 328,
+   "name": "Flame Core",
+   "forms": [
+    "Flame Core"
+   ],
+   "lines": [
+    "Places a sentry at the target location that throws flames at enemies nearby to deal damage."
+   ]
+  },
+  {
+   "id": 333,
+   "name": "Timid",
+   "forms": [
+    "Timid"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Hit Damage taken"
+   ]
+  },
+  {
+   "id": 334,
+   "name": "Vulnerability",
+   "forms": [
+    "Vulnerability"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Physical Damage taken and chance to suffer Trauma"
+   ]
+  },
+  {
+   "id": 335,
+   "name": "Electrocute",
+   "forms": [
+    "Electrocute"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Lightning Damage taken"
+   ]
+  },
+  {
+   "id": 336,
+   "name": "Scorch",
+   "forms": [
+    "Scorch"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Fire Damage taken and chance to be Ignited"
+   ]
+  },
+  {
+   "id": 337,
+   "name": "Biting Cold",
+   "forms": [
+    "Biting Cold"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Cold Damage taken"
+   ]
+  },
+  {
+   "id": 338,
+   "name": "Corruption",
+   "forms": [
+    "Corruption Curse"
+   ],
+   "lines": [
+    "Curse Skill. Additionally increases Erosion Damage taken and chance to suffer Wilt"
+   ]
+  },
+  {
+   "id": 339,
+   "name": "Entangled Pain",
+   "forms": [
+    "Entangled Pain"
+   ],
+   "lines": [
+    "Curse. Additionally increases Damage Over Time taken"
+   ]
+  },
+  {
+   "id": 372,
+   "name": "Destructive Light Cannon",
+   "forms": [
+    "Destructive Light Cannon"
+   ],
+   "lines": [
+    "Fires a beam to the designated location and causes an explosion, dealing Spell Physical Damage to enemies within a certain area."
+   ]
+  },
+  {
+   "id": 373,
+   "name": "Melting Explosion",
+   "forms": [
+    "Melting Explosion"
+   ],
+   "lines": [
+    "Creates a huge pillar of fire with a 7.2m radius ahead, dealing Spell Fire Damage equal to 1912% of Base Damage to enemies within. The damage effect of this skill is 1912% (Lv. 20). Adds 300-400 Base Ignite Damage to this skill."
+   ]
+  },
+  {
+   "id": 374,
+   "name": "Critical Strike Damage Increase",
+   "forms": [
+    "Critical Strike Damage Increase"
+   ],
+   "lines": [
+    "Supports skills that hit enemies.",
+    "The supported skill's damage is additionally increased on Critical Strike."
+   ]
+  },
+  {
+   "id": 376,
+   "name": "Multifaceted Guard",
+   "forms": [
+    "Multifaceted Guard"
+   ],
+   "lines": [
+    "Supports Sentry Skills. Increases the maximum number of Sentries that the supported skill can place.",
+    "The supported skill's damage is additionally increased."
+   ]
+  },
+  {
+   "id": 377,
+   "name": "Control Spell",
+   "forms": [
+    "Control Spell"
+   ],
+   "lines": [
+    "Supports Spell Skills.",
+    "The supported skill's damage is additionally increased.",
+    "Reduces the supported skill's Critical Strike Rating."
+   ]
+  },
+  {
+   "id": 378,
+   "name": "Wind Projectiles",
+   "forms": [
+    "Wind Projectiles"
+   ],
+   "lines": [
+    "Supports Projectile Skills.",
+    "Increases the supported skill's Projectile Speed.",
+    "The supported skill's damage and Ailment Damage are additionally increased."
+   ]
+  },
+  {
+   "id": 380,
+   "name": "Attack Focus",
+   "forms": [
+    "Attack Focus"
+   ],
+   "lines": [
+    "Supports Attack Skills.",
+    "Gain Fervor rating when the supported skill hits the target.",
+    "Each point of Fervor rating additionally increases the supported skill's damage.",
+    "Each point of Fervor rating increases the supported skill's Critical Strike Rating by a certain percentage."
+   ]
+  },
+  {
+   "id": 382,
+   "name": "Cataclysm",
+   "forms": [
+    "Cataclysm"
+   ],
+   "lines": [
+    "Supports a skill that deals Damage Over Time or inflicts Ailment(s).",
+    "The supported skill inflicts Affliction on the enemy when dealing Damage Over Time.",
+    "Affliction Effect to the supported skill is additionally increased."
+   ]
+  },
+  {
+   "id": 383,
+   "name": "Dark Gate",
+   "forms": [
+    "Dark Gate"
+   ],
+   "lines": [
+    "Casts the skill, teleports all Minions to the character, and gains Command. Casts the skill and gains a buff that increases Command Return Speed and Minions' Movement Speed for a period of time."
+   ]
+  },
+  {
+   "id": 384,
+   "name": "Arena",
+   "forms": [
+    "Arena"
+   ],
+   "lines": [
+    "Casting the skill knocks back non-Elites within 8m to 8m away, then creates an Arena around itself and inflicts 1 stack of Notoriety on Elites within it. You gain 1 additional stack of Renown while inside the Arena"
+   ]
+  },
+  {
+   "id": 386,
+   "name": "Shattering",
+   "forms": [
+    "Shattering"
+   ],
+   "lines": [
+    "Deals 328-493 Secondary Cold Damage to all enemies in a circle with a radius of 6."
+   ]
+  },
+  {
+   "id": 387,
+   "name": "Melting Strike",
+   "forms": [
+    "Melting Strike"
+   ],
+   "lines": [
+    "Rains down 1 meteor on enemies, dealing 20 - 20 Spell Fire Damage to enemies within a 4m radius, then dealing 498 Fire Damage Over Time per second to them for 1s.",
+    "The skill's Base Critical Strike Rating is 0."
+   ]
+  },
+  {
+   "id": 389,
+   "name": "Serpent Bind",
+   "forms": [
+    "Serpent Bind"
+   ],
+   "lines": [
+    "+30% additional damage taken from this skill for 2s"
+   ]
+  },
+  {
+   "id": 390,
+   "name": "Moon Halo",
+   "forms": [
+    "Moon Halo"
+   ],
+   "lines": [
+    "For each stack of Moon Halo, this skill's Combo Starter +0.8% additional Skill Area, and its Combo Finisher +1.8% additional Skill Area. Stacks up to 60 times and lasts for 8s"
+   ]
+  },
+  {
+   "id": 391,
+   "name": "Wind Wake",
+   "forms": [
+    "Wind Wake"
+   ],
+   "lines": [
+    "Each stack of Wind Wake grants this skill +1.5% additional Critical Strike Rating. Stacks up to 20 time(s). Lasts 3s"
+   ]
+  },
+  {
+   "id": 393,
+   "name": "Ominous",
+   "forms": [
+    "Ominous"
+   ],
+   "lines": [
+    "Curse Skill. Gains Ill Omen when cursed"
+   ]
+  },
+  {
+   "id": 394,
+   "name": "Actively Consume Spell Burst",
+   "forms": [
+    "Actively Consume Spell Burst",
+    "consume Spell Burst"
+   ],
+   "lines": [
+    "Consumes Spell Burst stacks to gain corresponding effects, but the effects of Burst Activation will not take effect"
+   ]
+  },
+  {
+   "id": 407,
+   "name": "Starfall",
+   "forms": [
+    "Starfall"
+   ],
+   "lines": [
+    "Drops a giant Comet that deals 2 hit(s) over 0.4s upon landing. The giant comet's Skill Area expands to cover the entire Fallen Star Terra"
+   ]
+  },
+  {
+   "id": 408,
+   "name": "Blade of the Silver Moon",
+   "forms": [
+    "Blade of the Silver Moon"
+   ],
+   "lines": [
+    "Blinks to an enemy when casting an Attack Skill. Interval: 0.5s",
+    "Eliminates enemies with Life below 12% on Melee Skill hit"
+   ]
+  },
+  {
+   "id": 409,
+   "name": "Relentless Claws",
+   "forms": [
+    "Relentless Claws"
+   ],
+   "lines": [
+    "Every 10s, if there are enemies within 12m of you, inflicts Claw Mark on enemies within 6m, causing them to take +25% additional Physical Damage for 5s"
+   ]
+  },
+  {
+   "id": 410,
+   "name": "Howl of the Pack",
+   "forms": [
+    "Howl of the Pack"
+   ],
+   "lines": [
+    "+20% Warcry Skill Effect for the Follower and you"
+   ]
+  },
+  {
+   "id": 412,
+   "name": "Wild Barbarian King",
+   "forms": [
+    "Wild Barbarian King"
+   ],
+   "lines": [
+    "+100% Steep Strike Skill Area",
+    "Inflicts Barbarian Intimidation on enemies when Steep Strike hits an enemy"
+   ]
+  },
+  {
+   "id": 413,
+   "name": "Vessel of Sin",
+   "forms": [
+    "Vessel of Sin"
+   ],
+   "lines": [
+    "Every 10s, lets out a Warcry if there are enemies within 8m of you. For each enemy affected, grants you Temporary Life equal to 2% of current Life for 5s. Stacks up to 8 time(s)"
+   ]
+  },
+  {
+   "id": 414,
+   "name": "Curl-Tailed Sentinel",
+   "forms": [
+    "Curl-Tailed Sentinel"
+   ],
+   "lines": [
+    "Every 10s, if there are enemies within 8m of you, places a Rat Guard at a random location Nearby for 5s",
+    "+25% additional Spell Damage for allies within a certain area of the Rat Guard"
+   ]
+  },
+  {
+   "id": 416,
+   "name": "Rampaging Rat",
+   "forms": [
+    "Rampaging Rat"
+   ],
+   "lines": [
+    "+2 Projectile Quantity",
+    "+100% Projectile Speed",
+    "+12% additional damage taken by enemies for 1s when a Projectile Skill lands a Critical Strike"
+   ]
+  },
+  {
+   "id": 417,
+   "name": "Golden-Mane Bastion",
+   "forms": [
+    "Golden-Mane Bastion"
+   ],
+   "lines": [
+    "Creates a bastion centered on you. You take -20% additional damage from enemies outside the bastion"
+   ]
+  },
+  {
+   "id": 418,
+   "name": "Scion of Light",
+   "forms": [
+    "Scion of Light"
+   ],
+   "lines": [
+    "You gain an Elemental Shield that absorbs up to 2500 Elemental Damage",
+    "Elemental Shield Absorption Rate: 100%",
+    "Elemental Shield is restored 8s after it is broken"
+   ]
+  },
+  {
+   "id": 419,
+   "name": "Chant of Conquest",
+   "forms": [
+    "Chant of Conquest"
+   ],
+   "lines": [
+    "The Follower and allies have Spell Aggression",
+    "+50% effect for Spell Aggression applied by the Follower",
+    "+50% Spell Skill Area",
+    "+25% Cast Speed"
+   ]
+  },
+  {
+   "id": 420,
+   "name": "Barbarian Intimidation",
+   "forms": [
+    "Barbarian Intimidation"
+   ],
+   "lines": [
+    "+15% additional Critical Strike Damage taken"
+   ]
+  },
+  {
+   "id": 500,
+   "name": "Defense",
+   "forms": [
+    "Defense"
+   ],
+   "lines": [
+    "The sum of Armor, Evasion, and Energy Shield"
+   ]
+  },
+  {
+   "id": 501,
+   "name": "Block Ratio",
+   "forms": [
+    "Block Ratio"
+   ],
+   "lines": [
+    "By default, Blocking absorbs 30% damage. Increase Block Ratio to increase the damage absorption ratio."
+   ]
+  },
+  {
+   "id": 502,
+   "name": "Max Resistance",
+   "forms": [
+    "Max Cold Resistance",
+    "Max Elemental and Erosion Resistance",
+    "Max Erosion Resistance",
+    "Max Fire Resistance",
+    "Max Lightning Resistance",
+    "Max Resistance"
+   ],
+   "lines": [
+    "By default, the Max Resistance is 60%. This limit can be increased."
+   ]
+  },
+  {
+   "id": 503,
+   "name": "Ailment",
+   "forms": [
+    "Ailment",
+    "Ailments"
+   ],
+   "lines": [
+    "Trauma, Ignite, Frostbite, Freeze, Numbed, and Wilt"
+   ]
+  },
+  {
+   "id": 504,
+   "name": "Ailment Damage",
+   "forms": [
+    "Ailment Damage"
+   ],
+   "lines": [
+    "Trauma, Ignite, and Wilt"
+   ]
+  },
+  {
+   "id": 505,
+   "name": "All Stats",
+   "forms": [
+    "All Stats"
+   ],
+   "lines": [
+    "Strength, Dexterity, and Intelligence"
+   ]
+  },
+  {
+   "id": 507,
+   "name": "Drop quantity",
+   "forms": [
+    "Drop Quantity",
+    "Quantity of Items dropped"
+   ],
+   "lines": [
+    "Affects the quantity of items dropped (all types)"
+   ]
+  },
+  {
+   "id": 508,
+   "name": "Drop rarity",
+   "forms": [
+    "Drop Rarity",
+    "Drop rarity",
+    "drop Rarity"
+   ],
+   "lines": [
+    "Affects the rarity of gear and Hero Memories dropped"
+   ]
+  },
+  {
+   "id": 511,
+   "name": "Damaging Ailment",
+   "forms": [
+    "Damaging Ailment",
+    "Damaging Ailments"
+   ],
+   "lines": [
+    "Trauma, Ignite, and Wilt"
+   ]
+  },
+  {
+   "id": 604,
+   "name": "Cold Pulse",
+   "forms": [
+    "Cold Pulse"
+   ],
+   "lines": [
+    "A Cold Energy Pulse spreads from the target, dealing Cold Spell Damage. Base Interval: 4s.",
+    "Skill Tags: Spell, Cold, Elemental, Area"
+   ]
+  },
+  {
+   "id": 614,
+   "name": "Rage",
+   "forms": [
+    "Rage"
+   ],
+   "lines": [
+    "A Berserker exclusive energy that has a default upper limit of 100",
+    "Upon reaching max Rage, Berserker enters Berserk"
+   ]
+  },
+  {
+   "id": 615,
+   "name": "Berserk",
+   "forms": [
+    "Berserk"
+   ],
+   "lines": [
+    "Gains bonuses twice the Max Rage while Berserk is active",
+    "Berserk expires when you run out of Rage"
+   ]
+  },
+  {
+   "id": 616,
+   "name": "Burst",
+   "forms": [],
+   "lines": [
+    "When triggered, deals powerful area explosion damage equal to 340% of Weapon Damage to enemies within 3m. While Dual Wielding, the Base Damage is the average damage of both weapons.",
+    "For every +1 to Skill Level, Burst +10% additional damage (multiplies)",
+    "Skill Tags: Attack, Melee, Physical, Triggered, Area, Strength, Dexterity"
+   ]
+  },
+  {
+   "id": 618,
+   "name": "Special Ammo",
+   "forms": [
+    "Special Ammo",
+    "special ammo"
+   ],
+   "lines": [
+    "Adds a Support Skill to the bottom left corner of the Hero Trait menu. There is a chance to reload the special ammo of the added Support Skill.",
+    "The special ammo will be successfully consumed and effects of the added Support Skill will be granted if the added Support Skill is not on the skill panel and able to support Projectile Skills."
+   ]
+  },
+  {
+   "id": 622,
+   "name": "Reload",
+   "forms": [
+    "Reload",
+    "Reloading",
+    "reload",
+    "reloading"
+   ],
+   "lines": [
+    "Spends some time to fully reload the magazine. Unable to use Projectile Skills while reloading"
+   ]
+  },
+  {
+   "id": 623,
+   "name": "Magic Shot",
+   "forms": [
+    "Magic Shot",
+    "Magic Shot's"
+   ],
+   "lines": [
+    "While Magic Shot is active, each Projectile Skill used or triggered consumes 3 ammo. When multiple special ammo is consumed, Projectile Skills will gain corresponding effects of the Support Skills. As long as magic shot is on, reloading is instant."
+   ]
+  },
+  {
+   "id": 624,
+   "name": "Blank Firing",
+   "forms": [
+    "Blank Firing",
+    "During Blank Firing"
+   ],
+   "lines": [
+    "Projectile Skills can be used without ammo.",
+    "No ammo benefits are applied when Blank Firing."
+   ]
+  },
+  {
+   "id": 626,
+   "name": "Spacetime Illusion",
+   "forms": [
+    "Spacetime Illusion"
+   ],
+   "lines": [
+    "Spacetime Illusion can only use Spell Skills and cannot use any Channeled and Summon Skills.",
+    "Only 1 Spacetime Illusion may exist at a time. After reaching the summoning limit, click on the Trait Slot to call back the Spacetime Illusion"
+   ]
+  },
+  {
+   "id": 627,
+   "name": "Overload",
+   "forms": [
+    "Overload"
+   ],
+   "lines": [
+    "Provides buffs for your Minions",
+    "Bonuses that apply to Empower Skill Effects are also applied to Overload Effect",
+    "Bonuses that apply to Skill Effect Duration are also applied to Overload Duration"
+   ]
+  },
+  {
+   "id": 629,
+   "name": "Multistrike Count",
+   "forms": [
+    "Multistrike Count"
+   ],
+   "lines": [
+    "Records the current attack's number of attacks during Multistrike when a Multistrike is triggered. The next attack's count during Multistrike +1 for each attack made"
+   ]
+  },
+  {
+   "id": 631,
+   "name": "Spacetime Turbulence",
+   "forms": [
+    "Spacetime Turbulence",
+    "Turbulence"
+   ],
+   "lines": [
+    "Deals True Damage equal to the shared damage every second for 2s"
+   ]
+  },
+  {
+   "id": 634,
+   "name": "Twisted Spacetime",
+   "forms": [
+    "Twisted Spacetime"
+   ],
+   "lines": [
+    "Records the Damage Over Time you deal to enemies while Twisted Spacetime is active",
+    "After moving the Twisted Spacetime, enemies within its area will be inflicted with Spacetime Turbulence that deals True Damage"
+   ]
+  },
+  {
+   "id": 635,
+   "name": "God's Boon",
+   "forms": [
+    "During God's Boon",
+    "God's Boon"
+   ],
+   "lines": [
+    "Consumes Focus Blessing to bestow God's Boon and gain Explosion for a short time."
+   ]
+  },
+  {
+   "id": 637,
+   "name": "Feline Figure",
+   "forms": [
+    "Feline Figure"
+   ],
+   "lines": [
+    "Inflicts Numbed stacks equal to the number of Electrify stacks on enemies within the area",
+    "Skill Tags: Spell, Lightning"
+   ]
+  },
+  {
+   "id": 638,
+   "name": "Seething Spirit",
+   "forms": [
+    "Seething Spirit",
+    "Seething Spirit's"
+   ],
+   "lines": [
+    "An ancestor spirit that casts your Non-Mobility and Non-Channeled Main Melee Attack Skills when it appears"
+   ]
+  },
+  {
+   "id": 639,
+   "name": "Self-Destruct Protocol",
+   "forms": [
+    "Self-Destruct Protocol"
+   ],
+   "lines": [
+    "Synthetic Troop Minions are immediately defeated 1s after activation. The base multiplier for Minions to self-destruct is 115%.",
+    "Skill Tags: Attack, Melee, Physical, Area, Strength, Dexterity, Intelligence"
+   ]
+  },
+  {
+   "id": 640,
+   "name": "Volley",
+   "forms": [
+    "volley"
+   ],
+   "lines": [
+    "Fired Projectiles fly abrest"
+   ]
+  },
+  {
+   "id": 642,
+   "name": "Shotgun Effect",
+   "forms": [
+    "Shotgun Effect"
+   ],
+   "lines": [
+    "Multiple effects from the same skill can hit the same enemy. The first effect hit deals 100% damage, and subsequent effects hit deal less damage. This effect also applies to Ailment Damage dealt by skills.",
+    "Most skills' subsequent on hit damage is 36%",
+    "Special Skills' Shotgun Effect can be found in the Skill Stone's description."
+   ]
+  },
+  {
+   "id": 643,
+   "name": "Divine Realm",
+   "forms": [
+    "Divine Realm"
+   ],
+   "lines": [
+    "Converts all Tenacity Blessings to Agility Blessings and deals additional damage to Full Life enemies when outside the Divine Realm",
+    "Converts all Agility Blessings to Tenacity Blessings and deals additional damage to Low Life enemies when within the Divine Realm"
+   ]
+  },
+  {
+   "id": 646,
+   "name": "Additional Multistrike Damage Increment",
+   "forms": [
+    "Additional Multistrike Damage Increment",
+    "additional Multistrike damage increment",
+    "additional damage increment"
+   ],
+   "lines": [
+    "Gains additional bonuses for damage increased with each strike for this time's attack based on the current Multistrike Count"
+   ]
+  },
+  {
+   "id": 657,
+   "name": "Holy Domain",
+   "forms": [
+    "Holy Domain"
+   ],
+   "lines": [
+    "The Holy Domain automatically closes 1s after you leave the Holy Domain",
+    "The Holy Domain has a radius of 5m. Not affected by Skill Area bonuses"
+   ]
+  },
+  {
+   "id": 659,
+   "name": "Murderous Intent",
+   "forms": [
+    "Murderous Intent"
+   ],
+   "lines": [
+    "The base upper limit of Murderous Intent is 100"
+   ]
+  },
+  {
+   "id": 671,
+   "name": "Full Bloom",
+   "forms": [
+    "Full Bloom"
+   ],
+   "lines": [
+    "Spirit Magi grow into their ultimate form, which unlocks their Ultimate that has an initial cooldown of 8s.",
+    "50% of the Attack Speed bonus and additional bonus to Spirit Magi is also applied to additional Spirit Magi Attack Damage.",
+    "50% of the Cast Speed bonus and additional bonus to Spirit Magi is also applied to additional Spirit Magi Spell Damage."
+   ]
+  },
+  {
+   "id": 672,
+   "name": "Windrider",
+   "forms": [
+    "Windrider"
+   ],
+   "lines": [
+    "A Spell Channeled Skill with a base channel interval of 0.33s and can be channeled up to 5 stack(s).",
+    "At max channeled stacks, loses all channeled stacks and grants 3 stack(s) of Nourishment to Spirit Magi within 12m"
+   ]
+  },
+  {
+   "id": 674,
+   "name": "Nourishment",
+   "forms": [
+    "Nourishment"
+   ],
+   "lines": [
+    "When using a skill, +30% additional damage for that use. Lasts 15s and stacks up to 10 time(s). Effect of Nourishment enjoys Empower Skill Effect bonuses."
+   ]
+  },
+  {
+   "id": 675,
+   "name": "Purgatory",
+   "forms": [
+    "Purgatory",
+    "Purgatory's"
+   ],
+   "lines": [
+    "Additionally increases the damage taken by enemies within the area of Purgatory"
+   ]
+  },
+  {
+   "id": 679,
+   "name": "Heat Up",
+   "forms": [
+    "Heat Up"
+   ],
+   "lines": [
+    "Additionally increases Projectiles Damage based on Heat Up stacks and increases the Projectile Max Deviation Angle"
+   ]
+  },
+  {
+   "id": 680,
+   "name": "Overheated",
+   "forms": [
+    "Overheated"
+   ],
+   "lines": [
+    "Forced to reload after being in Overheated for a period of time"
+   ]
+  },
+  {
+   "id": 681,
+   "name": "Projectile Max Deviation Angle",
+   "forms": [
+    "Projectile Max Deviation Angle"
+   ],
+   "lines": [
+    "Horizontal and Parabolic Projectiles will deviate from the shooting direction, and the max deviation angle is determined by the Projectile Max Deviation Angle",
+    "Within 0.5s after stopping shooting, the Deviation Angle returns to normal within 2s"
+   ]
+  },
+  {
+   "id": 683,
+   "name": "Burning Red",
+   "forms": [
+    "Burning Red"
+   ],
+   "lines": [
+    "Burning Red lasts for 10s. No longer gains Overheated or reloads while this is active",
+    "Gains 100% Heat Up effect bonuses but cannot trigger Empower, Curse, or Warcry skills.",
+    "Forced to reload after this effect ends"
+   ]
+  },
+  {
+   "id": 684,
+   "name": "Projectile Size",
+   "forms": [
+    "Projectile Size"
+   ],
+   "lines": [
+    "Changes Projectile Size",
+    "In general, 100% of Projectile Size is applied to the size of Projectiles",
+    "For Projectiles affected by Skill Area Bonuses, 25% of the increase or decrease in Projectile Size is applied to the additional Skill Area of Projectiles",
+    "For Projectiles that have subsequent Area Effects, 25% of the increase or decrease in Projectile Size is also applied to the additional Skill Area of the subsequent effects",
+    "Subsequent effects: Effects caused by Projectile after they are fired, such as explosions"
+   ]
+  },
+  {
+   "id": 685,
+   "name": "Block Ratio Upper Limit",
+   "forms": [
+    "Block Ratio Upper Limit",
+    "Block Ratio Upper limit",
+    "Max Block Ratio"
+   ],
+   "lines": [
+    "The Block Ratio's upper limit is 60% by default and can be increased to a maximum of 80%"
+   ]
+  },
+  {
+   "id": 690,
+   "name": "Electrify",
+   "forms": [
+    "Electrify"
+   ],
+   "lines": [
+    "For every stack of Electrify, Feline Figure inflicts 1 stack of Numbed on enemies within the area"
+   ]
+  },
+  {
+   "id": 698,
+   "name": "No Guard",
+   "forms": [
+    "No Guard"
+   ],
+   "lines": [
+    "+10% additional damage taken",
+    "Channeled stacks lost increase the effect of No Guard, with the first 2 stacks lost increasing its effect by 100%, and each additional stack lost further increasing its effect by 100%"
+   ]
+  },
+  {
+   "id": 699,
+   "name": "Hunting Instinct",
+   "forms": [
+    "Hunting Instinct"
+   ],
+   "lines": [
+    "+1 to Initial Multistrike Count and Max Multistrike Count. +15% additional Attack Damage to attacks that reach max Multistrike Count. Lasts for 30s. Unable to gain Interest during Hunting Instinct"
+   ]
+  },
+  {
+   "id": 701,
+   "name": "Weaken",
+   "forms": [
+    "Weaken",
+    "Weakened",
+    "Weakens"
+   ],
+   "lines": [
+    "Additionally reduces damage dealt by 10%"
+   ]
+  },
+  {
+   "id": 702,
+   "name": "Blind",
+   "forms": [
+    "Blind",
+    "Blinded",
+    "Blinding",
+    "Blinds"
+   ],
+   "lines": [
+    "Target's damage has a 20% chance to miss before addressed"
+   ]
+  },
+  {
+   "id": 703,
+   "name": "Knockback",
+   "forms": [
+    "Knockback",
+    "Knockbacks",
+    "Knocks back"
+   ],
+   "lines": [
+    "Forced to move back by a short distance"
+   ]
+  },
+  {
+   "id": 704,
+   "name": "Paralysis",
+   "forms": [
+    "Paralysis",
+    "Paralyze",
+    "Paralyzed"
+   ],
+   "lines": [
+    "Increases damage taken by 15%"
+   ]
+  },
+  {
+   "id": 706,
+   "name": "Slow",
+   "forms": [
+    "Slow"
+   ],
+   "lines": [
+    "Each stack reduces Attack Speed, Cast Speed, and Movement Speed by 6%. Stacks up to 5 times"
+   ]
+  },
+  {
+   "id": 707,
+   "name": "Freeze",
+   "forms": [
+    "Freeze",
+    "Frozen"
+   ],
+   "lines": [
+    "When a unit's Frostbite Rating exceeds 100, it becomes Frozen",
+    "Frozen non-Legendary bosses will be Frost-Sealed periodically and cannot act. The Frost-Seal duration is 1s, and the Frost-Seal Interval is 3 for the same unit",
+    "Frost-Seal ends when Frostbite ends"
+   ]
+  },
+  {
+   "id": 709,
+   "name": "Wilt",
+   "forms": [
+    "Wilt",
+    "Wilted"
+   ],
+   "lines": [
+    "An Ailment that may be triggered on hit, dealing Erosion Damage per second for 1.5s based on Base Wilt Damage. Stacks up to 30 time(s)",
+    "Wilt cannot be inflicted when Base Wilt Damage is 0"
+   ]
+  },
+  {
+   "id": 710,
+   "name": "Ignite",
+   "forms": [
+    "Ignite",
+    "Ignited",
+    "Ignites"
+   ],
+   "lines": [
+    "An Ailment that may be triggered on hit, dealing Fire Damage per second for 4s based on Base Ignite Damage. Unable to stack",
+    "Ignite cannot be inflicted when Base Ignite Damage is 0"
+   ]
+  },
+  {
+   "id": 711,
+   "name": "Trauma",
+   "forms": [
+    "Trauma",
+    "Traumatized"
+   ],
+   "lines": [
+    "An Ailment that may be triggered on hit, dealing Physical Damage per second for 4s based on Base Trauma Damage. Unable to stack",
+    "Trauma cannot be inflicted when Base Trauma Damage is 0"
+   ]
+  },
+  {
+   "id": 713,
+   "name": "Taunt",
+   "forms": [
+    "Taunt",
+    "Taunts"
+   ],
+   "lines": [
+    "Forced to attack the taunting unit"
+   ]
+  },
+  {
+   "id": 714,
+   "name": "Silence",
+   "forms": [
+    "Silence",
+    "Silenced",
+    "Silences"
+   ],
+   "lines": [
+    "Cannot cast Spells and warcries"
+   ]
+  },
+  {
+   "id": 715,
+   "name": "Disarm",
+   "forms": [
+    "Disarm",
+    "Disarmed",
+    "Disarms"
+   ],
+   "lines": [
+    "Deemed to be unarmed and unable to use Attack Skills when disarmed. You are not deemed to be Dual Wielding or holding a Shield when disarmed."
+   ]
+  },
+  {
+   "id": 716,
+   "name": "Agility Blessing",
+   "forms": [
+    "Agility Blessing"
+   ],
+   "lines": [
+    "Every stack of Agility Blessing grants +4% Attack and Cast Speed and +2% additional damage. Initial max stacks: 4"
+   ]
+  },
+  {
+   "id": 718,
+   "name": "Mark",
+   "forms": [
+    "Mark",
+    "Marks"
+   ],
+   "lines": [
+    "The target is locked on. -20% Evasion and +10% additional Critical Strike Damage taken"
+   ]
+  },
+  {
+   "id": 719,
+   "name": "Tenacity Blessing",
+   "forms": [
+    "Tenacity Blessing"
+   ],
+   "lines": [
+    "Every stack of Tenacity Blessing grants an additional 4% damage reduction (multiplies). Initial max stacks: 4."
+   ]
+  },
+  {
+   "id": 720,
+   "name": "Barrier",
+   "forms": [
+    "Barrier"
+   ],
+   "lines": [
+    "Gains a Shield equal to 20% of the sum of Max Life and Max Energy Shield, absorbing 50% of the Hit Damage taken. Cannot gain another Barrier when a Barrier is present."
+   ]
+  },
+  {
+   "id": 721,
+   "name": "Blur",
+   "forms": [
+    "Blur"
+   ],
+   "lines": [
+    "Gains 100 points of Blur Rating",
+    "10 Blur Rating is lost per second. Blur is lost once Blur Rating drops to 0",
+    "+0.25% Chance to Avoid Damage for every point of Blur Rating you have",
+    "Max Blur Rating is 100"
+   ]
+  },
+  {
+   "id": 725,
+   "name": "Frost-Seal",
+   "forms": [
+    "Frost-Seal",
+    "Frost-Sealed"
+   ],
+   "lines": [
+    "Frozen units non-Legendary bosses will be Frost-Sealed periodically and cannot act. The Frost-Sealed duration is 2s, and the Frost-Sealed Interval is 3 for the same unit"
+   ]
+  },
+  {
+   "id": 733,
+   "name": "Life Regain",
+   "forms": [
+    "Life Regain"
+   ],
+   "lines": [
+    "Based on the Missing Life (including Sealed Life), restores a portion of Life on hit. This effect has a 0.5s interval."
+   ]
+  },
+  {
+   "id": 734,
+   "name": "Shield regain",
+   "forms": [
+    "Energy Shield Regain",
+    "Shield Regain",
+    "Shield regain"
+   ],
+   "lines": [
+    "Based on the Missing Energy Shield, restores a portion of Energy Shield on hit. This effect may only appear once every 0.5s."
+   ]
+  },
+  {
+   "id": 735,
+   "name": "Frostbite",
+   "forms": [
+    "Frostbite",
+    "Frostbites",
+    "Frostbitten"
+   ],
+   "lines": [
+    "Frostbite is an Ailment that may be triggered on Cold Damage hits. Frostbitten enemies -10% Attack, Cast, and Movement Speed. Base Frostbite Rating: 10. For every 1 Frostbite Rating, +1% additional Cold Damage taken. The enemy will be Frozen once they have more than 100 Frostbite Rating."
+   ]
+  },
+  {
+   "id": 736,
+   "name": "Frostbite",
+   "forms": [
+    "Frostbite Rating"
+   ],
+   "lines": [
+    "Enemies are inflicted with a fixed amount of Frostbite Rating when they are Frostbitten. This can be increased by raising Max Frostbite Rating. The Max Frostbite Rating is 120."
+   ]
+  },
+  {
+   "id": 737,
+   "name": "Focus Blessing",
+   "forms": [
+    "Focus Blessing",
+    "Focus Blessings"
+   ],
+   "lines": [
+    "Every stack of Focus Blessing grants +5% additional damage. Initial max stacks: 4"
+   ]
+  },
+  {
+   "id": 738,
+   "name": "Knockback direction is reversed",
+   "forms": [
+    "Knockback direction is reversed",
+    "Reverse Knocking Back",
+    "Reverse Knocks Back",
+    "Reversed Knockback",
+    "knockback direction is reversed",
+    "knockback enemies they hit reversely",
+    "reversed knockback",
+    "reversed knockback direction"
+   ],
+   "lines": [
+    "Inverts the Knockback direction"
+   ]
+  },
+  {
+   "id": 739,
+   "name": "Fighting Will",
+   "forms": [
+    "Fervor",
+    "Fervor's",
+    "Fighting Will"
+   ],
+   "lines": [
+    "Accumulates Fervor Rating when you defeat enemies or hit Elite enemies while having Fervor. +2% Critical Strike Rating for every point of Fervor Rating. The Max Fervor Rating is 100 points."
+   ]
+  },
+  {
+   "id": 740,
+   "name": "Fervor rating",
+   "forms": [
+    "Fervor Rating",
+    "Fervor rating"
+   ],
+   "lines": [
+    "+2% Critical Strike Rating for every point of Fervor Rating you have. The Max Fervor Rating is 100."
+   ]
+  },
+  {
+   "id": 741,
+   "name": "Blur Rating",
+   "forms": [
+    "Blur Rating",
+    "Max Blur Rating"
+   ],
+   "lines": [
+    "+0.25% chance to avoid damage for every point of Blur Rating you have. The Max Blur Rating is 100"
+   ]
+  },
+  {
+   "id": 742,
+   "name": "Crowd Control Effects",
+   "forms": [
+    "Control Effects",
+    "Crowd Control",
+    "Crowd Control Effect",
+    "Crowd Control Effects",
+    "control effects",
+    "crowd control effect",
+    "crowd control effects",
+    "crowd-controled"
+   ],
+   "lines": [
+    "Frostbite, Freeze, Paralysis, Knockback, Weaken, Slow, Taunt, and Blinding"
+   ]
+  },
+  {
+   "id": 743,
+   "name": "Origin of Spirit Magus",
+   "forms": [
+    "Origin of Spirit Magus"
+   ],
+   "lines": [
+    "Buff effect gained after Activating a Spirit Magus summoning skill."
+   ]
+  },
+  {
+   "id": 748,
+   "name": "Wind Blade",
+   "forms": [
+    "Wind Blades"
+   ],
+   "lines": [
+    "Wind Blade counts as a Steep Strike. It passes through all enemies and deals damage to them."
+   ]
+  },
+  {
+   "id": 750,
+   "name": "Command",
+   "forms": [
+    "Command"
+   ],
+   "lines": [
+    "Every point of Command will grant Synthetic Troop Minions +3% additional damage, +-2% additional damage taken, ++2% Movement Speed, and a bigger Tracking Area.",
+    "The lowest Command is -100 while the highest is 100. When Command is not 0, 13 point(s) will be returned (reduced/granted) every second until it becomes 0. For every 10 Command increased, +7 additional points will be returned.",
+    "Synthetic Troop Minions' Duration will not reduce when Command is a positive value."
+   ]
+  },
+  {
+   "id": 752,
+   "name": "The new god is balancing Order and Chaos",
+   "forms": [
+    "The new god is balancing Order and Chaos"
+   ],
+   "lines": [
+    "Character affected by the Order and Chaos: Initially has 100 points of Order and loses 1 point of Order per 1s. Gains 1 point of Chaos for every point of Order lost."
+   ]
+  },
+  {
+   "id": 753,
+   "name": "Order",
+   "forms": [
+    "Order"
+   ],
+   "lines": [
+    "The character initially has 100 points of Order and loses 1 point per 1s. Gains 1 point of Chaos for every point of Order lost."
+   ]
+  },
+  {
+   "id": 754,
+   "name": "Chaos",
+   "forms": [
+    "Chaos"
+   ],
+   "lines": [
+    "The character initially has 100 points of Order and loses 1 point per 1s. Gains 1 point of Chaos for every point of Order lost."
+   ]
+  },
+  {
+   "id": 755,
+   "name": "The new god is devouring Six Gods' blessings",
+   "forms": [
+    "devoured"
+   ],
+   "lines": [
+    "All Six Gods' Blessings the character has, including Tenacity Blessing, Agility Blessing, Focus Blessing, Fervor, Blur, and Barrier, will be devoured every 4s"
+   ]
+  },
+  {
+   "id": 756,
+   "name": "Spell Burst",
+   "forms": [
+    "Spell Burst",
+    "Spell Burst(s)"
+   ],
+   "lines": [
+    "Automatically uses a Spell Skill a certain number of times.",
+    "When Spell Burst is fully charged, the next Spell Skill used will activate Spell Burst, which will consume all stacks charged and automatically use the Spell Skill the same number of times.",
+    "Skills that have a cooldown, Triggered Skills, Sentry Skills, Channeled Skills, and Combo Skills cannot activate Spell Burst."
+   ]
+  },
+  {
+   "id": 759,
+   "name": "Growth",
+   "forms": [
+    "Growth"
+   ],
+   "lines": [
+    "Spirit Magi grow into the next Stage for every 100 Growth. They start at Stage 1 and can grow until they reach Stage 5. For every 8 Growth they have, Spirit Magi gain +1% Physique, +10% additional Skill Area, and a bonus every stage:",
+    "At Stage 2, +30% chance for them to use Enhanced Skill chance.",
+    "At Stage 3, their Enhanced Skills become stronger.",
+    "At Stage 4, their Empower Skills become stronger.",
+    "At Stage 5, they +50% additional damage, +10% additional Skill Area, and gain increased Movement Speed and Tracking Area.",
+    "The max Growth is 1000."
+   ]
+  },
+  {
+   "id": 760,
+   "name": "Notoriety",
+   "forms": [
+    "Notoriety"
+   ],
+   "lines": [
+    "+2000 Critical Strike Rating, +100% Critical Strike Damage, and 20% Attack and Cast Speed for each stack of Notoriety. The Critical Strike Rating and Critical Strike Damage bonus granted by the skill is doubled against Low-Life enemies. This status is an Aura Status and is affected by Aura Effects"
+   ]
+  },
+  {
+   "id": 761,
+   "name": "Renown",
+   "forms": [
+    "Renown"
+   ],
+   "lines": [
+    "For each stack of Renown, +20 Attack Critical Strike Rating, +24% Critical Strike Damage, and +7% additional damage. Stacks up to 3 time(s). This status is an Aura Status and is affected by Aura Effects."
+   ]
+  },
+  {
+   "id": 762,
+   "name": "Numbed",
+   "forms": [
+    "Numb",
+    "Numbed"
+   ],
+   "lines": [
+    "An Elemental Ailment that has a chance to be inflicted when Lightning Damage hits its target.",
+    "When hitting a Numbed enemy, Lightning Damage inflicts 1 stack of Numbed for every 10% of the sum of Max Energy Shield and Life dealt by Lightning Damage. This threshold can be lowered or raised, but the minimum is 1%.",
+    "The default duration of Numbed is 2s, and the duration of each stack is calculated independently.",
+    "Max Numbed stacks: 10. Each stack of Numbed increases the Lightning Damage taken by an additional +5%."
+   ]
+  },
+  {
+   "id": 764,
+   "name": "Deterioration",
+   "forms": [
+    "Deterioration",
+    "Deterioration Damage"
+   ],
+   "lines": [
+    "Lasts for 1s. When the duration ends, deals True Damage equal to 60% of the Hit Erosion Damage dealt. Stacks up to 99 times. Each stack is calculated independently"
+   ]
+  },
+  {
+   "id": 766,
+   "name": "Dormant Entanglement",
+   "forms": [
+    "Dormant Entanglement"
+   ],
+   "lines": [
+    "When having Dormant Entanglement, +40% additional Tangle Damage for each inactivated Tangle"
+   ]
+  },
+  {
+   "id": 767,
+   "name": "Tangle",
+   "forms": [
+    "Tangle",
+    "Tangle(s)",
+    "Tangles"
+   ],
+   "lines": [
+    "Generated by the player, it can attach to an enemy and periodically trigger a specified Spell Skill"
+   ]
+  },
+  {
+   "id": 768,
+   "name": "True Flame Immolation",
+   "forms": [
+    "True Flame Immolation"
+   ],
+   "lines": [
+    "Consumes all Focus Blessing and Tenacity Blessing stacks and deals Spell Cold Damage",
+    "Deals 233 - 233 Damage and +5% Skill Area for each stack of Focus Blessing or Tenacity Blessing consumed",
+    "For every 1% Cooldown Recovery Speed, grants Focus Blessing and Tenacity Blessing with 2.5% Max Stacks after this skill is cast",
+    "Converts 100% of this skill's Cold Damage to Fire Damage",
+    "This skill cannot be supported by Activation Medium Skills"
+   ]
+  },
+  {
+   "id": 769,
+   "name": "Burst Blast",
+   "forms": [
+    "Burst Blast"
+   ],
+   "lines": [
+    "When triggered, deals 1166-1944 Spell Physical Damage to enemies within 3m. The damage effect of this skill is 288%.",
+    "For every +1 to Skill Level, Burst +10% additional damage (multiplies)",
+    "Skill Tags: Spell, Physical, Triggered, Area, Strength, Dexterity"
+   ]
+  },
+  {
+   "id": 770,
+   "name": "Nether King: Projection",
+   "forms": [
+    "Nether King: Projection"
+   ],
+   "lines": [
+    "+10% additional Projectile Damage, +5% additional damage taken from enemies in Proximity"
+   ]
+  },
+  {
+   "id": 771,
+   "name": "Bond",
+   "forms": [
+    "Bond"
+   ],
+   "lines": [
+    "+40% Minion Damage, +10% Minion Attack, Cast, and Movement Speed, and -50% additional damage taken by Minions for each stack of Bond. Initial max stacks: 3",
+    "When a Minion is present, if Bond can be gained, you gain 1 stack(s) of Bond every 6s. This interval can be shortened by Bond Gaining Speed.",
+    "You lose all Bond stacks when minions are defeated."
+   ]
+  },
+  {
+   "id": 772,
+   "name": "Turmoil",
+   "forms": [
+    "Turmoil"
+   ],
+   "lines": [
+    "+17% additional damage taken from the supported skill for 6s."
+   ]
+  },
+  {
+   "id": 773,
+   "name": "Ablaze",
+   "forms": [
+    "Ablaze"
+   ],
+   "lines": [
+    "+15% additional Fire Damage taken from the supported skill."
+   ]
+  },
+  {
+   "id": 774,
+   "name": "Vigilance",
+   "forms": [
+    "Vigilance"
+   ],
+   "lines": [
+    "+1.5% additional damage for the supported skill for every 10% Attack Block Chance or Spell Block Chance, up to +15%"
+   ]
+  },
+  {
+   "id": 775,
+   "name": "Still Momentum",
+   "forms": [
+    "Still Momentum"
+   ],
+   "lines": [
+    "Consumes Still Momentum to gain +10% Movement Speed when moving. This effect lasts until the supported skill's Demolisher Charge is fully restored."
+   ]
+  },
+  {
+   "id": 776,
+   "name": "Enhanced Mark",
+   "forms": [
+    "Enhanced Mark"
+   ],
+   "lines": [
+    "+15% additional Projectile Damage taken for 3s.",
+    "This state is also counted as Mark and replaces Mark."
+   ]
+  },
+  {
+   "id": 777,
+   "name": "Ash",
+   "forms": [
+    "Ash"
+   ],
+   "lines": [
+    "Can be hit by Projectiles fired by Blazing Meteor to cause an area explosion. Lasts 10s. Maximum quantity: 30"
+   ]
+  },
+  {
+   "id": 778,
+   "name": "Impale",
+   "forms": [
+    "Impale"
+   ],
+   "lines": [
+    "+8% additional Small Fang Damage taken per stack (multiplies). When Massive Fangs hit, removes all stacks and deals additional damage. +10% additional Massive Fang Damage for each stack removed. Lasts 5s. Stacks up to 5 time(s)"
+   ]
+  },
+  {
+   "id": 814,
+   "name": "Miraculous Gain",
+   "forms": [
+    "Miraculous Gain"
+   ],
+   "lines": [
+    "Randomly triggers one of the following effects for 6s. This effect can be triggered up to 4 times within 1s:",
+    "Triggers a Lv. 20 Empower Skill or Defensive Skill that might be useful",
+    "Gains 5 stacks of God of War's Blessing",
+    "Triggers the Main Active Skill 10 times. Interval: 0.2s",
+    "Gains max stacks of Tenacity Blessing, Agility Blessing, and Focus Blessing"
+   ]
+  },
+  {
+   "id": 815,
+   "name": "Very Lucky Damage",
+   "forms": [
+    "Very Lucky",
+    "Very Lucky Damage"
+   ],
+   "lines": [
+    "Roll damage three times and take the most favorable result"
+   ]
+  },
+  {
+   "id": 816,
+   "name": "Extremity",
+   "forms": [
+    "Extremity"
+   ],
+   "lines": [
+    "Hit Damage only deals either the highest or the lowest value"
+   ]
+  },
+  {
+   "id": 1301,
+   "name": "Malice Incarnation",
+   "forms": [
+    "Malice Incarnations"
+   ],
+   "lines": [
+    "Malice Incarnations are a special group of monsters in the Cube Season. There will be special marks for them on the map. Defeating Normal Malice Incarnations has a chance to grant Desire Crystals. Defeating Elite Malice Incarnations will grant Divinity Stones."
+   ]
+  },
+  {
+   "id": 1302,
+   "name": "Desire Crystal",
+   "forms": [
+    "Desire Crystal",
+    "Desire Crystal(s)"
+   ],
+   "lines": [
+    "Desire Crystals are a special drop in the Cube Season. They could be granted by defeating Normal Malice Incarnations. You can use them to activate the Cube of Rapacity."
+   ]
+  },
+  {
+   "id": 1303,
+   "name": "Divinity Stone",
+   "forms": [
+    "Divinity Stone"
+   ],
+   "lines": [
+    "An incarnation of the power of the Six Gods. You can use them to exchange for items in Blessings from Gods.",
+    "(Blessings from Gods can be accessed at the Spacetime Wanderer in Ember's Rest.)"
+   ]
+  },
+  {
+   "id": 1310,
+   "name": "Desire Incarnation",
+   "forms": [
+    "Desire Incarnation",
+    "Desire Incarnation(s)",
+    "Desire Incarnations"
+   ],
+   "lines": [
+    "Desire Incarnations are a special group of Elites in the Cube Season. There will be special marks for them on the map. Desire Incarnations consist of Malice Confessor, Malice Watcher, Malice Executor, Malice Law Performer, Malice Oathbreaker, and Malice Liar. Defeating them will grant more Divinity Stones or Desire Crystals."
+   ]
+  },
+  {
+   "id": 10101,
+   "name": "Giantism",
+   "forms": [
+    "Giantism"
+   ],
+   "lines": [
+    "Enlarge Physique by 15%; +40% Skill Area; additionally -5% Physical Damage taken"
+   ]
+  },
+  {
+   "id": 10110,
+   "name": "Void Orb",
+   "forms": [
+    "Void Orb",
+    "Void Orbs"
+   ],
+   "lines": [
+    "Deals 50-100 Physical Damage to yourself. Interval: 0.5s. Lasts for 5s"
+   ]
+  },
+  {
+   "id": 10111,
+   "name": "Combo Lightning",
+   "forms": [
+    "Combo Lightning"
+   ],
+   "lines": [
+    "Reduces enemy Lightning Resistance by 10% on hit for 8s, dealing minor damage. Projectile may chain up to 3 times"
+   ]
+  },
+  {
+   "id": 10114,
+   "name": "Thrill Barrier",
+   "forms": [
+    "Thrill Barrier"
+   ],
+   "lines": [
+    "+20% additional Elemental Damage, and Reflects 100% Elemental Damage while the Barrier lasts"
+   ]
+  },
+  {
+   "id": 10115,
+   "name": "Hardened Barrier",
+   "forms": [
+    "Hardened Barrier"
+   ],
+   "lines": [
+    "+20% additional Physical Damage, and Reflects 100% Physical Damage while the Barrier lasts"
+   ]
+  },
+  {
+   "id": 10120,
+   "name": "Corroded Heart",
+   "forms": [
+    "Corroded Heart"
+   ],
+   "lines": [
+    "-40% Elemental and Erosion Resistance for enemies within 15m"
+   ]
+  },
+  {
+   "id": 10122,
+   "name": "Throne",
+   "forms": [
+    "Throne"
+   ],
+   "lines": [
+    "+1% additional Channeled Skill Damage per stack. -1% additional damage taken, up to 10 stacks. Lasts for 4s"
+   ]
+  },
+  {
+   "id": 10123,
+   "name": "Eternal Morale",
+   "forms": [
+    "Eternal Morale"
+   ],
+   "lines": [
+    "+4% damage, +1% Attack and Cast Speed, and +0.2% Skill Effect Duration for each stack of Eternal Morale. Lasts 45s"
+   ]
+  },
+  {
+   "id": 10124,
+   "name": "Eternal Nightmare",
+   "forms": [
+    "Eternal Nightmare"
+   ],
+   "lines": [
+    "+2% Critical Strike Rating, +1% Critical Strike Damage, +0.5% Reaping Recovery Speed for each stack of Eternal Nightmare. Lasts 45s"
+   ]
+  },
+  {
+   "id": 10125,
+   "name": "Eternal Shadow",
+   "forms": [
+    "Eternal Shadow"
+   ],
+   "lines": [
+    "+1% Skill Area, +0.25% Movement Speed, +1% Projectile Speed for each stack of Eternal Shadow. Lasts 45s"
+   ]
+  },
+  {
+   "id": 10126,
+   "name": "Eternal Guard",
+   "forms": [
+    "Eternal Guard"
+   ],
+   "lines": [
+    "+0.4% Defense, +0.4% Max Life, +0.4% Max Mana for each stack of Eternal Guard. Lasts 45s"
+   ]
+  },
+  {
+   "id": 10128,
+   "name": "Eternal Reign",
+   "forms": [
+    "Eternal Reign"
+   ],
+   "lines": [
+    "+10% additional damage (multiplies) and +10% Physique for every stack of Eternal Reign. Lasts 45s"
+   ]
+  },
+  {
+   "id": 10131,
+   "name": "Meditate",
+   "forms": [
+    "Meditate"
+   ],
+   "lines": [
+    "Multistrikes deal 10% increasing damage, -5% additional damage taken. Stacks up to 5 times and lasts for 10s"
+   ]
+  },
+  {
+   "id": 10132,
+   "name": "Intimidated",
+   "forms": [
+    "Intimidated",
+    "Intimidating"
+   ],
+   "lines": [
+    "Takes +12% additional damage and deals -12% damage for 4s when at Low Life"
+   ]
+  },
+  {
+   "id": 10136,
+   "name": "Hatred of the Last Dragon",
+   "forms": [
+    "Hatred of the Last Dragon"
+   ],
+   "lines": [
+    "Ordrak's hatred for the God of Might is imbued in this Shield. When dealing damage to an enemy target that has Tenacity Blessing, there is a 20% chance to trigger Ordrak's attack. Interval: 0.2s. Enemies hit are dyed gold."
+   ]
+  },
+  {
+   "id": 10137,
+   "name": "Mini Tough Guy",
+   "forms": [
+    "Mini Tough Guy"
+   ],
+   "lines": [
+    "All Spirit Magi +60 initial Growth, -50% Physique, and gain immunity to damage while Reconjuring"
+   ]
+  },
+  {
+   "id": 10138,
+   "name": "Banquet",
+   "forms": [
+    "Banquet"
+   ],
+   "lines": [
+    "-30% additional Regain Interval, +30% Armor Penetration, but your Armor is fixed at 0. Lasts 2s."
+   ]
+  },
+  {
+   "id": 10143,
+   "name": "Blazing Sun",
+   "forms": [
+    "Blazing Sun"
+   ],
+   "lines": [
+    "+1% Slash‐Strike Skill Area and +1% additional Steep Strike Damage for every +6% Steep Strike chance"
+   ]
+  },
+  {
+   "id": 10144,
+   "name": "Almighty",
+   "forms": [
+    "Almighty"
+   ],
+   "lines": [
+    "Own massive Energy"
+   ]
+  },
+  {
+   "id": 10146,
+   "name": "Barrier Burst",
+   "forms": [
+    "Barrier Burst"
+   ],
+   "lines": [
+    "Deals Spell Fire Damage equal to a certain ratio of Barrier to nearby enemies.",
+    "Skill Tags: Strength, Intelligence, Spell, Fire, Area"
+   ]
+  },
+  {
+   "id": 10148,
+   "name": "Divine Grace",
+   "forms": [
+    "Divine Grace"
+   ],
+   "lines": [
+    "Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies)",
+    "Max stacks of each Blessing: 4"
+   ]
+  },
+  {
+   "id": 10149,
+   "name": "Caged Fury",
+   "forms": [
+    "Caged Fury"
+   ],
+   "lines": [
+    "If you have moved 12m or more in the last 1s, +15% additional Attack Speed and +15% Movement Speed",
+    "If you have moved less than 12m in the last 1s, +35% additional damage and +35% Physique"
+   ]
+  },
+  {
+   "id": 10150,
+   "name": "Rotted Taboo",
+   "forms": [
+    "Rotted Taboo"
+   ],
+   "lines": [
+    "Takes 100 True Damage when casting a skill. Interval: 0.1s",
+    "+3 to All Skill Levels"
+   ]
+  },
+  {
+   "id": 10151,
+   "name": "Comradeship",
+   "forms": [
+    "Comradeship"
+   ],
+   "lines": [
+    "Minions gain the Belt's bonuses."
+   ]
+  },
+  {
+   "id": 10152,
+   "name": "Hallowed Journey",
+   "forms": [
+    "Hallowed Journey"
+   ],
+   "lines": [
+    "You have a Lv. 1 Precise: Magical Source",
+    "Precise: Magical Source gains an additional base effect: 20% of damage is taken from Mana before Life"
+   ]
+  },
+  {
+   "id": 10155,
+   "name": "Windfield",
+   "forms": [
+    "Windfield",
+    "windfield"
+   ],
+   "lines": [
+    "-20% additional Movement Speed for enemies inside the windfield. Knocks back enemies in the windfield toward you once every 0.4s.",
+    "The windfield's radius is 15m."
+   ]
+  },
+  {
+   "id": 10159,
+   "name": "Law of Trinity",
+   "forms": [
+    "Law of Trinity"
+   ],
+   "lines": [
+    "Any hit dealing Elemental Damage is guaranteed to deal 5x Elemental Damage",
+    "Randomly selects a type of Elemental Damage on hit, and only Elemental Damage of this type can be dealt. Other elements cannot deal damage. The lower the Flat Damage percentage of an Elemental Damage, the higher the chance of it being chosen",
+    "This effect only deals Elemental Damage",
+    "Damage types cannot be converted"
+   ]
+  },
+  {
+   "id": 10160,
+   "name": "Edict of Trinity",
+   "forms": [
+    "Edict of Trinity"
+   ],
+   "lines": [
+    "Any hit dealing Elemental Damage is guaranteed to deal 6x Elemental Damage",
+    "Randomly selects a type of Elemental Damage on hit, and only Elemental Damage of this type can be dealt. Other elements cannot deal damage. The lower the Flat Damage percentage of an Elemental Damage, the higher the chance of it being chosen",
+    "This effect only deals Elemental Damage",
+    "Damage types cannot be converted"
+   ]
+  },
+  {
+   "id": 10162,
+   "name": "Obliterate",
+   "forms": [
+    "Obliterate"
+   ],
+   "lines": [
+    "Converts 100% of Physical Damage and Elemental Damage to Erosion Damage. Not applied to Sentry, Terra, and Spell Tangle Skills"
+   ]
+  },
+  {
+   "id": 10164,
+   "name": "Conspire",
+   "forms": [
+    "Conspire"
+   ],
+   "lines": [
+    "Off-Hand Weapons do not participate in attacks while Dual Wielding",
+    "Adds 100% of the damage of the Off-Hand Weapon to the Base Damage of the Main-Hand Weapon instead"
+   ]
+  },
+  {
+   "id": 10165,
+   "name": "Insatiable Greed",
+   "forms": [
+    "Insatiable Greed"
+   ],
+   "lines": [
+    "150% of the bonuses to Attack Speed is also applied to Spell Burst Charge Speed"
+   ]
+  },
+  {
+   "id": 10168,
+   "name": "Castling",
+   "forms": [
+    "Castling"
+   ],
+   "lines": [
+    "Block Chance equals Block Ratio. The Block Ratio for a corresponding damage type equals its Block Chance",
+    "Blocking is not guaranteed"
+   ]
+  },
+  {
+   "id": 10169,
+   "name": "Cause Without Effect",
+   "forms": [
+    "Cause Without Effect"
+   ],
+   "lines": [
+    "+30% Block Ratio when Attack Block Chance equals Spell Block Chance",
+    "When they differ, the higher one gains Lucky Block"
+   ]
+  },
+  {
+   "id": 10170,
+   "name": "Wield My Sword",
+   "forms": [
+    "Wield My Sword"
+   ],
+   "lines": [
+    "+10% Block Ratio and Block Ratio Upper Limit",
+    "+1% additional damage for you and your Minions for every +4% Attack or Spell Block Chance"
+   ]
+  },
+  {
+   "id": 10171,
+   "name": "Absolve My Sin",
+   "forms": [
+    "Absolve My Sin"
+   ],
+   "lines": [
+    "+10% Block Ratio and Block Ratio Upper Limit",
+    "-1% additional Damage Over Time taken for every +2% Block Ratio owned"
+   ]
+  },
+  {
+   "id": 10172,
+   "name": "Thrice Lucky",
+   "forms": [
+    "Thrice Lucky"
+   ],
+   "lines": [
+    "Very Lucky Damage"
+   ]
+  },
+  {
+   "id": 10173,
+   "name": "Advanced Elemental Impact",
+   "forms": [
+    "Advanced Elemental Impact"
+   ],
+   "lines": [
+    "Supports skills that deal damage",
+    "+12% additional damage for 2 other types of Elemental Damage if the supported skill recently dealt 1 type of Elemental Damage"
+   ]
+  },
+  {
+   "id": 10174,
+   "name": "Big Tough Guy",
+   "forms": [
+    "Big Tough Guy"
+   ],
+   "lines": [
+    "All Spirit Magi +80 initial Growth, +10% Physique, and gain immunity to damage while Reconjuring"
+   ]
+  },
+  {
+   "id": 10175,
+   "name": "Gash",
+   "forms": [
+    "Gash"
+   ],
+   "lines": [
+    "+12% additional Terra Skill Damage (multiplies), -40% Terra Charge Recovery Speed. Stacks up to 8 time(s). Lasts 3s"
+   ]
+  },
+  {
+   "id": 10176,
+   "name": "Mantra of the Saints",
+   "forms": [
+    "Mantra of the Saints"
+   ],
+   "lines": [
+    "Cold, Lightning, and Fire Skill Levels no longer provide Skill Level bonuses.",
+    "+36% additional Spell Hit Damage of the corresponding element for every 1 Cold, Lightning, or Fire Skill Level(s) (multiplies). Stacks up to 9 time(s)",
+    "When casting a Spell, randomly chooses an element and forcibly converts all Hit Damage to that elemental damage. The lower the ratio of a specific element type's skill level to the total level of the three elements, the higher its chance of being chosen"
+   ]
+  },
+  {
+   "id": 10177,
+   "name": "Oracle of the Saints",
+   "forms": [
+    "Oracle of the Saints"
+   ],
+   "lines": [
+    "Cold, Lightning, and Fire Skill Levels no longer provide Skill Level bonuses.",
+    "+39% additional Spell Hit Damage of the corresponding element for every 1 Cold, Lightning, or Fire Skill Level(s) (multiplies). Stacks up to 9 time(s)",
+    "When casting a Spell, randomly chooses an element and forcibly converts all Hit Damage to that elemental damage. The lower the ratio of a specific element type's skill level to the total level of the three elements, the higher its chance of being chosen"
+   ]
+  },
+  {
+   "id": 10178,
+   "name": "No Gray Between",
+   "forms": [
+    "No Gray Between"
+   ],
+   "lines": [
+    "Has Extremity when Evasion is no less than 100000"
+   ]
+  },
+  {
+   "id": 10179,
+   "name": "Power of Conviction",
+   "forms": [
+    "Power of Conviction"
+   ],
+   "lines": [
+    "+1% additional Max Damage for every 600 Evasion you have, up to +200%"
+   ]
+  },
+  {
+   "id": 10180,
+   "name": "Piece for the Crown",
+   "forms": [
+    "Piece for the Crown"
+   ],
+   "lines": [
+    "While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s"
+   ]
+  },
+  {
+   "id": 10181,
+   "name": "Reap What You Sow",
+   "forms": [
+    "Reap What You Sow"
+   ],
+   "lines": [
+    "While having Extremity, gains Unlucky Damage when dealing Min Damage. Lasts 8s"
+   ]
+  },
+  {
+   "id": 10182,
+   "name": "Laceration",
+   "forms": [
+    "Laceration"
+   ],
+   "lines": [
+    "+8% additional Physical Damage. Takes 50 True Damage per second. Removes 50 Mana and 75 Energy Shield per second. Removes all stacks when casting Restoration Skills. This effect lasts 5s. Stacks up to 30 time(s)"
+   ]
+  },
+  {
+   "id": 10183,
+   "name": "Aquarius",
+   "forms": [
+    "Aquarius"
+   ],
+   "lines": [
+    "+10% Elixir Skill Duration and -7% additional Elixir Skill Effect per stack. Stacks up to 10 time(s)"
+   ]
+  },
+  {
+   "id": 10184,
+   "name": "Hercules",
+   "forms": [
+    "Hercules"
+   ],
+   "lines": [
+    "+10% Empower Skill Duration and -2 to Empower Skill Level per stack. Stacks up to 10 time(s)"
+   ]
+  },
+  {
+   "id": 10185,
+   "name": "Scutum",
+   "forms": [
+    "Scutum"
+   ],
+   "lines": [
+    "+10% Defensive Skill Duration and +1 to Defensive Skill Level per stack. Stacks up to 10 time(s)"
+   ]
+  },
+  {
+   "id": 10186,
+   "name": "Aquarius Flash",
+   "forms": [
+    "Aquarius Flash"
+   ],
+   "lines": [
+    "Triggers all Lv. 20 Dew Skills. Interval: 6s"
+   ]
+  },
+  {
+   "id": 10187,
+   "name": "Hercules Flash",
+   "forms": [
+    "Hercules Flash"
+   ],
+   "lines": [
+    "Triggers all Lv. 20 Empower Skills. Interval: 12s"
+   ]
+  },
+  {
+   "id": 10188,
+   "name": "Scutum Flash",
+   "forms": [
+    "Scutum Flash"
+   ],
+   "lines": [
+    "Triggers all Lv. 20 Defensive Skills. Interval: 10s"
+   ]
+  },
+  {
+   "id": 10201,
+   "name": "God of Might's Dirge",
+   "forms": [
+    "God of Might's Dirge"
+   ],
+   "lines": [
+    "+60% additional Max Life and Defense, +40% Physique"
+   ]
+  },
+  {
+   "id": 10202,
+   "name": "Goddess of Hunting's Dirge",
+   "forms": [
+    "Goddess of Hunting's Dirge"
+   ],
+   "lines": [
+    "Precise: Swiftness gains an additional effect: +120% Attack and Cast Speed"
+   ]
+  },
+  {
+   "id": 10203,
+   "name": "Goddess of Knowledge's Dirge",
+   "forms": [
+    "Goddess of Knowledge's Dirge"
+   ],
+   "lines": [
+    "The base main attribute no longer additionally increases damage",
+    "+2% additional damage per 3 points of your lowest attribute among Strength, Dexterity, and Intelligence. (Up to 80%. If the lowest attributes are tied, the bonuses from each tied attribute multiply with one another)"
+   ]
+  },
+  {
+   "id": 10204,
+   "name": "God of War's Dirge",
+   "forms": [
+    "God of War's Dirge"
+   ],
+   "lines": [
+    "Guaranteed to land Critical Strikes"
+   ]
+  },
+  {
+   "id": 10205,
+   "name": "Goddess of Deception's Dirge",
+   "forms": [
+    "Goddess of Deception's Dirge"
+   ],
+   "lines": [
+    "Enemies have a 50% chance to explode when defeated by an Attack or Spell, dealing True Damage equal to 200% of their Max Life to enemies within a 6m radius",
+    "Has 120 points of fixed Blur Rating"
+   ]
+  },
+  {
+   "id": 10206,
+   "name": "God of Machines's Dirge",
+   "forms": [
+    "God of Machines's Dirge"
+   ],
+   "lines": [
+    "Continuously triggers the Main Active Skill. Interval: 0.2s"
+   ]
+  },
+  {
+   "id": 10207,
+   "name": "The Brave's Dirge",
+   "forms": [
+    "The Brave's Dirge"
+   ],
+   "lines": [
+    "+30% additional damage for 2s upon entering Low Life",
+    "-20% additional damage taken for 2s upon leaving Low Life"
+   ]
+  },
+  {
+   "id": 10208,
+   "name": "Onslaughter's Dirge",
+   "forms": [
+    "Onslaughter's Dirge"
+   ],
+   "lines": [
+    "Enemies within 15m are cursed by Lv. 25 Timid Curse while you are wielding a Two-Handed weapon",
+    "Immune to curses while wielding a Two-Handed weapon"
+   ]
+  },
+  {
+   "id": 10209,
+   "name": "Warlord's Dirge",
+   "forms": [
+    "Warlord's Dirge"
+   ],
+   "lines": [
+    "100% of the increase/decrease on Max Fire Resistance is also applied to Max Cold and Max Lightning Resistance"
+   ]
+  },
+  {
+   "id": 10210,
+   "name": "Bladerunner's Dirge",
+   "forms": [
+    "Bladerunner's Dirge"
+   ],
+   "lines": [
+    "+10% additional Attack Speed while wielding Claws",
+    "Multistrikes deal 40% increasing damage while wielding a Sword",
+    "+100% Skill Area while wielding an Axe",
+    "+15% additional Critical Strike Rating while wielding a Hammer",
+    "+100% Critical Strike Damage while wielding a Dagger"
+   ]
+  },
+  {
+   "id": 10211,
+   "name": "Druid's Dirge",
+   "forms": [
+    "Druid's Dirge"
+   ],
+   "lines": [
+    "-25% additional damage taken",
+    "Loses 15% of current Life and Energy Shield per second",
+    "Restores 15% of Missing Life and Energy Shield per second"
+   ]
+  },
+  {
+   "id": 10212,
+   "name": "Assassin's Dirge",
+   "forms": [
+    "Assassin's Dirge"
+   ],
+   "lines": [
+    "Changes the base effect of Numbed to: +8% additional damage taken"
+   ]
+  },
+  {
+   "id": 10213,
+   "name": "Magister's Dirge",
+   "forms": [
+    "Magister's Dirge"
+   ],
+   "lines": [
+    "Upon inflicting damage, Energy Shield starts charging immediately. Interval: 0.2s",
+    "At Full Energy Shield, loses 40% of Max Energy Shield",
+    "+6% additional Max Energy Shield when losing Full Energy Shield recently. Stacks up to 4 times (multiplies)"
+   ]
+  },
+  {
+   "id": 10214,
+   "name": "Elementalist's Dirge",
+   "forms": [
+    "Elementalist's Dirge"
+   ],
+   "lines": [
+    "-35% Elemental Resistance for enemies within 20m"
+   ]
+  },
+  {
+   "id": 10215,
+   "name": "Prophet's Dirge",
+   "forms": [
+    "Prophet's Dirge"
+   ],
+   "lines": [
+    "Upon inflicting damage, inflicts Frostbite",
+    "+20 to Max Frostbite Rating for each damage type among Physical/Elemental/Erosion dealt recently"
+   ]
+  },
+  {
+   "id": 10216,
+   "name": "Ranger's Dirge",
+   "forms": [
+    "Ranger's Dirge"
+   ],
+   "lines": [
+    "Loses Fervor when there are no enemies in Proximity",
+    "While having Fervor, gains Attack Aggression and Spell Aggression, and +200% Attack Aggression and Spell Aggression Effect"
+   ]
+  },
+  {
+   "id": 10217,
+   "name": "Shadowdancer's Dirge",
+   "forms": [
+    "Shadowdancer's Dirge"
+   ],
+   "lines": [
+    "+20% additional Physical Damage",
+    "Converts Physical Damage taken by enemies within 10m to Lightning Damage"
+   ]
+  },
+  {
+   "id": 10218,
+   "name": "Iron Sentry's Dirge",
+   "forms": [
+    "Iron Sentry's Dirge"
+   ],
+   "lines": [
+    "+20% Block Ratio while Aegis of Fire is active",
+    "Converts 20% of Physical Damage taken to Fire Damage while Aegis of Fire is active"
+   ]
+  },
+  {
+   "id": 10219,
+   "name": "Psychic's Dirge",
+   "forms": [
+    "Psychic's Dirge"
+   ],
+   "lines": [
+    "+1% Reaping Duration for every +1% Affliction effect, up to 300%",
+    "-10% additional Reaping Recovery Speed"
+   ]
+  },
+  {
+   "id": 10220,
+   "name": "Warlock's Dirge",
+   "forms": [
+    "Warlock's Dirge"
+   ],
+   "lines": [
+    "+100% chance to inflict Damaging Ailments",
+    "Adds 1 - 1 Base Ailment Damage"
+   ]
+  },
+  {
+   "id": 10221,
+   "name": "Lich's Dirge",
+   "forms": [
+    "Lich's Dirge"
+   ],
+   "lines": [
+    "-2% additional damage for every 1 remaining Energy, up to -50%",
+    "+2% Aura Effect for each non-Exclusive Support Skill equipped, up to 50%",
+    "Support Skill's Mana Multiplier is fixed at 88%"
+   ]
+  },
+  {
+   "id": 10222,
+   "name": "Machinist's Dirge",
+   "forms": [
+    "Machinist's Dirge"
+   ],
+   "lines": [
+    "When Synthetic Troop minions deal Double Damage, they deal Triple Damage instead"
+   ]
+  },
+  {
+   "id": 10223,
+   "name": "Steel Vanguard's Dirge",
+   "forms": [
+    "Steel Vanguard's Dirge"
+   ],
+   "lines": [
+    "You have Lv. 20 Swiftness Dew and Resistance Dew"
+   ]
+  },
+  {
+   "id": 10224,
+   "name": "Alchemist's Dirge",
+   "forms": [
+    "Alchemist's Dirge"
+   ],
+   "lines": [
+    "Enemies defeated by Spirit Magi have a 20% chance to explode, dealing True Damage equal to 300% of their own Max Life to enemies within a 6m radius",
+    "+8% Spirit Magus Skill Area and -8% Spirit Magus Damage for every 5 levels"
+   ]
+  },
+  {
+   "id": 12000,
+   "name": "Artificial Moon: Origin",
+   "forms": [
+    "Artificial Moon: Origin"
+   ],
+   "lines": [
+    "Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Origin Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%",
+    "Base Traits gain additional affixes upon reaching max level"
+   ]
+  },
+  {
+   "id": 12001,
+   "name": "Radical Evolution Theory: Cruelty",
+   "forms": [
+    "Radical Evolution Theory: Cruelty"
+   ],
+   "lines": [
+    "40% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Cruelty's Aura Effect bonus"
+   ]
+  },
+  {
+   "id": 12002,
+   "name": "Reactive Rainbow",
+   "forms": [
+    "Reactive Rainbow"
+   ],
+   "lines": [
+    "For every 2% excess chance to avoid Elemental Ailments, +0.7% chance to deem your Max Elemental Resistance as the effective Elemental Resistance when taking Elemental Damage",
+    "For every 2% excess chance to avoid Elemental Ailments, +0.7% chance to inflict Elemental Resistance Reversal on enemies when dealing Elemental Damage"
+   ]
+  },
+  {
+   "id": 12003,
+   "name": "Discord of the Second Will",
+   "forms": [
+    "Discord of the Second Will"
+   ],
+   "lines": [
+    "When dealing damage, inflicts a random crowd control effect (except Freeze and Knockback), prioritizing effects that have not yet been inflicted. Interval: 1s"
+   ]
+  },
+  {
+   "id": 12004,
+   "name": "Omni-Elixir Side Effect",
+   "forms": [
+    "Omni-Elixir Side Effect"
+   ],
+   "lines": [
+    "Adds the unselected Ingredient effects to Scent Bottles, and the selected Ingredients and their effects will no longer take effect",
+    "-50% Elixir Skill Effect",
+    "Hero Trait Exclusive: Scent Weaver Sage | Licorice Note"
+   ]
+  },
+  {
+   "id": 12005,
+   "name": "Basic Pharmacology Manuscript",
+   "forms": [
+    "Basic Pharmacology Manuscript"
+   ],
+   "lines": [
+    "+80% additional Ingredient Effect applied to Basic Scent Bottle",
+    "Hero Trait Exclusive: Scent Weaver Sage|Licorice Note"
+   ]
+  },
+  {
+   "id": 12006,
+   "name": "Hero's Resourcefulness",
+   "forms": [
+    "Hero's Resourcefulness"
+   ],
+   "lines": [
+    "Burst becomes Burst Blast and can activate Spell Burst",
+    "All conditions of this trait that trigger on attack are changed to trigger on hit",
+    "The Base Trait effect that generates Rage from using Melee Skills is changed to generating Rage upon skill use. The effect that triggers Burst on attack hit is changed to triggering Burst Blaston hit",
+    "Hero Trait Exclusive: Berserker Rehan|Anger"
+   ]
+  },
+  {
+   "id": 12007,
+   "name": "Furious Roar",
+   "forms": [
+    "Furious Roar"
+   ],
+   "lines": [
+    "Attacks trigger Burst once on Critical Strike while Berserk is active. Cooldown: 0.3s",
+    "-20% additional Burst Damage",
+    "Hero Trait Exclusive: Berserker Rehan | Anger"
+   ]
+  },
+  {
+   "id": 12008,
+   "name": "Ancestral Hate",
+   "forms": [
+    "Ancestral Hate"
+   ],
+   "lines": [
+    "Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65%",
+    "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
+    "Seething Spirit consumes 30% of current Life when using skills",
+    "Hero Trait Exclusive: Berserker Rehan | Seething Silhouette"
+   ]
+  },
+  {
+   "id": 12009,
+   "name": "Starfall Wasteland",
+   "forms": [
+    "Starfall Wasteland"
+   ],
+   "lines": [
+    "Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)",
+    "Generates 15 Rage when using a Ranged Skill",
+    "+1 to Projectile Quantity, +1 Horizontal Projectile Jump(s), +1 Horizontal Projectile Penetration(s), +11% Projectile Size for Ranged Skills cast by Seething Spirit",
+    "33% chance for Ranged Skills cast by Seething Spirit to return after reaching their max range",
+    "Hero Trait Exclusive: Berserker Rehan | Seething Silhouette"
+   ]
+  },
+  {
+   "id": 12010,
+   "name": "Between the Holy Land and Hell",
+   "forms": [
+    "Between the Holy Land and Hell"
+   ],
+   "lines": [
+    "Gains Repent to the Light for 8s after casting the Trait Skill",
+    "Hero Trait Exclusive: Lightbringer Rosa|High Court Chariot"
+   ]
+  },
+  {
+   "id": 12012,
+   "name": "Mercury Purged",
+   "forms": [
+    "Mercury Purged"
+   ],
+   "lines": [
+    "When inflicting Frostbite, gains Baptism: Impassive for 8s",
+    "When inflicting Ignite, gains Baptism: Rage for 8s",
+    "When inflicting Numbed, gains Baptism: Indolent for 8s",
+    "Hero Trait Exclusive: Lightbringer Rosa | Unsullied Blade"
+   ]
+  },
+  {
+   "id": 12013,
+   "name": "Telepathy Expert",
+   "forms": [
+    "Telepathy Expert"
+   ],
+   "lines": [
+    "When Spacetime Illusion consumes Spell Burst, it also attempts to consume Spell Burst for Youga",
+    "-20% additional Spell Burst Hit Damage",
+    "Hero Trait Exclusive: Spacetime Witness Youga | Spacetime Illusion"
+   ]
+  },
+  {
+   "id": 12014,
+   "name": "Fifth Cosmic Velocity",
+   "forms": [
+    "Fifth Cosmic Velocity"
+   ],
+   "lines": [
+    "-99% additional Spell Burst Charge Speed",
+    "100% chance to immediately gain 2 stack(s) of Spell Burst Charge. Interval: 0.03s",
+    "-20% additional Spell Burst Hit Damage",
+    "Hero Trait Exclusive: Spacetime Witness Youga | Spacetime Illusion"
+   ]
+  },
+  {
+   "id": 12015,
+   "name": "To Myself in Another Spacetime",
+   "forms": [
+    "To Myself in Another Spacetime"
+   ],
+   "lines": [
+    "When dealing damage to enemies in Twisted Spacetime, Reaps 1s of Damage Over Time. This effect has a 2s interval for the same target",
+    "The casting interval of Twisted Spacetime is reduced to 1s",
+    "Hero Trait Exclusive: Spacetime Witness Youga | Spacetime Elapse"
+   ]
+  },
+  {
+   "id": 12016,
+   "name": "Private Universe",
+   "forms": [
+    "Private Universe"
+   ],
+   "lines": [
+    "+200% additional Twisted Spacetime Skill Area",
+    "+40% Spacetime Turbulence Duration",
+    "Twisted Spacetime only follows you",
+    "Hero Trait Exclusive: Spacetime Witness Youga|Spacetime Elapse"
+   ]
+  },
+  {
+   "id": 12017,
+   "name": "Nourishing Spring Rain",
+   "forms": [
+    "Nourishing Spring Rain"
+   ],
+   "lines": [
+    "Nourishment can be applied to Synthetic Troop Minions",
+    "When Spirit Magi are present, +5% additional damage for Synthetic Troop Minions for every 10 Growth, up to +300%",
+    "When Spirit Magi are present, -2% chance for Synthetic Troop Minions to lose Nourishment for every 1% chance to use Enhanced Skills",
+    "The cooldown of Modularization Skills is reduced to 0.1s",
+    "Hero Trait Exclusive: The Forsaken Iris | Growing Breeze"
+   ]
+  },
+  {
+   "id": 12018,
+   "name": "Nature's Party",
+   "forms": [
+    "Nature's Party"
+   ],
+   "lines": [
+    "Nourishment applies additional base effects:",
+    "Frost Magus: Restores 5% of Missing Life and Energy Shield to you on hit. Interval: 0.2s. +5 Max Frostbite Rating per Nourishment stack",
+    "Thunder Magus: Inflicts Numbed on hit. Interval: 0.2s. +2% additional Lightning Damage dealt to Numbed enemies per Nourishment stack",
+    "Fire Magus: +9% additional Critical Strike Damage and -20% Critical Strike Rating per Nourishment stack",
+    "Rock Magus: Transfers 20% of damage taken to this Minion, and adds Physical Damage equal to 0.05% of Armor per Nourishment stack, up to 70 Physical Damage per stack",
+    "Erosion Magus: Inflicts Deterioration on hit",
+    "Hero Trait Exclusive: The Forsaken Iris | Growing Breeze"
+   ]
+  },
+  {
+   "id": 12019,
+   "name": "Soft Storm",
+   "forms": [
+    "Soft Storm"
+   ],
+   "lines": [
+    "While in Vigilant, for every 2 use(s) of Enhanced Skills by Spirit Magi, triggers the Ultimate",
+    "Spirit Magi cannot use the Ultimate. -45% additional Ultimate Damage",
+    "Hero Trait Exclusive: The Forsaken Iris|Vigilant Breeze"
+   ]
+  },
+  {
+   "id": 12020,
+   "name": "Blowing Breeze",
+   "forms": [
+    "Blowing Breeze"
+   ],
+   "lines": [
+    "While in Vigilant, for every 1 use(s) of the Ultimate by Spirit Magi, +1 to Max Breeze Stacks, up to 7 Stacks, lasting until Reconjuring",
+    "Hero Trait Exclusive: The Forsaken Iris|Vigilant Breeze"
+   ]
+  },
+  {
+   "id": 12022,
+   "name": "Machine's Joy",
+   "forms": [
+    "Machine's Joy"
+   ],
+   "lines": [
+    "+3% additional Overload Effect on hit. Stacks up to 30 time(s) (multiplies). Removes all stacks when casting a Trait Skill",
+    "Hero Trait Exclusive: Commander Moto|Order Calling"
+   ]
+  },
+  {
+   "id": 12023,
+   "name": "Peril of Synthetic Troops",
+   "forms": [
+    "Peril of Synthetic Troops"
+   ],
+   "lines": [
+    "Adds 9% of the player's Max Life to the Base Life of Synthetic Troop Minions",
+    "Adds 6% of the player's Max Energy Shield to the Base Energy Shield of Synthetic Troop",
+    "Hero Trait Exclusive: Commander Moto|Charge Calling"
+   ]
+  },
+  {
+   "id": 12024,
+   "name": "Three-Chambered Heart",
+   "forms": [
+    "Three-Chambered Heart"
+   ],
+   "lines": [
+    "The Main Skill is supported by a Lv. 40 Advanced Elemental Impact",
+    "Hero Trait Exclusive: Frostfire Gemma|Ice-Fire Fusion"
+   ]
+  },
+  {
+   "id": 12025,
+   "name": "First Flake of Strange Snow",
+   "forms": [
+    "First Flake of Strange Snow"
+   ],
+   "lines": [
+    "-50% additional Frostbite Effect",
+    "Each type of Crowd Control Effect, Ailment, and Curse afflicting an enemy is deemed to have 50 additional Frostbite Rating, up to 350",
+    "Hero Trait Exclusive: Frostfire Gemma|Frostbitten Heart"
+   ]
+  },
+  {
+   "id": 12026,
+   "name": "Sweet Pain",
+   "forms": [
+    "Sweet Pain"
+   ],
+   "lines": [
+    "Converts 99% Fire Damage to Erosion Damage",
+    "Has Lv. 20 Precise: Corrosion Focus Buff",
+    "Has Lv. 20 Erosion Magus Origin of Spirit Magus Effect",
+    "Hero Trait Exclusive: Frostfire Gemma | Flame of Pleasure"
+   ]
+  },
+  {
+   "id": 12027,
+   "name": "Royal Arsenal",
+   "forms": [
+    "Royal Arsenal"
+   ],
+   "lines": [
+    "For every activated Magnificent Support Skill, +50% Projectile Speed, up to 150%",
+    "For every activated Noble Support Skill, +10% additional Projectile Damage, up to 30%",
+    "Hero Trait Exclusive: Divineshot Carino|Ranger of Glory"
+   ]
+  },
+  {
+   "id": 12028,
+   "name": "Into the Night",
+   "forms": [
+    "Into the Night"
+   ],
+   "lines": [
+    "+2 to Max Deflection",
+    "Deflection is no longer consumed when hit, but Deflection now only lasts for 3s",
+    "+20% additional Projectile Damage when Deflection is active",
+    "Hero Trait Exclusive: Divineshot Carino|Lethal Flash"
+   ]
+  },
+  {
+   "id": 12029,
+   "name": "Self-Imposed Shackles",
+   "forms": [
+    "Self-Imposed Shackles"
+   ],
+   "lines": [
+    "+30% additional Heat Up Effect after stopping movement. Lasts 8s",
+    "+20% Attack and Spell Block Chance and +20% Block Ratio Upper Limit after stopping movement, Lasts 8s",
+    "-60% Max Elemental and Erosion Resistance while moving",
+    "Hero Trait Exclusive: Divineshot Carino | Zealot of War"
+   ]
+  },
+  {
+   "id": 12030,
+   "name": "Cat's Night Safari",
+   "forms": [
+    "Cat's Night Safari"
+   ],
+   "lines": [
+    "Gains 1 stack of Interest upon dealing damage to an Elite enemy. Interval: 1s",
+    "Gains Hunting Instinct when having 5 stack(s) of Interest",
+    "Hero Trait Exclusive: Cateye Erika|Wind Stalker"
+   ]
+  },
+  {
+   "id": 12031,
+   "name": "Charging Tail",
+   "forms": [
+    "Charging Tail"
+   ],
+   "lines": [
+    "Feline Figure can now land Critical Strikes",
+    "When Feline Figure lands a Critical Strike, the effect of Numbed inflicted within 10s by it is additionally increased by 50%",
+    "Hero Trait Exclusive: Cateye Erika | Lightning Shadow"
+   ]
+  },
+  {
+   "id": 12032,
+   "name": "Vengeful Wraith",
+   "forms": [
+    "Vengeful Night Wraith",
+    "Vengeful Wraith"
+   ],
+   "lines": [
+    "For every 3 casts of Vendetta, generates 1 Phantom that casts Vendetta 1 additional time on a random target within 9m",
+    "+30% additional Phantom Damage",
+    "Hero Trait Exclusive: Cateye Erika | Vendetta's Sting"
+   ]
+  },
+  {
+   "id": 12034,
+   "name": "The Place of Oracle: Agility",
+   "forms": [
+    "The Place of Oracle: Agility"
+   ],
+   "lines": [
+    "+2 to Max Agility Blessing Stacks",
+    "Hero Trait Exclusive: Oracle Thea | Wisdom of The Gods"
+   ]
+  },
+  {
+   "id": 12035,
+   "name": "Crossing the Divine Threshold",
+   "forms": [
+    "Crossing the Divine Threshold"
+   ],
+   "lines": [
+    "Immune to Crowd Control Effects and Curses while inside the Divine Realm",
+    "+1 to max stacks of all Blessings while outside the Divine Realm",
+    "Hero Trait Exclusive: Oracle Thea | Incarnation of the Gods"
+   ]
+  },
+  {
+   "id": 12036,
+   "name": "Inverted Shrine",
+   "forms": [
+    "Inverted Shrine"
+   ],
+   "lines": [
+    "Inflicts Desecration on yourself when inflicting Desecration on enemies",
+    "+50% additional Erosion Damage when you have Desecration",
+    "Hero Trait Exclusive: Oracle Thea|Blasphemer"
+   ]
+  },
+  {
+   "id": 12037,
+   "name": "Bing's Big Bang Pack",
+   "forms": [
+    "Bing's Big Bang Pack"
+   ],
+   "lines": [
+    "When bombs deal damage, they can generate 3 additional Spare Bomb(s), with a chance equal to 35% of the bomb's Critical Strike Chance. -60% additional Spare Bomb Damage",
+    "Hero Trait Exclusive: Escapist Bing | Blast Nova"
+   ]
+  },
+  {
+   "id": 12038,
+   "name": "Genius Idea Generator",
+   "forms": [
+    "Genius Idea Generator"
+   ],
+   "lines": [
+    "+2 to Whimsy Explosion Projectile Quantity, +100% Whimsy Effect, +40% Whimsy Signal Effect",
+    "Hero Trait Exclusive: Escapist Bing | Creative Genius"
+   ]
+  },
+  {
+   "id": 12039,
+   "name": "Ceaseless Tide",
+   "forms": [
+    "Ceaseless Tide"
+   ],
+   "lines": [
+    "Deemed to be in the Loud Song state while in the Bard state",
+    "Movement Speed is no longer additionally reduced while in the Loud Song state",
+    "Hero Trait Exclusive: Tide Whisper Selena | Sing with the Tide"
+   ]
+  },
+  {
+   "id": 12040,
+   "name": "Artificial Moon: Discipline",
+   "forms": [
+    "Artificial Moon: Discipline"
+   ],
+   "lines": [
+    "Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Discipline Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%",
+    "Base Traits gain additional affixes upon reaching max level"
+   ]
+  },
+  {
+   "id": 12041,
+   "name": "Artificial Moon: Progress",
+   "forms": [
+    "Artificial Moon: Progress"
+   ],
+   "lines": [
+    "Base Traits now have Special Memory slots that can be installed with an Ultimate or lower Progress Memory. Reduces the Base Stats and the value of Random Affixes of Memories installed in this slot by 60%",
+    "Base Traits gain additional affixes upon reaching max level"
+   ]
+  },
+  {
+   "id": 12042,
+   "name": "Radical Evolution Theory: Spell Amplification",
+   "forms": [
+    "Radical Evolution Theory: Spell Amplification"
+   ],
+   "lines": [
+    "40% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Spell Amplification's Aura Effect bonus"
+   ]
+  },
+  {
+   "id": 12043,
+   "name": "Radical Evolution Theory: Radical Order",
+   "forms": [
+    "Radical Evolution Theory: Radical Order"
+   ],
+   "lines": [
+    "40% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Radical Order's Aura Effect bonus"
+   ]
+  },
+  {
+   "id": 12044,
+   "name": "Radical Evolution Theory: Deep Pain",
+   "forms": [
+    "Radical Evolution Theory: Deep Pain"
+   ],
+   "lines": [
+    "40% of the final bonus applied to Origin of Spirit Magus Effect is also applied to Deep Pain's Aura Effect bonus"
+   ]
+  },
+  {
+   "id": 12045,
+   "name": "Repent to the Light",
+   "forms": [
+    "Repent to the Light"
+   ],
+   "lines": [
+    "When in the Holy Domain, attacks yourself once after every 2 cast(s) of skills, dealing a fixed 10 Physical Damage. Interval: 0.1s",
+    "For every 1 attack(s) blocked when in the Holy Domain, +1% Block Ratio and Block Ratio Upper Limit. Stacks up to 15 time(s)"
+   ]
+  },
+  {
+   "id": 12046,
+   "name": "Baptism: Impassive",
+   "forms": [
+    "Baptism: Impassive"
+   ],
+   "lines": [
+    "-30% additional Cold Damage taken and +60% Skill Area"
+   ]
+  },
+  {
+   "id": 12047,
+   "name": "Baptism: Rage",
+   "forms": [
+    "Baptism: Rage"
+   ],
+   "lines": [
+    "-30% additional Fire Damage taken and +30% additional damage on Critical Strike"
+   ]
+  },
+  {
+   "id": 12048,
+   "name": "Baptism: Indolent",
+   "forms": [
+    "Baptism: Indolent"
+   ],
+   "lines": [
+    "-30% additional Lightning Damage taken and +30% additional Max Damage"
+   ]
+  },
+  {
+   "id": 12049,
+   "name": "Artificial Moon",
+   "forms": [
+    "Artificial Moon",
+    "Artificial Moon:"
+   ],
+   "lines": [
+    "Additional affixes granted upon reaching the max Base Trait level"
+   ]
+  },
+  {
+   "id": 12050,
+   "name": "Elemental Resistance Reversal",
+   "forms": [
+    "Elemental Resistance Reversal"
+   ],
+   "lines": [
+    "Changes the enemy's original Elemental Resistance to a corresponding negative value"
+   ]
+  },
+  {
+   "id": 12051,
+   "name": "Approaching Nightfall",
+   "forms": [
+    "Approaching Nightfall"
+   ],
+   "lines": [
+    "-50% additional Ailment Duration. Additionally settles 35% of the remaining total Damage Over Time when Reaping, then removes all Damage Over Time acting on the target"
+   ]
+  },
+  {
+   "id": 12052,
+   "name": "Red Shoes of Cruelty",
+   "forms": [
+    "Red Shoes of Cruelty"
+   ],
+   "lines": [
+    "While Main Terra Skill is active, takes True Damage equal to a percentage of Max Life and Energy Shield. This percentage equals 8% of Movement Speed bonus, up to 15%",
+    "While Main Terra Skill is active, additionally increases the damage taken by enemies within the Terra Skill Area by a percentage that equals 38% of Movement Speed bonus, up to 75%",
+    "Hero Trait Exclusive: Tide Whisper Selena | Dance of the Deep"
+   ]
+  },
+  {
+   "id": 12053,
+   "name": "+1 Max Youga Count in the Universe",
+   "forms": [
+    "+1 Max Youga Count in the Universe"
+   ],
+   "lines": [
+    "Most believe activating three Traits is the absolute ceiling, but for me, that is merely the starting point. Once you systematically unlock those initial three Traits, you claim my exclusive privilege: mastery over a fourth Hero Trait. This chosen exception ascends instantly to its maximum power! While others are forced to choose, you and I can become the perfect superposition of all power across every parallel world.",
+    "Hero Trait Exclusive: Spacetime Witness Youga | The Ultimate One"
+   ]
+  },
+  {
+   "id": 12054,
+   "name": "The Place of Oracle: Focus",
+   "forms": [
+    "The Place of Oracle: Focus"
+   ],
+   "lines": [
+    "+2 to Max Focus Blessing Stacks",
+    "Hero Trait Exclusive: Oracle Thea | Wisdom of The Gods"
+   ]
+  },
+  {
+   "id": 12055,
+   "name": "The Place of Oracle: Tenacity",
+   "forms": [
+    "The Place of Oracle: Tenacity"
+   ],
+   "lines": [
+    "+2 to Max Tenacity Blessing Stacks",
+    "Hero Trait Exclusive: Oracle Thea | Wisdom of The Gods"
+   ]
+  },
+  {
+   "id": 40201,
+   "name": "Dwarven Automaton",
+   "forms": [
+    "Dwarven Automaton",
+    "Dwarven Automatons"
+   ],
+   "lines": [
+    "Dwarven Automatons are special trial monsters that appear in Trial: God of Might. They are Rare monsters who are affected by drop affixes"
+   ]
+  },
+  {
+   "id": 40202,
+   "name": "Drone",
+   "forms": [
+    "Drones"
+   ],
+   "lines": [
+    "Drones are special attack monsters that appear in Trial: God of Machines. They are Normal monsters who are affected by drop affixes and have a higher chance of dropping Fluorescent Memory Shards exclusive to the current area."
+   ]
+  },
+  {
+   "id": 40205,
+   "name": "Replicate Stage Final Boss",
+   "forms": [
+    "Replicate Stage Final Boss",
+    "replicate Stage Final Bosses",
+    "replicate the Stage Final Boss"
+   ],
+   "lines": [
+    "1 additional Stage Final Boss(es) will be spawned for every 100% Replication Chance"
+   ]
+  },
+  {
+   "id": 40311,
+   "name": "Blade of Aeternal's Obsession",
+   "forms": [
+    "Blade of Aeternal's Obsession"
+   ],
+   "lines": [
+    "A Kin of Aeterna boss that has a chance to drop an Aeterna Reverberation upon defeat."
+   ]
+  },
+  {
+   "id": 40324,
+   "name": "Priceless",
+   "forms": [
+    "Priceless"
+   ],
+   "lines": [
+    "Priceless gear is non-Legendary gear that has reached Item Lv. 100 and only drop in Lv. 86 stages and above.",
+    "Priceless gear drop with 1 - 2 Base affixes.",
+    "Only Priceless gear can gain Ultimate affixes through crafting."
+   ]
+  },
+  {
+   "id": 40325,
+   "name": "Blessing",
+   "forms": [
+    "Blessed monster(s)",
+    "gain blessings"
+   ],
+   "lines": [
+    "Blessed monsters become extremely dangerous but also have an increased Drop Quantity"
+   ]
+  },
+  {
+   "id": 40326,
+   "name": "Difficulty of Obtaining Legendary Gear",
+   "forms": [
+    "Difficulty of Obtaining Legendary Gear",
+    "Matchless or above Legendary gear",
+    "Precious or above Legendary gear",
+    "Ultimate Legendary gear"
+   ],
+   "lines": [
+    "Legendary gear is categorized into the following types according to how difficult it is to obtain them: Common Legendary gear, Precious Legendary gear, Matchless Legendary gear, and Ultimate Legendary gear."
+   ]
+  },
+  {
+   "id": 40328,
+   "name": "Mistville \"Resident\"",
+   "forms": [
+    "Mistville \"Resident\"",
+    "Mistville Resident(s)",
+    "Mistville Residents"
+   ],
+   "lines": [
+    "Defeating a \"Resident\" may drop Resident's Eyes. Use it to gain Infection Progress. Spend Infection Progress at [Mistville Trader - Wally] to explore Mistville."
+   ]
+  },
+  {
+   "id": 41000,
+   "name": "Exclusive Fluorescent Memory",
+   "forms": [
+    "Exclusive Fluorescent Memories",
+    "Exclusive Fluorescent Memory"
+   ],
+   "lines": [
+    "Includes Plane exclusive Fluorescent Memories and gameplay exclusive Fluorescent Memories"
+   ]
+  },
+  {
+   "id": 41015,
+   "name": "Remembrance Moon Stele",
+   "forms": [
+    "Remembrance Moon Stele",
+    "Remembrance Moon Steles"
+   ],
+   "lines": [
+    "Once activated, records all Elites activated by this Strum",
+    "After activating all Remembrance Moon Steles, releases all recorded Elites and increases their additional Drop Quantity and DMG Mitigation"
+   ]
+  },
+  {
+   "id": 50004,
+   "name": "Pirate",
+   "forms": [
+    "Void Pirates"
+   ],
+   "lines": [
+    "A specific type of monster that players will encounter when playing the exclusive content of the Blacksail Season"
+   ]
+  },
+  {
+   "id": 50005,
+   "name": "Seal Whisper",
+   "forms": [
+    "Seal Whisper"
+   ],
+   "lines": [
+    "Complete the exclusive gameplay of the Blacksail Season to get Seal Whispers. Collect a certain amount of Seal Whispers to unseal the Void Sea Terminal and challenge the season boss. Different combinations of Seal Whispers grant different bonuses that affect the rewards from the season boss"
+   ]
+  },
+  {
+   "id": 61014,
+   "name": "Scorch (Female Knight 2)",
+   "forms": [
+    "Scorch (Female Knight 2)"
+   ],
+   "lines": [
+    "A special Ignite status. Deals 10 Fire Damage Over Time. Reduces all Resistances by 25%. Fixed Duration: 4s"
+   ]
+  },
+  {
+   "id": 80000,
+   "name": "Bard",
+   "forms": [
+    "Bard"
+   ],
+   "lines": [
+    "In the Bard state, Attack Channeled Skills and Attack Mobility Skills cannot be used",
+    "In the Bard state, it is possible to move while casting Spell Channeled Skills",
+    "In the Bard state, the Main Skill is auto channeled while moving",
+    "In the Bard state, all non-instant and non-Mobility Skills will channel Bard Song instead"
+   ]
+  },
+  {
+   "id": 80001,
+   "name": "Loud Song",
+   "forms": [
+    "Loud Song"
+   ],
+   "lines": [
+    "In the Loud Song state, -20% additional Attack and Cast Speed, -20% additional Movement Speed, and +80% additional Tide Effect"
+   ]
+  },
+  {
+   "id": 80002,
+   "name": "Bard Song",
+   "forms": [
+    "Bard Song"
+   ],
+   "lines": [
+    "Base channeling Interval: 0.8s.",
+    "When the corresponding skill is a Spell Skill, it is affected by Cast Speed bonuses and additional bonuses.",
+    "When the corresponding skill is an Attack Skill, it is affected by Weapon Attack Speed, Attack Speed bonuses, and additional bonuses.",
+    "Max channeled stacks: 4. Loses all channeled stacks after reaching max stacks and casts a bubble. This bubble bursts upon making contact with an enemy, using the corresponding skill once at the location"
+   ]
+  },
+  {
+   "id": 80003,
+   "name": "Tide",
+   "forms": [
+    "Tide",
+    "Tides"
+   ],
+   "lines": [
+    "While on the Tide, ignore physical collisions with enemies and +15% additional damage",
+    "Up to 3 Tide(s) can be placed at the same time",
+    "50% of the increase/decrease on Skill Area is also applied to Tide Area",
+    "100% of the Skill Effect Duration bonus is also applied to the Tide Duration bonus"
+   ]
+  },
+  {
+   "id": 80010,
+   "name": "Vigilant",
+   "forms": [
+    "Vigilant"
+   ],
+   "lines": [
+    "Allows you to control Spirit Magi and attack enemies with Spirit Magus Skills.",
+    "You take all damage from enemies in place of the Spirit Magi under your control.",
+    "All skills except for the second skill are switched with Spirit Magus Skills, and the Ultimate of Merged Spirit Magi is unlocked.",
+    "Only skills that don't have an attacking or casting action can be installed as the second skill.",
+    "When controlling a Spirit Magus, Iris' Movement Speed is applied instead."
+   ]
+  },
+  {
+   "id": 80011,
+   "name": "Breeze",
+   "forms": [
+    "Breeze"
+   ],
+   "lines": [
+    "+16% additional damage dealt by Merged Spirit Magi"
+   ]
+  },
+  {
+   "id": 80012,
+   "name": "Merges with Spirit Magi",
+   "forms": [
+    "Merges with Spirit Magi"
+   ],
+   "lines": [
+    "When casting the Trait Skill, selects Spirit Magi according to the Skill Slot order.",
+    "When casting a Spirit Magus Skill in the Active Skill Slot, selects Spirit Magi corresponding to the skill.",
+    "Among Spirit Magi summoned by the same skill, prioritizes selecting the Spirit Magus with the highest Life that is not Reconjuring.",
+    "Cooldown: 3s"
+   ]
+  },
+  {
+   "id": 80020,
+   "name": "Desecration",
+   "forms": [
+    "Desecrated",
+    "Desecration"
+   ],
+   "lines": [
+    "+15% additional Erosion Damage taken (multiplies) for each stack of Desecration. Initial max stacks: 3. Lasts for 5s. Can only affect 1 target"
+   ]
+  },
+  {
+   "id": 80022,
+   "name": "Sacrificial Pawn",
+   "forms": [
+    "Sacrificial Pawn"
+   ],
+   "lines": [
+    "-10% additional damage dealt and +10% additional Erosion Damage taken. This is considered a Crowd Control Effect"
+   ]
+  },
+  {
+   "id": 80023,
+   "name": "Mountain of Sins",
+   "forms": [
+    "Mountain of Sins"
+   ],
+   "lines": [
+    "Reduces Erosion Resistance by 20%"
+   ]
+  },
+  {
+   "id": 80031,
+   "name": "Mystic Mercury",
+   "forms": [
+    "Mystic Mercury"
+   ],
+   "lines": [
+    "Attempts to consume 10% of Unsealed Max Mana when using a non-Channeled Attack Skill. If the Mana is consumed successfully, grants 10 Mercury Pts. When there is insufficient Mana, consumes 1% of Unsealed Max Mana and grants 5 Mercury. This effect does not apply to Burst."
+   ]
+  },
+  {
+   "id": 80032,
+   "name": "Realm of Mercury",
+   "forms": [
+    "Realm of Mercury"
+   ],
+   "lines": [
+    "For every 10% Unsealed Max Mana you have, +2% additional Attack Speed and +2% additional Elemental Damage",
+    "Restores 15% of Unsealed Max Mana when using a non-Channeled Attack Skill. This effect does not apply to Burst."
+   ]
+  },
+  {
+   "id": 80033,
+   "name": "Mercury Baptism",
+   "forms": [
+    "Mercury Baptism"
+   ],
+   "lines": [
+    "Deals True Damage based on the damage recorded by Realm of Mercury to all enemies within it once and clears the record"
+   ]
+  },
+  {
+   "id": 80034,
+   "name": "Whimsy Explosion",
+   "forms": [
+    "Whimsy Explosion"
+   ],
+   "lines": [
+    "Fires a projectile that creates an energy explosion on hit, consuming 100 Whimsy Essence while restoring 25 Ingenuity Essence"
+   ]
+  },
+  {
+   "id": 80035,
+   "name": "Whimsy Signal",
+   "forms": [
+    "Whimsy Signal"
+   ],
+   "lines": [
+    "+20% additional Spell Damage taken for 5s"
+   ]
+  },
+  {
+   "id": 80036,
+   "name": "Ingenuity Overload",
+   "forms": [
+    "Ingenuity Overload"
+   ],
+   "lines": [
+    "Triggers your Main Skill once immediately (this skill must be able to activate Spell Burst). +200% additional Max Spell Burst for the skill this time and immediately charges it to the max. Consumes 100 Ingenuity Essence"
+   ]
+  },
+  {
+   "id": 80037,
+   "name": "Contingency Inspiration Machine",
+   "forms": [
+    "Contingency Inspiration Machine",
+    "Contingency Inspiration Machines"
+   ],
+   "lines": [
+    "Your Main Skill is automatically cast, and the Base Cast Frequency is equal to 100% of Cast Speed. Unable to move for 5s"
+   ]
+  },
+  {
+   "id": 80039,
+   "name": "Vendetta",
+   "forms": [
+    "Vendetta"
+   ],
+   "lines": [
+    "Teleports to a random enemy within 9m, then triggers the Main Skill 1 time and +30% additional attack damage for the triggered skill. Cooldown: 3s"
+   ]
+  },
+  {
+   "id": 80040,
+   "name": "Incisive",
+   "forms": [
+    "Incisive"
+   ],
+   "lines": [
+    "Within 5m, damage dealt increases the closer you are to the enemy, up to +20% additional Attack Damage at 2m",
+    "Lasts for 3s"
+   ]
+  },
+  {
+   "id": 80041,
+   "name": "Endless Vendetta",
+   "forms": [
+    "Endless Vendetta"
+   ],
+   "lines": [
+    "Repeatedly casts Vendetta, targeting a random enemy within a 15m radius each time. Starts with -30% additional Attack Speed, +5% additional Attack Speed per repeat cast. Repeat limit: 30 time(s). Cooldown: 10s"
+   ]
+  },
+  {
+   "id": 80050,
+   "name": "Condensed Frost",
+   "forms": [
+    "Condensed Frost"
+   ],
+   "lines": [
+    "+0.35% additional Cold Damage taken for each point of Frostbite Rating exceeding 120, up to +28%",
+    "-10% additional Attack and Cast Speed to enemies (not affected by Condensed Frost)"
+   ]
+  },
+  {
+   "id": 80060,
+   "name": "Crimson Tide",
+   "forms": [
+    "Crimson Tide"
+   ],
+   "lines": [
+    "While moving continuously inside the Main Terra Skill's area, Reverse Knocks Back Nearby enemies and inflicts 1 stack of Slow every 0.5s"
+   ]
+  },
+  {
+   "id": 80061,
+   "name": "Crimson Shade",
+   "forms": [
+    "Crimson Shade"
+   ],
+   "lines": [
+    "Does not move. Casts your Main Terra Skill 1 time with yourself as the center. Disappears once this skill ends"
+   ]
+  },
+  {
+   "id": 80062,
+   "name": "Activation Medium: Terra",
+   "forms": [
+    "Activation Medium: Terra"
+   ],
+   "lines": [
+    "Seals 20% Mana",
+    "When an enemy is within 25m and Terra Charge is at max stacks, triggers the supported Terra Skill and -30% Movement Speed for 2s",
+    "+30% additional damage for the supported skill"
+   ]
+  },
+  {
+   "id": 80063,
+   "name": "Dance Step: Crimson Dash",
+   "forms": [
+    "Dance Step: Crimson Dash"
+   ],
+   "lines": [
+    "+33% Movement Speed while Dance Step is active"
+   ]
+  },
+  {
+   "id": 80064,
+   "name": "Dance Step: Agonizing Revival",
+   "forms": [
+    "Dance Step: Agonizing Revival"
+   ],
+   "lines": [
+    "Regenerates 13% of Max Life and Energy Shield per second while Dance Step is active"
+   ]
+  },
+  {
+   "id": 80065,
+   "name": "Dance Step: Eternal Sleep",
+   "forms": [
+    "Dance Step: Eternal Sleep"
+   ],
+   "lines": [
+    "While Dance Step is active, if an enemy stays within the Main Terra Skill's area for more than 0.5s, they enter Eternal Sleep for 2s"
+   ]
+  },
+  {
+   "id": 80066,
+   "name": "Eternal Sleep",
+   "forms": [
+    "Eternal Sleep"
+   ],
+   "lines": [
+    "+66% additional damage taken, unable to move or attack. Lasts 2s",
+    "Ends after taking damage equal to 30% of Max Life",
+    "The immobilization and attack restriction can only take effect once per monster"
+   ]
+  },
+  {
+   "id": 80067,
+   "name": "Dance Step",
+   "forms": [
+    "Dance Step"
+   ],
+   "lines": [
+    "Includes Dance Step: Crimson Dash, Dance Step: Agonizing Revival, and Dance Step: Eternal Sleep. Duration is affected by Skill Effect Duration Affixes."
+   ]
+  },
+  {
+   "id": 80070,
+   "name": "Clockwork Core",
+   "forms": [
+    "Clockwork Core"
+   ],
+   "lines": [
+    "Summons Clockwork Core when casting the supported skill, or moves Clockwork Core if it already exists",
+    "Clockwork Core cannot move on its own and can be supported by Activation Medium: Sentry, but is unaffected by Sentry-related stats",
+    "The supported skill is attached to Clockwork Core in the form of Spell Tangle, and will only attach to Clockwork Core",
+    "While Clockwork Core exists, the supported skill is always attached to Clockwork Core at Max Tangle Quantity",
+    "When the supported skill lands a Critical Strike, -0.1s Cooldown for all skills. Interval: 0.2s",
+    "Bonuses to Clockwork Core are also applied to the supported skill",
+    "Clockwork Core lasts 8s, and is affected by Skill Effect Duration bonuses."
+   ]
+  },
+  {
+   "id": 80071,
+   "name": "Stasis Vault",
+   "forms": [
+    "Stasis Vault"
+   ],
+   "lines": [
+    "Lasts 8s. Cooldown: 16s. Unaffected by Charges",
+    "Deploys a Stasis Vault with a radius of 10m centered around Clockwork Core, continuously inflicting Slow on enemies in the area",
+    "50% of the bonuses to Skill Area apply to this skill's Area, up to 140%.",
+    "While Stasis Vault is active, Projectile Skills supported by Clockwork Core always Penetrate",
+    "While Stasis Vault is active, Projectile Skills supported by Clockwork Core trigger Recall when touching walls or the vault"
+   ]
+  },
+  {
+   "id": 80072,
+   "name": "Spacetime Inversion",
+   "forms": [
+    "Spacetime Inversion"
+   ],
+   "lines": [
+    "Clears all unsettled Hit Damage",
+    "Restores 100% Max Life, Energy Shield, and Mana, and resets Clockwork Core's Duration",
+    "Inflicts Absolute Dominion with 400% Effect on enemies within 15m nearby"
+   ]
+  },
+  {
+   "id": 80073,
+   "name": "Absolute Dominion",
+   "forms": [
+    "Absolute Dominion"
+   ],
+   "lines": [
+    "Prevents non-boss enemies from taking any action for 2s (Effect bonuses apply to Duration). Interval for the same target: 2s"
+   ]
+  },
+  {
+   "id": 80074,
+   "name": "Centralization",
+   "forms": [
+    "Centralization"
+   ],
+   "lines": [
+    "+1% additional Clockwork Core Damage and +0.5% Projectile Speed per stack for 4s"
+   ]
+  },
+  {
+   "id": 80075,
+   "name": "Chains of Enslavement",
+   "forms": [
+    "Chains of Enslavement"
+   ],
+   "lines": [
+    "When dealing damage to enemies linked by Chains of Enslavement, 12% of the damage is transferred to all linked enemies (transferred damage cannot be transferred again)",
+    "Extends Clockwork Core Duration by 1s each time damage is transferred. Interval: 0.5s."
+   ]
+  },
+  {
+   "id": 80076,
+   "name": "Governance",
+   "forms": [
+    "Governance"
+   ],
+   "lines": [
+    "+1% additional Clockwork Core Damage and +2% Mobility Skill Cooldown Recovery Speed per stack, lasts 4s"
+   ]
+  },
+  {
+   "id": 80077,
+   "name": "Supreme Descent",
+   "forms": [
+    "Supreme Descent"
+   ],
+   "lines": [
+    "Cooldown: 3.3s. Unaffected by Charges",
+    "Cooldown cannot be reduced below 0.2s",
+    "Shares Cooldown with certain Mobility Skills",
+    "Teleports you and Clockwork Core to the target location. If Clockwork Core does not exist, summons Clockwork Core near the target location upon teleportation. Afterwards, Clockwork Core links to up to 4 enemy(ies) within 20m using Chains of Enslavement",
+    "-0.1s Cooldown for this skill for each enemy linked by Chains of Enslavement. Effective times limit equals Max Link Quantity"
+   ]
+  },
+  {
+   "id": 80078,
+   "name": "Selves of All Realms",
+   "forms": [
+    "Selves of All Realms"
+   ],
+   "lines": [
+    "Lasts 7s. Cooldown: 16s. Unaffected by Charges",
+    "Cooldown cannot be increased above 24s",
+    "While this is active, skills supported by Clockwork Core gain unique effects from Alternate Spacetime Youga"
+   ]
+  },
+  {
+   "id": 80079,
+   "name": "Alternate Spacetime Youga",
+   "forms": [
+    "Alternate Spacetime Youga"
+   ],
+   "lines": [
+    "The magic research parallel-world Youga held so dear is mine to command now. Harnessed through Clockwork Core-assisted spells, these arts grant extraordinary additional effects"
+   ]
+  },
+  {
+   "id": 80080,
+   "name": "Spacetime Dictator",
+   "forms": [
+    "Spacetime Dictator"
+   ],
+   "lines": [
+    "Replaces the skill in the second Active Skill slot with Stasis Vault"
+   ]
+  },
+  {
+   "id": 80081,
+   "name": "Spacetime Conqueror",
+   "forms": [
+    "Spacetime Conqueror"
+   ],
+   "lines": [
+    "-15% Movement Speed",
+    "Replaces the skill in the third Active Skill slot with Supreme Descent"
+   ]
+  },
+  {
+   "id": 80082,
+   "name": "Spacetime Overlord",
+   "forms": [
+    "Spacetime Overlord"
+   ],
+   "lines": [
+    "Replaces the skill in the fourth Active Skill slot with Selves of All Realms"
+   ]
+  },
+  {
+   "id": 80083,
+   "name": "Recall",
+   "forms": [
+    "Recall",
+    "Recalled"
+   ],
+   "lines": [
+    "A special way for Projectiles to return",
+    "Unaffected by \"cannot return\" effects, restricted only by its own Recall count"
+   ]
+  },
+  {
+   "id": 1601000,
+   "name": "Tactical Synergy",
+   "forms": [
+    "Tactical Synergy"
+   ],
+   "lines": [
+    "+30% Damage for this unit and nearby allies for 3s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601001,
+   "name": "Fortify Line",
+   "forms": [
+    "Fortify Line"
+   ],
+   "lines": [
+    "+1600 Armor for this unit and nearby allies for 3s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601002,
+   "name": "Evasive Maneuver",
+   "forms": [
+    "Evasive Maneuver"
+   ],
+   "lines": [
+    "+1600 Evasion for this unit and nearby allies for 3s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601003,
+   "name": "Stable Charge",
+   "forms": [
+    "Stable Charge"
+   ],
+   "lines": [
+    "+15% Energy Shield Charge Speed for this unit and nearby allies for 3s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601004,
+   "name": "Reactive Intensification",
+   "forms": [
+    "Reactive Intensification"
+   ],
+   "lines": [
+    "+15% Life Regeneration Speed for this unit and nearby allies for 3s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601005,
+   "name": "Projectile return",
+   "forms": [
+    "Projectile return"
+   ],
+   "lines": [
+    "Projectiles from this skill return to the caster and always Penetrate"
+   ]
+  },
+  {
+   "id": 1601011,
+   "name": "Armor Penetration",
+   "forms": [
+    "Armor Penetration"
+   ],
+   "lines": [
+    "-15% Armor to the target for 4s when this skill hits an enemy with Trauma"
+   ]
+  },
+  {
+   "id": 1601014,
+   "name": "Bursting Pierce",
+   "forms": [
+    "Bursting Pierce"
+   ],
+   "lines": [
+    "-30% Armor to the target for 4s when this skill lands a Critical Strike"
+   ]
+  },
+  {
+   "id": 1601015,
+   "name": "Echoing Warcry",
+   "forms": [
+    "Echoing Warcry"
+   ],
+   "lines": [
+    "+20% Warcry Effect for this skill for every time this skill was cast recently. Stacks up to 4 time(s)"
+   ]
+  },
+  {
+   "id": 1601017,
+   "name": "Emergency Evasion",
+   "forms": [
+    "Emergency Evasion"
+   ],
+   "lines": [
+    "Allies gain 1 stack(s) of Deflection when you cast this skill"
+   ]
+  },
+  {
+   "id": 1601018,
+   "name": "Defeat Cooldown",
+   "forms": [
+    "Defeat Cooldown"
+   ],
+   "lines": [
+    "-10% current Cooldown for this skill upon defeating an enemy. Interval: 0.2s"
+   ]
+  },
+  {
+   "id": 1601022,
+   "name": "Potent Numbed",
+   "forms": [
+    "Potent Numbed"
+   ],
+   "lines": [
+    "+20% Numbed Effect for you when this skill deals damage. Lasts 4s"
+   ]
+  },
+  {
+   "id": 1601023,
+   "name": "Potent Profane",
+   "forms": [
+    "Potent Profane"
+   ],
+   "lines": [
+    "+75% Profane Effect for you when this skill deals damage. Lasts 4s"
+   ]
+  },
+  {
+   "id": 1601024,
+   "name": "Coercion",
+   "forms": [
+    "Coercion"
+   ],
+   "lines": [
+    "Inflicts Paralysis on enemies within 10m of this unit when casting the supported skill"
+   ]
+  },
+  {
+   "id": 1601025,
+   "name": "Tenacious Warcry",
+   "forms": [
+    "Tenacious Warcry"
+   ],
+   "lines": [
+    "This unit and allies gain 3 stack(s) of Tenacity Blessing when casting this skill"
+   ]
+  },
+  {
+   "id": 1601027,
+   "name": "Absolute Power",
+   "forms": [
+    "Absolute Power"
+   ],
+   "lines": [
+    "Inflicts Frail on the enemy when this skill deals damage"
+   ]
+  },
+  {
+   "id": 1601029,
+   "name": "Provoke",
+   "forms": [
+    "Provoke"
+   ],
+   "lines": [
+    "Taunts enemies within 15m when casting this skill"
+   ]
+  },
+  {
+   "id": 1601030,
+   "name": "Evil Might",
+   "forms": [
+    "Evil Might"
+   ],
+   "lines": [
+    "The Follower and nearby allies gain Profane for 4s when casting this skill"
+   ]
+  },
+  {
+   "id": 1601031,
+   "name": "Slash Aggression",
+   "forms": [
+    "Slash Aggression"
+   ],
+   "lines": [
+    "The Follower and nearby allies gain Attack Aggression for 4s for every 3 Steep Strikes cast by this skill"
+   ]
+  },
+  {
+   "id": 1601032,
+   "name": "Chance Paralysis",
+   "forms": [
+    "Chance Paralysis"
+   ],
+   "lines": [
+    "This skill inflicts Paralysis on hit"
+   ]
+  },
+  {
+   "id": 1601034,
+   "name": "Alpha Effect",
+   "forms": [
+    "Alpha Effect"
+   ],
+   "lines": [
+    "+20% Fervor Effect for nearby allies for 4s when casting the supported skill"
+   ]
+  },
+  {
+   "id": 1601061,
+   "name": "Quick Decision",
+   "forms": [
+    "Instant Judgment"
+   ],
+   "lines": [
+    "+100% additional Attack and Cast Speed for this skill"
+   ]
+  },
+  {
+   "id": 1601062,
+   "name": "Burst Pressurization",
+   "forms": [
+    "Burst Pressurization"
+   ],
+   "lines": [
+    "+1 Max Spell Burst"
+   ]
+  },
+  {
+   "id": 1601063,
+   "name": "Cataclysm",
+   "forms": [
+    "Catalyst"
+   ],
+   "lines": [
+    "+50 Affliction inflicted per second"
+   ]
+  },
+  {
+   "id": 1601070,
+   "name": "Critical Elimination",
+   "forms": [
+    "Critical Elimination"
+   ],
+   "lines": [
+    "This skill eliminates enemies under 8% Life when dealing damage"
+   ]
+  },
+  {
+   "id": 1601072,
+   "name": "Reaping Agony",
+   "forms": [
+    "Reaping Agony"
+   ],
+   "lines": [
+    "Reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time against the same target"
+   ]
+  },
+  {
+   "id": 1601073,
+   "name": "Chance Weakness",
+   "forms": [
+    "Chance Weakness"
+   ],
+   "lines": [
+    "There is a 100% chance to inflict Weaken on enemies within 10m of this unit when casting the supported skill"
+   ]
+  },
+  {
+   "id": 1601074,
+   "name": "Terrain Cover",
+   "forms": [
+    "Terrain Cover"
+   ],
+   "lines": [
+    "When the Follower and allies are on a Terra spawned by this skill, 5% Max Energy Shield will be restored per second"
+   ]
+  },
+  {
+   "id": 1601075,
+   "name": "Chance Slow",
+   "forms": [
+    "Chance Slow"
+   ],
+   "lines": [
+    "There is a 100% chance to inflict Slow on enemies within 10m of this unit when casting the supported skill"
+   ]
+  },
+  {
+   "id": 1601076,
+   "name": "Swift Phantom",
+   "forms": [
+    "Swift Phantom"
+   ],
+   "lines": [
+    "+1 to Shadow Quantity for this skill",
+    "The Follower and nearby allies gain Hasten for 4s when casting this skill"
+   ]
+  },
+  {
+   "id": 1601077,
+   "name": "Total Suppression",
+   "forms": [
+    "Total Suppression"
+   ],
+   "lines": [
+    "+20% Crowd Control Effects for you and Followers"
+   ]
+  },
+  {
+   "id": 1601078,
+   "name": "Ailment Catalysis",
+   "forms": [
+    "Ailment Catalysis"
+   ],
+   "lines": [
+    "Enemies within 10m take +2% additional damage (multiplies) for each type of Ailment affecting them"
+   ]
+  },
+  {
+   "id": 1601079,
+   "name": "Synergy Blessing",
+   "forms": [
+    "Synergy Blessing"
+   ],
+   "lines": [
+    "+6% damage for each stack of any Blessing you have"
+   ]
+  },
+  {
+   "id": 1601080,
+   "name": "Boundless Elimination",
+   "forms": [
+    "Boundless Elimination"
+   ],
+   "lines": [
+    "This skill eliminates enemies under 12% Life when dealing damage"
+   ]
+  },
+  {
+   "id": 1601082,
+   "name": "Burst Overload",
+   "forms": [
+    "Burst Overload"
+   ],
+   "lines": [
+    "+2 Max Spell Burst",
+    "+1s Cooldown for this skill, and it cannot trigger Spell Burst"
+   ]
+  },
+  {
+   "id": 1601105,
+   "name": "Mystic Spread",
+   "forms": [
+    "Mystic Spread"
+   ],
+   "lines": [
+    "+14% additional Spell Damage for 8s, stacks up to 4 time(s). The Duration of each Mystic Spread stack is calculated independently"
+   ]
+  },
+  {
+   "id": 1601109,
+   "name": "Synchronized Haste",
+   "forms": [
+    "Synchronized Haste"
+   ],
+   "lines": [
+    "This unit and allies gain Hasten for 4s when this skill is used"
+   ]
+  },
+  {
+   "id": 1601111,
+   "name": "Weakened Elements",
+   "forms": [
+    "Weakened Elements"
+   ],
+   "lines": [
+    "-5% Elemental Resistance for the target and -5% additional Elemental Damage dealt to the target for 4s when this skill hits an enemy"
+   ]
+  },
+  {
+   "id": 1601203,
+   "name": "Airship Station",
+   "forms": [
+    "Airship Base Stations",
+    "Airship Station"
+   ],
+   "lines": [
+    "Touch to summon an Airship. Shooting down Airships of different qualities will spawn a corresponding number of Drone Echelons (Echelons spawned this way will not convert into Stations again)"
+   ]
+  },
+  {
+   "id": 1601209,
+   "name": "Fright",
+   "forms": [
+    "Fright"
+   ],
+   "lines": [
+    "Increases Vigil Procession Travel Speed and reduces additional damage taken by Wraiths"
+   ]
+  },
+  {
+   "id": 2000002,
+   "name": "Star of Calamity boss",
+   "forms": [
+    "Star of Calamity boss"
+   ],
+   "lines": [
+    "The Star of Calamity boss is exclusive to the Hunter's Odyssey gameplay. After the preseason concludes, Hunter's Odyssey will not be part of regular gameplay, but it may return in future preseasons."
+   ]
+  },
+  {
+   "id": 2000003,
+   "name": "Gladiator",
+   "forms": [
+    "Gladiator(s)"
+   ],
+   "lines": [
+    "Rare monsters blessed by the God of War, which include 3 types: Bronze Gladiator, Silver Gladiator, and Gold Gladiator. (May appear in Invincible Champion Season-exclusive gameplay only. After the Invincible Champion Season concludes, Invincible Champion will not be part of the regular gameplay, but it may return in future Preseasons.)"
+   ]
+  },
+  {
+   "id": 2000009,
+   "name": "Repentance",
+   "forms": [
+    "Repentance"
+   ],
+   "lines": [
+    "+4% additional Erosion Damage (multiplies) for each stack of Repentance. Stacks up to 4 time(s). Lasts 8s"
+   ]
+  },
+  {
+   "id": 2000011,
+   "name": "Valkyrie's Hymn",
+   "forms": [
+    "Valkyrie's Hymn"
+   ],
+   "lines": [
+    "+4% additional Elemental Damage to Attack Skills for each stack of Valkyrie's Hymn (multiplies). Stacks up to 4 time(s). Lasts 8s"
+   ]
+  },
+  {
+   "id": 2000012,
+   "name": "Pure Heart",
+   "forms": [
+    "Pure Heart"
+   ],
+   "lines": [
+    "+5% additional Attack Damage to nearby enemies for each stack of Pure Heart (multiplies). Stacks up to 5 time(s). Lasts 10s",
+    "The duration of each stack of Pure Heart is calculated separately"
+   ]
+  },
+  {
+   "id": 2000013,
+   "name": "Squidnova",
+   "forms": [
+    "Squidnova"
+   ],
+   "lines": [
+    "+16% additional Hit Damage for skills cast by Spell Burst for 10s."
+   ]
+  },
+  {
+   "id": 2000014,
+   "name": "Feline Stimulant",
+   "forms": [
+    "Feline Stimulant"
+   ],
+   "lines": [
+    "+5% additional Attack Damage for each stack of Feline Stimulant (multiplies). Stacks up to 3 time(s). Lasts 9s"
+   ]
+  },
+  {
+   "id": 2000015,
+   "name": "Mirrored Shade",
+   "forms": [
+    "Mirrored Shade"
+   ],
+   "lines": [
+    "+5% additional Terra Skill Damage for each stack of Mirrored Shade. Stacks up to 3 time(s). Lasts 2s"
+   ]
+  },
+  {
+   "id": 2000016,
+   "name": "Night Feather Entanglement",
+   "forms": [
+    "Night Feather Entanglement"
+   ],
+   "lines": [
+    "+7% additional Tangle Damage and +3% Cooldown Recovery Speed per stack of Night Feather Entanglement. Stacks up to 2 time(s)."
+   ]
+  },
+  {
+   "id": 5000028,
+   "name": "Sweet Dream Omen",
+   "forms": [
+    "Sweet Dream Omen"
+   ],
+   "lines": [
+    "When selecting a Dream Omen, Sweet Dream Omens will change your Dream Bubbles in various ways, such as by changing the quality or type of bubbles."
+   ]
+  },
+  {
+   "id": 5000029,
+   "name": "Nightmare Omen",
+   "forms": [
+    "Nightmare Omen"
+   ],
+   "lines": [
+    "When selecting a Dream Omen, Nightmare Omens will remind you of the dangers you will encounter in your Nightmare."
+   ]
+  },
+  {
+   "id": 6000014,
+   "name": "Clock Tower",
+   "forms": [
+    "Clock Tower"
+   ],
+   "lines": [
+    "May appear at a random location in Mistville. You can enter a battle here and start the day new."
+   ]
+  },
+  {
+   "id": 6000100,
+   "name": "Chest of Folklores",
+   "forms": [
+    "Chests of Folklores"
+   ],
+   "lines": [
+    "Reward obtained by completing the Advent of Folklores after reaching the Clock Tower"
+   ]
+  },
+  {
+   "id": 7000032,
+   "name": "Doll Security",
+   "forms": [
+    "Doll Securities",
+    "Doll Security"
+   ],
+   "lines": [
+    "Doll monsters that appear randomly after Clockwork Ballet Games begin. When a Cogwheel is activated, Doll Securities will not be refreshed."
+   ]
+  },
+  {
+   "id": 8000000,
+   "name": "Colored Snow",
+   "forms": [
+    "Colored Snow"
+   ],
+   "lines": [
+    "Used to upgrade nodes in Artistry of the Frozen Canvas gameplay"
+   ]
+  },
+  {
+   "id": 8000001,
+   "name": "Splendor Egg",
+   "forms": [
+    "Splendor Egg"
+   ],
+   "lines": [
+    "Complete Cell challenges in the Frozen Canvas to get rewards. The higher the Color Level of Splendor Eggs, the better the drops.",
+    "Splendor Egg drops are only affected by the Splendor Egg Drop Quantity bonus and the Drop Quantity bonus of the corresponding Snowpaper difficulty"
+   ]
+  },
+  {
+   "id": 10000018,
+   "name": "Extra Drop Goblin",
+   "forms": [
+    "Extra Drop Goblin(s)"
+   ],
+   "lines": [
+    "An Extra Drop Goblin is a special boss monster that can drop lots of items when defeated."
+   ]
+  },
+  {
+   "id": 10000019,
+   "name": "Legendary Goblin",
+   "forms": [
+    "Legendary Goblin(s)"
+   ],
+   "lines": [
+    "A Legendary Goblin is a special boss monster that can drop lots of Legendary gear when defeated."
+   ]
+  },
+  {
+   "id": 10000020,
+   "name": "Ember Goblin",
+   "forms": [
+    "Ember Goblin(s)"
+   ],
+   "lines": [
+    "An Ember Goblin is a special boss monster that can drop Ultimate Ember when defeated."
+   ]
+  },
+  {
+   "id": 10000021,
+   "name": "Fluorescent Goblin",
+   "forms": [
+    "Fluorescent Goblin(s)"
+   ],
+   "lines": [
+    "A Fluorescent Goblin is a special boss monster that can drop lots of Fluorescent Memories when defeated."
+   ]
+  },
+  {
+   "id": 10000022,
+   "name": "Compass Goblin",
+   "forms": [
+    "Compass Goblin(s)"
+   ],
+   "lines": [
+    "A Compass Goblin is a special boss monster that can drop lots of Compasses when defeated."
+   ]
+  },
+  {
+   "id": 10000023,
+   "name": "Beacon Goblin",
+   "forms": [
+    "Beacon Goblin(s)"
+   ],
+   "lines": [
+    "A Beacon Goblin is a special boss monster that can drop lots of Beacons when defeated."
+   ]
+  },
+  {
+   "id": 10000025,
+   "name": "Carjack",
+   "forms": [
+    "Carjack"
+   ],
+   "lines": [
+    "After activating the Transport Vehicle in the Netherrealm stage, the escort bodyguards will attempt to flee with the payload. Chase after them and defeat incoming reinforcements to earn corresponding rewards"
+   ]
+  },
+  {
+   "id": 10000026,
+   "name": "TOWER Co. Central Vault",
+   "forms": [
+    "TOWER Co. Central Vault"
+   ],
+   "lines": [
+    "Go to TOWER Co. Central Vault to challenge the endgame gameplay of the Outlaw season. You will enter a map with many small strongrooms. With each small strongroom you raid, security becomes tighter and tighter until you fail to raid a strongroom within the time limit and find yourself up against the boss. Defeat the boss to loot the bountiful rewards of the ultimate strongroom."
+   ]
+  },
+  {
+   "id": 10000030,
+   "name": "Gods Chest",
+   "forms": [
+    "Gods Chest"
+   ],
+   "lines": [
+    "Includes items such as Divinity Emblems, Astrolabes, and Netherrealm Resonances. Not affected by Drop Quantity bonuses, but are affected by Netherrealm Timemark"
+   ]
+  },
+  {
+   "id": 10000031,
+   "name": "Divine Rite",
+   "forms": [
+    "Divine Rite"
+   ],
+   "lines": [
+    "Complete the Gods gameplay to obtain stacks. Spawns an additional Gods Chest in the boss area when reaching the required stacks."
+   ]
+  },
+  {
+   "id": 10000032,
+   "name": "Divine Blessing",
+   "forms": [
+    "Divine Blessing"
+   ],
+   "lines": [
+    "Complete the Gods gameplay to obtain levels, up to 3 level(s). Each level grants additional drop quantity to the Trial of the Gods."
+   ]
+  },
+  {
+   "id": 10000033,
+   "name": "Onslaught Automaton",
+   "forms": [
+    "Onslaught Automatons"
+   ],
+   "lines": [
+    "When the Trial: God of Might begins, the Onslaught Automaton gains Invincibility and fires spinning lasers towards both ends. Once the Trial: God of Might reaches its Max Levels, the Onslaught Automaton's Invincibility ends. Defeating it thereafter drastically increases the trial's drop."
+   ]
+  },
+  {
+   "id": 10000034,
+   "name": "Lesser Statue of Machines",
+   "forms": [
+    "Lesser Statue of Machines",
+    "Lesser Statues of Machines"
+   ],
+   "lines": [
+    "Lesser Statues of Machine are scattered at random locations within the trial area, each possessing additional drop rewards. Monsters will attack all Lesser Statues of Machine simultaneously. Rewards carried by each statue will be lost if it is destroyed. The damage a Lesser Statue of Machine can take is not affected by Netherrealm Talent Constellation."
+   ]
+  },
+  {
+   "id": 10000035,
+   "name": "Gods Gameplay",
+   "forms": [
+    "Gods Gameplay"
+   ],
+   "lines": [
+    "The Gods gameplay includes Trial: God of War, Trial: God of Might, Trial: Goddess of Hunting, and Trial: God of Machines"
+   ]
+  },
+  {
+   "id": 10000036,
+   "name": "Mini Cube of Rapacity",
+   "forms": [
+    "Mini Cubes of Rapacity"
+   ],
+   "lines": [
+    "Touching a Mini Cube of Rapacity has a chance to drop Desire Crystal, spawn a Fortuitous Malice Executor, or spawn a Cube Goblin that drops a large amount of Desire Crystals when defeated."
+   ]
+  },
+  {
+   "id": 10000037,
+   "name": "Giant Goblin",
+   "forms": [
+    "Giant Goblin",
+    "Might Goblin"
+   ],
+   "lines": [
+    "A Might Goblin is a special boss monster that has a chance to generate 1 additional Trial(s): God of Might nearby when defeated."
+   ]
+  },
+  {
+   "id": 10000038,
+   "name": "Mechanical Goblin",
+   "forms": [
+    "Machine Goblin",
+    "Mechanical Goblin"
+   ],
+   "lines": [
+    "A Machine Goblin is a special boss monster that has a chance to generate 1 additional Trial(s): God of Machines nearby when defeated."
+   ]
+  },
+  {
+   "id": 10000039,
+   "name": "Doll Goblin",
+   "forms": [
+    "Doll Goblin"
+   ],
+   "lines": [
+    "A Doll Goblin is a special boss monster that can drop 1 additional Cogwheel Voucher(s) when defeated."
+   ]
+  },
+  {
+   "id": 10000100,
+   "name": "Attack Aggression",
+   "forms": [
+    "Attack Aggression"
+   ],
+   "lines": [
+    "Additionally increases Attack Speed and Attack Damage by 5%. Increases Movement Speed by 10%"
+   ]
+  },
+  {
+   "id": 10000101,
+   "name": "Spell Aggression",
+   "forms": [
+    "Spell Aggression"
+   ],
+   "lines": [
+    "Additionally increases Cast Speed and Spell Damage by 7%. Increases Mobility Skill Cooldown Recovery Speed by 7%"
+   ]
+  },
+  {
+   "id": 10000102,
+   "name": "Frail",
+   "forms": [
+    "Frail"
+   ],
+   "lines": [
+    "Additionally increases Spell Damage taken by 15%"
+   ]
+  },
+  {
+   "id": 10000103,
+   "name": "Fire Infiltration",
+   "forms": [
+    "Fire Infiltration"
+   ],
+   "lines": [
+    "Additionally increases Fire Damage taken by 13%. Reduces Skill Area by 8%"
+   ]
+  },
+  {
+   "id": 10000104,
+   "name": "Cold Infiltration",
+   "forms": [
+    "Cold Infiltration"
+   ],
+   "lines": [
+    "Additionally increases Cold Damage taken by 13%. Reduces Movement Speed by 5%"
+   ]
+  },
+  {
+   "id": 10000105,
+   "name": "Lightning Infiltration",
+   "forms": [
+    "Lightning Infiltration"
+   ],
+   "lines": [
+    "Additionally increases Lightning Damage taken by 13%. Reduces Attack Speed by 5%"
+   ]
+  },
+  {
+   "id": 10000106,
+   "name": "Quickness",
+   "forms": [
+    "Hasten",
+    "Quickness"
+   ],
+   "lines": [
+    "Additionally increases Attack Speed, Cast Speed, Movement Speed, and Mobility Skill Cooldown Recovery Time by 8%"
+   ]
+  },
+  {
+   "id": 10000107,
+   "name": "Fortitude",
+   "forms": [
+    "Fortitude"
+   ],
+   "lines": [
+    "Each stack of Fortitude additionally reduces Hit Damage taken by 5% for 10s.",
+    "Base Max Fortitude Stacks: 3."
+   ]
+  },
+  {
+   "id": 10000108,
+   "name": "Torment",
+   "forms": [
+    "Torment"
+   ],
+   "lines": [
+    "Each stack of Torment additionally increases Damage Over Time dealt by 5% for 4s. Stacks up to 3 times"
+   ]
+  },
+  {
+   "id": 10000109,
+   "name": "Profane",
+   "forms": [
+    "Profane"
+   ],
+   "lines": [
+    "Additionally increases Wilt and Deterioration Duration by 7%. Additionally increases Erosion Damage by 7% for 10s"
+   ]
+  },
+  {
+   "id": 10000111,
+   "name": "Projectile Amplification",
+   "forms": [
+    "Projectile Amplification"
+   ],
+   "lines": [
+    "+1.4% additional Projectile Damage per stack (multiplies) for 4s. Stacks up to 40 times"
+   ]
+  },
+  {
+   "id": 10000112,
+   "name": "Fortify",
+   "forms": [
+    "Fortify"
+   ],
+   "lines": [
+    "+5% Physique and +1% Max Elemental Resistance per stack for 8s. Stacks up to 10 times"
+   ]
+  },
+  {
+   "id": 10000113,
+   "name": "Synergy Shift",
+   "forms": [
+    "Synergy Shift"
+   ],
+   "lines": [
+    "-2% corresponding Resistance and +1% other Resistances for 4s when inflicting Fire/Cold/Lightning/Erosion Damage. Interval: 0.1s. Stacks up to 30 times"
+   ]
+  },
+  {
+   "id": 10000114,
+   "name": "Elemental Infiltration",
+   "forms": [
+    "Elemental Infiltration"
+   ],
+   "lines": [
+    "+50% additional Elemental Damage taken for 5s"
+   ]
+  },
+  {
+   "id": 10000115,
+   "name": "Ill Will",
+   "forms": [
+    "Ill Will"
+   ],
+   "lines": [
+    "-6% Erosion Resistance and +10% Elemental Resistance per stack for 4s. Stacks up to 8 times"
+   ]
+  },
+  {
+   "id": 10000116,
+   "name": "Ashen Shroud",
+   "forms": [
+    "Ashen Shroud"
+   ],
+   "lines": [
+    "Gained when Spiral Strike hits, lost when inflicting Ailments. Lasts 4s"
+   ]
+  },
+  {
+   "id": 10000117,
+   "name": "Stealth",
+   "forms": [
+    "Stealth"
+   ],
+   "lines": [
+    "+4% Movement Speed and +4% Mobility Skill Cooldown Recovery Speed per stack for 6s. Stacks up to 10 times"
+   ]
+  },
+  {
+   "id": 10000118,
+   "name": "Ferocity",
+   "forms": [
+    "Ferocity"
+   ],
+   "lines": [
+    "+10% additional Physical Damage and -3% additional damage taken. Physical Damage cannot be converted to other types."
+   ]
+  },
+  {
+   "id": 12000012,
+   "name": "Bottled Shadow",
+   "forms": [
+    "Bottled Shadow",
+    "Bottled Shadows"
+   ],
+   "lines": [
+    "Contains a reward affix that increases drops in the Overrealm, lasting for one Overrealm round. Multiple reward affixes can stack for even richer loot",
+    "In the Overrealm at Timemark 4 or above, filling the Containment Progress guarantees a Bottled Shadow. Entering Level 3 or 4 of the Overrealm guarantees an additional Bottled Shadow."
+   ]
+  },
+  {
+   "id": 12000013,
+   "name": "Overrealm",
+   "forms": [
+    "Overrealm"
+   ],
+   "lines": [
+    "A space accessible by passing through \"Doors\" in Netherrealm stages. It inherits the Timemark Bonuses, Netherrealm Resonance Bonuses, some Probes, Compasses, and Netherrealm Talent Bonuses from the Netherrealm stage it belongs to.",
+    "The drops in the Overrealm are not affected by any Pactspirits other than Overrealm Pactspirits"
+   ]
+  },
+  {
+   "id": 12000024,
+   "name": "Temper",
+   "forms": [
+    "Temper",
+    "Tempered"
+   ],
+   "lines": [
+    "Affix values now roll within a dynamic random range, with their upper limit significantly increased.",
+    "[Micro Talent Effect Range: -100-200]",
+    "[Medium Talent Effect Range: -100-100]",
+    "[Legendary Medium Talent Effect Range: -100-50]"
+   ]
+  },
+  {
+   "id": 13000009,
+   "name": "Antidote Vial",
+   "forms": [
+    "Antidote Vial"
+   ],
+   "lines": [
+    "A treasure chest containing rewards obtained from the Vorax gameplay. The higher the Color Quality, the better the drops. During the Surgical Preparation phase, the higher your Ultimate Activity level, the better the corresponding Antidote Vial you'll obtain. In Shelley's Operating Theater, defeat a Vorax monster matching your Ultimate Activity level to unlock the corresponding Antidote Vial and claim your rewards."
+   ]
+  },
+  {
+   "id": 13000010,
+   "name": "Surgical Instrument",
+   "forms": [
+    "Surgical Instrument"
+   ],
+   "lines": [
+    "Surgical Instruments are boost items obtained in the Vorax gameplay. They provide powerful special effects during the Preparation Phase, such as significantly increasing monster Quantity and Activity. They can also serve as core components for specific strategies, aiding you in training powerful Vorax monsters. In the Netherrealm, Surgical Instruments have a chance to drop when Vorax monsters are defeated. They can also be obtained when the Ultimate Activity reaches a certain level in the Surgical Preparation phase."
+   ]
+  },
+  {
+   "id": 14000002,
+   "name": "Base Trait Slot",
+   "forms": [
+    "Base Trait Slot",
+    "Base Trait slots",
+    "Special Memory slots"
+   ],
+   "lines": [
+    "Memory slots that affect a Hero's Base Traits, provided by the Revived Affixes of Hero Memories."
+   ]
+  },
+  {
+   "id": 14000006,
+   "name": "ULT",
+   "forms": [],
+   "lines": [
+    "Red"
+   ]
+  },
+  {
+   "id": 14000007,
+   "name": "Origin",
+   "forms": [],
+   "lines": [
+    "Memory of Origin: Installable in Slot 1"
+   ]
+  },
+  {
+   "id": 14000008,
+   "name": "Discipline",
+   "forms": [
+    "Discipline"
+   ],
+   "lines": [
+    "Memory of Discipline: Installable in Slot 2"
+   ]
+  },
+  {
+   "id": 14000009,
+   "name": "Progress",
+   "forms": [],
+   "lines": [
+    "Memory of Progress: Installable in Slot 3"
+   ]
+  },
+  {
+   "id": 14000011,
+   "name": "Lunar Ring",
+   "forms": [
+    "Lunar Ring"
+   ],
+   "lines": [
+    "A circular area affected by the Lunar Harp, centered at the character's feet and moving with them. Strumming activates all statues within the Lunar Ring simultaneously. Lunar Ring Radius can be increased by installing Lunar Strings."
+   ]
+  },
+  {
+   "id": 15000102,
+   "name": "Offspring",
+   "forms": [
+    "Offspring"
+   ],
+   "lines": [
+    "By default, the Nether King's Divinity only has the Source slot. Branding the Nether King's Divinity causes it to Proliferate Offsprings outward, each with its own independent Brand Talent"
+   ]
+  },
+  {
+   "id": 15000104,
+   "name": "Source",
+   "forms": [],
+   "lines": [
+    "The Source counts as an Offspring"
+   ]
+  },
+  {
+   "id": 15000105,
+   "name": "Projection",
+   "forms": [
+    "Project",
+    "Projected",
+    "Projection",
+    "Projects"
+   ],
+   "lines": [
+    "Replicates the original talent and attaches it to the target. Projection Effects affect the projected Talent Effect (only 1 Projection Effect affix can exist at a time). For Talents with \"Max Active Divinity,\" the stronger effect takes priority when exceeding the limit"
+   ]
+  },
+  {
+   "id": 15000212,
+   "name": "Judgment",
+   "forms": [
+    "Judgment"
+   ],
+   "lines": [
+    "Exclusive to Nether King's Authority. Increases the effects of Divinity Slate Talents along the lines connecting Offspring to Offspring"
+   ]
+  },
+  {
+   "id": 15000213,
+   "name": "Contamination",
+   "forms": [
+    "Contamination"
+   ],
+   "lines": [
+    "Exclusive to Nether King's Authority. Projects all Brand Talents from the Nether King's Divinity onto directly adjacent Divinity Slates"
+   ]
+  },
+  {
+   "id": 15000301,
+   "name": "[Autocracy]",
+   "forms": [
+    "[Autocracy]"
+   ],
+   "lines": [
+    "Only one affix with this attribute can exist on a single Nether King's Divinity"
+   ]
+  },
+  {
+   "id": 15001001,
+   "name": "Safari Boss",
+   "forms": [
+    "Safari Boss(es)",
+    "Safari Bosses",
+    "Safari bosses'"
+   ],
+   "lines": [
+    "Special bosses summoned by the Goddess of Hunting (excluding Stage Final Bosses and other gameplay-specific bosses)",
+    "These bosses only have Hunting Reward drops and do not have any other drops",
+    "Each Safari Boss defeated stacks difficulty and final rewards onto the Stage Final Boss"
+   ]
+  },
+  {
+   "id": 16000200,
+   "name": "Warden's Cache",
+   "forms": [
+    "Warden's Cache",
+    "Warden's Caches"
+   ],
+   "lines": [
+    "The higher the color rarity of reward chests in Caged Beast, the better the drops. During the Warden's Duty phase, all Chromatic Inmates and Inmates remaining in Tartarus at the end of the gameplay will carry Warden's Caches of corresponding rarities. Defeat Inmates in Tartarus during the Riot to unlock corresponding Warden's Caches."
+   ]
+  },
+  {
+   "id": 80000200,
+   "name": "One For All",
+   "forms": [
+    "One For All"
+   ],
+   "lines": [
+    "Gains Cold and Lightning Resistance equal to 50% of Fire Resistance"
+   ]
+  },
+  {
+   "id": 80000300,
+   "name": "Unwavering Fortress",
+   "forms": [
+    "Unwavering Fortress"
+   ],
+   "lines": [
+    "Gains Defense equal to 1.5% of Armor and absorbs 100% of Non-True Damage taken every 10s. Defense is refreshed when gained again",
+    "Max Life is fixed at 100",
+    "Your Evasion and Max Energy Shield are fixed at 0"
+   ]
+  },
+  {
+   "id": 80000400,
+   "name": "Unstoppable Force",
+   "forms": [
+    "Unstoppable Force"
+   ],
+   "lines": [
+    "When a Combo Finisher is in Multistrike, it is guaranteed to deal damage equal to the Max Multistrike Count"
+   ]
+  },
+  {
+   "id": 80000500,
+   "name": "Hare's Agility",
+   "forms": [
+    "Hare's Agility"
+   ],
+   "lines": [
+    "When exiting Stand Still, gains 1 stack of buff that lasts for 2s, up to 5 time(s)",
+    "+14% additional damage dealt to enemies in proximity for each stack of this buff. +8% Attack Speed"
+   ]
+  },
+  {
+   "id": 80000600,
+   "name": "Sweeping Fury",
+   "forms": [
+    "Sweeping Fury"
+   ],
+   "lines": [
+    "On hit, Main Ranged Horizontal Projectile Skills have a 100% chance to cast an additional Main Skill, whose projectiles fire in a ring and deal -60% additional damage. Interval: 0.03s. Does not affect Sentry Skills, Vertical Skills, and Channeled Skills.",
+    "Projectile Quantity upper limit: 5",
+    "+2 Horizontal Projectile Penetration(s)"
+   ]
+  },
+  {
+   "id": 80000800,
+   "name": "Keen Intellect",
+   "forms": [
+    "Keen Intellect"
+   ],
+   "lines": [
+    "Gains different buffs based on the number of different Spell Skills equipped: For every Empower Skill equipped, +13% additional Spell Damage (multiplies)",
+    "For every Curse Skill equipped, +6% Elemental and Erosion Resistance Penetration and +6% Armor DMG Mitigation Penetration",
+    "For every Defensive Skill equipped, +13% additional Max Mana (multiplies)",
+    "For every Mobility Skill equipped, +13% additional Cast Speed (multiplies)"
+   ]
+  },
+  {
+   "id": 80000900,
+   "name": "Towering Presence",
+   "forms": [
+    "Towering Presence"
+   ],
+   "lines": [
+    "Adds 100% of Main-Hand Weapon's Damage to Spells",
+    "Adds 75% of Main-Hand Weapon's Critical Strike Rating to the Base Critical Strike Rating of Spell Skills",
+    "-99% additional Ailment Damage"
+   ]
+  },
+  {
+   "id": 80001100,
+   "name": "Spell Ripple",
+   "forms": [
+    "Spell Ripple"
+   ],
+   "lines": [
+    "Spell Skills on hit have a 50% chance to spawn a Pulse, dealing True Damage equal to 150% of Hit Damage. Interval: 0.03s"
+   ]
+  },
+  {
+   "id": 80001200,
+   "name": "Juggernaut",
+   "forms": [
+    "Juggernaut"
+   ],
+   "lines": [
+    "Reduces 10% Armor and 2% Elemental and Erosion Resistance for enemies on Critical Strike for 8s. Stacks up to 10 time(s)"
+   ]
+  },
+  {
+   "id": 80001300,
+   "name": "Adaptive Defense",
+   "forms": [
+    "Adaptive Defense"
+   ],
+   "lines": [
+    "If you haven't been hit recently, +40% Injury Buffer. This effect lasts for 4s longer when you are hit",
+    "If you have been hit recently, gains 1 stack of Deflection every 0.5s"
+   ]
+  },
+  {
+   "id": 80001400,
+   "name": "Unmatched Valor",
+   "forms": [
+    "Unmatched Valor"
+   ],
+   "lines": [
+    "Has 130 point(s) of fixed Fervor Rating"
+   ]
+  },
+  {
+   "id": 80001500,
+   "name": "Self-Delusion",
+   "forms": [
+    "Self-Delusion"
+   ],
+   "lines": [
+    "+12% additional Erosion Damage to an enemy for each type of Crowd Control Effect they are under",
+    "Crowd Control Effects inflicted are reflected back onto you"
+   ]
+  },
+  {
+   "id": 80001600,
+   "name": "Escalating Affliction",
+   "forms": [
+    "Escalating Affliction"
+   ],
+   "lines": [
+    "Changes the effect of each point of Affliction to: +0.1% - +3% additional Damage Over Time taken. Refreshes every 1s and is affected by Lucky Damage bonuses",
+    "90% of the bonuses and additional bonuses for Max Damage is also applied to Damage Over Time"
+   ]
+  },
+  {
+   "id": 80001800,
+   "name": "Commander's Gambit",
+   "forms": [
+    "Commander's Gambit"
+   ],
+   "lines": [
+    "-100% additional Tenacity Blessing, Agility Blessing, and Focus Blessing Effect",
+    "When gaining any Blessing, Minions within 10m also gain it",
+    "Minions' Max Blessing Stacks are three times your own"
+   ]
+  },
+  {
+   "id": 80001900,
+   "name": "Circle of Life",
+   "forms": [
+    "Circle of Life"
+   ],
+   "lines": [
+    "Gains Growth equal to 80% of the nearest Spirit Magus every 1s, and Growth gains Return Speed equal to Command",
+    "For every 10 Growth, +1% additional damage for Spirit Magi, +0.1% additional Physique and +0.5% Skill Area for yourself"
+   ]
+  },
+  {
+   "id": 80002000,
+   "name": "Miraculous Touch",
+   "forms": [
+    "Miraculous Touch"
+   ],
+   "lines": [
+    "Triggers Miraculous Gain when casting an Elixir Skill",
+    "Elixir Skills gain 1 Charging Progress every second"
+   ]
+  },
+  {
+   "id": 80002100,
+   "name": "Dark Advance",
+   "forms": [
+    "Dark Advance"
+   ],
+   "lines": [
+    "Moves in the target direction when casting Dark Gate",
+    "+3 Max Charges for Dark Gate",
+    "+50% additional Cooldown Recovery Speed for Dark Gate",
+    "+30% additional Minion Damage if a Dark Gate has been cast recently"
+   ]
+  },
+  {
+   "id": 80002300,
+   "name": "Effortless Command",
+   "forms": [
+    "Effortless Command"
+   ],
+   "lines": [
+    "+1000 Max Energy"
+   ]
+  },
+  {
+   "id": 80002400,
+   "name": "Crushing Blast",
+   "forms": [
+    "Crushing Blast"
+   ],
+   "lines": [
+    "Enemies have a 25% chance to explode when defeated by Attacks or Spells, dealing True Damage equal to 250% of their Max Life to enemies within a 6m radius",
+    "+30% additional damage dealt to Elites"
+   ]
+  },
+  {
+   "id": 80002600,
+   "name": "Storm's Command",
+   "forms": [
+    "Storm's Command"
+   ],
+   "lines": [
+    "For each different Warcry cast, +35% additional Attack Damage for 8s",
+    "-99% additional Empower Skill and Defensive Skill Effect"
+   ]
+  },
+  {
+   "id": 80002700,
+   "name": "Fire's Allure",
+   "forms": [
+    "Fire's Allure"
+   ],
+   "lines": [
+    "Inflicts Scorch instead of Ignite",
+    "Nearby enemies within 10m -10% Fire Resistance for each stack of Scorch on them"
+   ]
+  },
+  {
+   "id": 80002800,
+   "name": "Fiery Fantasy",
+   "forms": [
+    "Fiery Fantasy"
+   ],
+   "lines": [
+    "+3% additional Ignite Damage, up to +150%, for every +1% Ignite Chance above 100%",
+    "+3% additional Wilt Damage, up to +150%, for every +1% Wilt Chance above 100%",
+    "+3% additional Trauma Damage, up to +150%, for every +1% Trauma Chance above 100%"
+   ]
+  }
+ ]
+}

@@ -46,6 +46,8 @@ public:
     bool overridden() const { return overridden_; }
     void setDelta(const QString& text, double change);   // "" clears; change > 0 green, < 0 red
     void setHighlighted(bool on);
+    void setNote(const QString& text);   // under the label: why the option does nothing now ("" clears)
+    QString note() const;
 
 signals:
     void hovered(ConfigRow* row, bool in);
@@ -63,6 +65,7 @@ private:
     std::optional<double> value_;
     bool overridden_ = false;
     QLabel* label_ = nullptr;
+    QLabel* note_ = nullptr;
     QPushButton* off_ = nullptr;
     QPushButton* on_ = nullptr;
     QLineEdit* edit_ = nullptr;
@@ -98,12 +101,17 @@ public:
     QStringList parsedLinesShown() const;
     bool parsedLinesBusy() const { return linesBusy_; }
 
+    // The build's own lines, rows and Position again (Undo with Auto-update DPS off): what it leaves to the engine shows as
+    // last calculated, and no DPS pass starts.
+    void showBuild();
+
 signals:
     void changed();
     void relevanceSettled();   // a pass was applied: the rows that change nothing are hidden
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     struct Option {
@@ -117,6 +125,9 @@ private:
                                 const std::map<std::string, double>& used) const;
     std::vector<Option> shownOptions(std::vector<Option> all) const;
     void showOptions(const std::vector<Option>& list);
+    bool fervorLost() const;   // "Loses Fervor at Low Life" holds, with no fixed Fervor Rating to keep it
+    void showNotes();
+    void showStaleRows();   // the rows of the last calculation, when it came while the tab was hidden
     void startRelevancePass(const std::vector<Option>& all);
     void stopRelevancePass();
     void applyRelevance();
@@ -138,6 +149,7 @@ private:
     nlohmann::json* build_ = nullptr;
     bool updating_ = false;
     bool showAll_ = false;
+    bool rowsStale_ = false;
     tob::BuildState const* state_ = nullptr;
     std::set<std::string> reads_;
     std::map<std::string, double> used_;

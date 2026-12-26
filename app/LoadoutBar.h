@@ -37,6 +37,8 @@ public:
     // The build as it is now (after each change): the names refresh at once, the DPS shortly after.
     void setBuild(const nlohmann::json& build);
     const nlohmann::json& build() const { return build_; }
+    // The build was edited and its DPS is not to be worked out (Auto-update DPS off): the names alone, until setBuild.
+    void setStale();
 
     QComboBox* picker() const { return picker_; }
     int count() const;

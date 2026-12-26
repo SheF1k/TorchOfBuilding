@@ -47,7 +47,7 @@ TOB1:<base64url, no padding>( <JSON length: uint32 big-endian> <zlib stream, lev
   The scheme and the word `import` are read case-insensitively; a trailing `/` is ignored, and the id or code may be
   percent-encoded. The build opens as a new, unsaved build (the app asks first if the open one has unsaved changes);
   if the app is already open, that window takes it. The app registers the scheme for the current Windows user each
-  time it starts (Settings → Open torchofbuilding:// links from websites; off removes it), so a link does nothing
+  time it starts (Settings → General → Open torchofbuilding:// links from websites; off removes it), so a link does nothing
   until the app has been started once. Nothing is installed system-wide.
 
 ## 2. Two layers: what the engine reads, and what the editors keep
@@ -350,9 +350,11 @@ Skill and support names are tlidb's. A writer with no follower model can leave i
 - **`enemy`:** closed: `resistance` (default 30), `armor_physical` (50), `armor_non_physical` (30).
 - **`flags`, `vars`, `flags_off`:** open-ended, in lowercase. Any condition a modifier line names becomes a flag
   or var; some wordings are merged, e.g. "rage you have" → "rage". `flags_off` forces flags off.
-- **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 199 rows) lists them, e.g.
+- **Common names:** the Config tab's catalogue (`app/ConfigCatalog.cpp`, 201 rows) lists them, e.g.
   "fight duration", "moved recently", "seconds between enemy hits", "enemy level", "enemy count", "not fighting an elite".
 - **Names the engine sets itself** (e.g. "frozen", "berserk", "rage"): writing them does nothing.
+- **Current Energy Shield:** `energy shield currently` is the percentage of Max Energy Shield used
+  by conditional charge speed modifiers. It defaults to zero.
 
 ## 13. Loadouts
 

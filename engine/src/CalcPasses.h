@@ -28,6 +28,22 @@ constexpr double kBreezeDamage = 16.0, kMagusLifeRegen = 4.0, kReconjuringHeal =
 // additional increments.
 inline double multistrikeMultiplier(double increment, double count) { return 1.0 + increment * count; }
 
+// The chance of each of the three elements where one is picked at random and the bigger share less often: Law of Trinity (shares
+// of the flat damage) and The Three Saints (of the levels). By 1 / (1 + share)^4 (the owner's formula), a third each at equal
+// amounts. ASSUMED: it fits the owner's five counted clips (2026-12-23; the lowest element 60 of 81 at levels 3/3/0, 78 of 106
+// at 7/7/0, 73 of 112 at 7/7/1; with Trinity 77 of 123 at a 10% share, and an element at 95% 4 of 113), it is not a known
+// formula. They rule out (1 - share) / 2 and powers of (1 - share).
+inline std::array<double, 3> elementPicks(const std::array<double, 3>& amounts) {
+    constexpr int kPickPower = 4;
+    const double total = amounts[0] + amounts[1] + amounts[2];
+    std::array<double, 3> picks{1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0};
+    if (total <= 0.0) return picks;
+    for (std::size_t i = 0; i < 3; ++i) picks[i] = 1.0 / std::pow(1.0 + amounts[i] / total, kPickPower);
+    const double weights = picks[0] + picks[1] + picks[2];
+    for (double& pick : picks) pick /= weights;
+    return picks;
+}
+
 inline Mod builtin(std::string stat, ModType type, double value, std::string source) {
     Mod m;
     m.stat = std::move(stat);
@@ -46,6 +62,7 @@ inline PerStat perVar(std::string var, bool multiplies = false) {
 
 // Passes over the whole calculation (SkillDps.cpp unless named), shared with the family files.
 SkillDpsResult calculateFiring(const BuildState& build);
+void chargeStartRates(SkillDpsResult& r, const BuildState& build);   // mechanics/DefenceStates.cpp
 void scaleDps(SkillDpsResult& r, double share);
 // A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
 struct MixPart {
@@ -67,6 +84,8 @@ struct LifeLoad {
     bool regains = true;                                      // Regain comes (your hits, or Split Form's passive Regain)
     double spiritDelay = 0.0;                                 // the Spirit's casts begin this long into the part (s)
     double restoreShare = 0.0, restoreEvery = 0.0;            // % of the missing Life restored, every interval (s)
+    const Defences* rates = nullptr;                          // its `losses` and `restores` of Life as well, each at its `every`
+    double lowBelow = 35.0, lowWindow = 0.0;                  // Low Life is under this %; LifeSwing::enteredShare's seconds
 };
 struct LifeSwing {
     double missingPercent = 0.0;       // average Missing Life, % of Max Life (sealed Life counts as missing)
@@ -75,6 +94,7 @@ struct LifeSwing {
     double selfDamagePerSecond = 0.0;  // Life taken by self-damage a second
     double lowShare = 0.0;             // share of the time at Low Life (under 35% of Max Life)
     double fullShare = 0.0;            // share of the time at Full Life (95% of Max Life or more)
+    double enteredShare = 0.0;         // share of the time within LifeLoad::lowWindow of falling into Low Life
 };
 LifeSwing lifeSwing(const Defences& d, const LifeLoad& load);
 // The Berserk cycle's two parts, one after the other, as one swing: {build-up, Berserk}.
@@ -83,8 +103,7 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
 // (`fps` a second). `a` lasts `secondsA`, then `b` `secondsB`, over and over; a part of 0 s is skipped.
 // `firstA`: the first `a`'s length (Rage starts at 90, so the first build-up is short).
 std::vector<double> lifeTimeline(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB,
-                                 double seconds, int fps, double firstA,
-                                 const std::vector<SkillDpsResult::LifeTonic>& tonics);
+                                 double seconds, int fps, double firstA);
 SkillDpsResult calculateMainOnly(const BuildState& build);
 SkillDpsResult calculateWithCastShares(const BuildState& build);
 void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDpsResult>>& parts);
@@ -98,9 +117,13 @@ std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<d
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult);   // Hit.cpp
 double nourishedShare(double usesPerSecond, double interval, int gain, int maxStacks, double loss, double perStack, double* averageStacks = nullptr);   // Magi.cpp
 double demolisherShare(double restore, double cycle, bool checkAtRelease, double gainEvery = 0.0);   // Sentries.cpp
-// Elixirs.cpp; `tonics`: also lists the Life Tonics cast.
-std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown,
-                               std::vector<SkillDpsResult::LifeTonic>* tonics = nullptr);
+// `shown`: takes the figures of the Scent Bottles' Elixirs (traitStat).
+std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& breakdown, SkillDpsResult* shown = nullptr);   // Elixirs.cpp
+// A figure of the hero trait's own, for the results panel and the Sheet; one of the same name is replaced. HeroTraits.cpp.
+void traitStat(SkillDpsResult& r, const std::string& name, const std::string& value, std::vector<SheetSource> sources = {});
+std::string traitPercent(double share);     // 0.273 -> "27.3%"
+std::string traitSeconds(double seconds);   // "4.00 s"
+void finishTraitStats(SkillDpsResult& r);   // into the Sheet, when the calculation is done
 // A Curse's duration and cooldown with their bonuses, and Preparation's and its Activation Medium's "every N s" (0: none).
 struct CurseTimes {
     double lasts = 0.0, cooldown = 0.0, prepare = 0.0, every = 0.0;

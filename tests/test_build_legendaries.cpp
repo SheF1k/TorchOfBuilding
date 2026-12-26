@@ -1,6 +1,8 @@
 // Build tests: legendaries, Vorax grafts and Pantheon's Elegy.
 #include "build_fixtures.h"
 
+#include <regex>
+
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
@@ -116,6 +118,62 @@ TEST_CASE("Every gear legendary has a gear type") {
             ++lines;
         }
     CHECK(lines == 5);
+}
+
+// A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json), and
+// never beats a better tier there in every number (chest armor's Elemental Resistance; owner, 2026-12-25).
+// Tiers past 7 are not craftable, and in "for every N" lines a bigger N is weaker.
+TEST_CASE("No craftable lower affix tier beats a better one") {
+    std::ifstream tin(std::string(TOB_DATA_DIR) + "/json/affix_tiers.json");
+    const nlohmann::json tiers = nlohmann::json::parse(tin);
+    std::ifstream gin(std::string(TOB_DATA_DIR) + "/json/gear_types.json");
+    const nlohmann::json gearTypes = nlohmann::json::parse(gin);
+    // Each "(a–b)" or lone number of a text as {a, b}, without signs: "(-8–-5)%" is weaker than "(-20–-16)%".
+    auto numbers = [](const std::string& text) {
+        static const std::regex number(R"(\(-?(\d+(?:\.\d+)?)–-?(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?))");
+        std::vector<std::pair<double, double>> out;
+        for (std::sregex_iterator it(text.begin(), text.end(), number), end; it != end; ++it) {
+            const std::smatch& m = *it;
+            out.emplace_back(std::stod(m[m[3].matched ? 3 : 1].str()), std::stod(m[m[3].matched ? 3 : 2].str()));
+        }
+        return out;
+    };
+    std::vector<std::string> stronger;
+    std::set<std::string> kept;
+    for (const auto& [type, sides] : tiers.items())
+        for (const auto& [side, rows] : sides.items())
+            for (const auto& row : rows) {
+                const std::string tier = row.at("tier"), text = row.at("text");
+                kept.insert(type + " " + tier + " " + text);
+                if (tier == "0+" || !row.value("crafted", true) || text.find("for every") != std::string::npos)
+                    continue;
+                for (const auto& top : gearTypes.at(type).at(side))
+                    if (top.at("family") == row.at("family") && top.at("tier") == "0") {
+                        const auto low = numbers(text), best = numbers(top.at("text"));
+                        for (std::size_t i = 0; i < low.size() && i < best.size(); ++i)
+                            if (low[i].first > best[i].first || low[i].second > best[i].second) {
+                                stronger.push_back(type + " T" + tier + " " + text);
+                                break;
+                            }
+                    } else if (top.at("family") == row.at("family") && top.at("tier") != "0+" &&
+                               std::stoi(top.at("tier").get<std::string>()) < std::stoi(tier)) {
+                        const auto low = numbers(text), better = numbers(top.at("text"));
+                        if (low.size() == better.size() && std::ranges::equal(low, better, [](const auto& a, const auto& b) {
+                                return a.first > b.first && a.second > b.second;
+                            }))
+                            stronger.push_back(type + " T" + tier + " " + text);
+                    }
+            }
+    CAPTURE(stronger);
+    CHECK(stronger.empty());
+    // True lower tiers stay: a Scepter's Intelligence has T2 to T12, from the two tables together.
+    std::set<std::string> intelligence;
+    for (const auto* table : {&gearTypes, &tiers})
+        for (const auto& row : table->at("Scepter").at("prefixes"))
+            if (row.value("family", 0) == 1093400) intelligence.insert(row.at("tier"));
+    for (int tier = 2; tier <= 12; ++tier) CHECK(intelligence.contains(std::to_string(tier)));
+    // A bigger number that is weaker stays.
+    CHECK(kept.contains("DEX Shield 3 +1% Attack Speed and Movement Speed for every (9–10)% of Attack or Spell Block"));
 }
 
 TEST_CASE("Pantheon's Elegy: a Dirge stands for its lines, and a Corroded one adds its line") {
@@ -516,26 +574,53 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     // The Three Saints: equal levels pick each element a third of the time.
     const char* oracle = "Oracle of the Saints";
     CHECK(bolt({oracle}) == Approx(plain));
-    // Levels multiply their element's hit, the lower levels are picked more: 1, 2 and 0 levels pick 1/3, 1/6 and 1/2.
+    // Levels multiply their element's hit, the lower levels are picked more, by 1 / (1 + share)^4 (the owner's formula
+    // and clips, 2026-12-23).
+    auto picked = [](double perLevel, std::initializer_list<double> levels) {
+        double total = 0.0, weights = 0.0, sum = 0.0;
+        for (double l : levels) total += l;
+        for (double l : levels) {
+            const double weight = 1.0 / std::pow(1.0 + l / total, 4.0);
+            weights += weight;
+            sum += weight * std::pow(perLevel, l);
+        }
+        return sum / weights;
+    };
     CHECK(bolt({oracle, "+1 Fire Skill Level", "+2 Cold Skill Level"}) ==
-          Approx(plain * (1.39 / 3.0 + 1.39 * 1.39 / 6.0 + 0.5)));
+          Approx(plain * picked(1.39, {1, 2, 0})));
     CHECK(bolt({"Mantra of the Saints", "+1 Fire Skill Level", "+2 Cold Skill Level"}) ==
-          Approx(plain * (1.36 / 3.0 + 1.36 * 1.36 / 6.0 + 0.5)));
-    // They no longer raise the skill's level: Test Bolt's own +2 Cold is the one element never picked.
+          Approx(plain * picked(1.36, {1, 2, 0})));
+    // The owner's third clip (2026-12-23): at 7, 7 and 1 levels the lowest is picked 64.1% of the time (73 of 112 seen).
+    CHECK(bolt({"Mantra of the Saints", "+7 Fire Skill Level", "+1 Cold Skill Level", "+7 Lightning Skill Level"}) ==
+          Approx(plain * (0.3588 * std::pow(1.36, 7) + 0.6412 * 1.36)).epsilon(0.002));
+    {   // The levels and picks are shown (a tester's request, 2026-12-23), at the Sheet's end too, with what gives them.
+        const auto shown = run("Test Bolt", {"Mantra of the Saints", "+7 Fire Skill Level", "+1 Cold Skill Level", "+11 Lightning Skill Level"});
+        REQUIRE(shown.gearStats.size() == 3);
+        CHECK(shown.gearStats[0].name == "Fire Skill Levels");
+        CHECK(shown.gearStats[0].value.starts_with("7 / 9, picked "));
+        CHECK(shown.gearStats[1].value.starts_with("1 / 9, picked "));
+        CHECK(shown.gearStats[2].value.starts_with("11 / 9, picked "));
+        REQUIRE(shown.gearStats[0].sources.size() == 1);
+        CHECK(shown.gearStats[0].sources[0].value == "+7");
+        CHECK(std::ranges::count(shown.sheet, std::string(kSaintsGroup), &SheetStat::group) == 3);
+        CHECK(run("Test Bolt", {}).gearStats.empty());
+    }
+    // They no longer raise the skill's level: Test Bolt's own +2 Cold is the one element seldom picked.
     CHECK(bolt({"+2 Cold Skill Level"}) > plain);
-    CHECK(bolt({oracle, "+2 Cold Skill Level"}) == Approx(plain));
+    CHECK(bolt({oracle, "+2 Cold Skill Level"}) == Approx(plain * picked(1.39, {2, 0, 0})));
     // Up to 9 levels each.
     CHECK(bolt({oracle, "+12 Fire Skill Level", "+12 Cold Skill Level", "+12 Lightning Skill Level"}) == Approx(plain * std::pow(1.39, 9)));
     // Forced conversion: only the element picked gets its bonuses, whatever the skill's type; conversions are ignored.
     CHECK(bolt({oracle, "+50% Fire Damage"}) == Approx(plain * (1.5 / 3.0 + 2.0 / 3.0)));
     CHECK(bolt({oracle, "+50% Cold Damage"}) == Approx(plain * (1.5 / 3.0 + 2.0 / 3.0)));
     CHECK(bolt({oracle, "Converts 100% of Cold Damage to Fire Damage"}) == Approx(plain));
-    // Levels from resistance: 60% is 3 steps of 20% and 50% is 2, in whole levels. 3 and 1 levels pick 1/8, 3/8 and 1/2.
+    // Levels from resistance: 60% is 3 steps of 20% and 50% is 2, in whole levels. 3, 1 and 0 levels, then 2, 1
+    // and 0.
     const char* perResistance = "+1 to corresponding Elemental Skill Level for every 20% Effective Elemental Resistance you have";
     CHECK(bolt({oracle, perResistance, "+60% Fire Resistance", "+1 Cold Skill Level"}) ==
-          Approx(plain * (std::pow(1.39, 3) / 8.0 + 1.39 * 3.0 / 8.0 + 0.5)));
+          Approx(plain * picked(1.39, {3, 1, 0})));
     CHECK(bolt({oracle, perResistance, "+50% Fire Resistance", "+1 Cold Skill Level"}) ==
-          Approx(plain * (1.39 * 1.39 / 6.0 + 1.39 / 3.0 + 0.5)));
+          Approx(plain * picked(1.39, {2, 1, 0})));
     // Attacks are not converted.
     CHECK(run("Test Strike", {oracle}).hitDps == Approx(run("Test Strike", {}).hitDps));
     // Typed in the Config tab's Extra modifiers box, a named effect stands for its lines as on gear (owner, 2026-12-05).
@@ -590,7 +675,7 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     CHECK(strike({range, evasion, gray, lucky}) == Approx(even + spread / 4.0));
     CHECK(strike({range, evasion, gray, reap}) == Approx(even - spread / 4.0));
     CHECK(strike({range, "+1000 gear Evasion", gray, reap}) == Approx(strike({range, "+1000 gear Evasion"})));   // no Extremity
-    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").inert);
+    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").mods.at(0).stat == "EvasionLucky");
     // Power of Conviction reads your Evasion: +1% per 600, up to +200%.
     const SkillDpsResult some = run("Test Strike", {"+60000 gear Evasion", "Power of Conviction"});
     const double steps = std::floor(some.defences.evasion / 600.0);
@@ -723,14 +808,15 @@ TEST_CASE("Legendary rulings of 2026-11-05: Arena and Laceration") {
 }
 
 TEST_CASE("Legendary rulings of 2026-11-05: Gash and Finisher Combo Points") {
-    // Crimson Gash: 21 charges at most. Each cast's Gash slows the next charges: at 7 stacks -280% is 3.8 times as long, so 3 s
-    // restores 1 charge and the last 3 s of a 6 s Terra 6: 7 charges, and 7 stacks again, up for half the Terra.
+    // Crimson Gash: 21 charges, 8 stacks at most. They slow the next charges for 3 s (-320%: 4.2 times as long, 2.1 s each), then 0.5 s
+    // each: the cast waits for all 21 (owner, 2026-12-23), the 6 s Terra being up that share of the time, Gash half the Terra.
     const char* charges = "Max Terra Charge Stacks +20";
+    const double gap = 3.0 + (21.0 - 3.0 / 2.1) * 0.5;
     const double perCharge = skillWith("Test Terra", {}, {{"terra charges consumed", 0}}).dps;
     CHECK(skillWith("Test Terra", {charges, "When consuming Terra Charge, gains 1 stack(s) of Gash for every 1 stack(s) of Terra Charge consumed"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 7) * (1 + 0.5 * (std::pow(1.12, 7) - 1))));
+          Approx(perCharge * (1 + 0.26 * 21) * (6.0 / gap) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
     CHECK(skillWith("Test Terra", {charges, "When consuming Terra Charge, gains 4 stack(s) of Gash for every 3 stack(s) of Terra Charge consumed"}).dps ==
-          Approx(perCharge * (1 + 0.26 * 7) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
+          Approx(perCharge * (1 + 0.26 * 21) * (6.0 / gap) * (1 + 0.5 * (std::pow(1.12, 8) - 1))));
 
     // Stacks add and keep their own timers. 3 charges every 1 s: the stacks of the last 3 s, 8 at most, so 8 all the time. Every 2 s:
     // 6 for the first second, then 3 once the older ones run out. At 8 a new stack replaces the oldest.

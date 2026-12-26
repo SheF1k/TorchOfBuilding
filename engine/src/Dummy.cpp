@@ -104,6 +104,8 @@ struct HitSource {
     // Nth x(1 + bonus x (N - 1)) over `waveMean` (the waves' expected total, so a cast still averages the unit).
     SkillDpsResult::BarrageWaves waves;
     int waveFrames = 0;
+    int openingCasts = 0;   // a Cold Start's casts beside the first (charges held in town), `openingGap` s apart
+    double openingGap = 0.0;
     double waveMean = 1.0;
 };
 
@@ -265,6 +267,8 @@ HitSource sourceOf(const SkillDpsResult& p, bool windowCap) {
         s.waveFrames = std::max(0, static_cast<int>(std::lround(p.barrageWaves.gap * kFps)));
         s.waveMean = waveTotalMean(s.waves);
     }
+    s.openingCasts = p.openingCasts;
+    s.openingGap = p.openingGap;
     s.silent = hitDps <= 0.0;
     s.steady = (total - hitDps) * kept;
     for (const AilmentDps& a : p.ailments)
@@ -326,6 +330,11 @@ void addPass(Timeline& t, HitSource& s, double from, double to, double scale) {
         // charge is full from town, so its first cast bursts; Pre-buffed starts at a rolled point of the cycle.
         if (s.burstEvery > 0 && s.burstPhase < 0)
             s.burstPhase = t.cold ? 0 : static_cast<long>(t.uniform() * static_cast<double>(s.burstEvery)) % s.burstEvery;
+        // Lightning Storm's charges (owner, 2026-12-26): a Cold Start casts them all at its start.
+        if (t.cold && s.used == 0)
+            for (int c = 1; c <= s.openingCasts; ++c)
+                if (const double when = at + c * s.openingGap; static_cast<std::size_t>(when * kFps) < t.frames.size())
+                    t.uses.push_back({when, static_cast<std::size_t>(when * kFps), t.skill, source, 0, false});
         const bool burst = s.burstEvery > 0 && (s.used + s.burstPhase) % s.burstEvery == 0;
         const auto hand = static_cast<std::size_t>(s.used++ % static_cast<long>(s.hands.size()));
         // A Spell Burst's casts, each a use of its own: the first with the cast that bursts, the rest kSpellBurstCastGap
@@ -653,18 +662,19 @@ std::vector<double> dummyLife(const SkillDpsResult& r, double seconds) {
     if (c->uptime <= 0.0) a = seconds, b = 0.0;
     else if (c->uptime >= 1.0 || a <= 0.0 || b <= 0.0) a = 0.0, b = seconds;
     const double first = a * std::clamp((c->maxRage - kStartRage) / std::max(1.0, c->maxRage), 0.0, 1.0);
-    return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first, r.lifeTonics);
+    return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first);
 }
 
-std::vector<double> dummyTonicLife(const SkillDpsResult& r, double seconds) {
-    if (r.lifeTonics.empty()) return {};
+// Without a Berserk cycle, a build with Restoration Skills: your Life costs against their heals (LifeSwing.cpp).
+std::vector<double> dummyRestorationLife(const SkillDpsResult& r, double seconds) {
+    if (r.defences.restorationSkills.empty()) return {};
     calc::LifeLoad load;
     load.casts = r.castsPerSecond;
     load.perCastFlat = r.lifeCostPerCast;
     load.perCastShare = r.lifeConsumedPerCast;
     load.perSecondShare = r.lifeConsumedPerSecond;
     load.regains = r.hitsPerCast > 0.0;
-    return calc::lifeTimeline(r.defences, load, seconds, {}, 0.0, seconds, kDummyFramesPerSecond, seconds, r.lifeTonics);
+    return calc::lifeTimeline(r.defences, load, seconds, {}, 0.0, seconds, kDummyFramesPerSecond, seconds);
 }
 
 // Rosa's Mana cycle over the run (Rosa.cpp mercuryCycle), in step with the Mercury Pts row (owner, 2026-12-04: a Mana
@@ -790,10 +800,8 @@ DummyRun simulateDummyRun(const DummyPlan& plan, const DummySettings& settings, 
         if (out.tracks.empty()) out.tracks = cycleTracks(r, seconds);
     }
     if (out.life.empty())
-        for (const SkillDpsResult& r : last) {
-            out.life = dummyTonicLife(r, seconds);
-            if (!out.life.empty()) break;
-        }
+        for (const SkillDpsResult& r : last)
+            if (out.life = dummyRestorationLife(r, seconds); !out.life.empty()) break;
     out.tracks.insert(out.tracks.end(), plan.tracks.begin(), plan.tracks.end());
     for (DummyTrack& track : chances.tracks()) out.tracks.push_back(std::move(track));
     return out;

@@ -41,6 +41,11 @@ void checkJudgmentScaling(const nlohmann::json& js) {
           "Judgment boosts Fallen Starlight's restore on Block");
     check(scaleLine("+1 Mana per 6 Intelligence(Max Active Divinity: 1)", 1.47) == "+1.47 Mana per 6 Intelligence(Max Active Divinity: 1)",
           "Judgment keeps a rate's fraction (GRosa2_Mana's sheet: 161 Mana from 1.47 per 6 Intelligence)");
+    check(scaleLine("Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)", 1.52) ==
+                  "Regenerates 0.608% Mana per second while Focus Blessing is active(Max Active Divinity: 1)" &&
+              scaleLine("Regenerates 0.4% Mana per second while Focus Blessing is active(Max Active Divinity: 1)", 1.59) ==
+                  "Regenerates 0.636% Mana per second while Focus Blessing is active(Max Active Divinity: 1)",
+          "Judgment boosts regeneration, to three decimals (owner's screenshots at +52% and +59%)");
     check(scaleLine("+1 Max Focus Blessing Stacks", 1.47) == "+1 Max Focus Blessing Stacks", "a count still rounds");
     check(scaleLine("0.3% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)", 1.4) ==
               "0.42% Attack Speed for every 1% of Life lost(Max Active Divinity: 1)",
@@ -375,6 +380,12 @@ void checkSlateHoverCards(const Selftest& self) {
           "an Offspring cell's card shows its own Brand with Judgment's -30%");
     check(texts(pedigreeCard).contains("Last Stand") && texts(pedigreeCard).contains("(Max Active Divinity Slate: 1)"),
           "Pedigree of Gods' card lists its core talent and its cap");
+    cards.selectSlateForTest(pedigree);
+    cards.openCrafter();
+    cards.craftSelectForTest(0);
+    const QStringList coreOptions = cards.craftOptionsForTest();
+    check(coreOptions.contains("Dying Dragon") && coreOptions.contains("Last Stand") && !coreOptions.contains("Peaceful Realm"),
+          "Pedigree of Gods offers the New God's core talents, without its Realms");
     nlohmann::json mia = readJson(dataDir / "builds" / "Mia_Sage_2.json");
     SlateEditor miaCards(data.slates);
     miaCards.setBuild(&mia);
@@ -684,6 +695,24 @@ void checkSlateIcons(const Selftest& self) {
     }
 }
 
+// Duplicate (a tester's request, 2026-12-23): the same slate in the inventory, off the board, with no loadout id yet.
+void checkSlateDuplicate(const CraftData& data) {
+    nlohmann::json bag = {{"slates", nlohmann::json::array()}};
+    SlateEditor editor(data.slates);
+    editor.setBuild(&bag);
+    editor.addSlate(editor.newSlate("god", "Goddess of Knowledge", "Z"));
+    editor.placeSlate(0, {2, 2}, std::pair{0, 0});
+    bag["slates"][0]["uid"] = 7;
+    const nlohmann::json before = bag["slates"][0];
+    const bool done = editor.slateAction(0, "Duplicate") && bag["slates"].size() == 2;
+    nlohmann::json bare = before;
+    bare.erase("cell");
+    bare.erase("uid");
+    check(done && before.contains("cell") && bag["slates"][0] == before && bag["slates"][1] == bare,
+          "Duplicate puts a copy of a slate on the board into the inventory and leaves the slate as it is");
+    check(done && editor.slateAction(1, "Shape: L") && bag["slates"][0] == before, "editing the copy leaves the first slate alone");
+}
+
 // The Slate Inventory (owner, 2026-11-02): Add Slate crafts into it, a drop places a slate, one that does not
 // fit (or is over its kind's cap) lands but is not counted until moved to a free spot; right-click actions.
 void checkSlateInventory(const Selftest& self) {
@@ -738,9 +767,9 @@ void checkSlateInventory(const Selftest& self) {
     }
     inventory.addSlate(inventory.newSlate("Nether King's Divinity", {}, {}, "Banishment"));
     const QStringList kingActions = inventory.slateActionsForTest(4), godActions = inventory.slateActionsForTest(0);
-    check(bag["slates"][4].value("divinity", "") == "Banishment" && !kingActions.contains("Rotate") && !kingActions.contains("Flip") &&
+    check(bag["slates"][4].value("divinity", "") == "Banishment" && kingActions.contains("Rotate") && !kingActions.contains("Flip") &&
               godActions.contains("Rotate") && godActions.contains("Shape: Z"),
-          "a Nether King slate never turns by hand; a god slate turns, flips and reshapes");
+          "a Nether King slate turns and never flips; a god slate turns, flips and reshapes");
     {   // Keys for the selected slate: R turns, F flips, Delete takes it off the board.
         auto press = [&](Qt::Key k) {
             for (QShortcut* shortcut : inventory.findChildren<QShortcut*>())
@@ -785,6 +814,52 @@ void checkSlateInventory(const Selftest& self) {
             look->close();
         }
     }
+}
+
+// R on a Nether King slate (issue #52): about the board centre, so from anchor to anchor, and while dragged.
+void checkNetherKingTurns(const CraftData& data) {
+    auto king = [](const char* divinity, int col, int row) {
+        return nlohmann::json{{"name", "Nether King's Divinity"}, {"kind", "netherking"}, {"slate", "Nether King's Divinity"},
+                              {"shape", "Nether King"}, {"divinity", divinity}, {"rotation", 0}, {"cell", {col, row}},
+                              {"fixed", nlohmann::json::array()}, {"branded", {"+18% damage", "+9% damage", "+9% damage"}}};
+    };
+    auto at = [](const nlohmann::json& s, int col, int row, int turns) {
+        return s["cell"] == nlohmann::json{col, row} && s.value("rotation", 0) == turns && !s.contains("unsettled");
+    };
+    nlohmann::json build = {{"slates", {king("Judgment", 1, 4)}}};
+    SlateEditor editor(data.slates);
+    editor.setBuild(&build);
+    const nlohmann::json& s = build["slates"][0];
+    bool round = editor.slateAction(0, "Rotate") && at(s, 1, 1, 1);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 4, 1, 2);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 4, 4, 3);
+    round = round && editor.slateAction(0, "Rotate") && at(s, 1, 4, 0);
+    check(round, "Judgment turns from anchor to anchor and back, always on the board");
+    build = {{"slates", {king("Judgment", 2, 5)}}};
+    editor.setBuild(&build);
+    check(editor.slateAction(0, "Rotate") && at(build["slates"][0], 0, 2, 1), "Judgment off its anchors turns about the board centre");
+    // Dragged from off the board: R turns it on the way; an anchor cell still gives its own turn.
+    auto drop = [&](int col, int row) {
+        build = {{"slates", {king("Judgment", 2, 5)}}};
+        editor.setBuild(&build);
+        editor.resize(1300, 820);
+        editor.show();
+        QApplication::processEvents();
+        editor.dragStartForTest(0, editor.boardCellCentreForTest({2, 5}), std::pair{0, 0});
+        editor.dragTurnForTest(false);
+        editor.dragMoveForTest(editor.boardCellCentreForTest({col, row}));
+        editor.dragEndForTest(true);
+        QApplication::processEvents();
+        editor.hide();
+        return build["slates"][0];
+    };
+    const nlohmann::json off = drop(2, 2), anchored = drop(4, 1);
+    check(off["cell"] == nlohmann::json{2, 2} && off.value("rotation", 0) == 1 && anchored["cell"] == nlohmann::json{4, 1} &&
+              anchored.value("rotation", 0) == 2,
+          "R turns a dragged Judgment; an anchor cell gives its own turn");
+    build = {{"slates", {king("Contamination", 2, 2)}}};
+    editor.setBuild(&build);
+    check(!editor.slateAction(0, "Rotate") && !editor.slateAction(0, "Flip"), "Contamination neither turns nor flips");
 }
 
 // Sparks (up) copies the bottom mod of the slate above; Prairie copies every neighbour; no core talents.
@@ -868,7 +943,29 @@ void checkCopyingSlates(const Selftest& self) {
     SlateEditor judge(data.slates);
     judge.setBuild(&judgment);
     const auto& js = judgment["slates"];
-    check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"}, "Judgment: +52% on a slate on its line");
+    {
+        nlohmann::json alone = judgment;   // without the Prairie copying the +10% Brand
+        alone["slates"].erase(3);
+        SlateEditor editor(data.slates);
+        editor.setBuild(&alone);
+        check(alone["slates"][1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.2% damage"},
+              "Judgment: +52% on a slate on its line");
+    }
+    check(js[1].value("effective_lines", nlohmann::json()) == nlohmann::json{"+15.9% damage"},
+          "Prairie copying the +10% Effect Increase Multiplier adds 7% more: +59% (owner's test)");
+    {
+        nlohmann::json speed = judgment;   // the Brand beside the Prairie is +6% Cast Speed
+        speed["slates"][0]["branded"][2] = "+6% Cast Speed";
+        SlateEditor editor(data.slates);
+        editor.setBuild(&speed);
+        const auto has = [](const nlohmann::json& slate, const char* line) {
+            return std::find(slate["lines"].begin(), slate["lines"].end(), line) != slate["lines"].end();
+        };
+        check(has(speed["slates"][0], "+4.2% Cast Speed") && has(speed["slates"][3], "+6% Cast Speed"),
+              "Judgment's own Brand is at -30%, Prairie's copy of it at full effect (owner's sheet)");
+    }
+    check(std::ranges::any_of(js[3]["lines"], [](const auto& l) { return l.template get<std::string>().find("+10% Effect Increase") != std::string::npos; }),
+          "Prairie's copy still reads +10%, as in game");
     check(js[2].value("effective_lines", nlohmann::json()) == nlohmann::json{"+2 Max Focus Blessing Stacks"},
           "Judgment: a whole number rounds half up (1.52 -> 2)");
     checkJudgmentScaling(js);
@@ -1042,6 +1139,7 @@ void checkCopyingSlates(const Selftest& self) {
 } // namespace
 
 void selftestSlates(const Selftest& self) {
+    checkSlateDuplicate(self.data);
     checkPicture(!slateImage("", "Goddess of Knowledge", "S", false).isNull() && !slateImage("Pedigree of Gods", "", "", false).isNull(),
                  "god and named slates have their pictures");
     checkSlateDpsSearch(self);
@@ -1050,6 +1148,7 @@ void selftestSlates(const Selftest& self) {
     checkSlateBoard(self);
     checkSlateIcons(self);
     checkSlateInventory(self);
+    checkNetherKingTurns(self.data);
     checkCopyingSlates(self);
     checkSlateBatchDelete(self.data);
     checkSparksCopiesNetherKing(self.data);

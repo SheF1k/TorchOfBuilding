@@ -2,6 +2,7 @@
 // Gear: the Crafter's lines, the inventory, item cards and tooltips.
 #include "craft_selftest.h"
 
+#include "CraftBoard.h"
 #include "Effects.h"
 #include "FollowerEditor.h"
 #include "GameImages.h"
@@ -21,6 +22,7 @@
 #include <QMimeData>
 #include <QRegularExpression>
 #include <QSlider>
+#include <QTabBar>
 #include <QThread>
 
 #include <cmath>
@@ -413,6 +415,36 @@ void checkInventoryMigration(const Selftest& self) {
     check(std::abs(after - before) <= before * 1e-9, "same DPS after migration");
 }
 
+// A new item starts at its most Energy (a tester's request, 2026-12-23), and the Crafter keeps it.
+void checkNewItemEnergy(const CraftData& data) {
+    GearEditor gear(data);
+    NewItemWizard wizard(data, [&](const nlohmann::json& item) { return gear.cardForItem(item); });
+    const std::map<QString, int> small = {{"Helmet", 61}, {"Chest", 122}, {"Gloves", 61}, {"Boots", 61}, {"Shield", 61}};
+    QStringList wrong;
+    int oneHanded = 0, twoHanded = 0;
+    for (const QString& slot : wizard.slotNames()) {
+        wizard.chooseSlot(slot);
+        for (const QString& type : wizard.typeNames()) {
+            wizard.chooseType(type);
+            if (type != "Vorax Limb") wizard.chooseRarity("Rare");
+            const QStringList names = wizard.itemNames();
+            if (names.isEmpty()) continue;
+            wizard.chooseItem(names.front());
+            const nlohmann::json item = CraftDialog(data, wizard.craftSlot(), gear.withFullEnergy(wizard.item())).item();
+            const int energy = item.value("energy", 0);
+            const auto known = small.find(slot);
+            if (slot == "Weapon") {
+                (energy == 122 ? twoHanded : oneHanded) += 1;
+                if (energy != 122 && energy != 61) wrong << type;
+            } else if (energy != (known == small.end() ? 0 : known->second)) {
+                wrong << slot + " " + type + " " + QString::number(energy);
+            }
+        }
+    }
+    check(wrong.isEmpty() && oneHanded > 0 && twoHanded > 0,
+          ("a new item has all its Energy: 61, 122 on chests and two-handed weapons, none on jewellery and belts " + wrong.join(", ")).toStdString());
+}
+
 // Gear tooltips: a worn item shows the DPS without it; a spare copy shows the change in each slot it fits.
 void checkGearTooltips(const Selftest& self) {
     const CraftData& data = self.data;
@@ -738,7 +770,7 @@ void checkItemDetails(const Selftest& self, GearEditor& cardTab, nlohmann::json&
             CraftDialog mutate(data, "Gloves", it);
             QComboBox* pick = nullptr;
             for (QComboBox* c : mutate.findChildren<QComboBox*>())
-                if (c->itemText(0) == "(none)" && c->count() > 1 && c->isVisibleTo(&mutate)) pick = c;
+                if (c->itemText(0) == "(None)" && c->count() > 1 && c->isVisibleTo(&mutate)) pick = c;
             if (pick) pick->setCurrentIndex(1);
             it = mutate.item();
             const ItemCard mutated = cardTab.cardFor(9);
@@ -913,6 +945,33 @@ void checkItemCards(const Selftest& self) {
               "ritual (red pot), Affliction not");
 }
 
+// Settings > Default roll (xhongi on Discord; owner, 2026-12-24): a newly picked affix starts that far up its range; what
+// is saved keeps its rolls, and a saved line without one stays at its top.
+void checkDefaultRoll(const CraftData& data) {
+    const QString life = QString::fromUtf8("+(43–60) Max Life"), loss = QString::fromUtf8("(-30–-6)% Movement Speed");
+    const nlohmann::json fresh = {{"kind", "legendary"}, {"legendary", {{"name", "Malign Embrace"}}}};
+    const nlohmann::json top = craft(data, "Chest", fresh);
+    nlohmann::json bare = top["craft"];   // as an import that found no rolls
+    for (auto& l : bare["legendary"]["lines"]) l.erase("values");
+
+    defaultroll::setPercent(70);
+    RollEditor roll;
+    roll.setText(life);
+    check(roll.resolved() == "+55 Max Life" && RollEditor::resolve(loss, RollEditor::defaults(loss)) == "-13% Movement Speed",
+          "at 70% a new line's roll is 70% up its range");
+    roll.setText(life, {50.0});
+    const bool kept = roll.resolved() == "+50 Max Life";
+    roll.setText(life, {});
+    check(kept && roll.resolved() == "+60 Max Life", "a saved roll stays, and a saved line without one is at its top");
+    const nlohmann::json lower = craft(data, "Chest", fresh);
+    check(lower["lines"].size() == top["lines"].size() && lower["lines"] != top["lines"], "a new legendary starts at the default roll");
+    check(craft(data, "Chest", top["craft"])["lines"] == top["lines"] && craft(data, "Chest", bare)["lines"] == top["lines"],
+          "a saved legendary opens as it was");
+    defaultroll::setPercent(100);
+    check(craft(data, "Chest", lower["craft"])["lines"] == lower["lines"] && craft(data, "Chest", fresh)["lines"] == top["lines"],
+          "back at 100%, new ones start at the top and saved ones stay");
+}
+
 // A roll slider whose own change re-sets its editor (the Pact page's Fate rolls) must survive: the same text moves
 // the slider in place, other text replaces it only after the signal returns. Before, the slider was deleted inside
 // its valueChanged and its timer later fired at freed memory.
@@ -937,6 +996,78 @@ void checkRollSlider() {
           "a roll replaced from its own slider swaps the slider after the signal");
 }
 
+// The affix tabs (Basic, Advanced, Ultimate) are drawn as soon as the Crafter opens, as after a click on a slot: they were
+// blank until then (xhongi on Discord, 2026-12-23). A new item and a saved one.
+void checkTabsOnOpen(const CraftData& data, const nlohmann::json& mia) {
+    auto shown = [] {
+        for (int i = 0; i < 10; ++i) {
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+            QThread::msleep(5);
+        }
+    };
+    auto opens = [&](const QString& slot, const nlohmann::json& item, const char* what) {
+        CraftDialog dialog(data, slot, item);
+        dialog.show();
+        shown();
+        auto* tabs = dialog.findChild<QTabBar*>();
+        const int slotShown = dialog.selectedSlot();
+        const QImage opened = tabs->grab().toImage();
+        const int height = tabs->height();
+        dialog.selectSlot(slotShown);
+        shown();
+        check(height > 0 && opened == tabs->grab().toImage(), std::string("the affix tabs show as the Crafter opens: ") + what);
+    };
+    opens("Chest", nlohmann::json::object(), "a new item");
+    for (const auto& item : mia["inventory"])
+        if (item.contains("craft") && item["craft"].value("kind", "") != "legendary") {
+            opens(QString::fromStdString(item.value("slot", "")), item, "a saved item");
+            break;
+        }
+}
+
+// The list of affixes to pick shows every line of each row, and scrolls when they do not fit. Right after a change of tab
+// it was laid out as if empty, its rows squeezed into the view until later events (a Vorax Limb's three-line Infiltration
+// suffixes, 2026-12-25): so the rows are measured with no events run, after one round and once settled.
+void checkPickRowHeights(const CraftData& data) {
+    CraftDialog dialog(data, "Chest", {{"slot", "Chest"}, {"craft", {{"kind", "vorax"}, {"type", "Vorax Limb: Chest"}, {"ilvl", 100}}}});
+    dialog.resize(1280, 860);
+    dialog.show();
+    QApplication::processEvents();
+    dialog.selectSlot(3);
+    dialog.setPickerTab(0);
+    // With an affix in the slot, its roll takes room from the list.
+    for (const QString& line : dialog.pickerLines()) {
+        dialog.pickLine(line);
+        if (dialog.slotText(3) != "Empty affix") break;
+    }
+    int threeLines = 0;
+    auto whole = [&](const char* when) {
+        int rows = 0, wrong = 0;
+        threeLines = 0;
+        for (const PickRow* row : dialog.findChildren<PickRow*>()) {
+            if (!row->isVisible()) continue;
+            ++rows;
+            threeLines += row->text().count('\n') >= 2;
+            if (row->height() == row->heightForWidth(row->width())) continue;
+            ++wrong;
+            std::printf("    %s: %d px high for %d: %s\n", when, row->height(), row->heightForWidth(row->width()),
+                        row->text().section('\n', 0, 0).toUtf8().constData());
+        }
+        return rows > 0 && wrong == 0;
+    };
+    dialog.setPickerTab(1);
+    const bool atOnce = whole("at once");
+    QApplication::processEvents();
+    const bool soon = whole("after one round");
+    if (const char* shot = env("TOB_PICKROW_SHOT")) dialog.grab().save(shot);   // dev: the list as first painted
+    for (int i = 0; i < 5; ++i) QApplication::processEvents();
+    const bool settled = whole("settled");
+    const PickRow* row = dialog.findChild<PickRow*>();
+    const QWidget* list = row ? row->parentWidget() : nullptr;
+    check(atOnce && soon && settled && threeLines >= 3, "the affixes to pick show all their lines as soon as the list changes");
+    check(list && list->height() > list->parentWidget()->height(), "a list of affixes too long for its room scrolls");
+}
+
 } // namespace
 
 void selftestGear(const Selftest& self) {
@@ -944,10 +1075,14 @@ void selftestGear(const Selftest& self) {
     checkMythAndMiaParts(self);
     checkCraftedItems(self);
     checkInventoryMigration(self);
+    checkNewItemEnergy(self.data);
     checkGearTooltips(self);
     checkItemCards(self);
     checkRollSlider();
+    checkDefaultRoll(self.data);
     checkItemLevelBrackets(self.data);
     checkAffixTiers(self.data);
+    checkPickRowHeights(self.data);
+    checkTabsOnOpen(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
     checkGearBatchDelete(self.data, readJson(self.dataDir / "builds" / "Mia_Sage_2.json"));
 }

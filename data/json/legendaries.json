@@ -1650,6 +1650,16 @@
     "+(20–30)% Beam Length",
     "+1 additional refraction(s) for the Beam Skill",
     "+(4–8)% additional damage"
+   ],
+   "<Beam Line>": [
+    "+1 Beams",
+    "+(10–20)% Beam Length",
+    "+1 additional refraction(s) for the Beam Skill"
+   ],
+   "<Beam Line> Corroded": [
+    "+1 Beams | +(4–8)% additional damage",
+    "+(20–30)% Beam Length",
+    "+1 additional refraction(s) for the Beam Skill | +(4–8)% additional damage"
    ]
   },
   "implicit": [
@@ -1660,23 +1670,24 @@
     "id": 5152821,
     "text": "+1 to Beam Skill Level",
     "corroded": "+1 to Beam Skill Level | +(4–8)% additional damage"
-   },
-   {
-    "id": 5152822,
-    "text": "+1 Beams",
-    "corroded": "+1 Beams | +(4–8)% additional damage"
-   },
-   {
-    "id": 5152823,
-    "text": "+(10–20)% Beam Length",
-    "corroded": "+(20–30)% Beam Length"
-   },
-   {
-    "id": 5152824,
-    "text": "+1 additional refraction(s) for the Beam Skill",
-    "corroded": "+1 additional refraction(s) for the Beam Skill | +(4–8)% additional damage"
    }
-  ]
+  ],
+  "random_at": {
+   "<Beam Line>": 1
+  },
+  "pair_ids": {
+   "<Beam Line>": [
+    [
+     5152822
+    ],
+    [
+     5152823
+    ],
+    [
+     5152824
+    ]
+   ]
+  }
  },
  "Sage's Foresight": {
   "slug": "Sages_Foresight",
@@ -4918,40 +4929,69 @@
     "+(180–250) Max Energy Shield",
     "When Focus Skills are equipped in the Active Skill Slot: +(30–40)% additional Focus Skill Damage, (-10–-5)% Focus Buff Effect",
     "When Focus Skills are equipped in the Passive Skill Slot: (-60–-40)% additional Focus Skill Damage, +(90–120)% Focus Buff Effect"
+   ],
+   "<Focus Skill Level Line>": [
+    "-2 Focus Skill Level",
+    "+2 Focus Skill Level"
+   ],
+   "<Focus Skill Level Line> Corroded": [
+    "-1 Focus Skill Level",
+    "+3 Focus Skill Level"
+   ],
+   "<Max Life or Energy Shield Line>": [
+    "+(100–150) Max Life",
+    "+(100–150) Max Energy Shield"
+   ],
+   "<Max Life or Energy Shield Line> Corroded": [
+    "+(180–250) Max Life",
+    "+(180–250) Max Energy Shield"
+   ],
+   "<Focus Skill Slot Line>": [
+    "When Focus Skills are equipped in the Active Skill Slot: +(15–25)% additional Focus Skill Damage, (-25–-15)% Focus Buff Effect",
+    "When Focus Skills are equipped in the Passive Skill Slot: (-80–-60)% additional Focus Skill Damage, +(60–80)% Focus Buff Effect"
+   ],
+   "<Focus Skill Slot Line> Corroded": [
+    "When Focus Skills are equipped in the Active Skill Slot: +(30–40)% additional Focus Skill Damage, (-10–-5)% Focus Buff Effect",
+    "When Focus Skills are equipped in the Passive Skill Slot: (-60–-40)% additional Focus Skill Damage, +(90–120)% Focus Buff Effect"
    ]
   },
   "implicit": [],
-  "lines": [
-   {
-    "id": 5141651,
-    "text": "-2 Focus Skill Level",
-    "corroded": "-1 Focus Skill Level"
-   },
-   {
-    "id": 5141652,
-    "text": "+2 Focus Skill Level",
-    "corroded": "+3 Focus Skill Level"
-   },
-   {
-    "id": 5141653,
-    "text": "+(100–150) Max Life",
-    "corroded": "+(180–250) Max Life"
-   },
-   {
-    "id": 5141654,
-    "text": "+(100–150) Max Energy Shield",
-    "corroded": "+(180–250) Max Energy Shield"
-   },
-   {
-    "id": 5141655,
-    "text": "When Focus Skills are equipped in the Active Skill Slot: +(15–25)% additional Focus Skill Damage, (-25–-15)% Focus Buff Effect",
-    "corroded": "When Focus Skills are equipped in the Active Skill Slot: +(30–40)% additional Focus Skill Damage, (-10–-5)% Focus Buff Effect"
-   },
-   {
-    "id": 5141656,
-    "text": "When Focus Skills are equipped in the Passive Skill Slot: (-80–-60)% additional Focus Skill Damage, +(60–80)% Focus Buff Effect",
-    "corroded": "When Focus Skills are equipped in the Passive Skill Slot: (-60–-40)% additional Focus Skill Damage, +(90–120)% Focus Buff Effect"
-   }
+  "lines": [],
+  "random_at": {
+   "<Focus Skill Level Line>": 0,
+   "<Max Life or Energy Shield Line>": 0,
+   "<Focus Skill Slot Line>": 0
+  },
+  "pair_ids": {
+   "<Focus Skill Level Line>": [
+    [
+     5141651
+    ],
+    [
+     5141652
+    ]
+   ],
+   "<Max Life or Energy Shield Line>": [
+    [
+     5141653
+    ],
+    [
+     5141654
+    ]
+   ],
+   "<Focus Skill Slot Line>": [
+    [
+     5141655
+    ],
+    [
+     5141656
+    ]
+   ]
+  },
+  "random_order": [
+   "<Focus Skill Level Line>",
+   "<Max Life or Energy Shield Line>",
+   "<Focus Skill Slot Line>"
   ]
  },
  "Agony of Lost Self": {
@@ -7145,6 +7185,30 @@
     "+1% Fire Damage per (10–12) Strength",
     "+1% Lightning Damage per (10–12) Dexterity",
     "+1% additional Elemental Damage for every (18–20) of the highest stat among Strength, Dexterity, and Intelligence, up to +60%"
+   ],
+   "<Fire Damage Line>": [
+    "+1% Fire Damage per (10–12) Strength",
+    "+1% Fire Damage per (10–12) Strength"
+   ],
+   "<Fire Damage Line> Corroded": [
+    "+1% Lightning Damage per (10–12) Dexterity",
+    "+1% Cold Damage per (10–12) Intelligence"
+   ],
+   "<Lightning Damage Line>": [
+    "+1% Lightning Damage per (10–12) Dexterity",
+    "+1% Lightning Damage per (10–12) Dexterity"
+   ],
+   "<Lightning Damage Line> Corroded": [
+    "+1% Fire Damage per (10–12) Strength",
+    "+1% Cold Damage per (10–12) Intelligence"
+   ],
+   "<Cold Damage Line>": [
+    "+1% Cold Damage per (10–12) Intelligence",
+    "+1% Cold Damage per (10–12) Intelligence"
+   ],
+   "<Cold Damage Line> Corroded": [
+    "+1% Fire Damage per (10–12) Strength",
+    "+1% Lightning Damage per (10–12) Dexterity"
    ]
   },
   "implicit": [
@@ -7162,40 +7226,46 @@
     "corroded": "+(10–12)% Elemental Resistance"
    },
    {
-    "id": 5141193,
-    "text": "+1% Fire Damage per (10–12) Strength",
-    "corroded": "+1% Lightning Damage per (10–12) Dexterity"
-   },
-   {
-    "id": 5141197,
-    "text": "+1% Fire Damage per (10–12) Strength",
-    "corroded": "+1% Cold Damage per (10–12) Intelligence"
-   },
-   {
-    "id": 5141194,
-    "text": "+1% Lightning Damage per (10–12) Dexterity",
-    "corroded": "+1% Fire Damage per (10–12) Strength"
-   },
-   {
-    "id": 5141198,
-    "text": "+1% Lightning Damage per (10–12) Dexterity",
-    "corroded": "+1% Cold Damage per (10–12) Intelligence"
-   },
-   {
-    "id": 5141195,
-    "text": "+1% Cold Damage per (10–12) Intelligence",
-    "corroded": "+1% Fire Damage per (10–12) Strength"
-   },
-   {
-    "id": 5141199,
-    "text": "+1% Cold Damage per (10–12) Intelligence",
-    "corroded": "+1% Lightning Damage per (10–12) Dexterity"
-   },
-   {
     "id": 5141196,
     "text": "+1% additional Elemental Damage for every (28–30) of the highest stat among Strength, Dexterity, and Intelligence, up to +40%",
     "corroded": "+1% additional Elemental Damage for every (18–20) of the highest stat among Strength, Dexterity, and Intelligence, up to +60%"
    }
+  ],
+  "random_at": {
+   "<Fire Damage Line>": 2,
+   "<Lightning Damage Line>": 2,
+   "<Cold Damage Line>": 2
+  },
+  "pair_ids": {
+   "<Fire Damage Line>": [
+    [
+     5141193
+    ],
+    [
+     5141197
+    ]
+   ],
+   "<Lightning Damage Line>": [
+    [
+     5141194
+    ],
+    [
+     5141198
+    ]
+   ],
+   "<Cold Damage Line>": [
+    [
+     5141195
+    ],
+    [
+     5141199
+    ]
+   ]
+  },
+  "random_order": [
+   "<Fire Damage Line>",
+   "<Lightning Damage Line>",
+   "<Cold Damage Line>"
   ]
  },
  "Undying Faith": {
@@ -9971,6 +10041,14 @@
     "Whenever you have 1 Command, +2% chance for that attack of Synthetic Troop Minions to deal damage equal to the Max Multistrike Count",
     "+1% chance for this attack to deal damage equal to the Max Multistrike Count for every 5 Growth that Spirit Magi have",
     "+(11–13)% Elemental Resistance"
+   ],
+   "<Multistrike Count Line>": [
+    "+1 to the initial Multistrike Count for Synthetic Troops",
+    "+1 to the initial Multistrike Count for Spirit Magi"
+   ],
+   "<Multistrike Count Line> Corroded": [
+    "Whenever you have 1 Command, +2% chance for that attack of Synthetic Troop Minions to deal damage equal to the Max Multistrike Count",
+    "+1% chance for this attack to deal damage equal to the Max Multistrike Count for every 5 Growth that Spirit Magi have"
    ]
   },
   "implicit": [
@@ -9988,21 +10066,24 @@
     "corroded": "The damage of Minion Multistrikes increments by an additional (90–100)%"
    },
    {
-    "id": 5142563,
-    "text": "+1 to the initial Multistrike Count for Synthetic Troops",
-    "corroded": "Whenever you have 1 Command, +2% chance for that attack of Synthetic Troop Minions to deal damage equal to the Max Multistrike Count"
-   },
-   {
-    "id": 5142564,
-    "text": "+1 to the initial Multistrike Count for Spirit Magi",
-    "corroded": "+1% chance for this attack to deal damage equal to the Max Multistrike Count for every 5 Growth that Spirit Magi have"
-   },
-   {
     "id": 5142565,
     "text": "+(8–10)% Elemental Resistance",
     "corroded": "+(11–13)% Elemental Resistance"
    }
-  ]
+  ],
+  "random_at": {
+   "<Multistrike Count Line>": 2
+  },
+  "pair_ids": {
+   "<Multistrike Count Line>": [
+    [
+     5142563
+    ],
+    [
+     5142564
+    ]
+   ]
+  }
  },
  "Malign Embrace": {
   "slug": "Malign_Embrace",
@@ -12062,6 +12143,14 @@
     "Triggers Lv. (15–30) Dark Gate when moving. Cooldown: 5 s",
     "Triggers Lv. (15–30) Dazzling Bloom when moving. Cooldown: 5 s",
     "+40% Armor DMG Mitigation Penetration for Minions"
+   ],
+   "<Triggered Skill Line>": [
+    "Triggers Lv. (10–20) Dark Gate when moving. Cooldown: 6 s",
+    "Triggers Lv. (10–20) Dazzling Bloom when moving. Cooldown: 6 s"
+   ],
+   "<Triggered Skill Line> Corroded": [
+    "Triggers Lv. (15–30) Dark Gate when moving. Cooldown: 5 s",
+    "Triggers Lv. (15–30) Dazzling Bloom when moving. Cooldown: 5 s"
    ]
   },
   "implicit": [
@@ -12084,21 +12173,24 @@
     "corroded": "+(45–50)% Movement Speed for Nearby allies and you"
    },
    {
-    "id": 5144186,
-    "text": "Triggers Lv. (10–20) Dark Gate when moving. Cooldown: 6 s",
-    "corroded": "Triggers Lv. (15–30) Dark Gate when moving. Cooldown: 5 s"
-   },
-   {
-    "id": 5144187,
-    "text": "Triggers Lv. (10–20) Dazzling Bloom when moving. Cooldown: 6 s",
-    "corroded": "Triggers Lv. (15–30) Dazzling Bloom when moving. Cooldown: 5 s"
-   },
-   {
     "id": 5144188,
     "text": "+30% Armor DMG Mitigation Penetration for Minions",
     "corroded": "+40% Armor DMG Mitigation Penetration for Minions"
    }
-  ]
+  ],
+  "random_at": {
+   "<Triggered Skill Line>": 3
+  },
+  "pair_ids": {
+   "<Triggered Skill Line>": [
+    [
+     5144186
+    ],
+    [
+     5144187
+    ]
+   ]
+  }
  },
  "Ralph's Footsteps": {
   "slug": "Ralphs_Footsteps",
@@ -15469,6 +15561,16 @@
     "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%",
     "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%",
     "Seals (1–5)% Max Mana. Gains Insatiable Greed"
+   ],
+   "<Max Spell Burst Line>": [
+    "+(60–80)% damage per stack of Max Spell Burst, up to +320%",
+    "+(40–60)% Skill Area per stack of Max Spell Burst, up to +240%",
+    "+(40–50)% Projectile Speed per stack of Max Spell Burst, up to +200%"
+   ],
+   "<Max Spell Burst Line> Corroded": [
+    "+(90–100)% damage per stack of Max Spell Burst, up to +400%",
+    "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%",
+    "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%"
    ]
   },
   "implicit": [
@@ -15486,26 +15588,27 @@
     "corroded": "+(40–50)% chance to avoid Elemental Ailments"
    },
    {
-    "id": 5152843,
-    "text": "+(60–80)% damage per stack of Max Spell Burst, up to +320%",
-    "corroded": "+(90–100)% damage per stack of Max Spell Burst, up to +400%"
-   },
-   {
-    "id": 5152844,
-    "text": "+(40–60)% Skill Area per stack of Max Spell Burst, up to +240%",
-    "corroded": "+(70–100)% Skill Area per stack of Max Spell Burst, up to +320%"
-   },
-   {
-    "id": 5152845,
-    "text": "+(40–50)% Projectile Speed per stack of Max Spell Burst, up to +200%",
-    "corroded": "+(55–60)% Projectile Speed per stack of Max Spell Burst, up to +240%"
-   },
-   {
     "id": 5152846,
     "text": "Seals 10% Max Mana. Gains Insatiable Greed",
     "corroded": "Seals (1–5)% Max Mana. Gains Insatiable Greed"
    }
-  ]
+  ],
+  "random_at": {
+   "<Max Spell Burst Line>": 2
+  },
+  "pair_ids": {
+   "<Max Spell Burst Line>": [
+    [
+     5152843
+    ],
+    [
+     5152844
+    ],
+    [
+     5152845
+    ]
+   ]
+  }
  },
  "Old Grudge": {
   "slug": "Old_Grudge",

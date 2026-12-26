@@ -1,6 +1,8 @@
 #include "Feedback.h"
 #include "Theme.h"
+#include "Wording.h"
 
+#include <QCoreApplication>
 #include <QBuffer>
 #include <QCheckBox>
 #include <QDialog>
@@ -112,7 +114,7 @@ void post(QObject* context, const QString& path, const nlohmann::json& body, Don
                             ? QString::fromStdString(json["error"].get<std::string>())
                             : reply->errorString();
         if (status) error = QString("%1 (HTTP %2)").arg(error).arg(status);
-        done(false, nlohmann::json::object(), error);
+        done(false, nlohmann::json::object(), wording::capital(error));
     });
 }
 
@@ -178,18 +180,18 @@ bool finishUploads(int ms) {
 
 bool askConsent(QWidget* parent) {
     QMessageBox box(parent);
-    box.setWindowTitle("Help improve TorchOfBuilding");
+    box.setWindowTitle(QCoreApplication::translate("Feedback", "Help improve TorchOfBuilding"));
     box.setTextFormat(Qt::RichText);
     box.setText(
-        "<p>May TorchOfBuilding send your builds when you save them, to show which affixes players use that the "
+        QCoreApplication::translate("Feedback", "<p>May TorchOfBuilding send your builds when you save them, to show which affixes players use that the "
         "calculator cannot read yet?</p>"
         "<p>It sends the build file, its DPS, the affix lines it left out and, after <i>Import from game</i>, the items "
         "it could not read and your in-game sheet's numbers. It never sends your game log, your name or your "
         "character's name; uploads carry only a random id made on this PC.</p>"
-        "<p>You can change this any time under <i>Settings</i>. <a href='" + QString(kPrivacyUrl) + "'>Privacy</a></p>");
+        "<p>You can change this any time under <i>Settings</i>. <a href='%1'>Privacy</a></p>").arg(kPrivacyUrl));
     box.setTextInteractionFlags(Qt::TextBrowserInteraction);
-    QPushButton* yes = box.addButton("Share builds", QMessageBox::AcceptRole);
-    box.addButton("No thanks", QMessageBox::RejectRole);
+    QPushButton* yes = box.addButton(QCoreApplication::translate("Feedback", "Share builds"), QMessageBox::AcceptRole);
+    box.addButton(QCoreApplication::translate("Feedback", "No thanks"), QMessageBox::RejectRole);
     box.exec();
     const bool shared = box.clickedButton() == yes;
     setConsent(shared);
@@ -202,13 +204,13 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     auto* dialog = new QDialog(parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("reportDialog");
-    dialog->setWindowTitle(crash ? "Report a crash" : "Report a bug");
+    dialog->setWindowTitle(crash ? QCoreApplication::translate("Feedback", "Report a crash") : QCoreApplication::translate("Feedback", "Report a bug"));
     auto* layout = new QVBoxLayout(dialog);
     auto* intro = new QLabel(
-        QString(crash ? "<p>TorchOfBuilding closed unexpectedly last time. What were you doing when it happened?</p>" : "") +
-        "<p>This opens a <b>public</b> issue on <a href='" + kIssuesUrl + "'>GitHub</a> with what you write below, the "
+        QString(crash ? QCoreApplication::translate("Feedback", "<p>TorchOfBuilding closed unexpectedly last time. What were you doing when it happened?</p>") : "") +
+        QCoreApplication::translate("Feedback", "<p>This opens a <b>public</b> issue on <a href='%1'>GitHub</a> with what you write below, the "
         "app's version and your Windows version. Leave out anything private. "
-        "<a href='" + kPrivacyUrl + "'>Privacy</a></p>");
+        "<a href='%2'>Privacy</a></p>").arg(kIssuesUrl, kPrivacyUrl));
     intro->setWordWrap(true);
     intro->setOpenExternalLinks(true);
     layout->addWidget(intro);
@@ -216,24 +218,24 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
     auto* form = new QFormLayout;
     auto* title = new QLineEdit;
     title->setObjectName("reportTitle");
-    title->setPlaceholderText(crash ? "Crashed when ..." : "e.g. Gale Slash DPS too high with Thunder Manipulator");
+    title->setPlaceholderText(crash ? QCoreApplication::translate("Feedback", "Crashed when ...") : QCoreApplication::translate("Feedback", "E.g. Gale Slash DPS too high with Thunder Manipulator"));
     title->setMaxLength(120);
     auto* text = new QPlainTextEdit;
     text->setObjectName("reportText");
-    text->setPlaceholderText("What happened, and how to make it happen again");
+    text->setPlaceholderText(QCoreApplication::translate("Feedback", "What happened, and how to make it happen again"));
     auto* expected = new QLineEdit;
     expected->setObjectName("reportExpected");
-    expected->setPlaceholderText("e.g. the in-game dummy read 6.1T, or the sheet's Crit Chance is 71%");
-    form->addRow("Title", title);
-    form->addRow("What happened", text);
-    form->addRow("Expected", expected);
+    expected->setPlaceholderText(QCoreApplication::translate("Feedback", "E.g. the in-game dummy read 6.1T, or the sheet's Crit Chance is 71%"));
+    form->addRow(QCoreApplication::translate("Feedback", "Title"), title);
+    form->addRow(QCoreApplication::translate("Feedback", "What happened"), text);
+    form->addRow(QCoreApplication::translate("Feedback", "Expected"), expected);
     layout->addLayout(form);
 
-    auto* withBuild = new QCheckBox("Attach this build (it will be public)");
+    auto* withBuild = new QCheckBox(QCoreApplication::translate("Feedback", "Attach this build (it will be public)"));
     withBuild->setObjectName("reportBuild");
     withBuild->setChecked(build != nullptr);
     withBuild->setEnabled(build != nullptr);
-    auto* withShot = new QCheckBox("Attach a picture of the window");
+    auto* withShot = new QCheckBox(QCoreApplication::translate("Feedback", "Attach a picture of the window"));
     withShot->setObjectName("reportShot");
     withShot->setChecked(!shot.isEmpty());
     withShot->setEnabled(!shot.isEmpty());
@@ -247,7 +249,7 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QPushButton* send = buttons->button(QDialogButtonBox::Ok);
-    send->setText("Send");
+    send->setText(QCoreApplication::translate("Feedback", "Send"));
     send->setObjectName("reportSend");
     layout->addWidget(buttons);
     auto update = [=] { send->setEnabled(!title->text().trimmed().isEmpty() && !text->toPlainText().trimmed().isEmpty()); };
@@ -267,18 +269,18 @@ void openReportDialog(QWidget* parent, QWidget* screenshotOf, const nlohmann::js
         if (withBuild->isChecked() && !buildCopy.is_null()) report.build = &buildCopy;
         if (withShot->isChecked()) report.screenshotPng = shot;
         send->setEnabled(false);
-        status->setText("Sending...");
+        status->setText(QCoreApplication::translate("Feedback", "Sending..."));
         post(dialog, "/v1/report", reportPayload(report), [=](bool ok, const nlohmann::json& reply, const QString& error) {
             if (!ok) {
-                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>Not sent: " + error.toHtmlEscaped() + "</span>");
+                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>" + QCoreApplication::translate("Feedback", "Not sent: %1").arg(error.toHtmlEscaped()) + "</span>");
                 send->setEnabled(true);
                 return;
             }
             const QString issue = reply.contains("issue") && reply["issue"].is_string()
                                       ? QString::fromStdString(reply["issue"].get<std::string>()) : QString();
-            status->setText("Sent, thank you. <a href='" + issue.toHtmlEscaped() + "'>Follow it on GitHub</a>");
+            status->setText(QCoreApplication::translate("Feedback", "Sent, thank you. <a href='%1'>Follow it on GitHub</a>").arg(issue.toHtmlEscaped()));
             send->hide();
-            buttons->button(QDialogButtonBox::Cancel)->setText("Close");
+            buttons->button(QDialogButtonBox::Cancel)->setText(QCoreApplication::translate("Feedback", "Close"));
         });
     });
     dialog->resize(620, 460);

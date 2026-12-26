@@ -179,7 +179,7 @@ CalcContext::MercuryCycle CalcContext::mercuryCycle(double maxPts, double aps) {
     const double retainedPts = 10.0 * base("MysticRetain") / 100.0 * aps;
     const double start = unsealed > 0.0 ? mana / unsealed : 1.0, costShare = unsealed > 0.0 ? cost / unsealed : 0.0;
     double spendPerAttack = cost;   // Mana spent an attack inside Realm (cost, then the % of current Mana too)
-    if (pctMana > 0.0) spendPerAttack += realmMana(start, 1e9, costShare, pctMana).spentPerAttack * unsealed;
+    if (pctMana > 0.0) spendPerAttack = realmMana(start, 1e9, costShare, pctMana).spentPerAttack * unsealed;
     double drain = 0.0;
     RealmMana realm;
     for (int pass = 0; pass < 2; ++pass) {
@@ -346,6 +346,10 @@ void CalcContext::mysticMercury() {
     elemental.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
     elemental.effectStat = "RealmOfMercuryEffect";
     db.add(elemental);
+    traitStat(r, "Realm of Mercury uptime", traitPercent(realmShare),
+              {{"Mystic Mercury fills in", mysticSeconds > 0.0 ? traitSeconds(mysticSeconds) : std::string("never")},
+               {"Realm lasts", realmSeconds < 1e6 ? traitSeconds(realmSeconds) : std::string("for ever")}});
+    traitStat(r, "Mercury Pts (average)", std::format("{:.3g} of {:g}", cycle.averagePts, maxPts));
     r.breakdown.add("Realm of Mercury",
                     std::format("{:.2f} s to fill {:g} Pts at {:.2f} attacks/s, {:.2f} s draining {:.3g} Pts/s: Realm up {:.0f}% of "
                                 "the time; Mystic Mercury at {:.0f}% effect; {:.1f}% of Unsealed Max Mana held in Realm; {:.1f} Pts on average",

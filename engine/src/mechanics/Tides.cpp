@@ -13,6 +13,9 @@ namespace tob::calc {
 // increase to Tide Effect, up to +130% (owner: the summed Skill Area). The bonuses add with the other plain Tide Effect
 // lines; "additional" ones multiply (ModDB::effectScale).
 void CalcContext::tides() {
+    // Loud Song's own effects: in Loud Song (Config "loud song"), or in Bard too with [Ceaseless Tide] ("Deemed to be in the
+    // Loud Song state while in the Bard state"). ASSUMED: Bard's own lines and its bubbles stay.
+    cfg.flags["loud song state"] = cfg.flag("loud song") || flagSet("LoudSongInBard");
     if (!cfg.var("channeled stack bonuses"))
         cfg.vars["channeled stack bonuses"] = std::max(0.0, base("MaxChanneledStacks")) + std::max(0.0, base("MinChanneledStacks"));
     for (const Mod& m : db.mods()) {

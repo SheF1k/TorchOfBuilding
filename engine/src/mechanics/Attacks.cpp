@@ -570,6 +570,35 @@ TOB_NOINLINE double CalcContext::extraComboPoints(int starters) {
 // Combo Finisher Amplification multiplies the Finisher only, its sources adding together. Combo Damage
 // Enhancement is a bucket of its own, applied through the mods (they require the Combo tag).
 // A Multistrike's extra attacks advance the combo: each one is the next stage.
+// The Combo Finisher's own Deterioration: its stacks at the Combo Points they need, and lines on its Deterioration Damage.
+CalcContext::FinisherDeterioration CalcContext::finisherDeterioration(const std::vector<double>& stageDamage, const std::vector<double>& stageHits) {
+    FinisherDeterioration f;
+    double damage = 0.0, hits = 0.0;
+    for (std::size_t i = 0; i < stageDamage.size(); ++i) {
+        damage += stageDamage[i];
+        hits += stageHits[i];
+        if (s.attackComponents[i].name.starts_with("combo starter")) continue;
+        f.damageShare += stageDamage[i];
+        f.hitShare += stageHits[i];
+    }
+    if (damage <= 0.0 || hits <= 0.0) return {};
+    f.damageShare /= damage;
+    f.hitShare /= hits;
+    const double points = cfg.varOr("combo points consumed", 0.0);
+    for (const Mod& m : db.mods())
+        if (m.stat == "FinisherDeterioration" && db.applies(m, ctx) && points >= std::stod(m.group) - 1e-9) f.extraStacks += m.value;
+    auto scale = [&] {
+        return (1.0 + db.sum(ModType::Increased, {"DeteriorationDamage"}, ctx) / 100.0) * db.more({"DeteriorationDamage"}, ctx);
+    };
+    const double plainScale = scale();
+    cfg.flags["combo finisher"] = true;
+    if (plainScale > 0.0) f.damageScale = scale() / plainScale;
+    cfg.flags.erase("combo finisher");
+    if (f.extraStacks > 0.0 || f.damageScale != 1.0)
+        r.breakdown.add("Deterioration", std::format("Combo Finisher: +{:g} stacks a hit, x{:.3f} Deterioration Damage", f.extraStacks, f.damageScale));
+    return f;
+}
+
 SkillDpsResult CalcContext::comboAttack() {
     const std::vector<MainSkill::AttackComponent>& stages = s.attackComponents;
     const std::size_t stageCount = stages.size();
@@ -643,6 +672,8 @@ SkillDpsResult CalcContext::comboAttack() {
             gainedHits = always + more;
             perHit += always + more * (1.0 - st.extraHitFalloffPct / 100.0);
         }
+        // Crescent Slash: Rising: one slash that deals damage once; the points still count for what reads them.
+        if (!starter && flagSet("FinisherHitsOnce")) perHit = st.hits, gainedHits = 0.0;
         double scale = st.weaponDamagePct / 100.0 * perHit;
         // Combo Finisher Amplification counts once per Combo Point consumed (owner's dummy: Spectral Slash's
         // Finisher hit for 268 = 167.3 x (1 + 30% x 2 points)).
@@ -726,7 +757,7 @@ SkillDpsResult CalcContext::comboAttack() {
     // 2026-12-09: every skill that Multistrikes, as in multistrike()).
     const bool firstGains = stalker && msChance >= 1.0;
     const double reachedMax = db.more({"MultistrikeMaxCountDamage"}, ctx);   // as in multistrike()
-    std::vector<double> stageDamage(stageCount, 0.0);
+    std::vector<double> stageDamage(stageCount, 0.0), stageHits(stageCount, 0.0), stageAttacks(stageCount, 0.0);
     for (std::size_t i = 0; i < len; ++i) {
         for (auto [chain, p] : lengths) {
             for (int k = 0; k < chain; ++k) {
@@ -741,7 +772,9 @@ SkillDpsResult CalcContext::comboAttack() {
                 stageDamage[j] += w * damage[j] * (count >= 1 && count == last ? reachedMax : 1.0) * multistrikeMultiplier(increment, count) * (count >= 1 || firstGains ? gained[j] : 1.0);
                 chainTime += w * (early[step] ? earlyTime[j] * (k == 0 ? 1.0 : earlyExtra[j]) : time[j] * (k == 0 ? 1.0 : extra[j]));
                 chainHits += w * hits[j];
+                stageHits[j] += w * hits[j];
                 chainAttacks += w;
+                stageAttacks[j] += w;
             }
         }
     }
@@ -780,12 +813,17 @@ SkillDpsResult CalcContext::comboAttack() {
     r.combo.firstGains = firstGains;
     r.combo.countMultiplier.clear();
     for (int c = 0; c <= lengths.back().first; ++c) r.combo.countMultiplier.push_back(multistrikeMultiplier(increment, c));
+    double finishers = 0.0;
+    for (std::size_t i = 0; i < stageCount; ++i)
+        if (!stages[i].name.starts_with("combo starter")) finishers += stageAttacks[i];
+    finisherRegain(chainAttacks > 0 ? finishers / chainAttacks : 0.0);   // DefenceUses.cpp
     r.averageHit = chainAttacks > 0 ? chainDamage / chainAttacks / (r.hitsPerCast * r.tangles) : 0.0;
     r.hitDps = r.dps;
     mercuryBaptism();
     // Every hit of every stage rolls for ailments.
     const double chainHitsPerSecond = chainTime > 0 ? chainHits / chainTime : 0.0;
-    addDeterioration(plain.damage > 0 ? r.hitDps * plain.erosion / plain.damage : 0.0, chainHitsPerSecond * projectiles * r.tangles);
+    addDeterioration(plain.damage > 0 ? r.hitDps * plain.erosion / plain.damage : 0.0, chainHitsPerSecond * projectiles * r.tangles,
+                     finisherDeterioration(stageDamage, stageHits));
     addAilments(chainHitsPerSecond * projectiles * r.tangles, flat, r.hitsPerCast / projectiles);
     r.breakdown.add("DPS", std::format("combo of {} casts, {:.2f} attacks/s, {:.2f} hits/s, total {:.4g}",
                                        len, r.castsPerSecond, chainHitsPerSecond, r.dps));
@@ -806,12 +844,14 @@ void CalcContext::attackRate() {
     // any Multistrike (owner's dummy test, 2026-11-07).
     if (throwsBombs) {
         const double throws = bombThrowsPerSecond(ctx), perThrow = bombsPerThrow(ctx);
+        r.bombThrowsPerSecond = throws;
         const auto [spare, spareDamage] = spareBombs(ctx);
         // A Spare Bomb is a use at its damage factor: counted as that share of a use (its ailments too, ASSUMED).
         attacksPerSecond = throws * perThrow * (1.0 + spare * spareDamage);
         // A throw is one use of the Main Skill for what enhances the next one (Obliterate) and for Demolisher Charge:
         // every bomb of the throw takes it (owner, 2026-12-05).
         if (throws > 0.0) r.usesPerThrow = usesPerThrow = attacksPerSecond / throws;
+        traitStat(r, "Bombs a second", std::format("{:.3g}", throws * perThrow), {{"Throws a second", std::format("{:.3g}", throws)}, {"Bombs a throw", std::format("{:.3g}", perThrow)}});
         r.breakdown.add("Speed", std::format("Bombs: {:.3f} throws a second x {:.2f} bombs = {:.3f} bombs a second, each a use of the skill",
                                              throws, perThrow, throws * perThrow));
         if (spare > 0.0)
@@ -865,6 +905,27 @@ void CalcContext::attackRate() {
 
 // Multi-part attacks (e.g. Ice Shot's lances and explosion) each get their own DPS; whether a
 // part hits the main target depends on the situation, so each can be excluded from the total.
+// Frost Impact: a use drops one wave of Ice Spikes and 3 more when it consumes a Demolisher Charge, each wave dealing the card's
+// +30% additional Hit Damage over the one before it (owner: the first has none of it). The waves walk forward: 3 of the 4 hit the
+// dummy, each charged use of the owner's clip (2026-12-23_2132, 72, 115 and 150), Config "frost impact waves hitting". Ice
+// Cluster: 3 more waves, those with a charge only (owner), ASSUMED further out still; none gains damage over the first then.
+CalcContext::IceSpikes CalcContext::iceSpikes(double demoShare, double demoScale) {
+    constexpr int kChargedWaves = 3;
+    const double each = flagSet("IceSpikeWavesFlat") ? 1.0 : db.more({"IceSpikeWaveDamage"}, ctx);
+    const int charged = 1 + kChargedWaves + static_cast<int>(base("IceSpikeWaves"));
+    const int hitting = std::clamp(static_cast<int>(cfg.varOr("frost impact waves hitting", 3.0)), 0, charged);
+    const int plain = std::min(1, hitting);
+    auto worth = [&](int waves) {
+        double sum = 0.0;
+        for (int i = 0; i < waves; ++i) sum += std::pow(each, i);
+        return sum;
+    };
+    IceSpikes out;
+    out.waves = (1.0 - demoShare) * plain + demoShare * hitting;
+    if (out.waves > 0.0) out.scale = ((1.0 - demoShare) * worth(plain) + demoShare * demoScale * worth(hitting)) / out.waves;
+    return out;
+}
+
 void CalcContext::attackParts() {
     std::vector<MainSkill::AttackComponent> parts = s.attackComponents;
     if (parts.empty()) parts.push_back({"hit", 100.0});
@@ -904,6 +965,11 @@ void CalcContext::attackParts() {
                                                chance * 100.0, more));
         }
     }
+    // Moon Strike: Lunar Ring (owner, 2026-12-23): a Steep Strike's chance of a circular attack with the Steep Strike's damage.
+    // ASSUMED: it reaches the dummy each time, being around you, and sets off no other.
+    const double lunarRing = 1.0 + std::clamp(base("LunarRingChance") / 100.0, 0.0, 1.0);
+    if (lunarRing > 1.0)
+        r.breakdown.add("DPS", std::format("Lunar Ring: {:.0f}% of Steep Strikes launch a circular attack too", (lunarRing - 1.0) * 100.0));
     const double steepShare = spendsChannel ? steepChance / channelRounds : steepChance;
     const double sweepShare = spendsChannel ? 1.0 : 1.0 - steepChance;
     if (slashStrike)
@@ -916,7 +982,10 @@ void CalcContext::attackParts() {
     // Charged Pummel deals nothing while channelling, its Pummel on release.
     static const std::set<std::string> kReleased = {"Inexhaustible Barrage", "Savage Charge", "Charged Pummel"};
     const bool released = channelled && kReleased.contains(std::string(baseSkillName(s.name)));
-    const double cycleAttacks = released ? channelRounds + 1.0 : 1.0;
+    // Savage Charge: Raid: the max stacks are spent the moment they are reached, with a Savage Strike if a Demolisher Charge is
+    // there: no release attack. ASSUMED: the Strike takes no time and every round's Charge still hits.
+    const bool raid = released && flagSet("ChargeRaid");
+    const double cycleAttacks = !released ? 1.0 : raid ? channelRounds : channelRounds + 1.0;
     const double releaseStacks = cfg.varOr("channeled stacks", maxChannel);
     // Inexhaustible Barrage's waves land on the release, one by one on the Dummy (the Barrage rule, owner 2026-12-02).
     if (released && r.barrageWaves.fixed >= 1.0) {
@@ -934,13 +1003,25 @@ void CalcContext::attackParts() {
         // Formation Breaker with another skill's Sentries (LoadContext::otherSentries): a charge on each of their casts, at
         // most one an interval. ASSUMED: the casts come evenly spaced and a charge held is not stacked.
         double gainEvery = 0.0;
-        if (const double every = base("SentryDemolisherInterval"), others = cfg.varOr("other sentry casts per second", 0.0);
+        if (const double every = base("SentryDemolisherInterval"), others = cfg.varOr("other sentry uses per second", cfg.varOr("other sentry casts per second", 0.0));
             !sentry && every > 0.0 && others > 0.0)
             gainEvery = std::max(every / demolisherSpeed(), 1.0 / others);
-        demoShare = demolisherShare(restore, cycleAttacks * usesPerThrow / attacksPerSecond, released, gainEvery);
+        // Frost Impact: "when inflicting Freeze ... immediately gains Demolisher Charge. Interval: 3 s": each Frost-Seal put on
+        // the Frozen enemy, which comes every 3 s (owner, 2026-12-23).
+        if (flagSet("DemolisherOnFreeze") && cfg.flag("frozen"))
+            gainEvery = gainEvery > 0.0 ? std::min(gainEvery, constants::kFrostSealInterval) : constants::kFrostSealInterval;
+        demoShare = demolisherShare(restore, cycleAttacks * usesPerThrow / attacksPerSecond, released && !raid, gainEvery);
+        // Charged Pummel: Charge Reduction: a channel released at max gives the buff again, good for 3 charges, so every release
+        // has one. ASSUMED: the buff can be gained again each time the stacks reach max.
+        if (released && flagSet("DemolisherAtMaxChannel") && releaseStacks >= maxChannel) {
+            demoShare = 1.0;
+            r.demolisherEvery = cycleAttacks * usesPerThrow / attacksPerSecond;
+        }
         chargedUseShare = demoShare;
+        if (demoShare > 0.0) chargedUseEvery = cycleAttacks * usesPerThrow / attacksPerSecond / demoShare;
         if (gainEvery > 0.0) {
-            r.breakdown.add("DPS", std::format("Demolisher Charge from other Sentry casts every {:.2f} s", gainEvery));
+            r.breakdown.add("DPS", std::format("Demolisher Charge from {} every {:.2f} s",
+                                               flagSet("DemolisherOnFreeze") ? "Frost-Seals on the Frozen enemy" : "other Sentry casts", gainEvery));
             // Activation Medium: Demolisher ("upon gaining Demolisher Charge") fires on those too (owner, 2026-12-05):
             // a charge gained for each one consumed. ASSUMED: a charge that comes while one is held is not gained.
             if (demoShare > 0.0) r.demolisherEvery = cycleAttacks * usesPerThrow / attacksPerSecond / demoShare;
@@ -968,10 +1049,12 @@ void CalcContext::attackParts() {
         const double there = std::floor((kSpread + lasts) / every + 1e-9);
         return there * (interval > 0.0 ? std::min(1.0, every / interval) : 1.0) * (1.0 + bonus / 100.0);
     };
+    const IceSpikes spikes = iceSpikes(demoShare, demoScale);
     auto partShare = [&](const std::string& name) {
+        if (name == "ice spike") return spikes.waves;
         if (released) {
             if (name == "charge") return channelRounds / cycleAttacks;
-            if (name == "savage strike") return charged / cycleAttacks;
+            if (name == "savage strike") return (raid ? demoShare * demoScale : charged) / cycleAttacks;
             if (name == "inexhaustible barrage")
                 return (barrageProjectiles > 0.0 ? barrageProjectiles
                                                  : barrageWaves * (1.0 + std::max(0.0, base("ProjectileQuantity")))) /
@@ -982,8 +1065,13 @@ void CalcContext::attackParts() {
                        cycleAttacks;
             // The Electric Field only comes with a charge (owner): one tick every 0.3 s for 2 s + 0.2 s per stack.
             if (name == "electric field")
-                return demoShare * (kElectricFieldSeconds + kElectricFieldPerStack * releaseStacks) /
-                       kElectricFieldTick / cycleAttacks;
+            {
+                // One field at a time (owner, 2026-12-23), 2 more with Electric Charge: a new one past that takes the oldest's
+                // place, so each lasts until then at most.
+                const double lasts = kElectricFieldSeconds + kElectricFieldPerStack * releaseStacks;
+                const double most = 1.0 + std::max(0.0, base("MaxElectricFields"));
+                return demoShare * std::min(lasts, most * chargedUseEvery) / kElectricFieldTick / cycleAttacks;
+            }
             return 1.0 / cycleAttacks;
         }
         // Ice Shot (owner, 2026-12-08): only the lance hits its target; the explosion hits it too only with Batter.
@@ -1011,7 +1099,7 @@ void CalcContext::attackParts() {
         if (rainfall) return name == s.projectiles.component ? charged / channelRounds : 0.0;
         if (!slashStrike) return charged;
         if (name == "sweep slash") return sweepShare * charged;
-        if (name == "steep strike" || name == "explosion") return steepShare * charged + steepTriggered;
+        if (name == "steep strike" || name == "explosion") return (steepShare * charged + steepTriggered) * lunarRing;
         return charged;
     };
     if (released)
@@ -1041,6 +1129,7 @@ void CalcContext::attackParts() {
     // Blazing Bullet: Fiery Blast (owner, 2026-12-08): the debuff's additional Hit Damage, the Blazing Explosion only.
     const double blazingExplosion = db.more({"BlazingExplosionDamage"}, ctx);
     auto partScale = [&](const std::string& name) {
+        if (name == "ice spike") return spikes.scale * sentryDemolisher(attacksPerSecond);
         if (name == s.chainEndComponent) return detonation;
         if (name == "blazing explosion") return blazingExplosion;
         if (!slashStrike) return name == "explosion" ? emberExplosion : 1.0;
@@ -1054,7 +1143,9 @@ void CalcContext::attackParts() {
     for (const auto& part : parts) {
         const bool included = !cfg.flag("exclude " + part.name);
         // Thunder Focus: Overflow (owner, 2026-12-08): each Thunderstrike hits the dummy again 0.3 s later, in full.
-        const double again = part.name == "thunderstrike" && flagSet("ThunderstrikeHitsAgain") ? 2.0 : 1.0;
+        // Blazing Bullet: Dual Resonance: the explosion's chance of a secondary one, the same damage, one per explosion.
+        const double again = part.name == "thunderstrike" && flagSet("ThunderstrikeHitsAgain") ? 2.0
+                             : part.name == "blazing explosion" ? 1.0 + std::clamp(base("SecondaryExplosionChance") / 100.0, 0.0, 1.0) : 1.0;
         const double share = partShare(part.name) * part.hits * partHits(part.name) * again;
         const double scale = partScale(part.name);
         const double dps = dpsAt100 * part.weaponDamagePct / 100.0 * share * scale;
@@ -1119,7 +1210,7 @@ void CalcContext::attackResults() {
                                ? 1.0 - chargedUseShare + chargedUseShare * (pummelHits + explosionsLanding)
                                : 1.0;
     addDeterioration(plain.damage > 0 ? r.hitDps * plain.erosion / plain.damage : 0.0,
-                     r.castsPerSecond * projectiles * r.tangles * useHits);
+                     r.castsPerSecond * projectiles * r.tangles * useHits, {});
 
     // Every included part's hit rolls for ailments (a Slash-Strike form only when it is cast).
     addAilments(r.castsPerSecond * projectiles * r.tangles * includedHits * mirageHits, flat, r.hitsPerCast / projectiles);

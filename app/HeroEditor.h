@@ -118,6 +118,25 @@ public:
         double factor = 1.0;
     };
     static BaseSlot baseSlotOf(const QString& revivalLine);
+    static BaseSlot baseSlotIn(const nlohmann::json& build);   // the one a worn memory's revival opens
+    // For the Upgrades tab: the pieces of a worn memory's lines, in their order ("base", "fixed" and "random" rows, "revival");
+    // none for custom affixes, or lines its pools do not give. What else each could be: every other base stat, and in each
+    // row its rarity and level give, every other affix at the best tier its rarity rolls (or a better one of the same), at the
+    // Default roll. Only what a memory rolls: not the tiers a Memory Revival lifts affixes to. `entry`: the row, or the base stat's place in the pool.
+    struct MemoryPart {
+        std::string section;
+        int at = 0;
+        std::vector<std::string> lines;
+    };
+    struct MemoryOption {
+        MemoryPart part;
+        nlohmann::json entry;
+        QString tier;   // "T1", empty for a base stat
+    };
+    static std::vector<MemoryPart> memoryParts(const nlohmann::json& crafting, const nlohmann::json& build, int slot);
+    static std::vector<MemoryOption> memoryOptions(const nlohmann::json& crafting, const nlohmann::json& build, int slot);
+    // After a worn memory's lines changed: the level of the traits it levels.
+    static void levelTraits(nlohmann::json& build, const nlohmann::json& traitData, int slot);
     // A revival line as modifier lines: "[Name]" dropped, split at " | ", "Hero Trait Exclusive" cut off.
     static QStringList revivalModLines(const QString& revivalLine);
     // A memory affix with its rolls (or, without ranges, its first number) times `scale`, rounded to whole
@@ -136,6 +155,8 @@ public:
     static bool putSpecialAmmo(nlohmann::json& build, const nlohmann::json& skillsData, int slot, const QString& support);
     // The game's skill data, for the Scent Bottle page's Elixir pictures and the Special Ammo picker.
     void setSkills(const nlohmann::json& skills) { skills_ = &skills; }
+    const nlohmann::json& traitData() const { return traitData_; }   // the checks make a page of their own from them
+    const nlohmann::json& craftingData() const { return crafting_; }
 
     // The page's pieces, for the self-test and screenshots.
     // The board's traits: "name|picked|LV" or "name|open" / "name|dim" / "name|locked", in board order.
@@ -179,6 +200,7 @@ public:
     int inventoryTilesForTest(int slot) const;  // the tiles its inventory shows (-1: not built)
     QDialog* enhancingDialog(int slot);         // built, not shown; edits the slot's worn memory
     void closeOtherMemorySlots(int slot);       // closes every other slot's inventory and Enhancing window
+    void defaultRollChanged();                  // Settings > Default roll: the picks' DPS again
     void selectAffix(int slot, int row);        // the Enhancing window's selected affix: 0-1 fixed, 2-3 random
     QStringList possibleAffixes(int slot) const;   // the Reconstruction list for the selected affix
     void reconstruct(int slot, const QString& family);   // puts that affix (its best tier) on the selected row
@@ -197,7 +219,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // a memory inventory's "Import from Game..."
+    void importFromGame();   // a memory inventory's "Import from game..."
 
 protected:
     void showEvent(QShowEvent* e) override;
@@ -264,6 +286,7 @@ private:
     void memoryEdited(int i);
     void writeTraits();
     int traitLevel(int i);
+    static int traitLevelOf(const nlohmann::json& memory);
     int baseTraitLevel();
     QString summary(int i);
     QStringList memoryLines(int i) const;
@@ -316,6 +339,7 @@ private:
         QStringList custom;
     };
     MemoryView viewOf(const nlohmann::json& entry, int slot) const;
+    static MemoryView viewOf(const nlohmann::json& crafting, const nlohmann::json& entry, double factor);
     void fillMemoryCard(const MemoryView& view, int slot);
 
     const nlohmann::json& traitData_;

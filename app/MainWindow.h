@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CraftDialog.h"
+#include "Theme.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/SkillDps.h"
@@ -12,6 +13,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 #include <vector>
 #include <string>
@@ -26,8 +28,10 @@ class TalentEditor;
 class ConfigPage;
 class UpgradesPage;
 class DummyPage;
+class NetherrealmPage;
 class QTabWidget;
 class DefenceGlance;
+class QPushButton;
 class SlateEditor;
 class PactEditor;
 class FollowerEditor;
@@ -40,7 +44,6 @@ class QLineEdit;
 class QAction;
 class QMenu;
 class QPlainTextEdit;
-class QTableWidget;
 class QTextBrowser;
 class StatRows;
 class QTreeWidget;
@@ -55,6 +58,8 @@ namespace gamelog { struct PriceCheck; enum class CheckKind; }
 
 // Build planner window. The build JSON is the single source of truth: the editors (skills, gear,
 // config) change it in place, the engine recalculates from it, and Save writes it back.
+class SettingsDialog;
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -84,7 +89,8 @@ private:
     // says why) and the checks the player should make.
     struct PartImport {
         QStringList done, checks;
-        QString failure;
+        QString failure;   // in English (an upload keeps it so), translated where shown
+        QString detail;    // what follows it
     };
     PartImport importPart(GamePart part, const std::string& text);
     QString gameLogPath(bool ask);   // empty when not set (ask: let the owner pick the folder first)
@@ -95,6 +101,12 @@ private:
     GameItemsShelf gameItemsShelf(gamelog::CheckKind kind);
     void openGameItems(gamelog::CheckKind kind);
     bool chooseGameFolder();
+    void openSettings();   // the Settings window (SettingsDialog.h); its parts of the window are in MainWindowSettings.cpp
+    static void applyTheme(const QString& id, theme::Shape shape);
+    void setAutosaveInterval();
+    QSize sizeNeeded() const;   // the smallest the window goes with a bigger interface
+    void restartApp();      // closes and starts again where it was (a new interface size)
+    SettingsDialog* settings_ = nullptr;   // made the first time it opens
     // A text file shipped next to the exe (PATCH_NOTES.txt, README.txt), shown read-only.
     void showTextFile(const QString& file, const QString& title);
     QWidget* withBanner(QWidget* editor, GamePart part);
@@ -123,6 +135,7 @@ private:
     void updateHistoryActions();
     // Recent builds (QSettings "recentBuilds") and the autosave of unsaved changes (see autosavePath).
     void addRecent(const QString& path);
+    QString lastBuild() const;   // the newest of them that is still there, empty when none
     void fillRecentMenu();
     void writeAutosave();
     void removeAutosave();
@@ -132,12 +145,26 @@ private:
     void setDirty(bool dirty);
     void rebuildConfigPanel();
     void calculateBuild();
+    void showDefenceRows();
     void addAnalysisTabs(QTabWidget* tabs);   // Upgrades and Dummy
     // The Summary tab (SummaryPage.h): the first editing tab, the one a build opens on; its titles open their tabs.
     void addSummaryTab(QTabWidget* edits, const std::function<double(const nlohmann::json&)>& dps);
     void recalculate();
     void startRecalcTimer(bool clicked);
     void recalculatePending();   // what recalcTimer_ does when it fires, at once
+    // Settings > Auto-update DPS (MainWindowAutoDps.cpp), on by default. Off, an edit is still its own Undo step and is
+    // saved as ever, but the results wait for Recalculate (F5): dimmed, under a bar that says they are out of date.
+    void startAutoDps();
+    QWidget* makeStaleBar();       // above the results, shown while the setting is off
+    void setAutoDps(bool on);
+    void showStale(bool stale);    // the results are (or are no longer) of the build before its last edits
+    void showStaleBar();
+    void updateResults();          // the build as it is now, worked out at once
+    void ensureResults();          // the same, only when an edit is not in the results yet
+    bool autoDps_ = true, resultsStale_ = false;
+    QWidget* staleBar_ = nullptr;
+    QLabel* staleText_ = nullptr;
+    QPushButton* recalcButton_ = nullptr;
     // Build Loadouts (LoadoutBar.h): the bar above the results panel, its shortcuts, and a switch or an edit of the
     // loadouts applied as one Undo step.
     QWidget* withLoadouts(QWidget* results);
@@ -147,13 +174,17 @@ private:
     void addNotesTab(QTabWidget* results, QTabWidget* edits);
     NotesPage* notes_ = nullptr;
     QTimer* notesTimer_ = nullptr;
-    void showLines();
+    void showUnsupported();   // the affixes left out, from the note on Main
     // The Sheet and Calcs of the skill picked above them: the main skill, or a skill ticked "Full DPS".
     void showSkillDetails();
+    void showSheet();
+    void showCalcs();
+    void showOpenResults();
+    void clearDetails();
     void showDpsRows(const tob::SkillDpsResult& shown);
     // Feedback (MainWindowFeedback.cpp, Feedback.h): Help -> Report a bug, Settings -> Share builds, the first-start
     // question and the crash report offer; an opted-in upload of the build as it is (with an import's notes).
-    void addFeedbackMenus(QMenu* settingsMenu, QMenu* help);
+    void addFeedbackMenus(QMenu* help);
     void startFeedback();
     // After an import, `logText` (the log's last character) gives the in-game sheet to send along.
     void shareCurrentBuild(const QStringList& logNotes = {}, const std::string* logText = nullptr);
@@ -161,7 +192,7 @@ private:
     // Updates (MainWindowUpdate.cpp, Updater.h): Help -> Check for updates, the daily check of a packaged copy, and
     // the hand-over: the build as it is (unsaved edits too), its file and the open tabs are written aside, the window
     // closes without asking, and the new version reopens there.
-    void addUpdateMenus(QMenu* settingsMenu, QMenu* help);
+    void addUpdateMenus(QMenu* help);
     void startUpdateCheck();
     bool closeForUpdate();
     bool writeResume();         // the build, its file and the open tabs, for the next start
@@ -173,7 +204,7 @@ private:
     bool closingForUpdate_ = false;
     // torchofbuilding:// links (MainWindowLinks.cpp, LinkHandler.h): Settings -> Open torchofbuilding:// links, links
     // handed over by a later start and the one this copy started with; each opens as a new, unsaved build.
-    void addLinkMenus(QMenu* settingsMenu);
+    void startLinks();
     void openLink(const QString& link);
     friend void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>& check, QStringList& lines);
 
@@ -189,7 +220,8 @@ private:
     // switch 1 when on): the Config tab shows only what the calculation reads, with the values it used.
     std::set<std::string> configReads_;
     std::map<std::string, double> configValues_;
-    bool linesStale_ = true;
+    bool sheetStale_ = false, calcsStale_ = false;   // not filled since the last calculation
+    QTabWidget* resultTabs_ = nullptr;
     std::vector<nlohmann::json> undo_, redo_;
     nlohmann::json committed_;   // the build as of the last undo step
     GameLogWatcher* gameLog_ = nullptr;
@@ -212,12 +244,17 @@ private:
     UpgradesPage* upgrades_ = nullptr;
     LoadoutBar* loadouts_ = nullptr;
     DummyPage* dummy_ = nullptr;
+    NetherrealmPage* netherrealm_ = nullptr;
     DummyPage* advancedDummy_ = nullptr;   // the Advanced Dummy window's page, once opened
     void openAdvancedDummy();
     ConfigPage* configPage_ = nullptr;
-    StatRows* output_;   // the DPS headline (and each Full DPS skill)
+    StatRows* output_;   // the DPS headline
+    QWidget* makeDpsList();
+    StatRows* dpsParts_ = nullptr;   // each Full DPS skill
     DefenceGlance* defences_ = nullptr;
     StatRows* defenceStats_ = nullptr;   // Armor, Evasion, resistances and Block under the orbs
+    QPushButton* maxHitCrit_ = nullptr;   // its Max hit column: a hit that crits instead of a normal one
+    std::unique_ptr<tob::Defences> shownDefences_;
     QTreeWidget* sheet_;    // character sheet: totals by group, each expanding to its sources
     QTreeWidget* calcs_;    // the calculation breakdown, one collapsible section per part
     // Above the Sheet and Calcs: which Full DPS skill they show (hidden with the main skill alone); kept in step.
@@ -227,9 +264,6 @@ private:
     QComboBox* dpsSkill_ = nullptr;
     StatRows* dpsRows_ = nullptr;
     std::vector<std::pair<QString, tob::SkillDpsResult>> detailResults_;
-    QTableWidget* lines_;
-    QComboBox* lineFilter_;
-    QLineEdit* lineSearch_;
     QTimer* recalcTimer_;
     std::function<bool()> lastInputClicked_;   // the last input was a finished click or drop (ClickWatch)
     qint64 recalcMs_ = 0;                      // how long the last edit's recalculation took, and when it ended

@@ -3,6 +3,7 @@
 #include "tob/Constants.h"
 
 #include "DefenceGlance.h"
+#include "EngineWords.h"
 #include "Theme.h"
 
 #include <QCheckBox>
@@ -146,7 +147,7 @@ protected:
         p.setFont(small);
         const QFontMetrics fm(small);
         p.setPen(label);
-        p.drawText(card.adjusted(12, 8, -12, 0), Qt::AlignLeft | Qt::AlignTop, "Average DPS in 5s");
+        p.drawText(card.adjusted(12, 8, -12, 0), Qt::AlignLeft | Qt::AlignTop, DummyPage::tr("Average DPS in 5s"));
         const QRectF area = card.adjusted(62, 14 + fm.height(), -16, -10 - fm.height());
         if (area.width() <= 0 || area.height() <= 0) return;
         const double most = points_.empty() ? 0.0 : *std::ranges::max_element(points_);
@@ -156,7 +157,7 @@ protected:
         const double top = fixedTop ? kCappedTop : fitted;
         if (points_.empty() || seconds_ <= 0.0 || top <= 0.0) {
             p.setPen(label);
-            p.drawText(area, Qt::AlignCenter, "Press Recount to start a run");
+            p.drawText(area, Qt::AlignCenter, DummyPage::tr("Press Recount to start a run"));
             return;
         }
         auto y = [&](double v) { return area.bottom() - v / top * area.height(); };
@@ -172,7 +173,7 @@ protected:
             p.setPen(QPen(grid, 1.0));
             p.drawLine(QPointF(at, area.top()), QPointF(at, area.bottom()));
             p.setPen(label);
-            const QString when = QString::number(seconds_ * g / 4.0, 'f', seconds_ < 10.0 ? 1 : 0) + " s";
+            const QString when = DummyPage::tr("%1 s").arg(seconds_ * g / 4.0, 0, 'f', seconds_ < 10.0 ? 1 : 0);
             const double left = std::clamp(at - fm.horizontalAdvance(when) / 2.0, area.left() - 20.0, area.right() - fm.horizontalAdvance(when));
             p.drawText(QPointF(left, area.bottom() + fm.height() + 2), when);
         }
@@ -204,7 +205,7 @@ protected:
             p.setPen(QPen(red, 1.0, Qt::DotLine));
             p.drawLine(QPointF(area.left(), y(cap)), QPointF(area.right(), y(cap)));
             p.setPen(red);
-            p.drawText(QPointF(area.left() + 4, y(cap) - 4), "Cap " + shortNumber(cap));
+            p.drawText(QPointF(area.left() + 4, y(cap) - 4), DummyPage::tr("Cap %1").arg(shortNumber(cap)));
         }
         // The app's DPS; over the scale (a capped build past 16T), at its top with an arrow.
         const QColor avg = tokens.link;
@@ -213,7 +214,7 @@ protected:
         p.setPen(QPen(avg, 1.2, Qt::DashLine));
         if (!over) p.drawLine(QPointF(area.left(), at), QPointF(area.right(), at));
         p.setPen(avg);
-        const QString tag = QString("App Prediction ") + shortNumber(average_) + (over ? QString(QChar(0x2191)) : QString());
+        const QString tag = DummyPage::tr("App Prediction %1").arg(shortNumber(average_)) + (over ? QString(QChar(0x2191)) : QString());
         p.drawText(QPointF(area.right() - fm.horizontalAdvance(tag) - 4, over ? at + fm.ascent() + 2 : at - 4), tag);
     }
 
@@ -247,7 +248,7 @@ protected:
         double v = t.steps.front().second;
         for (const auto& [at, value] : t.steps)
             if (at <= shown_) v = value;
-        if (t.max <= 0.0) return v > 0.5 ? QString("Up") : QString("Down");
+        if (t.max <= 0.0) return v > 0.5 ? DummyPage::tr("Up") : DummyPage::tr("Down");
         return QString::number(v, 'f', std::abs(v - std::round(v)) < 1e-9 ? 0 : 1);
     }
     void paintEvent(QPaintEvent*) override {
@@ -267,8 +268,8 @@ protected:
         p.setPen(label);
         p.setFont(bold);
         p.drawText(QRectF(card.left() + 12, card.top() + 4, kLabel + 200, kTitle), Qt::AlignLeft | Qt::AlignVCenter, title_);
-        p.drawText(QRectF(valueLeft, card.top() + 4, kValue - 4, kTitle), Qt::AlignRight | Qt::AlignVCenter, "Value");
-        p.drawText(QRectF(valueLeft + kValue, card.top() + 4, kUptime - 10, kTitle), Qt::AlignRight | Qt::AlignVCenter, "Uptime");
+        p.drawText(QRectF(valueLeft, card.top() + 4, kValue - 4, kTitle), Qt::AlignRight | Qt::AlignVCenter, DummyPage::tr("Value"));
+        p.drawText(QRectF(valueLeft + kValue, card.top() + 4, kUptime - 10, kTitle), Qt::AlignRight | Qt::AlignVCenter, DummyPage::tr("Uptime"));
         p.setFont(small);
         if (tracks_.empty()) {
             p.drawText(card.adjusted(12, kTop - 6, -12, -4), Qt::AlignLeft | Qt::AlignVCenter, empty_);
@@ -282,7 +283,7 @@ protected:
         for (double t = kMarkEvery; t < seconds_ + 1e-9; t += kMarkEvery) {
             p.setPen(QPen(faint, 1.0));
             p.drawLine(QPointF(x(t), rowsTop), QPointF(x(t), rowsBottom));
-            const QString text = QString::number(t, 'f', 0) + " s";
+            const QString text = DummyPage::tr("%1 s").arg(t, 0, 'f', 0);
             const double w = fm.horizontalAdvance(text);
             if (x(t) - w / 2.0 - lastLabel < 6.0 || x(t) + w / 2.0 > right + 4.0) continue;
             p.setPen(label);
@@ -307,7 +308,7 @@ protected:
                 p.drawRect(QRectF(x(from), lane.bottom() - h, x(end) - x(from), h));
             }
             p.setPen(label);
-            const QString name = fm.elidedText(QString::fromStdString(t.name), Qt::ElideRight, kLabel - 16);
+            const QString name = fm.elidedText(enginewords::shown(QString::fromStdString(t.name)), Qt::ElideRight, kLabel - 16);
             p.drawText(QRectF(card.left() + 10, top, kLabel - 12, kRow), Qt::AlignLeft | Qt::AlignVCenter, name);
             p.drawText(QRectF(valueLeft, top, kValue - 4, kRow), Qt::AlignRight | Qt::AlignVCenter, valueAt(t));
             const double seen = std::min(shown_, seconds_);
@@ -344,41 +345,41 @@ DummyPage::DummyPage(bool advanced, QWidget* parent) : QWidget(parent) {
     // How the run starts (owner, 2026-11-09): as the app averages every buff, or from town with only the always-on ones.
     start_ = new QComboBox(this);   // parented: the tab keeps it hidden, out of its layout
     start_->setObjectName("dummyStart");
-    start_->addItem("Pre-buffed");
-    start_->addItem("Cold Start");
-    start_->setToolTip("Pre-buffed: every buff up from the first hit, as the app averages them.\n"
-                       "Cold Start: from town; combat buffs (Fervor, Blessings, crit \"recently\" lines, ...) build up as you hit");
+    start_->addItem(tr("Pre-buffed"));
+    start_->addItem(tr("Cold Start"));
+    start_->setToolTip(tr("Pre-buffed: every buff up from the first hit, as the app averages them.\n"
+                       "Cold Start: from town; combat buffs (Fervor, Blessings, crit \"recently\" lines, ...) build up as you hit"));
     connect(start_, &QComboBox::currentIndexChanged, this, [this] {
         if (!running()) clearRun();
     });
     mode_ = new QComboBox;
     mode_->setObjectName("dummyMode");
-    mode_->addItem("Live");
-    mode_->addItem("Instant");
-    mode_->setToolTip("Live: the run plays out as on the game's dummy, until Stop recounting or the run length.\n"
-                      "Instant: the whole run length at once");
-    seconds_ = spin(1, 3600, 60, "dummySeconds",
-                    "The run's length from the first hit (Live: it stops by itself then, if not stopped before)");
-    seconds_->setSuffix(" s");
+    mode_->addItem(tr("Live"));
+    mode_->addItem(tr("Instant"));
+    mode_->setToolTip(tr("Live: the run plays out as on the game's dummy, until Stop recounting or the run length.\n"
+                      "Instant: the whole run length at once"));
+    seconds_ = spin(1, 3600, prefs::Dummy{}.seconds, "dummySeconds",
+                    tr("The run's length from the first hit (Live: it stops by itself then, if not stopped before)"));
+    seconds_->setSuffix(tr(" s"));
     speed_ = new QComboBox;
     speed_->setObjectName("dummySpeed");
-    speed_->setToolTip("How fast the run plays: 1x as in game");
-    for (int times : {1, 2, 5, 10, 20}) speed_->addItem(QString("%1x").arg(times), times);
+    speed_->setToolTip(tr("How fast the run plays: 1x as in game"));
+    for (int times : prefs::kDummySpeeds) speed_->addItem(QString("%1x").arg(times), times);
     connect(mode_, &QComboBox::currentIndexChanged, this, [this](int index) {
         if (index != 0) stop();
         speed_->setEnabled(index == 0);
     });
-    runs_ = spin(1, 5000, 200, "dummyRuns", "Once stopped, how many runs of the same length this one is compared with");
-    if (advanced) inputs->addRow("Start", start_);
+    runs_ = spin(1, 5000, prefs::Dummy{}.runs, "dummyRuns", tr("Once stopped, how many runs of the same length this one is compared with"));
+    if (advanced) inputs->addRow(tr("Start"), start_);
     else start_->hide();   // the tab runs Pre-buffed
-    inputs->addRow("Mode", mode_);
-    inputs->addRow("Run length", seconds_);
-    inputs->addRow("Speed", speed_);
-    inputs->addRow("Runs to compare", runs_);
-    cap_ = new QCheckBox("Dummy damage cap");
+    inputs->addRow(tr("Mode"), mode_);
+    inputs->addRow(tr("Run length"), seconds_);
+    inputs->addRow(tr("Speed"), speed_);
+    inputs->addRow(tr("Runs to compare"), runs_);
+    cap_ = new QCheckBox(tr("Dummy damage cap"));
     cap_->setObjectName("dummyCap");
-    cap_->setToolTip("The game's damage cap: 3T per player in every 6 frames (0.2 s), window by window on the run's own hits.\n"
-                     "The App Prediction line stays the app's DPS.");
+    cap_->setToolTip(tr("The game's damage cap: 3T per player in every 6 frames (0.2 s), window by window on the run's own hits.\n"
+                     "The App Prediction line stays the app's DPS."));
     connect(cap_, &QCheckBox::toggled, this, [this] {
         if (!running()) clearRun();   // the shown run was without it (or with it)
     });
@@ -397,34 +398,34 @@ DummyPage::DummyPage(bool advanced, QWidget* parent) : QWidget(parent) {
     // Once stopped: how this run compares with many of the same length.
     table_ = new QTableWidget(6, 3);
     table_->setObjectName("dummyTable");
-    table_->setHorizontalHeaderLabels({"Span average", "Highest in 5s", "Average in 5s"});
-    table_->horizontalHeaderItem(0)->setToolTip("Average DPS in a span of time");
-    table_->horizontalHeaderItem(1)->setToolTip("Highest DPS in 5s: the best sliding 5 s window");
-    table_->horizontalHeaderItem(2)->setToolTip("Average DPS in 5s: the last 5 s of the run");
-    table_->setVerticalHeaderLabels({"This run", "5%", "25%", "Median", "75%", "95%"});
+    table_->setHorizontalHeaderLabels({tr("Span average"), tr("Highest in 5s"), tr("Average in 5s")});
+    table_->horizontalHeaderItem(0)->setToolTip(tr("Average DPS in a span of time"));
+    table_->horizontalHeaderItem(1)->setToolTip(tr("Highest DPS in 5s: the best sliding 5 s window"));
+    table_->horizontalHeaderItem(2)->setToolTip(tr("Average DPS in 5s: the last 5 s of the run"));
+    table_->setVerticalHeaderLabels({tr("This run"), "5%", "25%", tr("Median"), "75%", "95%"});
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     table_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table_->setFixedHeight(table_->horizontalHeader()->sizeHint().height() + 6 * table_->verticalHeader()->defaultSectionSize() + 4);
-    table_->setToolTip("Once a run stops: this run beside many runs of the same length");
+    table_->setToolTip(tr("Once a run stops: this run beside many runs of the same length"));
     theme::onChange(table_, [this] { table_->setStyleSheet(tableStyle()); });
     layout->addWidget(table_);   // always there: empty until a run stops (owner, 2026-11-09: not popping up at the end)
     table_->setVisible(!advanced);   // not in the Advanced Dummy (owner, 2026-11-10)
     chart_ = new DummyChart;
     layout->addWidget(chart_, 1);
     // The Buff Timeline and the Debuff Timeline (owner, 2026-11-10), in the Advanced Dummy only.
-    timeline_ = new DummyTimeline("Buff Timeline", "No buffs to show: this build has no cycle or combat buffs the app tracks yet");
+    timeline_ = new DummyTimeline(tr("Buff Timeline"), tr("No buffs to show: this build has no cycle or combat buffs the app tracks yet"));
     timeline_->setObjectName("dummyTimeline");
     layout->addWidget(timeline_);
     timeline_->setVisible(advanced);
-    debuffs_ = new DummyTimeline("Debuff Timeline", "No debuffs on the dummy are tracked yet");
+    debuffs_ = new DummyTimeline(tr("Debuff Timeline"), tr("No debuffs on the dummy are tracked yet"));
     debuffs_->setObjectName("dummyDebuffTimeline");
     layout->addWidget(debuffs_);
     debuffs_->setVisible(advanced);
     if (!advanced) {
-        auto* more = new QPushButton("Advanced Dummy");
+        auto* more = new QPushButton(tr("Advanced Dummy"));
         more->setObjectName("dummyAdvanced");
-        more->setToolTip("A window with how the run starts (Pre-buffed or Cold Start) and a timeline of the buffs and Rehan's cycle");
+        more->setToolTip(tr("A window with how the run starts (Pre-buffed or Cold Start) and a timeline of the buffs and Rehan's cycle"));
         connect(more, &QPushButton::clicked, this, &DummyPage::advancedRequested);
         layout->addWidget(more);
     }
@@ -435,6 +436,16 @@ DummyPage::DummyPage(bool advanced, QWidget* parent) : QWidget(parent) {
         if (!running() && shownFrames_ > 0) showSpread();
     });
     clearRun();
+    takeDefaults({}, prefs::dummy());
+}
+
+void DummyPage::takeDefaults(const prefs::Dummy& before, const prefs::Dummy& now) {
+    if (running()) return;
+    if (now.seconds != before.seconds) seconds_->setValue(now.seconds);
+    if (now.instant != before.instant) mode_->setCurrentIndex(now.instant ? 1 : 0);
+    if (now.speed != before.speed) speed_->setCurrentIndex(speed_->findData(now.speed));
+    if (now.runs != before.runs) runs_->setValue(now.runs);
+    if (now.cap != before.cap) cap_->setChecked(now.cap);
 }
 
 // The game's damage meter panel (owner's screenshots, 2026-11-09): a dark blue glass panel, "Damage" over a gold glow,
@@ -447,7 +458,7 @@ QWidget* DummyPage::meterPanel() {
     auto* v = new QVBoxLayout(panel);
     v->setContentsMargins(10, 8, 10, 10);
     v->setSpacing(0);
-    auto* title = new QLabel("Damage");
+    auto* title = new QLabel(tr("Damage"));
     title->setObjectName("dummyMeterTitle");
     title->setAlignment(Qt::AlignHCenter);
     v->addWidget(title);
@@ -470,12 +481,12 @@ QWidget* DummyPage::meterPanel() {
         h->addWidget(value);
         v->addWidget(line);
     };
-    row("Average DPS in a span of time", span_, "dummySpan");
-    row("Duration", duration_, "dummyDuration");
-    row("Highest DPS in 5s", highest_, "dummyHighest");
-    row("Average DPS in 5s", last_, "dummyLast");
+    row(tr("Average DPS in a span of time"), span_, "dummySpan");
+    row(tr("Duration"), duration_, "dummyDuration");
+    row(tr("Highest DPS in 5s"), highest_, "dummyHighest");
+    row(tr("Average DPS in 5s"), last_, "dummyLast");
     v->addSpacing(10);
-    recount_ = new QPushButton("Recount");
+    recount_ = new QPushButton(tr("Recount"));
     recount_->setObjectName("dummyRecount");
     recount_->setCursor(Qt::PointingHandCursor);
     connect(recount_, &QPushButton::clicked, this, [this] { running() ? stop() : recount(); });
@@ -536,7 +547,7 @@ void DummyPage::clearRun() {
     report_ = {};
     shownFrames_ = 0;
     played_ = 0.0;
-    recount_->setText("Recount");
+    recount_->setText(tr("Recount"));
     recount_->setEnabled(!results_.empty());
     seconds_->setEnabled(true);
     cap_->setEnabled(true);
@@ -547,12 +558,13 @@ void DummyPage::clearRun() {
             item->setForeground(theme::current().muted);
             table_->setItem(row, c, item);
         }
-    summary_->setText(results_.empty() ? QString("No main skill.")
-                                       : QString("App Prediction: <b>%1</b> DPS. Press Recount to start a run.").arg(shortNumber(averageDps_)));
+    summary_->setText(results_.empty() ? tr("No main skill.")
+                                       : tr("App Prediction: <b>%1</b> DPS. Press Recount to start a run.").arg(shortNumber(averageDps_)));
     showMeter();
 }
 
 void DummyPage::recount() {
+    if (beforeRun) beforeRun();
     clearRun();
     if (results_.empty()) return;
     DummySettings settings;
@@ -566,10 +578,10 @@ void DummyPage::recount() {
         showSpread();
         return;
     }
-    recount_->setText("Stop recounting");
+    recount_->setText(tr("Stop recounting"));
     seconds_->setEnabled(false);   // the run is simulated ahead to its length
     cap_->setEnabled(false);
-    summary_->setText(QString("App Prediction: <b>%1</b> DPS. Recounting...").arg(shortNumber(averageDps_)));
+    summary_->setText(tr("App Prediction: <b>%1</b> DPS. Recounting...").arg(shortNumber(averageDps_)));
     clock_.start();
     timer_->start();
     tick();
@@ -589,7 +601,7 @@ void DummyPage::tick() {
 void DummyPage::stop() {
     if (!running()) return;
     timer_->stop();
-    recount_->setText("Recount");
+    recount_->setText(tr("Recount"));
     seconds_->setEnabled(true);
     cap_->setEnabled(true);
     showMeter();
@@ -638,7 +650,7 @@ void DummyPage::showSpread() {
     settings.damageCap = cap_->isChecked();
     settings.seed = QRandomGenerator::global()->generate64();
     report_ = simulateDummy(plan(), settings);
-    summary_->setText(QString("App Prediction: <b>%1</b> DPS. Stopped at %2 s; %3 runs of that length read a span average of "
+    summary_->setText(tr("App Prediction: <b>%1</b> DPS. Stopped at %2 s; %3 runs of that length read a span average of "
                               "%4 (median %5).")
                           .arg(shortNumber(averageDps_))
                           .arg(m.seconds, 0, 'f', 1)
@@ -674,5 +686,11 @@ QString DummyPage::meterText() const {
 }
 
 int DummyPage::chartPoints() const { return chart_->points(); }
+
+QStringList DummyPage::timelineNames() const {
+    QStringList out;
+    for (const DummyTrack& t : run_.tracks) out << enginewords::shown(QString::fromStdString(t.name));
+    return out;
+}
 
 int DummyPage::timelineRows() const { return timeline_->rows() + debuffs_->rows(); }

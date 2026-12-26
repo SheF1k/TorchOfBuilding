@@ -5,6 +5,7 @@
 #include "MainWindow.h"
 #include "Theme.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -57,7 +58,7 @@ void windowcheck::themes(Run& run) {
     checkStatRows(run.w, run.check, run.lines, "as opened");
 }
 
-// TOB_UITEST_THEMES=<id>[,<id>...] or "all": View > Theme and View > App style switch the look at once
+// TOB_UITEST_THEMES=<id>[,<id>...] or "all": Settings > Theme and Settings > App style switch the look at once
 // and are saved, for the themes named (the first also in Square and Soft), the Main tab's rows rebuilt at full height;
 // TOB_UITEST_THEME_SHOT=<folder> saves the window and the Sheet tab in each named theme and both styles.
 void windowcheck::themeSwitches(MainWindow& w, const Check& check, QStringList& lines) {
@@ -72,10 +73,10 @@ void windowcheck::themeSwitches(MainWindow& w, const Check& check, QStringList& 
     bool first = true;
     for (const theme::Tokens& t : theme::all()) {
         if (!wanted.contains(t.id)) continue;
-        auto* action = w.findChild<QAction*>("theme_" + t.id);
-        check(action != nullptr, "View > Theme has " + t.name);
+        auto* action = setting(w, "theme_" + t.id);
+        check(action != nullptr, "Settings > Theme has " + t.name);
         if (!action) continue;
-        action->trigger();
+        action->click();
         QApplication::processEvents();
         check(theme::current().id == t.id && theme::saved() == t.id && QApplication::palette().color(QPalette::Window) == t.window &&
                   w.palette().color(QPalette::Window) == t.window && action->isChecked(),
@@ -84,10 +85,10 @@ void windowcheck::themeSwitches(MainWindow& w, const Check& check, QStringList& 
         if (shots.isEmpty() && !first) continue;
         first = false;
         for (const theme::Shape shape : {theme::Shape::Square, theme::Shape::Soft}) {
-            auto* style = w.findChild<QAction*>("appStyle_" + theme::shapeId(shape));
-            check(style != nullptr, "View > App style has " + theme::shapeName(shape));
+            auto* style = setting(w, "appStyle_" + theme::shapeId(shape));
+            check(style != nullptr, "Settings > App style has " + theme::shapeName(shape));
             if (!style) continue;
-            style->trigger();
+            style->click();
             QApplication::processEvents();
             const bool square = shape == theme::Shape::Square;
             check(theme::shape() == shape && theme::savedShape() == shape && style->isChecked() &&
@@ -107,8 +108,8 @@ void windowcheck::themeSwitches(MainWindow& w, const Check& check, QStringList& 
             }
         }
     }
-    if (auto* a = w.findChild<QAction*>("appStyle_" + theme::shapeId(wasShape))) a->trigger();
-    if (auto* a = w.findChild<QAction*>("theme_" + wasTheme)) a->trigger();
+    if (auto* a = setting(w, "appStyle_" + theme::shapeId(wasShape))) a->click();
+    if (auto* a = setting(w, "theme_" + wasTheme)) a->click();
     QApplication::processEvents();
     check(theme::current().id == wasTheme && theme::shape() == wasShape, "the theme and App style are put back");
     checkStatRows(w, check, lines, "after the switches rebuilt them");

@@ -58,6 +58,26 @@ void CalcContext::fervorDistance(bool fervorOn) {
     for (Mod& d : add) db.add(std::move(d));
 }
 
+// Ghost Slaughter's corroded line: at Low Life all Fervor Rating becomes Life, once an interval. A build that is always at Low Life
+// (Config's or sealed) does it all fight long and holds what comes back in between; another only when hits bring it there
+// (HitSurvival.cpp), which leaves the DPS alone. Returns the Rating held on average. ASSUMED: "% Life" is of Max Life.
+double CalcContext::fervorToLife(double rating, double perSecond) {
+    std::vector<Mod> given;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "FervorToLife" || rating <= 0.0 || !db.applies(m, ctx)) continue;
+        double taken = rating;
+        const bool low = cfg.flag("low life");
+        if (low) taken = takeEvery(std::stod(m.group), perSecond > 0.0 ? perSecond : 1e9, cfg.var("fervor rating").has_value(), rating, base("FervorGainWait"));
+        given.push_back(builtin("Restore", ModType::Base, m.value * taken, m.source));
+        given.back().group = std::format("life|max|{}|{}", low ? "Time" : "Low", m.group);
+    }
+    if (given.empty()) return rating;
+    defenceMods.insert(defenceMods.end(), given.begin(), given.end());
+    db.add(given);
+    laterDefences();   // Context.cpp
+    return rating;
+}
+
 // Fervor (owner, confirmed): +2% Critical Strike Rating per point of Fervor Rating, max 100 and no decay
 // by default, so a dummy sits at max. Fervor Effect scales this and every "Fervor gains an additional
 // base effect" line, but not lines that only count Fervor Rating.
@@ -75,19 +95,19 @@ void CalcContext::fervor() {
     // (owner, 2026-11-02; Girth's Rosa seals 80% of Life, Low Life, and his dummy run matches with its 130 Fervor).
     if ((flagSet("FervorSource") || cfg.flag("fervor")) && (fixedFervor || !flagSet("LosesFervor"))) {
         // A fixed rating holds whatever the Config says, past the usual max of 100 (owner, 2026-10-31: Unmatched Valor's 130).
-        const double rating = fixedFervor ? *fixedFervor : std::clamp(cfg.varOr("fervor rating", 100.0), 0.0, 100.0);
+        double rating = fixedFervor ? *fixedFervor : std::clamp(cfg.varOr("fervor rating", 100.0), 0.0, 100.0);
+        double perHit = 0.0;
+        for (const Mod& m : db.mods())
+            if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
+        const double gained = perHit * cfg.varOr("hits per second", 0.0);
+        rating = devourFervor(rating, gained, fixedFervor.has_value());   // NewGod.cpp
+        if (!fixedFervor) rating = fervorToLife(rating, gained);
         cfg.vars["fervor rating"] = rating;
         cfg.flags["fervor"] = rating > 0;
         // Cold Start (owner, 2026-11-09): Fervor builds up from 0 in combat to the rating held, at "Gains N Fervor Rating
         // when ... hits" for each hit, unless a fixed rating holds it. ASSUMED: each source's hits are the main skill's
         // (the first pass's hits a second); a source with no number in it gives the rating at the first hit.
-        if (!fixedFervor) {
-            double perHit = 0.0;
-            for (const Mod& m : db.mods())
-                if (m.stat == "FervorRatingGain" && !m.group.empty() && db.applies(m, ctx)) perHit += std::stod(m.group);
-            const double hits = cfg.varOr("hits per second", 0.0);
-            r.coldRamps.push_back({"fervor rating", "Fervor Rating", rating, 100.0, perHit * hits, 10.0});
-        }
+        if (!fixedFervor) r.coldRamps.push_back({"fervor rating", "Fervor Rating", rating, 100.0, gained, 10.0});
         tranquility();
         fervorDistance(true);
         Mod m = builtin("CritRating", ModType::Increased, 2.0, "Fervor");
@@ -95,6 +115,9 @@ void CalcContext::fervor() {
         m.effectStat = "FervorBaseEffect";
         db.add(m);
     } else {
+        // Lost with the Config's Fervor on too: "while having Fervor" lines go with it (report 59). The switch is read
+        // first, so the Config tab can list it with why it does nothing.
+        if (cfg.flag("fervor") || flagSet("LosesFervor")) cfg.flags["fervor"] = false;
         cfg.vars["fervor rating"] = 0.0;
     }
 
@@ -131,6 +154,18 @@ double randomBlurAverage(double gains, double lockout, double lasts, double deca
 
 } // namespace
 
+// Obscure: Blur Rating a second from the enemy hits you evade or avoid (Config "seconds between enemy hits"; none by default), at
+// most one an interval. ASSUMED: against the lower of the Attack and Spell chances, and while Blur is up, as other Rating gains.
+double CalcContext::blurFromAvoiding() {
+    const Defences& d = r.defences;
+    if (d.enemyHitEvery <= 0.0) return 0.0;
+    const double missed = std::min(1.0 - (1.0 - d.evadeChance) * (1.0 - d.avoidChance), 1.0 - (1.0 - d.spellEvadeChance) * (1.0 - d.spellAvoidChance));
+    double rating = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "BlurRatingOnAvoid" && db.applies(m, ctx)) rating += m.value / 100.0 * kMaxBlurRating * std::min(missed / d.enemyHitEvery, 1.0 / std::stod(m.group));
+    return rating;
+}
+
 // Blur (tlidb manual): gaining it gives 100 Blur Rating, which drops 10 a second, and Blur ends at 0. Gaining Blur
 // again while it is active does nothing; only Valerie's Night Stroll's "Refreshes Blur upon gaining Blur" sets it
 // back to 100 (owner). The rating counts at its time average:
@@ -144,8 +179,8 @@ double randomBlurAverage(double gains, double lockout, double lasts, double deca
 // is defensive; Blur Effect scales "Blur gains an additional effect" lines only (confirmed).
 void CalcContext::blur() {
     // "+50% chance to gain Blur when Reaping" is a source while the build reaps (owner, 2026-11-03).
-    const bool steady = flagSet("BlurSource");
-    const bool source = steady || (flagSet("BlurSourceReaping") && hasReaping);
+    bool steady = flagSet("BlurSource");
+    bool source = steady || (flagSet("BlurSourceReaping") && hasReaping);
     double regainAfter = std::numeric_limits<double>::infinity();
     for (const Mod& m : db.mods())
         if (m.stat == "BlurRegainAfterLoss" && db.applies(m, ctx)) regainAfter = std::min(regainAfter, m.value);
@@ -153,8 +188,20 @@ void CalcContext::blur() {
     for (const Mod& m : db.mods())
         if (m.stat == "BlurRefreshInterval" && db.applies(m, ctx)) refresh = std::min(refresh, m.value);
     // Rating gained every second offsets the decay; at the decay rate or more Blur never ends (owner, 2026-11-01).
-    const double decay = std::max(0.0, kBlurDecayPerSecond - base("BlurRatingPerSecond"));
-    const double lasts = decay > 0.0 ? kMaxBlurRating / decay : std::numeric_limits<double>::infinity();
+    const double decay = std::max(0.0, kBlurDecayPerSecond - base("BlurRatingPerSecond") - blurFromAvoiding());
+    double lasts = decay > 0.0 ? kMaxBlurRating / decay : std::numeric_limits<double>::infinity();
+    // The New God devours Blur every 4 s (NewGod.cpp), a loss like its end: a source that keeps firing gives it back at once.
+    const double devoured = steady || !cfg.var("reaps per second") ? devourPeriod() : 0.0;
+    if (devoured > 0.0) lasts = std::min(lasts, devoured);
+    // "Gains Blur when Energy Shield starts to Charge": at each start (DefenceStates.cpp), the first one after Blur has run out, or
+    // each one with Valerie's refresh. ASSUMED: the starts come evenly.
+    if (const double starts = flagSet("BlurOnShieldCharge") && !source ? shieldChargeStartsEvery() : 0.0; starts > 0.0) {
+        if (!std::isfinite(lasts) || std::max(refresh, starts) < lasts) {
+            source = steady = true;
+            if (std::isfinite(refresh)) refresh = std::max(refresh, starts);
+        }
+        if (!source) regainAfter = std::min(regainAfter, starts * std::ceil(lasts / starts - 1e-9) - lasts);
+    }
     double average = 0.0, cycle = 0.0;   // cycle: seconds between Blur ending (or being refreshed)
     bool refreshed = false;
     if (source && !std::isfinite(lasts)) {
@@ -167,7 +214,11 @@ void CalcContext::blur() {
         average = 0.0;   // nothing gives Blur
     } else if (source || std::isfinite(regainAfter)) {
         cycle = lasts + (source ? 0.0 : regainAfter);
-        average = kMaxBlurRating / 2.0 * lasts / cycle;
+        if (devoured > 0.0 && !source) {   // back N s after a devouring, until the next one
+            cycle = devoured * (std::floor(regainAfter / devoured) + 1.0);
+            lasts = cycle - regainAfter;
+        }
+        average = (kMaxBlurRating - (std::isfinite(lasts) ? decay * lasts / 2.0 : 0.0)) * lasts / cycle;
     }
     // Reaping alone gains Blur now and then (owner, 2026-12-05: Fire Swordsman's reaps alone let Blur drop): reaps a second
     // (the first pass's) x the chance. A gain while Blur is up refreshes it to 100 through Valerie's Night Stroll once its
@@ -211,7 +262,9 @@ void CalcContext::blur() {
     r.blurRefreshed = rating > 0 && refreshed;
     // The Dummy steps the rating along its cycle (Config "blur rating" at each moment) unless the Config sets it.
     // Random gains have no fixed cycle to step: the Dummy holds the average.
-    r.blurDecay = !configured && !random && rating > 0 && cycle > 0.0 ? decay : 0.0;
+    // The Dummy also holds it with a gap after each devouring (its cycle steps a Blur that runs out).
+    const bool gap = devoured > 0.0 && !source;
+    r.blurDecay = !configured && !random && !gap && rating > 0 && cycle > 0.0 ? decay : 0.0;
     // Lich's Stab In The Back (owner, 2026-11-03: it depends on how Blur comes back): a Main Skill cast while Blur is
     // active spends it for +30% additional damage. A source on hit, on damage over time or always ("Has Blur") gives
     // it back at once, so every cast has it. ASSUMED: so do the other sources (a Terra cast, Reaping, moving, a fixed
@@ -241,9 +294,11 @@ void CalcContext::blur() {
 
 // Night Feather Entanglement (Witch of the Night): one stack per active Tangle, max 2.
 // The defences were worked out before Blur was known: again with it, when a line reads it ("[Stealth Stab] -15% additional
-// damage taken while Blur is active", issue #11).
+// damage taken while Blur is active", issue #11) and for the damage its Rating avoids.
 void CalcContext::blurDefences() {
-    if (cfg.flag("blur")) defenceFlag("blur");   // Context.cpp
+    if (!cfg.flag("blur")) return;
+    defenceFlags.insert("blur");
+    laterDefences();   // Context.cpp
 }
 
 void CalcContext::nightFeather() {
@@ -319,6 +374,21 @@ void CalcContext::hasten() {
     }
 }
 
+// Stealth (tlidb hover): "+4% Movement Speed and +4% Mobility Skill Cooldown Recovery Speed per stack for 6s. Stacks up to 10
+// times", from a follower's Spiral Strike as it inflicts Wilt. ASSUMED: at max while the follower has Wilt to inflict, none
+// without; Config "stealth stacks" sets it.
+void CalcContext::stealth() {
+    const bool wilts = std::ranges::find(build.externalAilments, "Wilt") != build.externalAilments.end();
+    const double most = 10.0 + base("MaxStealth"), stacks = std::clamp(cfg.varOr("stealth stacks", wilts ? most : 0.0), 0.0, most);
+    cfg.vars.try_emplace("stealth stacks", stacks);
+    if (stacks <= 0.0) return;
+    const std::string source = std::format("Stealth ({:g} stacks)", stacks);
+    db.add(builtin("MovementSpeed", ModType::Increased, 4.0 * stacks, source));
+    Mod recovery = builtin("CooldownRecoverySpeed", ModType::Increased, 4.0 * stacks, source);
+    recovery.requiredTags = bit(SkillTag::Mobility);
+    db.add(std::move(recovery));
+}
+
 // Repentance and Profane (tlidb hovers), buffs on the player.
 // Repentance: "+4% additional Erosion Damage (multiplies) for each stack of Repentance. Stacks up to 4 time(s). Lasts
 // 8s"; Portrait of a Fallen Saintess gives a stack whenever a Blessing is gained, and "+N Max Repentance Stacks" raises
@@ -378,6 +448,49 @@ void CalcContext::ferocity() {
 // Feline Stimulant's (owner, 2026-12-05: 0 for a build with no way to trigger its main skill, as GRosa2_Mana).
 // Escapist's Firepower Coverage throws bombs on its own: those throws trigger the Main Skill for Kitty Express (owner,
 // 2026-12-05, FUNKIE's Hammer of Ash), so its stacks stay at max.
+// Leap Attack (owner, 2026-12-23): the leap that consumes a Demolisher Charge gains its buff once for each enemy hit, 5 for an
+// Elite, and takes it itself; the leaps of the next 2 s have it too. ASSUMED: leaps inside the buff add no bonuses of their
+// own, and the 2 s take your Skill Effect Duration. The bonuses are increased, so the average over the leaps is exact; the
+// consuming leap always has them whole. The rate is the first pass's (until then every leap has them).
+void CalcContext::leapBuff() {
+    constexpr double kLeapBuffSeconds = 2.0;
+    const double damage = base("LeapBuffDamage"), area = base("LeapBuffArea"), interval = base("DemolisherInterval");
+    if (damage <= 0.0 || interval <= 0.0) return;
+    const double bonuses = std::min(base("LeapBuffMax"), cfg.varOr("enemy count", kEliteEnemyCount));
+    double share = 1.0;
+    if (castsPerSecond && *castsPerSecond > 0.0) {
+        const double consuming = demolisherShare(interval / demolisherSpeed(), 1.0 / *castsPerSecond, false, 0.0);
+        share = std::min(1.0, consuming * (1.0 + std::floor(characterDuration(kLeapBuffSeconds) * *castsPerSecond + 1e-9)));
+    }
+    auto give = [&](const char* stat, double value, bool consuming) {
+        Mod m = builtin(stat, ModType::Increased, value, "Leap Attack's buff");
+        m.skillScope = s.name;
+        if (consuming) m.conditions.push_back({"consuming demolisher charge"});
+        db.add(std::move(m));
+    };
+    give("Damage", damage * bonuses * share, false);
+    give("Damage", damage * bonuses * (1.0 - share), true);
+    give("SkillArea", area * bonuses * share, false);
+    r.breakdown.add("Buffs", std::format("Leap Attack's buff: {:g} bonuses (+{:g}% damage) on {:.0f}% of leaps", bonuses, damage * bonuses, share * 100.0));
+}
+
+// Valkyrie's Hymn (Valkyrie's Night Patrol; tlidb hover): "+4% additional Elemental Damage to Attack Skills for each stack of
+// Valkyrie's Hymn (multiplies). Stacks up to 4 time(s). Lasts 8s", a stack for every 2% Max Mana consumed. Sustained casts keep
+// it at max (owner, 2026-12-04, for its max-stack bonus); Config "valkyrie's hymn stacks" sets the count.
+void CalcContext::valkyriesHymn() {
+    if (base("ValkyriesHymnSource") <= 0.0 && !cfg.var("valkyrie's hymn stacks")) return;
+    constexpr double kHymnMax = 4.0, kHymnDamage = 4.0;
+    const double most = kHymnMax + base("MaxValkyriesHymn");
+    const double held = std::clamp(cfg.varOr("valkyrie's hymn stacks", most), 0.0, most);
+    cfg.vars["valkyrie's hymn stacks"] = held;
+    if (held <= 0.0) return;
+    Mod m = builtin("Damage", ModType::Additional, (std::pow(1.0 + kHymnDamage / 100.0, held) - 1.0) * 100.0, "Valkyrie's Hymn");
+    m.damageTypes = bit(DamageType::Fire) | bit(DamageType::Cold) | bit(DamageType::Lightning);
+    m.requiredTags = bit(SkillTag::Attack);
+    db.add(std::move(m));
+    r.breakdown.add("Buffs", std::format("Valkyrie's Hymn: {:g} of {:g} stacks", held, most));
+}
+
 void CalcContext::stackBuffs() {
     struct StackBuff {
         const char* source;
@@ -464,7 +577,7 @@ void CalcContext::auraBuffStacks() {
 void CalcContext::mysticSpread() {
     if (flagSet("MysticSpread")) {
         const double stacks = std::clamp(
-            cfg.varOr("mystic spread stacks", 1.0 + cfg.var("follower max spell burst").value_or(0.0)), 0.0, 4.0);
+            cfg.varOr("mystic spread stacks", 1.0 + cfg.var("follower max spell burst").value_or(0.0)), 0.0, 4.0 + base("MaxMysticSpread"));
         Mod m = builtin("Damage", ModType::Additional, (std::pow(1.14, stacks) - 1.0) * 100.0,
                         std::format("Mystic Spread ({:.2f} stacks, multiplying)", stacks));
         m.requiredTags = bit(SkillTag::Spell);
@@ -476,7 +589,7 @@ void CalcContext::mysticSpread() {
 // Terra ends and it is always up. A cast consumes all Terra Charge stacks; each adds the card's bonus ("+26% additional
 // damage for every Terra Charge consumed", the bonuses adding up) for that Terra's whole duration. Stacks restored
 // during one Terra: a restore takes base / (1 + Terra Charge Recovery Speed bonuses) (Kingly Armor sets the speed
-// instead). ASSUMED: the player recasts when the Terra ends, not when charges are full; skills with no stated
+// instead). The Terra is recast as it ends, or once its charges are full if later (owner, 2026-12-23); skills with no stated
 // duration (eruption skills) are recast at full charges. Config "terra charges consumed" sets the count.
 //
 // Selena (owner, 2026-10-28): Activation Medium: Terra recasts the Terra as soon as the charges are full, and builds

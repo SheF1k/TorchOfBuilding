@@ -1,6 +1,8 @@
 // Build tests: Synthetic Troops, Modules, Spirit Magi and the follower.
 #include "build_fixtures.h"
 
+#include "tob/MinionDefence.h"
+
 #include <optional>
 
 using namespace tob;
@@ -1168,4 +1170,468 @@ TEST_CASE("Summon Erosion Magus: Wicked (owner, 2026-12-07)") {
     const char* erosionLine = "+50% Minion Erosion Damage";
     CHECK(run("Summon Fire Magus", slot(nullptr), {erosionLine}).dps == Approx(run("Summon Fire Magus", slot(nullptr)).dps));
     CHECK(run("Summon Fire Magus", slot(wicked(none)), {erosionLine}).dps > fire.dps * 1.2);
+}
+
+TEST_CASE("Whisperwind Leaves: \"recently summoned Minions\" for 4 s after each summon (owner, 2026-12-23)") {
+    const char* damage = "+30% additional damage for recently summoned Minions";
+    auto dps = [](std::initializer_list<const char*> lines, double casts) {
+        nlohmann::json skill = {{"name", "Summon Machine Guard"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        const nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", "Summon Machine Guard"}, {"active", {skill}}}},
+                                      {"items", {ring}}, {"config", {{"vars", {{"troop skill casts per second", casts}}}}}};
+        const BuildState b = loadBuild(gameData(), build);
+        return std::pair{calculateMainSkillDps(b).dps, static_cast<double>(b.main.minions.troops)};
+    };
+    // Never resummoned: nothing. Resummoned within 4 s: all the time. Every 8 s: half of it.
+    CHECK(dps({damage}, 0.0).first == Approx(dps({}, 0.0).first));
+    const double troops = dps({}, 0.0).second;
+    REQUIRE(troops >= 1.0);
+    CHECK(dps({damage}, 5.0 * troops).first / dps({}, 5.0 * troops).first == Approx(1.3));
+    CHECK(dps({damage}, troops / 8.0).first / dps({}, troops / 8.0).first == Approx(1.15));
+    CHECK(dps({"+500 Critical Strike Rating for recently summoned Minions"}, 5.0 * troops).first > dps({}, 5.0 * troops).first);
+    // Charge Calling's troops explode within 1 s of each summon.
+    const char* calling = "Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s";
+    const char* atATime = "During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will "
+                          "activate Self-Destruct Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding "
+                          "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area";
+    CHECK(dps({calling, atATime, damage}, 0.25).first / dps({calling, atATime}, 0.25).first == Approx(1.3));
+}
+
+TEST_CASE("Troop supports naming one of the troop's skills: Glare, Spur and Dead Silence (2026-12-23)") {
+    auto run = [](const char* troop, const char* line, double command, bool calling = false) {
+        nlohmann::json skill = {{"name", troop}, {"level", 20}, {"supports", {nullptr, nullptr, {{"name", std::string(troop) + (std::string(troop) == "Summon Grim Phantom" ? ": Glare (Magnificent)" : ": Dead Silence (Noble)")}, {"stars", 1}, {"lines", {line}}}}}};
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", nlohmann::json::array()}};
+        if (calling) {
+            ring["lines"].push_back("Allows you to click the Trait Skill to gain Charge Calling for 6 s. Cooldown: 6 s");
+            ring["lines"].push_back("During Charge Calling, Synthetic Troop Minions summoned at a time +1 . All Synthetic Troop Minions will "
+                                    "activate Self-Destruct Protocol and Charge at the enemy in the next 1 s, self-destructing upon colliding "
+                                    "with an enemy or being defeated to deal Physical Attack Damage to enemies within the area");
+        }
+        const nlohmann::json build = {{"name", "troops"}, {"skills", {{"main", troop}, {"active", {skill}}}}, {"items", {ring}},
+                                      {"config", {{"vars", {{"command", command}, {"troop skill casts per second", 0.5}}}}}};
+        return calculateMainSkillDps(loadBuild(gameData(), build)).dps;
+    };
+    const char* phantom = "Summon Grim Phantom";
+    const char* none = "+0% additional damage for Minions summoned by the supported skill";
+    const char* glare = "For every 4 time(s) a Minion summoned by the supported skill casts High Energy Beam, +3% additional damage for that cast for every "
+                        "1 Command the character has, stacking up to 50 time(s)";
+    const char* spur = "+80% additional damage for the Destructive Light Cannon cast by Minions summoned by the supported skill when having at least 30 Command";
+    CHECK(run(phantom, glare, 0.0) == Approx(run(phantom, none, 0.0)));
+    // Both skills' parts: the Beam's share b gains 40 x 3% / 4 = 30%, the Cannon's 80%.
+    const double plain = run(phantom, none, 40.0), beam = run(phantom, glare, 40.0) / plain - 1.0, cannon = run(phantom, spur, 40.0) / plain - 1.0;
+    CHECK(beam > 0.0);
+    CHECK(cannon > 0.0);
+    CHECK(beam / 0.3 + cannon / 0.8 == Approx(1.0));
+    CHECK(run(phantom, spur, 20.0) == Approx(run(phantom, none, 20.0)));
+    // Past 50 Command Glare's bonus stops.
+    CHECK((run(phantom, glare, 80.0) / run(phantom, none, 80.0) - 1.0) / 0.375 == Approx(beam / 0.3));
+    const char* silence = "+50% additional damage dealt to enemies in the center of Self-Destruct Protocol activated by Minions summoned by the supported skill";
+    CHECK(run("Summon Machine Guard", silence, 0.0, true) / run("Summon Machine Guard", none, 0.0, true) == Approx(1.5));
+}
+
+namespace {
+// `skill` (at Lv. 20) with ring lines, Config vars and other active skills, on the attack fixture's axe.
+SkillDpsResult minionRun(const char* skill, std::initializer_list<const char*> ring, const nlohmann::json& vars = nlohmann::json::object(),
+                         const nlohmann::json& others = nlohmann::json::array()) {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = skill;
+    build["skills"]["active"] = nlohmann::json::array({{{"name", skill}, {"level", 20}}});
+    for (const auto& o : others) build["skills"]["active"].push_back(o);
+    nlohmann::json lines = nlohmann::json::array();
+    for (const char* l : ring) lines.push_back(l);
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+    if (!vars.empty()) build["config"]["vars"] = vars;
+    return calculateMainSkillDps(loadBuild(gameData(), build));
+}
+std::string troopLine(const SkillDpsResult& r, const std::string& text) {
+    const auto at = r.breakdown.sections.find("Troops");
+    if (at != r.breakdown.sections.end())
+        for (const std::string& l : at->second)
+            if (l.find(text) != std::string::npos) return l;
+    return {};
+}
+nlohmann::json growth(double g) { return {{"spirit magus growth", g}}; }
+const char* const kNourishment = "Nourishment: When using a skill, +30% additional damage dealt by this skill. Lasts 15 s and stacks up to 10 time(s).";
+const char* const kNourishes = "Grants 4 stack(s) of Nourishment to all Spirit Magi when using Trait Skills. Cooldown: 0.1 s";   // 10 stacks held
+}   // namespace
+
+// The owner's rulings of 2026-12-23.
+TEST_CASE("Spirit Magi: the stacks their hits build, and the rating on the dummy (owner, 2026-12-23)") {
+    // Rock Blast at Stage 3: the dummy is 5 enemies within 8 m, so 5 x 3.5%; Config "enemy count" 1 is one.
+    const char* enhanced = "+100% chance for Spirit Magi to use an Enhanced Skill";
+    auto rock = [&](double g, double enemies) {
+        nlohmann::json vars = growth(g);
+        vars["enemy count"] = enemies;
+        return minionRun("Summon Rock Magus", {enhanced}, vars).dps;
+    };
+    CHECK(rock(300.0, 1.0) / rock(200.0, 1.0) == Approx(1.035));
+    CHECK(minionRun("Summon Rock Magus", {enhanced}, growth(300.0)).dps == Approx(rock(300.0, 5.0)));
+
+    // Permafrost Cast: +1% per 3 of the rating on the dummy; its own Frostbite is there from Stage 2, at the base rating of 10.
+    CHECK(minionRun("Summon Frost Magus", {enhanced}, growth(200.0)).frostbiteRating == Approx(10.0));
+    CHECK(minionRun("Summon Frost Magus", {enhanced}, growth(100.0)).frostbiteRating == Approx(0.0));
+    auto frost = [&](double g, double rating) {
+        nlohmann::json vars = growth(g);
+        vars["frostbite rating"] = rating;
+        return minionRun("Summon Frost Magus", {enhanced}, vars).dps;
+    };
+    const double at0 = frost(300.0, 0.0), at30 = frost(300.0, 30.0), at90 = frost(300.0, 90.0);
+    CHECK(at30 > at0);
+    CHECK((at90 - at0) / (at30 - at0) == Approx(3.0));
+    CHECK(frost(200.0, 90.0) == Approx(frost(200.0, 0.0)));
+
+    // Blazing Spin at Stage 4: a stack a hit for 2 s, at most 15, while the skill is up.
+    const SkillDpsResult fire = minionRun("Summon Fire Magus", {}, growth(400.0));
+    CHECK_FALSE(troopLine(fire, "Blazing Spin: ").empty());
+    CHECK_FALSE(troopLine(fire, "(CritDamage)").empty());
+    CHECK(troopLine(minionRun("Summon Fire Magus", {}, growth(300.0)), "(CritDamage)").empty());
+    // Bleak Grass at Stage 3: 4% a stack, multiplying, at most 4 stacks: +17%.
+    CHECK(troopLine(minionRun("Summon Erosion Magus", {enhanced}, growth(200.0)), "stacks held on average").empty());
+    const SkillDpsResult most = minionRun("Summon Erosion Magus", {enhanced}, growth(300.0));
+    CHECK(most.erosionTakenFromMinions == Approx((std::pow(1.04, 4.0) - 1.0) * 100.0).epsilon(0.02));
+    const double some = minionRun("Summon Erosion Magus", {}, growth(300.0)).erosionTakenFromMinions;
+    CHECK(some > 0.0);
+    CHECK(some < most.erosionTakenFromMinions);
+}
+
+TEST_CASE("Nature's Party: Nourishment's base effects by Magus (Iris's revived memory)") {
+    auto ratio = [](const char* magus, const char* line) {
+        return minionRun(magus, {kNourishment, kNourishes, line}, growth(200.0)).dps / minionRun(magus, {kNourishment, kNourishes}, growth(200.0)).dps;
+    };
+    // Thunder: Numbed on the dummy (+5% Lightning taken) and +2% a stack, 10 held.
+    CHECK(ratio("Summon Thunder Magus", "Thunder Magus: Inflicts Numbed on hit. Interval: 0.2s. +2% additional Lightning Damage dealt to Numbed enemies per Nourishment stack") ==
+          Approx(1.05 * 1.2));
+    CHECK(ratio("Summon Erosion Magus", "Erosion Magus: Inflicts Deterioration on hit") > 1.5);
+    CHECK(ratio("Summon Erosion Magus", "Erosion Magus: Inflicts Deterioration on hit") <= 1.6 + 1e-9);
+    const char* fire = "Fire Magus: +9% additional Critical Strike Damage and -20% Critical Strike Rating per Nourishment stack";
+    const SkillDpsResult burning = minionRun("Summon Fire Magus", {kNourishment, kNourishes, fire}, growth(200.0));
+    const SkillDpsResult plain = minionRun("Summon Fire Magus", {kNourishment, kNourishes}, growth(200.0));
+    CHECK(burning.critMultiplier == Approx(plain.critMultiplier * 1.9));
+    CHECK(burning.critChance < plain.critChance);
+    // Frost: +5 Max Frostbite Rating a stack on the base 10.
+    CHECK(minionRun("Summon Frost Magus", {kNourishment, kNourishes, "Frost Magus: Restores 5% of Missing Life and Energy Shield to you on hit. Interval: 0.2s. "
+                                           "+5 Max Frostbite Rating per Nourishment stack"}, growth(200.0)).frostbiteRating == Approx(60.0));
+    // Rock: 0.05% of 20000 Armor is 10 Physical Damage a stack; capped at 70.
+    const char* rock = "Rock Magus: Transfers 20% of damage taken to this Minion, and adds Physical Damage equal to 0.05% of Armor per Nourishment stack, up "
+                       "to 70 Physical Damage per stack";
+    auto armored = [&](const char* armor) {
+        return minionRun("Summon Rock Magus", {kNourishment, kNourishes, armor, rock}, growth(200.0)).dps /
+               minionRun("Summon Rock Magus", {kNourishment, kNourishes, armor}, growth(200.0)).dps;
+    };
+    const double little = armored("+20000 Armor"), capped = armored("+400000 Armor");
+    CHECK(little > 1.0);
+    CHECK((capped - 1.0) / (little - 1.0) == Approx(7.0).epsilon(0.03));
+    CHECK(armored("+800000 Armor") == Approx(capped));
+}
+
+TEST_CASE("Nourishing Spring Rain: Synthetic Troops by the Magi's Growth, and Nourished too (owner, 2026-12-23)") {
+    const nlohmann::json magus = nlohmann::json::array({{{"name", "Summon Rock Magus"}, {"level", 20}}});
+    const char* line = "When Spirit Magi are present, +5% additional damage for Synthetic Troop Minions for every 10 Growth, up to +300%";
+    const char* troop = "Summon Spider Tank";
+    const double plain = minionRun(troop, {}, {}, magus).dps;
+    REQUIRE(plain > 0.0);
+    CHECK(minionRun(troop, {line}, {}, magus).dps / plain == Approx(1.5));   // the Magi's 100
+    CHECK(minionRun(troop, {line, "+900 initial Growth for Spirit Magi"}, {}, magus).dps / plain == Approx(4.0));
+    CHECK(minionRun(troop, {line}).dps == Approx(minionRun(troop, {}).dps));   // no Magus, no Growth
+    const char* nourished = "Nourishment can be applied to Synthetic Troop Minions";
+    CHECK(minionRun(troop, {kNourishment, kNourishes, nourished}, {}, magus).dps / plain == Approx(1.3));
+    CHECK(minionRun(troop, {kNourishment, kNourishes}, {}, magus).dps == Approx(plain));
+}
+
+TEST_CASE("Machine's Joy: your own hits raise Overload, reset by the Trait Skill; Firebird: a stack a cast (owner, 2026-12-23)") {
+    const char* calling = "Within 4 s after a Summon Skill is cast, all your Minions will gain Overload. Cooldown: 12 s";
+    const char* grants = "Overload grants +60% additional damage";
+    const char* joy = "[Machine's Joy] +3% additional Overload Effect on hit. Stacks up to 30 time(s) (multiplies). Removes all stacks when casting a Trait Skill";
+    auto run = [&](double hits) {
+        return minionRun("Summon Spider Tank", {calling, grants, joy}, {{"your hits per second", hits}, {"other summon skill casts per second", 0.2}});
+    };
+    CHECK(troopLine(run(0.0), "Machine's Joy").empty());
+    CHECK(run(10.0).dps > run(2.0).dps);
+    CHECK(run(2.0).dps > run(0.0).dps);
+    CHECK(troopLine(run(100000.0), "Machine's Joy").find("x2.4") != std::string::npos);   // 1.03^30 = 2.427
+    const std::string bird = troopLine(minionRun("Module: Goblin Priest", {}), "Firebird: 0");
+    INFO(bird);
+    CHECK(bird.find("(GainAs)") != std::string::npos);
+}
+
+TEST_CASE("Calibrate counts your hits of the last 2 s, up to 15; Fury Program needs a Minion on Low Life") {
+    const char* calibrate = "For each hit the summoner landed in the last 2 s, +7% additional damage for Minions summoned by the supported skill. Stacks up to 15 time(s)";
+    auto run = [&](const char* line, double hits) { return minionRun("Summon Spider Tank", {line}, {{"your hits per second", hits}}).dps; };
+    const double plain = run("+0% additional Minion Damage", 0.0);
+    CHECK(run(calibrate, 0.0) / plain == Approx(1.0));
+    CHECK(run(calibrate, 2.0) / plain == Approx(1.28));
+    CHECK(run(calibrate, 50.0) / plain == Approx(2.05));
+    // Worked out from the skills ticked for Full DPS.
+    const nlohmann::json strike = nlohmann::json::array({{{"name", "Moon Strike"}, {"level", 20}, {"full_dps", true}}});
+    CHECK(minionRun("Summon Spider Tank", {calibrate}, {}, strike).dps > plain);
+    const char* fury = "+25% additional damage when a Minion summoned by this skill is at Low Life";
+    CHECK(run(fury, 0.0) / plain == Approx(1.0));
+    const ParseResult p = parseModLine(fury);
+    REQUIRE(p.mods.size() == 1);
+    CHECK(p.mods[0].conditions.at(0).flag == "minion at low life");
+}
+
+TEST_CASE("Other slotted skills: Bleak Grass' Erosion taken reaches yours, your ticked skills' hits feed Machine's Joy (owner, 2026-12-23)") {
+    const nlohmann::json erosion = nlohmann::json::array({{{"name", "Summon Erosion Magus"}, {"level", 20}}});
+    const char* toErosion = "Converts 100% of Physical Damage to Erosion Damage";
+    const double low = minionRun("Moon Strike", {toErosion}, growth(200.0), erosion).dps, high = minionRun("Moon Strike", {toErosion}, growth(300.0), erosion).dps;
+    REQUIRE(low > 0.0);
+    CHECK(high > low * 1.02);
+    CHECK(high < low * std::pow(1.04, 4.0) + 1e-6);
+    CHECK(minionRun("Moon Strike", {}, growth(300.0), erosion).dps == Approx(minionRun("Moon Strike", {}, growth(200.0), erosion).dps));   // Physical
+    const char* joy = "[Machine's Joy] +3% additional Overload Effect on hit. Stacks up to 30 time(s) (multiplies). Removes all stacks when casting a Trait Skill";
+    auto text = [&](bool ticked) {
+        const nlohmann::json strike = nlohmann::json::array({{{"name", "Moon Strike"}, {"level", 20}, {"full_dps", ticked}}});
+        return troopLine(minionRun("Summon Spider Tank", {"Within 4 s after a Summon Skill is cast, all your Minions will gain Overload. Cooldown: 12 s",
+                                                          "Overload grants +60% additional damage", joy}, {{"other summon skill casts per second", 0.2}}, strike),
+                         "Machine's Joy");
+    };
+    CHECK(text(false).empty());
+    CHECK_FALSE(text(true).empty());
+}
+
+TEST_CASE("Origin of Thunder gains an additional effect: yours and your Minions', while you have that Origin (2026-12-25)") {
+    const char* line = "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions";
+    // Chain Lightning with a Magus in a passive slot; `extra` on the gloves.
+    auto run = [](const char* main, const char* magus, std::vector<std::string> extra, nlohmann::json supports = nlohmann::json::array()) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = main;
+        build["skills"]["active"] = {{{"name", main}, {"level", 20}, {"supports", nlohmann::json::array()}}};
+        if (*magus) build["skills"]["passive"] = {{{"name", magus}, {"level", 20}, {"supports", supports}}};
+        build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"}, {"lines", extra}});
+        const BuildState b = loadBuild(gameData(), build);
+        for (const LineReport& l : b.lines)
+            if (l.line.starts_with("Origin of")) CHECK(l.ok);
+        return calculateMainSkillDps(b);
+    };
+    const char* bolt = "Chain Lightning";
+    const double base = run(bolt, "Summon Thunder Magus", {}).hitDps;
+    REQUIRE(base > 0.0);
+    CHECK(run(bolt, "Summon Thunder Magus", {line}).hitDps == Approx(base * 1.12));
+    // Without Origin of Thunder it does nothing.
+    CHECK(run(bolt, "", {line}).hitDps == Approx(run(bolt, "", {}).hitDps));
+    CHECK(run(bolt, "Summon Fire Magus", {line}).hitDps == Approx(run(bolt, "Summon Fire Magus", {}).hitDps));
+    // Other damage types are not raised.
+    CHECK(run(bolt, "Summon Fire Magus", {"Origin of Fire gains an additional effect: +12% additional Fire Damage for you and your Minions"}).hitDps ==
+          Approx(run(bolt, "Summon Fire Magus", {}).hitDps));
+    // Scaled as the Origin is: by all Origin Effect, and by the summon's own supports.
+    const char* effect = "+100% Origin of Spirit Magus Effect";
+    CHECK(run(bolt, "Summon Thunder Magus", {line, effect}).hitDps == Approx(run(bolt, "Summon Thunder Magus", {effect}).hitDps * 1.24));
+    const nlohmann::json superpower = {{{"name", "Precise: Superpower"}, {"level", 20}, {"lines", {"+50% Origin of Spirit Magus effect for the supported skill"}}}};
+    const double with = run(bolt, "Summon Thunder Magus", {line}, superpower).hitDps / run(bolt, "Summon Thunder Magus", {}, superpower).hitDps;
+    CHECK(with > 1.12);
+    // The Magus' own Lightning hits take it too, once.
+    const double magus = run("Summon Thunder Magus", "", {}).dps;
+    REQUIRE(magus > 0.0);
+    CHECK(run("Summon Thunder Magus", "Summon Thunder Magus", {line}).dps == Approx(run("Summon Thunder Magus", "Summon Thunder Magus", {}).dps * 1.12));
+}
+
+TEST_CASE("Minions' own Life and defences") {
+    const GameData& data = gameData();
+    auto summon = [](const char* name, int level = 20, std::vector<std::string> supports = {}) {
+        nlohmann::json skill = {{"name", name}, {"level", level}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) skill["supports"].push_back({{"name", s}, {"level", 20}});
+        return skill;
+    };
+    auto load = [&](std::vector<nlohmann::json> active, std::vector<std::string> lines = {}, nlohmann::json config = nlohmann::json::object(),
+                    std::vector<nlohmann::json> passive = {}) {
+        return loadBuild(data, {{"skills", {{"main", active[0]["name"]}, {"active", active}, {"passive", passive}}},
+                                {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                {"config", config}});
+    };
+    auto of = [](const BuildState& b, std::size_t i = 0) { return minionDefences(b, calculateDefences(b)).at(i); };
+    enum { Physical, Fire, Cold, Lightning, Erosion };
+    const nlohmann::json guard = summon("Summon Machine Guard");
+
+    // tlidb's table: 1,500 Life, 39,130 Armor (60% against a level 90 enemy), 60% to every resistance; no Regeneration.
+    const MinionDefences plain = of(load({guard}));
+    CHECK(plain.skill == "Summon Machine Guard");
+    CHECK(plain.count == 4);
+    CHECK(plain.maxLife == 1500.0);
+    CHECK(plain.armorReduction == Approx(0.6).epsilon(0.001));
+    CHECK(plain.fire.effective == 60.0);
+    CHECK(plain.types[Physical].maxHit == Approx(1500 / 0.4).epsilon(0.001));
+    CHECK(plain.types[Fire].maxHit == Approx(1500 / (0.4 * (1 - 0.36))).epsilon(0.001));
+    CHECK(plain.types[Fire].dot == Approx(1500 / 0.4));
+    CHECK(plain.types[Fire].maxCritHit == Approx(plain.types[Fire].maxHit / 1.5));
+    CHECK(plain.lifePerSecond == 0.0);
+    // Levels past 20 give Armor, not Life: the 80% cap at Lv. 30. A Spirit Magus has three times the Life, and regenerates 4%.
+    const MinionDefences high = of(load({summon("Summon Machine Guard", 30)}));
+    CHECK(high.maxLife == 1500.0);
+    CHECK(high.armorReduction == Approx(0.8).epsilon(0.0001));
+    const MinionDefences magus = of(load({guard}, {}, nlohmann::json::object(), {summon("Summon Frost Magus")}), 1);
+    CHECK(magus.magus);
+    CHECK(magus.maxLife == 4500.0);
+    CHECK(magus.lifePerSecond == Approx(180.0));
+
+    // Only lines that name Minions reach them, each kind its own.
+    auto with = [&](std::string line) { return of(load({guard}, {std::move(line)})); };
+    CHECK(with("+50% Max Life").maxLife == 1500.0);
+    CHECK(with("+50% Armor").armor == plain.armor);
+    CHECK(with("-20% additional damage taken").types[Fire].maxHit == Approx(plain.types[Fire].maxHit));
+    CHECK(with("+20% Minion Max Life").maxLife == Approx(1800.0));
+    CHECK(with("-90% additional damage taken by Minions").types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 10));
+    CHECK(with("-40% additional damage taken by Synthetic Troop Minions").types[Cold].maxHit == Approx(plain.types[Cold].maxHit / 0.6));
+    CHECK(with("-80% additional damage taken by Spirit Magi").types[Cold].maxHit == Approx(plain.types[Cold].maxHit));
+    CHECK(std::isinf(with("Minions are immune to Fire Damage").types[Fire].maxHit));
+    CHECK(with("Minions are immune to Fire Damage").types[Cold].maxHit == Approx(plain.types[Cold].maxHit));
+    CHECK(with("Adds 14% of Max Life to Minion Energy Shield").maxEnergyShield == Approx(210.0));
+    CHECK(with("3% Minion Life Regeneration per second").lifePerSecond == Approx(45.0));
+    const MinionDefences resisting = with("+20% Minion Elemental Resistance");   // past the 60% max: no use
+    CHECK(resisting.fire.total == 80.0);
+    CHECK(resisting.fire.effective == 60.0);
+    // None of them is yours.
+    const Defences yours = calculateDefences(load({guard}, {"-90% additional damage taken by Minions", "+20% Minion Elemental Resistance", "Adds 14% of Max Life to Minion Energy Shield"}));
+    CHECK(yours.fire.total == calculateDefences(load({guard})).fire.total);
+    CHECK(yours.maxEnergyShield == 0.0);
+    CHECK(yours.fireEhp.maxHit == Approx(calculateDefences(load({guard})).fireEhp.maxHit));
+
+    // Command: -2% additional damage taken a point; Bond: -50% a stack; each multiplies (owner, 2026-12-25).
+    const nlohmann::json command = {{"vars", {{"command", 30}}}};
+    CHECK(of(load({guard}, {}, command)).types[Physical].maxHit == Approx(plain.types[Physical].maxHit / std::pow(0.98, 30)));
+    CHECK(of(load({guard}, {}, {{"vars", {{"stack of bond", 3}}}, {"flags", {"having bond"}}})).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 8));
+
+    // Supports, for their own skill's Minions only, on a skill that is not the main one too.
+    const BuildState two = load({guard, summon("Summon Spider Tank", 20, {"Defense Form"})});
+    CHECK(of(two, 0).maxLife == 1500.0);
+    CHECK(of(two, 1).maxLife == Approx(1500 * 1.1475));
+    CHECK(of(two, 1).types[Physical].maxHit == Approx(plain.types[Physical].maxHit * 1.1475 / 0.855));
+    nlohmann::json field = guard;
+    field["supports"] = {{{"name", "Synthetic Troop: Force Field (Magnificent)"}, {"stars", 1},
+                          {"lines", {"+90% Max Life as Energy Shield for Minions summoned by the supported skill when having at least 30 Command"}}}};
+    CHECK(of(load({field}, {}, command)).maxEnergyShield == Approx(1350.0));
+    CHECK(of(load({field})).maxEnergyShield == 0.0);
+}
+
+TEST_CASE("Minions' Life and Armor in their damage") {
+    const GameData& data = gameData();
+    // Peril of Synthetic Troops: shares of your own Max Life and Energy Shield on their base.
+    nlohmann::json build = {{"skills", {{"main", "Summon Machine Guard"}, {"active", {{{"name", "Summon Machine Guard"}}}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"},
+                                        {"lines", {"+1000 Max Energy Shield", "[Peril of Synthetic Troops] Adds 9% of the player's Max Life to the Base Life of Synthetic Troop Minions",
+                                                   "Adds 6% of the player's Max Energy Shield to the Base Energy Shield of Synthetic Troop", "+20% Minion Max Life"}}}}}};
+    const BuildState peril = loadBuild(data, build);
+    CHECK(peril.config.varOr("synthetic troop max life", 0.0) == Approx((1500 + 0.09 * calculateDefences(peril).maxLife) * 1.2));
+    CHECK(peril.config.varOr("synthetic troop max energy shield", 0.0) == Approx(60.0));
+
+    // Stone Refinement: +1% damage for every 2300 Armor the Magus has, your Armor bonuses on it as well (a line its card always gives).
+    auto rock = [&](std::vector<std::string> lines, std::vector<std::string> gear) {
+        nlohmann::json skill = {{"name", "Summon Rock Magus"}, {"level", 20},
+                                {"supports", {{{"name", "Summon Rock Magus: Stone Refinement (Noble)"}, {"stars", 1}, {"lines", lines}}}}};
+        nlohmann::json b = {{"skills", {{"main", "Summon Rock Magus"}, {"active", {skill}}}},
+                            {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", gear}}}}};
+        return calculateMainSkillDps(loadBuild(data, b)).uncappedDps;
+    };
+    const std::string shared = "100% of the bonus and additional bonus to the Summoner's Armor is also applied to Minions summoned by the supported skill",
+                      damage = "+1% additional damage for Minions summoned by the supported skill for every 2300 Armor they have, up to 75%";
+    const double none = rock({shared}, {});
+    REQUIRE(none > 0.0);
+    CHECK(rock({shared, damage}, {}) == Approx(none * (1 + std::floor(39130 / 2300.0) / 100)).epsilon(0.001));
+    CHECK(rock({shared, damage}, {"+100% Armor"}) == Approx(none * (1 + std::floor(2 * 39130 / 2300.0) / 100)).epsilon(0.001));
+}
+
+TEST_CASE("What costs Minions Life: Friend Nemesis, and Mind Control: Enthrall with its damage for each one") {
+    auto run = [](std::vector<std::string> lines, double hitEvery) {
+        const BuildState b = loadBuild(gameData(), {{"skills", {{"main", "Summon Machine Guard"}, {"active", {{{"name", "Summon Machine Guard"}, {"level", 20}}}},
+                                                                {"passive", {{{"name", "Summon Frost Magus"}, {"level", 20}}}}}},
+                                                    {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}},
+                                                    {"config", {{"vars", {{"seconds between enemy hits", hitEvery}}}}}});
+        return minionDefences(b, calculateDefences(b));
+    };
+    const std::string takes = "Spirit Magi take 1000 Secondary Physical Damage when they are not at Full Life. Interval: 0.5 s.",
+                      removes = "When taking damage, removes (10–20)% Max Life from Spirit Magi. Interval: 0.2 s";
+    const auto taken = run({takes}, 0);
+    REQUIRE(taken.size() == 2);
+    CHECK(taken[0].lifeLostPerSecond == 0.0);   // a Synthetic Troop
+    CHECK(taken[1].lifeLostPerSecond == Approx(2000 * taken[1].types[0].taken));
+    CHECK(run({removes}, 0)[1].lifeLostPerSecond == 0.0);
+    CHECK(run({removes}, 1)[1].lifeLostPerSecond == Approx(0.2 * 4500));
+    CHECK(run({removes}, 0.15)[1].lifeLostPerSecond == Approx(0.2 * 4500 / 0.3));   // each second hit
+
+    auto mind = [](bool enthrall, bool guard, double linked = -1.0) {
+        nlohmann::json skill = {{"name", "Mind Control"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        if (enthrall)
+            skill["supports"].push_back({{"name", "Mind Control: Enthrall (Noble)"}, {"lines", {"The supported skill links to your own Minions whenever possible, removing 10% of Minions' Life per second. "
+                                                                                               "This skill deals +(13–14)% additional damage to enemies for every Minion it is linked to, up to 6 Minions"}}});
+        nlohmann::json active = nlohmann::json::array({skill});
+        if (guard) active.push_back({{"name", "Summon Machine Guard"}, {"level", 20}});
+        nlohmann::json build = {{"skills", {{"main", "Mind Control"}, {"active", active}}}};
+        if (linked >= 0.0) build["config"]["vars"]["minions linked"] = linked;
+        return loadBuild(gameData(), build);
+    };
+    const BuildState four = mind(true, true);
+    CHECK(minionDefences(four, calculateDefences(four)).at(0).lifeLostPerSecond == Approx(150.0));
+    CHECK(minionDefences(mind(false, true), calculateDefences(mind(false, true))).at(0).lifeLostPerSecond == 0.0);
+    auto dps = [&](double linked) { return calculateMainSkillDps(mind(true, true, linked)).dps; };
+    CHECK(calculateMainSkillDps(four).dps / dps(0) == Approx(1 + 4 * 0.14));   // Machine Guards: 4
+    CHECK(dps(9) / dps(0) == Approx(1 + 6 * 0.14));
+    CHECK(calculateMainSkillDps(mind(true, false)).dps == Approx(dps(0)));
+}
+
+TEST_CASE("Minions' Block, Regain and Life while they have Overload") {
+    auto load = [](nlohmann::json active, std::vector<std::string> lines = {}, nlohmann::json passive = nlohmann::json::array(), nlohmann::json config = nlohmann::json::object()) {
+        return loadBuild(gameData(), {{"skills", {{"main", active["name"]}, {"active", {active}}, {"passive", passive}}},
+                                      {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}, {"config", config}});
+    };
+    auto of = [](const BuildState& b) { return minionDefences(b, calculateDefences(b)).at(0); };
+    nlohmann::json module = {{"name", "Module: Ratlin Stormer Captain"}, {"level", 20}};
+    const MinionDefences plain = of(load(module));
+    CHECK(plain.block == 0.0);
+    CHECK(plain.regainPerSecond == 0.0);
+    // Block Protocol: every hit blocked, 30% off it; damage over time is not.
+    module["module_affixes"] = {"Block Protocol"};
+    const MinionDefences blocks = of(load(module));
+    CHECK(blocks.block == 100.0);
+    CHECK(blocks.types[1].maxHit == Approx(plain.types[1].maxHit / 0.7));
+    CHECK(blocks.types[1].dot == Approx(plain.types[1].dot));
+    // Restoration Protocol: 10% of what is missing each 0.5 s.
+    module["module_affixes"] = {"Restoration Protocol"};
+    CHECK(of(load(module)).regainPerSecond == Approx(0.1 * (plain.maxLife + plain.maxEnergyShield) / 2 / 0.5));
+    // Nurturing Breeze: your Regain bonuses, twice, on the Magus you are Merged with only.
+    const nlohmann::json magus = {{"name", "Summon Rock Magus"}, {"level", 20}};
+    const std::string merge = "Merges with Spirit Magi after casting the Trait Skill, entering the Vigilant state. Merged Spirit Magi gain 5 stack(s) of "
+                              "Breeze. Casting the Trait Skill again will remove the Vigilant state";
+    const std::vector<std::string> regain = {"+4% Life Regain and Energy Shield Regain", "-20% additional Life Regain Interval",
+                                             "200% of the bonus and additional bonus to Life Regain, Shield Regain, Life Regain Interval, and Shield Regain Interval is also applied to Merged Spirit Magi"};
+    CHECK(of(load(magus, regain)).regainPerSecond == 0.0);
+    std::vector<std::string> merged = regain;
+    merged.push_back(merge);
+    const MinionDefences rock = of(load(magus, merged));
+    CHECK(rock.regainPerSecond == Approx(0.08 * rock.maxLife / 2 / (0.5 * 0.6)));
+
+    // Self-Reconstruct: 1% a second for every 5 Command, for the share of the time Overload is up.
+    const nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}};
+    std::vector<std::string> overload = {"Minions with Overload regenerate 1% Max Life per second for every 5 Command owned", "Overload grants +60% additional damage"};
+    auto regen = [&](double command, double up) {
+        const BuildState b = load(guard, overload, nlohmann::json::array(), {{"vars", {{"command", command}, {"overload up", up}}}});
+        return minionDefences(b, calculateMainSkillDps(b).defences).at(0).lifePerSecond;
+    };
+    CHECK(regen(50, 1) == Approx(0.10 * 1500));
+    CHECK(regen(50, 0.5) == Approx(0.05 * 1500));
+    CHECK(regen(50, 0) == 0.0);
+}
+
+TEST_CASE("Damage transferred to a Minion: the hit on you that kills it") {
+    auto run = [](std::vector<std::string> lines, std::vector<std::string> supports = {}) {
+        nlohmann::json guard = {{"name", "Summon Machine Guard"}, {"level", 20}}, magus = {{"name", "Summon Frost Magus"}, {"level", 20}, {"supports", nlohmann::json::array()}};
+        for (const std::string& s : supports) magus["supports"].push_back({{"name", s}, {"level", 20}});
+        const BuildState b = loadBuild(gameData(), {{"skills", {{"main", "Summon Machine Guard"}, {"active", {guard}}, {"passive", {magus}}}},
+                                                    {"items", {{{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}}}}});
+        const Defences d = calculateDefences(b);
+        return std::pair{d, minionDefences(b, d)};
+    };
+    const std::string tenth = "10% of damage taken is transferred to a random Minion";
+    CHECK(std::isinf(run({}).second[0].yourHit[1]));
+    // A tenth of what your mitigation leaves, off 1,500 Life or a Magus' 4,500; what lowers the Minion's own hits does not help.
+    const auto [d, minions] = run({tenth, "-50% additional damage taken by Minions"});
+    REQUIRE(minions.size() == 2);
+    const double before = d.fireEhp.taken / 0.9;
+    CHECK(minions[0].yourHit[1] == Approx(1500 / (0.1 * before)));
+    CHECK(minions[1].yourHit[1] == Approx(4500 / (0.1 * before)));
+    // Protection Field: to its own skill's Minions, on top of the other line.
+    const auto [field, both] = run({tenth}, {"Protection Field"});
+    REQUIRE(field.toMinion > 0.1);
+    CHECK(both[0].transferred == Approx(0.1));
+    CHECK(both[1].transferred == Approx(field.toMinion));
 }

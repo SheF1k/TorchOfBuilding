@@ -23,7 +23,8 @@ void CalcContext::channelling() {
     const double baseMaxChannel = base("BaseMaxChanneledStacks") > 0.0 ? base("BaseMaxChanneledStacks") : 5.0;
     maxChannel = channelled ? baseMaxChannel + base("MaxChanneledStacks") : 0.0;
     // Min is capped at Max - 1; the rest is excess (owner: +5 Min with Max 5 is 1 excess), read by "excess stack" lines.
-    const double rawMinChannel = channelled ? std::max(0.0, base("MinChanneledStacks")) : 0.0;
+    // Charged Pummel: Connected: the Max bonus is the Min bonus too, and the skill takes no other.
+    const double rawMinChannel = channelled ? std::max(0.0, base(flagSet("MaxChannelBonusToMin") ? "MaxChanneledStacks" : "MinChanneledStacks")) : 0.0;
     const double minChannel = std::min(rawMinChannel, std::max(0.0, maxChannel - 1.0));
     cfg.vars["excess min channeled stacks"] = rawMinChannel - minChannel;
     // Immolate (owner, 2026-12-05): a Beam that keeps its stacks at max, like any kept-stack skill.
@@ -182,6 +183,19 @@ double CalcContext::waveGap() {
     return std::ceil(kBaseWaveGap / drop * interval * kDummyFramesPerSecond - 1e-9) / kDummyFramesPerSecond;
 }
 
+// Howling Gale: Rapid Sweep (its card): "+4.3% additional damage for every 1s the Gale of the skill lasts. Stacks up to 10",
+// lost only with channeled stacks. A Gale held at max channeled stacks on the dummy never ends, so the stacks are at their
+// most; a Cold Start builds them up. Config "gale seconds" sets the seconds.
+void CalcContext::galeSeconds() {
+    double most = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.per && m.per->var == "gale seconds" && (m.skillScope.empty() || m.skillScope == s.name)) most = std::max(most, m.per->maxSteps.value_or(0.0));
+    if (most <= 0.0) return;
+    const double held = std::clamp(cfg.vars.try_emplace("gale seconds", most).first->second, 0.0, most);
+    r.coldRamps.push_back({"gale seconds", "Rapid Sweep", held, most, 1.0, 1.0});
+    r.breakdown.add("Channelling", std::format("Rapid Sweep: {:g} of {:g} stacks", held, most));
+}
+
 // --- Channelled spells (owner, 2026-10-27) ----------------------------------------------------------
 // Rounds come at cast speed and still count as casts; some skills hit at their own rate instead:
 // - Thundercloud: one cloud, one hit per second per stack, at most 9 (owner; dummy tests: 5 hits/s at 5 stacks, 8 at
@@ -213,7 +227,9 @@ void CalcContext::channelledSpell() {
         rate = blades * perBlade;
         r.breakdown.add("Channelling", std::format("Ring of Blades: {:.2f} blades x {:.2f} hits/s", blades, perBlade));
     } else if (s.is("Howling Gale")) {
-        rate = kHowlingGaleFrequency * (s.baseCastSpeed > 0.0 ? r.castsPerSecond / s.baseCastSpeed : 1.0);
+        // Furious Sweep: "+8% additional Attack Frequency ... for each channeled stack", the stacks added up.
+        const double perStack = 1.0 + base("GaleFrequencyPerStack") / 100.0 * stacks;
+        rate = kHowlingGaleFrequency * (s.baseCastSpeed > 0.0 ? r.castsPerSecond / s.baseCastSpeed : 1.0) * perStack;
         r.breakdown.add("Channelling", std::format("Howling Gale: {:.2f} attacks/s (1.5 x Cast Speed bonuses)", rate));
     }
     if (rate >= 0.0) {
@@ -248,7 +264,7 @@ void CalcContext::channelledSpell() {
         const double bladeHits = 1.0 + (blades - 1.0) * laterHit + large * largeShare * laterHit;
         for (std::size_t i = 1; i < s.spellParts.size(); ++i) {
             const auto& p = s.spellParts[i];
-            const double ratio = baseAvg > 0.0 ? rollAverage(p.min + addedMin, p.max + addedMax, hitCtx) / baseAvg : 0.0;
+            const double ratio = overBase(rollAverage(p.min + addedMin, p.max + addedMax, hitCtx));
             const double hits = projectileParts ? bladeHits : 1.0;
             extraDamage += trips * ratio * hits;
             extraHits += trips * (blades + large);

@@ -48,7 +48,12 @@ struct ItemCard {
     QString wornIn;       // "M", "O", "L", "R" or the slot name, when worn
     QStringList notes;    // rich text under the card (DPS changes)
     QPixmap picture;
+    bool translated = false;   // made by inLanguage: the popup's own words are translated too
 };
+
+// The card in the app's language (Lang.h), for the moment it is shown: everything that reads a card reads it in English.
+// Rows of a graft ("Silent Avowal:...") keep their legendary's name in front.
+ItemCard inLanguage(ItemCard card);
 
 // A modifier's diamond colour for a tier: T0 (and 0+) red, T1 orange, T2-T4 purple, T5-T7 teal.
 QColor tierColor(int tier);

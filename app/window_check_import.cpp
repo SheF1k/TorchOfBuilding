@@ -11,6 +11,7 @@
 #include "SlateEditor.h"
 #include "Theme.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QDir>
@@ -30,12 +31,12 @@ static void saveImportShots(QWidget& w, QTabWidget* tabs, int gear) {
     const QString wasTheme = theme::current().id;
     tabs->setCurrentIndex(gear);
     for (const theme::Tokens& t : theme::all())
-        if (auto* a = w.findChild<QAction*>("theme_" + t.id)) {
-            a->trigger();
+        if (auto* a = windowcheck::setting(w, "theme_" + t.id)) {
+            a->click();
             QApplication::processEvents();
             w.grab().save(QDir(dir).filePath("import_marks_" + t.id + ".png"));
         }
-    if (auto* a = w.findChild<QAction*>("theme_" + wasTheme)) a->trigger();
+    if (auto* a = windowcheck::setting(w, "theme_" + wasTheme)) a->click();
     tabs->setCurrentIndex(was);
     QApplication::processEvents();
 }
@@ -84,7 +85,7 @@ static void checkGameItemsTabs(QWidget& w, QAction* undo, int first, const std::
     QDialog* progress = hero ? hero->memoryInventoryDialog(2) : nullptr;
     QPushButton* fromGame = nullptr;
     for (QPushButton* b : progress ? progress->findChildren<QPushButton*>() : QList<QPushButton*>())
-        if (b->text() == "Import from Game...") fromGame = b;
+        if (b->text() == "Import from game...") fromGame = b;
     check(hero && slates && fromGame, "Import from Game: a Hero Memory inventory and the Slates tab have the button");
     if (!hero || !slates || !fromGame) return;
     // The hover cards of a slate and a memory that are not in the build.

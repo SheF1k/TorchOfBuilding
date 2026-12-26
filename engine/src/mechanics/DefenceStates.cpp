@@ -1,0 +1,184 @@
+// What a fight adds to the defences: Fortitude's stacks, and what starts and protects the Energy Shield Charge.
+// A step of CalcContext::run (SkillDps.cpp) after the Blessings; CalcContext.h holds what the steps share.
+
+#include "CalcContext.h"
+#include "SkillUse.h"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <set>
+#include <string>
+
+namespace tob::calc {
+
+namespace {
+constexpr double kFortitudePerStack = 5.0, kBaseMaxFortitude = 3.0;   // tlidb Fortitude
+}
+
+// Fortitude (tlidb): each stack 5% less Hit Damage taken for 10 s, 3 stacks at most plus "+N Max Fortitude Stacks". The
+// stacks add up to one reduction (owner, 2026-12-25: a single source, and its text has no "multiplies"). A Melee Skill
+// (or a Projectile Skill, Impending Doom) gives one each use, so they are held at max when the main skill or another one
+// ticked for Full DPS is one (owner, 2026-12-25) and is used, not triggered (owner, 2026-12-26). ASSUMED: a gain refreshes them all, and "Owns 1 additional stack" is on
+// top of the max, both as for the Blessings. Config "fortitude stacks" sets the count.
+void CalcContext::fortitude() {
+    const TagMask used = (skillUsed(s) ? s.tags : TagMask{0}) | build.otherUsedTags;
+    const bool source = std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        return m.stat == "FortitudeSource" && db.applies(m, ctx) &&
+               (used & bit(m.group == "Melee" ? SkillTag::Melee : SkillTag::Projectile));
+    });
+    const double held = (source ? kBaseMaxFortitude + base("MaxFortitude") : 0.0) + base("AdditionalFortitude");
+    const double stacks = std::max(0.0, cfg.varOr("fortitude stacks", held));
+    cfg.vars.try_emplace("stack of fortitude", stacks);   // "+4% additional damage per 1 stack(s) of Fortitude"
+    if (stacks <= 0.0) return;
+    const double less = std::min(100.0, kFortitudePerStack * stacks);
+    defenceMods.push_back(builtin("IncomingHitDamage", ModType::Additional, -less, "Fortitude"));
+    r.breakdown.add("Defences", std::format("Fortitude: {:g} stacks, {:g}% less Hit Damage taken", stacks, less));
+}
+
+// The defences again with the Blessings' and Fortitude's reductions, then the charge with the max Blessing stacks known
+// ("for each stack of Max Focus Blessing"); laterDefences keeps the charge from here on.
+void CalcContext::defenceStates() {
+    fortitude();
+    chargeKnown = true;
+    // Defences that follow the Blessings: "+4% additional Armor per stack of Tenacity Blessing owned" and the like.
+    static const std::set<std::string> kDefences = {"Armor", "Evasion", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",
+                                                    "LifeRegainInterval", "TakenConversion", "MaxLife", "MaxEnergyShield", "IncomingDamage"};
+    defenceStacks = tenacity > 0.0 && std::ranges::any_of(db.mods(), [&](const Mod& m) {
+        auto stacks = [](const std::string& var) { return var == "tenacity blessing"; };
+        return kDefences.contains(m.stat) && ((m.per && stacks(m.per->var)) || std::ranges::any_of(m.conditions, [&](const Condition& c) { return stacks(c.var); }));
+    });
+    defenceStacks = defenceStacks || std::ranges::any_of(db.mods(), [](const Mod& m) { 
+        return m.per && ((m.stat == "TakenConversion" && m.per->var == "max focus blessing") || (m.stat == "ArmorNonPhysicalRate" && m.per->var == "sentries") ||
+                         ((m.stat == "IncomingDamage" || m.stat == "TemporaryLife") && m.per->var == "enemies affected by warcry"));
+    });
+    if (defenceMods.empty() && !defenceStacks) shieldCharge();
+    else laterDefences();   // Context.cpp
+}
+
+// Elixir of Immortality: 2 Temporary Mana for every 3 Mana restored too much in 4 s, up to its share of Max Mana. ASSUMED: Mana
+// stays full while more comes back than your skills spend (the first pass's), and what is over is the excess; Regeneration counts
+// as restored, as for its Temporary Life. Restores that your casts or hits bring are left out here.
+double CalcContext::temporaryMana() {
+    double held = 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "ExcessToTemporaryMana" || !db.applies(m, character)) continue;
+        const auto spent = cfg.var("mana consumed per second");
+        if (!spent || flagSet("MysticMercurySource")) return 0.0;
+        Defences d = r.defences;
+        setFightRates(d, [](std::string_view) { return 0.0; });   // only what comes by itself
+        const ManaRates back = manaRates(d, 0.0, 0.0);
+        const double excess = back.regenFlat + back.restoreFlat + (back.regenPct + back.restorePct) / 100.0 * d.maxMana - *spent - d.manaLoss();
+        held += std::clamp(kRecentlySeconds * excess * m.value / 100.0, 0.0, d.maxMana * std::stod(m.group) / 100.0);
+    }
+    return held;
+}
+
+// Damage from the defences (owner, 2026-12-25): Witch's Cauldron's for its share of the time, and Elixir of Immortality's for the
+// Temporary Life and Mana held. "Per X%" steps count fractions (owner, 2026-10-31).
+void CalcContext::defenceDamage() {
+    if (const double held = temporaryMana(); held > 0.0) {
+        defenceMods.push_back(builtin("TemporaryMana", ModType::Base, held, "Elixir of Immortality"));
+        laterDefences();   // Context.cpp
+    }
+    const Defences& d = r.defences;
+    std::vector<Mod> added;   // db.add may move the mods the loop reads
+    for (const Mod& m : db.mods()) {
+        if ((m.stat != "FullShieldSpellDamage" && m.stat != "DamagePerTemporaryLife") || !db.applies(m, ctx)) continue;
+        if (m.stat == "FullShieldSpellDamage" && d.shieldFullEvery > 0.0) {
+            const double up = std::min(1.0, std::stod(m.group) / d.shieldFullEvery);
+            added.push_back(builtin("Damage", ModType::Additional, m.value * up, m.source));
+            added.back().requiredTags = bit(SkillTag::Spell);
+            r.breakdown.add("Buffs", std::format("Energy Shield full every {:.2f} s, then gone: its buff is up {:.0f}% of the time", d.shieldFullEvery, up * 100.0));
+        }
+        if (m.stat == "DamagePerTemporaryLife" && d.temporaryLife + d.temporaryMana > 0.0 && d.maxLife > 0.0 && d.maxMana > 0.0) {
+            const auto bar = m.group.find('|');
+            const double steps = (d.temporaryLife / d.maxLife + d.temporaryMana / d.maxMana) * 100.0 / std::stod(m.group.substr(0, bar));
+            added.push_back(builtin("Damage", ModType::Additional, std::min(std::stod(m.group.substr(bar + 1)), m.value * steps), m.source));
+        }
+    }
+    db.add(added);
+}
+
+// The seconds between two starts of the Energy Shield Charge; 0: it never starts (full, with nothing to take it). It starts after
+// each time a line takes it at full, and after each enemy hit (Config "seconds between enemy hits") that leaves it time to.
+double CalcContext::shieldChargeStartsEvery() {
+    const Defences& d = r.defences;
+    if (d.maxEnergyShield <= 0.0) return 0.0;
+    double every = d.shieldFullEvery;
+    constexpr double kDelay = 2.0;   // tlidb Shield, as HitSurvival.cpp plays it
+    if (d.enemyHitEvery > 0.0 && (d.shieldCharge.startEvery > 0.0 || d.enemyHitEvery > kDelay * d.energyShieldChargeIntervalMultiplier))
+        every = every > 0.0 ? std::min(every, d.enemyHitEvery) : d.enemyHitEvery;
+    return every;
+}
+
+// Over-Shield Module: "-50% additional damage taken when casting Ingenuity Overload for 1s", for its share of the time.
+void CalcContext::overShield() {
+    const double casts = overloadsPerSecond;
+    bool given = false;
+    for (const Mod& m : db.mods())
+        if (m.stat == "TakenAfterOverload" && db.applies(m, ctx) && casts > 0.0) {
+            defenceMods.push_back(builtin("IncomingDamage", ModType::Additional, m.value * std::min(1.0, casts * std::stod(m.group)), "Over-Shield Module"));
+            given = true;
+        }
+    if (given) laterDefences();   // Context.cpp
+}
+
+void CalcContext::shieldCharge() {
+    setShieldCharge(r.defences, db, character);
+    setRestores(r.defences, db, character);
+    setLosses(r.defences, db, character);
+    setAilmentAvoidance(r.defences, db, character);   // "when Focus Blessing reaches max stacks"
+}
+
+// The calculated skill's own Life costs (skillCosts: its cost turned into Life, "Consumes 5% of current Life on skill use" and "per
+// second") and God's Fall's share of both pools, as losses. Minions' skills cost you nothing each time they act.
+static void ownCosts(SkillDpsResult& r, TagMask tags) {
+    using Loss = Defences::Loss;
+    auto add = [&](Loss::Pool pool, Loss::Of of, double amount, const char* need, double interval) {
+        if (amount > 0.0) r.defences.losses.push_back({pool, of, amount, need, interval, 0.0});
+    };
+    if (!(tags & bit(SkillTag::Minion))) {
+        add(Loss::Pool::Life, Loss::Of::Flat, r.lifeCostPerCast, "Cast", 0.0);
+        add(Loss::Pool::Life, Loss::Of::Current, r.lifeConsumedPerCast, "Cast", 0.0);
+        for (const Loss::Pool pool : {Loss::Pool::Life, Loss::Pool::Shield}) add(pool, Loss::Of::Current, r.defences.currentPoolsLossOnCast, "Cast", 0.0);
+    }
+    add(Loss::Pool::Life, Loss::Of::Current, r.lifeConsumedPerSecond, "Time", 1.0);
+}
+
+// What starts the charge and brings restores, at the rates of the finished result. ASSUMED: the calculated skill's alone;
+// with an enemy left Numbed, every hit Numbs it (as the Life swing's, SkillDps.cpp numbedRestore).
+void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
+    const TagMask tags = build.main.tags;
+    ownCosts(r, tags);
+    if (r.defences.shieldCharge.starts.empty() && r.defences.restores.empty() && r.defences.losses.empty()) return;
+    const double hits = r.castsPerSecond * r.hitsPerCast;
+    const double restored = r.defences.manaRestored(), lost = r.defences.manaLoss();   // those already in the Mana rows (Sheet.cpp)
+    setFightRates(r.defences, [&](std::string_view need) {
+        if (need == "Hit") return hits;
+        if (need == "Cast") return r.castsPerSecond;
+        if (need == "Use") return r.castsPerSecond * r.usedShare;
+        if (need == "MinionAttack") return r.minionAttacksPerSecond;
+        if (need == "Summon") return r.summonUsesPerSecond;
+        if (need == "Whimsy") return r.whimsyExplosionsPerSecond;
+        if (need == "Wilt") return std::ranges::find(r.enemyAilments, "Wilt") != r.enemyAilments.end() ? hits : 0.0;
+        if (need == "Spell") return tags & bit(SkillTag::Spell) ? r.castsPerSecond : 0.0;
+        if (need == "Crit") return tags & bit(SkillTag::Attack) ? hits * r.critChance : 0.0;
+        if (need == "SentryCrit") return tags & bit(SkillTag::Sentry) ? hits * r.critChance : 0.0;
+        if (need == "Bomb") return r.bombThrowsPerSecond;
+        if (need == "Torment") {   // Spacetime Cutting's comes with every tick of Damage Over Time (as its stacks, Buffs.cpp)
+            const EvalContext you{0, 0, &build.config, "", nullptr};
+            return build.mods.flag("TormentSource", you) ? 1e9 : build.mods.flag("TormentOnReap", you) ? r.reapsPerSecond : 0.0;
+        }
+        if (need == "Reaping") return r.reapsPerSecond;
+        if (need == "Defeat") return build.config.varOr("enemies defeated per second", 0.0);
+        if (need == "SpellBurst") return r.spellBurstsPerSecond;
+        if (need == "Tangle") return build.main.clockworkCore || build.main.spellTangle ? r.castsPerSecond : 0.0;
+        if (need == "Numbed") return std::ranges::find(r.enemyAilments, "Numbed") != r.enemyAilments.end() ? hits : 0.0;
+        return 0.0;   // what an enemy does to you
+    });
+    r.defences.manaRecovery += r.defences.manaRestored() - restored;
+    r.defences.manaSpent += r.defences.manaLoss() - lost;
+}
+
+} // namespace tob::calc

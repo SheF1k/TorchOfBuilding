@@ -168,6 +168,8 @@ QPixmap gearImage(const std::string& name) {
     return {};
 }
 
+QPixmap mapItemImage(const std::string& file) { return file.empty() ? QPixmap() : load(file); }
+
 QPixmap followerImage(const std::string& type) {
     const auto it = index().followers.find("Recommendation Letter - " + type);
     return it == index().followers.end() ? QPixmap() : load(it->second);
@@ -194,6 +196,8 @@ QPixmap memoryImage(const std::string& name) {
 }
 
 QPixmap ingredientImage(const std::string& name) { return load("ingredients/" + name + ".png"); }
+
+QPixmap currencyImage(int id) { return load("currency/" + std::to_string(id) + ".png"); }
 
 QPixmap netherKingCellLoop() { return load("slates_hd/netherking_cell_loop.jpg"); }
 

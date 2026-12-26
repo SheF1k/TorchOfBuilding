@@ -38,29 +38,25 @@ std::vector<double> tonicLife(SkillDpsResult r, double spendEvery, double spendS
 }
 } // namespace
 
-TEST_CASE("Life Tonic restores the ranked share over its Elixir duration", "[life-tonic]") {
+TEST_CASE("Life Tonic heals the Dummy's Life line, cast by hand at Low Life", "[life-tonic]") {
     const char* progress = "Elixir Skills gain 3 Charging Progress every second";
+    // 85% of Max Life goes every 4.5 s: the loss leaves 15%, under Low Life, so the Tonic is cast at once.
     const auto base = tonicLife(lifeTonic(20, {progress}), 4.5, 0.85);
     const auto longTonic = tonicLife(lifeTonic(20, {progress, "+100% Elixir Skill Effect Duration"}), 4.5, 0.85);
     const auto strong = tonicLife(lifeTonic(20, {progress, "+25% Elixir Skill Effect"}), 4.5, 0.85);
-    const auto firstRank = tonicLife(lifeTonic(1, {progress, "+100% Skill Effect Duration"}), 4.5, 0.85);
-    CHECK(tonicLife(lifeTonic(20, {}), 4.5, 0.85).empty());
+    CHECK(tonicLife(lifeTonic(20, {}), 4.5, 0.85).size() == 300);   // one charge at the start of the fight
     REQUIRE(base.size() == 300);
     REQUIRE(longTonic.size() == 300);
     REQUIRE(strong.size() == 300);
-    REQUIRE(firstRank.size() == 300);
-    CHECK(base[149] == Approx(0.15));       // 5 s: one charge, then the timed heal starts
-    CHECK(base[179] == Approx(0.45));       // 6 s: half of the level 20 heal
-    CHECK(base[239] == Approx(0.75));       // 8 s: the heal has ended
-    CHECK(longTonic[179] == Approx(0.30));  // twice as long, same total
-    CHECK(longTonic[254] == Approx(0.675));
+    CHECK(base[149] == Approx(0.30));        // 5 s: a quarter of the level 20 heal of 60%
+    CHECK(base[179] == Approx(0.60));
+    CHECK(base[239] == Approx(0.75));        // the heal has ended
+    CHECK(longTonic[179] == Approx(0.375));  // twice as long, same total
+    CHECK(longTonic[254] == Approx(0.75));
     CHECK(strong[239] == Approx(0.90));
-    CHECK(firstRank[179] == Approx(0.355)); // ordinary Skill Effect Duration does not slow Restoration
-    CHECK(firstRank[239] == Approx(0.56));
 }
 
-TEST_CASE("Instant restoration gives Life Tonic's whole heal at each cast", "[instant-tonic]") {
-    // A cast every second: less than Life Tonic's 2 s, so each one comes while the one before would still heal.
+TEST_CASE("Instant restoration gives Life Tonic's whole heal at the cast", "[instant-tonic]") {
     const char* progress = "Elixir Skills gain 15 Charging Progress every second";
     const auto timed = tonicLife(lifeTonic(20, {progress}), 4.5, 0.85);
     const auto instant = tonicLife(lifeTonic(20, {progress}, false, 20), 4.5, 0.85);
@@ -68,31 +64,26 @@ TEST_CASE("Instant restoration gives Life Tonic's whole heal at each cast", "[in
     REQUIRE(timed.size() == 300);
     REQUIRE(instant.size() == 300);
     REQUIRE(firstRank.size() == 300);
-    // The loss at 4.5 s leaves 15%; the cast at 5 s heals 60% less the support's 10.5% (level 20) or 20% (level 1).
-    CHECK(instant[147] == Approx(0.15));
-    CHECK(instant[152] == Approx(0.15 + 0.60 * 0.895));
-    CHECK(firstRank[152] == Approx(0.15 + 0.60 * 0.80));
-    CHECK(timed[152] < 0.25);
-    // Nothing between casts, then the recast at 6 s heals the full amount again.
-    CHECK(instant[177] == Approx(instant[152]));
-    CHECK(instant[182] == Approx(1.0));
-    CHECK(firstRank[182] == Approx(1.0));
-    CHECK(timed[182] < 0.50);
+    // The loss at 4.5 s leaves 15%; the cast heals 60% less the support's 10.5% (level 20) or 20% (level 1).
+    CHECK(timed[137] == Approx(0.18));
+    CHECK(instant[137] == Approx(0.15 + 0.60 * 0.895));
+    CHECK(firstRank[137] == Approx(0.15 + 0.60 * 0.80));
+    CHECK(instant[182] == Approx(instant[137]));   // not cast again above Low Life
 }
 
 TEST_CASE("Licorice Note keeps a running Life Tonic after reaching full Life", "[licorice-tonic]") {
     CHECK_FALSE(parseModLine("The Restoration Effect from Elixir Skills cannot be removed").inert);
-    const auto normal = tonicLife(lifeTonic(20, {"Elixir Skills gain 3 Charging Progress every second",
-                                               "+100% Elixir Skill Effect Duration"}), 2.3, 0.10);
-    const auto licorice = tonicLife(lifeTonic(20, {"Elixir Skills gain 3 Charging Progress every second",
-                                                 "+100% Elixir Skill Effect Duration"}, true), 2.3, 0.10);
+    // 40% goes every 2.3 s; the Tonic cast at 4.6 s restores 120% over 3 s, so Life is full at 6.6 s and it runs to 7.6 s.
+    const std::initializer_list<const char*> lines{"Elixir Skills gain 3 Charging Progress every second",
+                                                   "+100% Elixir Skill Effect", "+50% Elixir Skill Effect Duration"};
+    const auto normal = tonicLife(lifeTonic(20, lines), 2.3, 0.40);
+    const auto licorice = tonicLife(lifeTonic(20, lines, true), 2.3, 0.40);
     REQUIRE(normal.size() == 300);
     REQUIRE(licorice.size() == 300);
     CHECK(normal[203] == Approx(1.0));
     CHECK(licorice[203] == Approx(1.0));
-    CHECK(normal[254] == Approx(0.90));  // loss at 6.9 s stays lost until the next ordinary cast
-    CHECK(licorice[254] == Approx(1.0)); // the original 5-9 s restoration is still active
-    CHECK(licorice[284] == Approx(0.90)); // the loss at 9.2 s comes after natural expiry
+    CHECK(normal[227] == Approx(0.60));     // the loss at 6.9 s comes after the heal ended at full Life
+    CHECK(licorice[227] == Approx(0.88).margin(0.01));   // still healing until 7.6 s
 }
 
 TEST_CASE("A curse cast by Preparation is up for its duration out of each renewal") {
@@ -928,6 +919,112 @@ TEST_CASE("A follower's Pain Amplification multiplies the DoT the dummy takes (o
     CHECK(amplified.hitDps == Approx(plain.hitDps));
 }
 
+// Follower lines that used to count as no DPS effect (coverage pass, 2026-12-26): against the same build without them.
+TEST_CASE("A follower's debuffs on the enemy and its buffs for allies") {
+    // Test Strike deals Physical hits; the dummy's 30% Physical armor mitigation is this build's own.
+    auto run = [](const char* skill, const std::vector<nlohmann::json>& follower, const nlohmann::json& vars = nlohmann::json::object(),
+                  std::vector<std::string> ailments = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = skill;
+        build["skills"]["active"][0]["name"] = skill;
+        build["config"]["enemy"]["armor_physical"] = 30.0;
+        for (const auto& [k, v] : vars.items()) build["config"]["vars"][k] = v;
+        build["follower"] = {{"name", "Test Follower"}, {"player_lines", follower}, {"ailments", ailments}};
+        const BuildState state = loadBuild(attackData(), build);
+        for (const LineReport& l : state.lines)
+            if (l.source.starts_with("Follower")) CHECK(l.ok);
+        return calculateMainSkillDps(state);
+    };
+    const double plain = run("Test Strike", {}).dps;
+    REQUIRE(plain > 0.0);
+    // Berserking Blade: Trauma from any source.
+    for (const char* taken : {"+30% additional Physical Damage taken by the target for 4s when this skill hits an enemy with Trauma",
+                              "The target takes +30% additional Physical Damage for 4s when this skill hits an enemy with Trauma"}) {
+        CHECK(run("Test Strike", {taken}).dps == Approx(plain));
+        CHECK(run("Test Strike", {taken}, {}, {"Trauma"}).dps == Approx(plain * 1.3));
+    }
+    // Armor cuts add up, Armor Break counts them.
+    const char* onCrit = "-30% Armor to the target for 4s when this skill lands a Critical Strike";
+    const char* onTrauma = "-15% Armor to the target for 4s when this skill hits an enemy with Trauma";
+    const char* armorBreak = "Wound Ravager : Inflicts Armor Break on enemies when this skill hits: +3% additional Physical Damage taken for 4s for every 10% Armor lost";
+    CHECK(run("Test Strike", {onCrit}).dps == Approx(plain * (1.0 - 0.3 * 0.7) / 0.7));
+    CHECK(run("Test Strike", {onTrauma}).dps == Approx(plain));
+    CHECK(run("Test Strike", {armorBreak}).dps == Approx(plain));
+    CHECK(run("Test Strike", {onCrit, onTrauma, armorBreak}, {}, {"Trauma"}).dps == Approx(plain * (1.0 - 0.3 * 0.55) / 0.7 * 1.135));
+    // Elemental Infiltration: Test Strike is Physical, so only Elemental damage gains.
+    const char* infiltration = "While having 3 types of Elemental Resonance, inflicts Elemental Infiltration when this skill hits";
+    const char* toCold = "Converts 100% of Physical Damage to Cold Damage";
+    CHECK(run("Test Strike", {infiltration}).dps == Approx(plain));
+    CHECK(run("Test Strike", {infiltration, toCold}).dps == Approx(run("Test Strike", {toCold}).dps * 1.5));
+    // Synergy Shift: -60% to the follower's one element, +30% to the others; two elements share the 30 stacks.
+    auto shifted = [&](std::vector<nlohmann::json> lines, const nlohmann::json& vars = nlohmann::json::object()) {
+        lines.push_back(toCold);
+        return run("Test Strike", lines, vars).dps;
+    };
+    const double cold = shifted({});
+    const double res = loadBuild(attackData(), attackBuild(false, false)).enemy.resistance;
+    const std::string from = "Synergy Shift from the follower's damage: ";
+    CHECK(shifted({from + "100% Cold"}) == Approx(cold * (160.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Fire"}) == Approx(cold * (70.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "50% Cold, 50% Fire"}) == Approx(cold * (115.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Cold", "Deep Etch : +30% Synergy Shift Effect"}) == Approx(cold * (178.0 - res) / (100.0 - res)));
+    CHECK(shifted({from + "100% Cold"}, {{"synergy shift stacks", 10.0}}) == Approx(cold * (120.0 - res) / (100.0 - res)));
+    CHECK(shifted({"While Black Hole is active, gains Synergy Shift"}) == Approx(cold));
+    // Raging Warcry: 5 Attack hits a cast.
+    const std::string raging = "Casts this skill to unleash a Warcry: Deals 50-50 Spell Physical Damage to affected enemies and inflicts 5 stack(s) of "
+                               "debuff: +50% additional Attack Hit Damage taken for 4s while the debuff effect exists. Loses 1 stack of debuff when hit by an attack";
+    const SkillDpsResult base = run("Test Strike", {});
+    const double hits = base.castsPerSecond * std::max(1.0, base.hitsPerCast);
+    REQUIRE(hits > 1.25);
+    CHECK(run("Test Strike", {raging}).dps == Approx(plain * (1.0 + 0.5 * 1.25 / hits)));
+    CHECK(run("Test Strike", {raging + " every 8 s"}).dps == Approx(plain * (1.0 + 0.5 * 0.625 / hits)));
+    CHECK(run("Test Bolt", {raging}).dps == Approx(run("Test Bolt", {}).dps));
+    // Fearless Warcry: 6 stacks by default, 5 s of every 8 s.
+    const std::string fearless = "Casts this skill to unleash a Warcry: +6% additional Attack Damage and Ailment Damage dealt by attacks for allies for each "
+                                 "Warcry Skill cast. Stacks up to 6 times";
+    CHECK(run("Test Strike", {fearless}).dps == Approx(plain * 1.36));
+    CHECK(run("Test Strike", {{{"text", fearless}, {"uptime", 0.625}}}).dps == Approx(plain * 1.225));
+    CHECK(run("Test Strike", {fearless}, {{"follower fearless warcry stacks", 2.0}}).dps == Approx(plain * 1.12));
+    // Mystic Spread past 4 stacks.
+    const char* circle = "Grants 1 stack of Mystic Spread to allies when casting this skill. There is a 50% chance for allies within this skill's area to "
+                         "gain 1 additional stack of Mystic Spread for each stack of Spell Burst this unit consume";
+    const nlohmann::json burst = {{"follower max spell burst", 5.0}};
+    CHECK(run("Test Bolt", {circle, "Spell Overflow : +2 Max Mystic Spread"}, burst).dps == Approx(run("Test Bolt", {circle}, burst).dps * 1.14 * 1.14));
+    // Stealth: only with Wilt to inflict.
+    const char* shroud = "The caster and you gain 1 stack of Stealth when inflicting Wilt while in Ashen Shroud state";
+    auto moving = [&](std::vector<nlohmann::json> lines, std::vector<std::string> ailments) {
+        lines.push_back("+1% damage for every +1% Movement Speed");
+        return run("Test Strike", lines, {}, ailments).dps;
+    };
+    const double still = moving({}, {"Wilt"}), ten = moving({shroud}, {"Wilt"}), twelve = moving({shroud, "+2 Max Stealth Stacks"}, {"Wilt"});
+    CHECK(moving({shroud}, {}) == Approx(moving({}, {})));
+    CHECK(ten > still * 1.05);
+    CHECK((twelve - still) == Approx((ten - still) * 1.2));
+}
+
+TEST_CASE("Follower lines read as the bonus they give") {
+    const ParseResult stalker = parseModLine("Casts this skill to fire 1 Projectile forward. The Projectile generates an area centered on itself that follows its "
+                                             "movement. While inside this area, allies gain Euphoria: +8% additional Damage Over Time");
+    REQUIRE(stalker.mods.size() == 1);
+    CHECK(stalker.mods[0].stat == "DotDamage");
+    CHECK(stalker.mods[0].value == 8.0);
+    const ParseResult archery = parseModLine("Casts this skill to place 1 Sentry(ies) that lasts 4s. 1 to Max Sentry Quantity for this unit and you while the Sentries last.");
+    REQUIRE(archery.mods.size() == 1);
+    CHECK(archery.mods[0].stat == "MaxSentryQuantity");
+    const ParseResult glacial = parseModLine("Glacial Trajectory : Projectile Amplification gains an additional base effect: +0.4% additional Cold Damage per stack");
+    REQUIRE(glacial.mods.size() == 1);
+    CHECK(glacial.mods[0].damageTypes == bit(DamageType::Cold));
+    REQUIRE(glacial.mods[0].per);
+    CHECK(glacial.mods[0].per->var == "projectile amplification");
+    const ParseResult sweep = parseModLine("Momentum Sweep : Grants 1 stack of buff to this unit and allies when this skill hits, +10% Skill Area per stack. "
+                                           "Stacks up to 5 time(s). Lasts 4s");
+    REQUIRE(sweep.mods.size() == 1);
+    CHECK(sweep.mods[0].value == 50.0);
+    const ParseResult control = parseModLine("Deep Suppression : +50% Crowd Control Effects taken by the target for 4s when this skill hits an enemy");
+    REQUIRE(control.mods.size() == 1);
+    CHECK(control.mods[0].stat == "CrowdControlEffect");
+}
+
 TEST_CASE("A follower's Reaping Agony reaps the dummy's DoT on its own Recovery Time (owner, 2026-12-05, issue #11)") {
     nlohmann::json build = attackBuild(false, false);
     build["items"].push_back({{"slot", "Gloves"}, {"name", "Test Gloves"},
@@ -1411,6 +1508,103 @@ TEST_CASE("Blessing consumption against generation (owner): spent per cast, take
           Approx(skillWith("Test Bolt", {onHit, "+20% additional damage"}, {{"agility blessing", 4.0 * (1.0 - refill / 16.0)}}).hitDps));
 }
 
+TEST_CASE("The New God devours the Six Gods' Blessings every 4 s (owner's hovers, 2026-12-23)") {
+    const char* devour = "The new god is devouring Six Gods' blessings";
+    const char* dragon = "+60% Skill Area and +30% additional damage for the next several Main Attack Skills after the Tenacity "
+                         "Blessing is devoured. +1 to the number of Main Attack Skill buffed for every 1 stack(s) of Tenacity Blessing "
+                         "devoured.";
+    const char* dream = "+100% chance to deal Double Damage for the next several Main Spell Skills after the Focus Blessing is "
+                        "devoured. +1 to the number of Main Spell Skill buffed for every stack of Focus Blessing devoured.";
+    const char* war = "After Fervor is devoured, -25% additional Critical Strike Rating for the next 4s. +1% additional damage on "
+                      "Critical Strike for every 1 Fervor Rating devoured";
+    // One Focus stack every 2 s: 2 devoured each time, 1 held on average, 2 uses in 4 s of casts buffed.
+    const char* every2 = "Gains a stack of Focus Blessing per 2 s while standing still";
+    const SkillDpsResult held = skillWith("Test Bolt", {every2, devour});
+    CHECK(held.hitDps == Approx(skillWith("Test Bolt", {every2}, {{"focus blessing", 1.0}}).hitDps));
+    const double share = std::min(1.0, 2.0 / (4.0 * held.castsPerSecond));
+    REQUIRE(share < 1.0);
+    CHECK(skillWith("Test Bolt", {every2, devour, dream}).hitDps == Approx(held.hitDps * (1.0 + share)));
+    // The build's own chance: a buffed cast has 100%, not more.
+    CHECK(skillWith("Test Bolt", {every2, devour, dream, "+50% chance to deal Double Damage"}).hitDps ==
+          Approx(held.hitDps * (1.5 + 0.5 * share)));
+    // Every stack back on the next hit: the max is devoured; the Config's stacks stay.
+    CHECK(skillWith("Test Bolt", {every2, devour}, {{"focus blessing", 3.0}}).hitDps ==
+          Approx(skillWith("Test Bolt", {every2}, {{"focus blessing", 3.0}}).hitDps));
+    // Dying Dragon buffs Attacks only.
+    const char* tenacity = "Gains a stack of Tenacity Blessing per 2 s while standing still";
+    CHECK(skillWith("Test Bolt", {tenacity, devour, dragon}).hitDps == Approx(skillWith("Test Bolt", {tenacity}).hitDps));
+    const SkillDpsResult strike = skillWith("Test Strike", {tenacity, devour});
+    REQUIRE(strike.hitDps > 0.0);
+    const double struck = std::min(1.0, 2.0 / (4.0 * strike.castsPerSecond));
+    CHECK(skillWith("Test Strike", {tenacity, devour, dragon}).hitDps == Approx(strike.hitDps * (1.0 + 0.3 * struck)));
+    // End of War: 100 Fervor devoured is +100% additional damage on crits, at 25% less Critical Strike Rating.
+    const SkillDpsResult fervor = skillWith("Test Bolt", {"Have Fervor", devour, war});
+    const SkillDpsResult same = skillWith("Test Bolt", {"Have Fervor", "-25% additional Critical Strike Rating",
+                                                        "+100% additional damage on Critical Strike"});
+    CHECK(fervor.critChance == Approx(same.critChance));
+    CHECK(fervor.hitDps == Approx(same.hitDps));
+    // A fixed rating and permanent stacks are not devoured and give no bonus (owner, 2026-12-23: Dawnbreak with End of War).
+    const char* fixed = "Has 80 point(s) of fixed Fervor Rating";
+    const SkillDpsResult kept = skillWith("Test Bolt", {"Have Fervor", fixed, devour, war});
+    CHECK(kept.critChance == Approx(skillWith("Test Bolt", {"Have Fervor", fixed}).critChance));
+    CHECK(kept.hitDps == Approx(skillWith("Test Bolt", {"Have Fervor", fixed}).hitDps));
+    const char* permanent = "Own 1 additional stack(s) of Focus Blessing";
+    CHECK(skillWith("Test Bolt", {permanent, devour, dream}).hitDps == Approx(skillWith("Test Bolt", {permanent}).hitDps));
+    CHECK(skillWith("Test Bolt", {permanent}).hitDps > skillWith("Test Bolt", {}).hitDps);
+    // Blur from a source that keeps firing starts again at each devouring: 100 down to 60.
+    CHECK(skillWith("Test Bolt", {"Has Blur"}).blurRating == Approx(50.0));
+    CHECK(skillWith("Test Bolt", {"Has Blur", devour}).blurRating == Approx(80.0));
+}
+
+TEST_CASE("What a Netherrealm map takes from Blessings, Fervor and Blur (owner, 2026-12-25)") {
+    const char* every2 = "Gains a stack of Focus Blessing per 2 s while standing still";
+    const char* every5 = "Gains a stack of Focus Blessing per 5 s while standing still";
+    const char* lose = "You lose 4 stacks of Blessing every 2 s";
+    auto held = [](double focus) { return Approx(skillWith("Test Bolt", {}, {{"focus blessing", focus}}).hitDps); };
+    REQUIRE(skillWith("Test Bolt", {every2}).hitDps == held(4.0));
+    // One stack comes in between two losses: half of it on average.
+    CHECK(skillWith("Test Bolt", {every2, lose}).hitDps == held(0.5));
+    CHECK(skillWith("Test Bolt", {every2, "You lose 4 stacks of Tenacity Blessing every 2 s"}).hitDps == held(4.0));
+    // One lost and back within the 2 s: 3 rising to 4.
+    CHECK(skillWith("Test Bolt", {every2, "You lose 1 stacks of Blessing every 2 s"}).hitDps == held(3.5));
+    // What the Config sets stays.
+    CHECK(skillWith("Test Bolt", {every2, lose}, {{"focus blessing", 3.0}}).hitDps == held(3.0));
+    // Two of every three gained are lost: nothing by itself, a third of the gains beside another loss.
+    const char* gained = "Every 3 stack(s) of Agility Blessing or Focus Blessing removes 2 stack(s) of this blessing.";
+    CHECK(skillWith("Test Bolt", {every2, gained}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every2, gained, lose}).hitDps == held(0.5 / 3.0));
+    CHECK(skillWith("Test Bolt", {every2, "Every 3 stack(s) of Tenacity Blessing removes 1 stack(s) of Tenacity Blessing.", lose}).hitDps == held(0.5));
+    // 4.2 s in place of 10: a gain every 2 s keeps them, one every 5 s does not.
+    const char* shorter = "-58% Blessing Duration for you";
+    CHECK(skillWith("Test Bolt", {every2, shorter}).hitDps == held(4.0));
+    CHECK(skillWith("Test Bolt", {every5, shorter}).hitDps == held(0.84));
+    CHECK(skillWith("Test Bolt", {every5, "-60% Tenacity Blessing Duration for you"}).hitDps == held(4.0));
+    CHECK(parseModLine("+20% Blessing Duration").inert);   // an item's
+    const SkillDpsResult plain = skillWith("Test Bolt", {"Have Fervor"});
+    // No Fervor for 1.5 s after it is consumed: here devoured every 4 s.
+    const char* wait = "Unable to gain Fervor for 1.5 s after losing it";
+    CHECK(skillWith("Test Bolt", {"Have Fervor", wait}).critChance == Approx(plain.critChance));
+    CHECK(skillWith("Test Bolt", {"Have Fervor", "The new god is devouring Six Gods' blessings", wait}).critChance ==
+          Approx(skillWith("Test Bolt", {"Have Fervor"}, {{"fervor rating", 62.5}}).critChance));
+    // Blur gone after 100 / 22 s and back at once: still 50 on average; with 1 s without it, less than before.
+    const char* blur = "You lose 12 Blur Rating every second";
+    CHECK(skillWith("Test Bolt", {"Has Blur", blur}).blurRating == Approx(50.0));
+    const double lasts = 100.0 / 22.0;
+    CHECK(skillWith("Test Bolt", {"Gains Blur for 1 s after losing Blur", blur}).blurRating == Approx(50.0 * lasts / (lasts + 1.0)));
+}
+
+TEST_CASE("The New God's core talents are found by name, without the Realms (owner, 2026-12-23)") {
+    const GameData data = GameData::load(TOB_DATA_DIR);
+    for (const char* name : {"Dying Dragon", "Falling Stars", "Broken Dream", "End of War", "Revealed Truth", "Ruined City"}) {
+        INFO(name);
+        const nlohmann::json* core = data.coreTalent(name);
+        REQUIRE(core);
+        REQUIRE((*core)["mods"].size() == 2);
+        for (const auto& line : (*core)["mods"]) CHECK(parseModLine(line.get<std::string>()).ok);
+    }
+    for (const char* name : {"Peaceful Realm", "Chaotic Realm", "Silent Realm"}) CHECK(!data.coreTalent(name));
+}
+
 TEST_CASE("Elixir skills: charges, uptime, Elixir Skill Effect, Ingredients and Pungent Stimulant Salt (owner)") {
     const nlohmann::json none = nlohmann::json::array();
     const double bolt = skillWith("Test Bolt", {}).hitDps;
@@ -1454,6 +1648,13 @@ TEST_CASE("Elixir skills: charges, uptime, Elixir Skill Effect, Ingredients and 
           "Damage");
     CHECK(elixirWith({progress, "+8% additional damage while an Elixir Skill is active"}, none).hitDps ==
           Approx(bolt * 1.06 * 1.08));
+    // Its defences: pools while one is up, and Injury Buffer at each cast (every 5 s here), falling to 0 over 3 s.
+    const std::string pools = "+10% additional Max Life, Max Mana, and Max Energy Shield when an Elixir Skill is active";
+    CHECK(elixirWith({progress, pools.c_str()}, none).defences.maxLife == Approx(1.1 * elixirWith({progress}, none).defences.maxLife));
+    CHECK(elixirWith({pools.c_str()}, none).defences.maxLife == Approx(elixirWith({progress}, none).defences.maxLife));   // none cast
+    const char* lung = "When casting an Elixir Skill, +(20–30)% Injury Buffer. The effect gradually falls off to 0 within 3 s";
+    CHECK(elixirWith({progress, lung}, none).defences.injuryBuffer == Approx(30.0 * 3.0 / 10.0));
+    CHECK(elixirWith({lung}, none).defences.injuryBuffer == 0.0);
     CHECK(parseModLine("1.5% Elixir Skill Effect for every Elixir Skill cast recently. Stacks up to 12 time(s)", "test")
               .mods.at(0).stat == "ElixirEffect");
     // The Config's "elixir skills cast recently" wins over the count from the cast rate (12 casts: +18%).
@@ -2260,9 +2461,17 @@ TEST_CASE("Repentance at its max, Profane up, Upheaval on the Embers' explosions
     build["config"]["vars"]["hammer of ash embers hitting the dummy"] = 1;
     const SkillDpsResult one = calculateMainSkillDps(loadBuild(gameData(), build));
     CHECK(part(one, "explosion") == Approx(part(plain, "pummel") * 0.3));
+    // Blast Quake (owner's clip, 2026-12-23): each Ember explodes on the dummy twice, 3 times at most.
+    build["config"]["vars"].erase("hammer of ash embers hitting the dummy");
+    build["items"].push_back({{"slot", "Ring 9"}, {"name", "Blast Quake"},
+                              {"lines", {"The supported skill's Projectiles always Penetrate their targets and cause 2 additional explosion(s)"}}});
+    CHECK(part(calculateMainSkillDps(loadBuild(gameData(), build)), "explosion") == Approx(part(plain, "pummel") * 4.2));
+    build["config"]["vars"]["blast quake explosion sets hitting"] = 3;
+    CHECK(part(calculateMainSkillDps(loadBuild(gameData(), build)), "explosion") == Approx(part(plain, "pummel") * 6.3));
+    build["config"]["vars"].erase("blast quake explosion sets hitting");
+    build["items"].erase(build["items"].size() - 1);
     // Without Flame Core's Sentries the charge comes every 3 s, so most throws take none: their Embers land, one a use,
     // only out of the pummel's range, without the charge's bonus.
-    build["config"]["vars"].erase("hammer of ash embers hitting the dummy");
     for (auto& skill : build["skills"]["active"])
         if (skill.is_object() && skill.value("name", "") == "Flame Core") skill = nullptr;
     const SkillDpsResult rare = calculateMainSkillDps(loadBuild(gameData(), build));
@@ -2327,7 +2536,7 @@ TEST_CASE("Memory of Origin: +80% additional Ingredient Effect on every Basic Sc
     // Owner, 2026-12-07: not an Elixir effect, so the Ingredients "not affected by the effects of Elixir Skills" too.
     std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
     nlohmann::json mia = nlohmann::json::parse(in);
-    // Spectral Stamen in place of Resilient Moss (inert): a base effect that is part of the Elixir Effect.
+    // Spectral Stamen in place of Resilient Moss: a base effect that is part of the Elixir Effect.
     mia["skills"]["active"][1]["ingredients"] = {"Scattered Spore", "Spectral Stamen", "Husk"};
     auto stinger = [](const BuildState& s) {
         const auto e = std::ranges::find_if(s.elixirs, [](const auto& x) { return x.name == "Scorpion Stinger Distillate"; });
@@ -2442,4 +2651,24 @@ TEST_CASE("Witch of the Night grants Focus Blessing only at max Night Feather st
     REQUIRE(two.tangles == 2.0);
     REQUIRE(two.dps > 0.0);
     CHECK(run(true, {source, attach, grant}).dps == Approx(two.dps * 1.2));
+}
+
+TEST_CASE("Life Tonic heals in the Life swing the DPS reads, as in the Dummy's Life line", "[life-tonic]") {
+    // Rehan's Berserk with Seething Silhouette: the "per 1% Missing Life" lines read the swing's average.
+    std::ifstream file(std::string(TOB_DATA_DIR) + "/builds/Rehan2_FrostSpike.json");
+    nlohmann::json build = nlohmann::json::parse(file);
+    build["skills"]["active"][3] = {{"name", "Life Tonic"}, {"level", 20}, {"supports", {{{"name", "Preparation"}}}}};
+    build["items"][0]["lines"].push_back("Elixir Skills gain 15 Charging Progress every second");
+    const auto with = calculateMainSkillDps(loadBuild(gameData(), build));
+    build["skills"]["active"][3] = nullptr;
+    const auto without = calculateMainSkillDps(loadBuild(gameData(), build));
+    REQUIRE(with.defences.restorationSkills.size() == without.defences.restorationSkills.size() + 1);
+    REQUIRE(with.berserkParts);
+    REQUIRE(without.berserkParts);
+    REQUIRE(without.berserkParts->berserkMissing > 0.0);
+    CHECK(with.berserkParts->berserkMissing < without.berserkParts->berserkMissing);
+    CHECK(with.berserkParts->buildUpMissing < without.berserkParts->buildUpMissing);
+    // Life also feeds Berserk: it lasts longer, which outweighs the smaller Missing Life bonus.
+    CHECK(with.berserkParts->berserkSeconds > without.berserkParts->berserkSeconds);
+    CHECK(with.dps != Approx(without.dps));
 }

@@ -14,19 +14,18 @@ double skillLevelDamage(const MainSkill& s) {
 // Law of Trinity (Trinity chest; tlidb hover, owner 2026-10-31): a hit with Elemental Damage deals only one Elemental type,
 // picked at random, at `mult` (5x; Edict of Trinity 6x); no other type deals damage and nothing converts. Fire, Cold and
 // Lightning are always the candidates, even a type the hit does not have (owner: one type alone deals next to nothing),
-// weighted against their share of the flat damage: chance (1 - share) / 2, a third each at equal shares. ASSUMED: that
-// weighting, which fits both of the owner's examples.
+// weighted against their share of the flat damage (elementPicks, CalcPasses.h): a third each at equal shares.
 std::pair<double, double> trinityHit(const DamageByType& raw, const std::array<double, kDamageTypeCount>& typeHit,
                                      const std::array<double, kDamageTypeCount>& typeCrit, double mult) {
     constexpr DamageType kElements[] = {DamageType::Fire, DamageType::Cold, DamageType::Lightning};
-    double flat = 0.0;
-    for (DamageType t : kElements) flat += (raw[index(t)].min + raw[index(t)].max) / 2.0;
-    if (flat <= 0.0) return {0.0, 0.0};
+    std::array<double, 3> flat{};
+    for (std::size_t i = 0; i < 3; ++i) flat[i] = (raw[index(kElements[i])].min + raw[index(kElements[i])].max) / 2.0;
+    if (flat[0] + flat[1] + flat[2] <= 0.0) return {0.0, 0.0};
+    const std::array<double, 3> picks = elementPicks(flat);
     double hit = 0.0, crit = 0.0;
-    for (DamageType t : kElements) {
-        const double chance = (1.0 - (raw[index(t)].min + raw[index(t)].max) / 2.0 / flat) / 2.0;
-        hit += chance * typeHit[index(t)];
-        crit += chance * typeCrit[index(t)];
+    for (std::size_t i = 0; i < 3; ++i) {
+        hit += picks[i] * typeHit[index(kElements[i])];
+        crit += picks[i] * typeCrit[index(kElements[i])];
     }
     return {mult * hit, mult * crit};
 }
@@ -284,8 +283,18 @@ void CalcContext::spellHit() {
     perHitBase = s.damagePerBlessingConsumed ? blessingsConsumed : 1.0;
     baseAvg = baseAverage(hitCtx);
     {   // the hit's range, for the Dummy simulator
-        const double lo = (s.baseMin * perHitBase + addedMin) * db.more({"MinDamage"}, hitCtx);
-        const double hi = std::max(lo, (s.baseMax * perHitBase + addedMax) * db.more({"MaxDamage"}, hitCtx));
+        double lo = (s.baseMin * perHitBase + addedMin) * db.more({"MinDamage"}, hitCtx);
+        double hi = std::max(lo, (s.baseMax * perHitBase + addedMax) * db.more({"MaxDamage"}, hitCtx));
+        // Flat damage of the other types widens or narrows it (each type's own multipliers left apart).
+        for (DamageType t : kAllDamageTypeList) {
+            if (t == s.damageType) continue;
+            EvalContext tc = ctx;
+            tc.damageTypes = bit(t);
+            const DamageRange added = addedTo(t);
+            const double least = added.min * db.more({"MinDamage"}, tc);
+            lo += least;
+            hi += std::max(least, added.max * db.more({"MaxDamage"}, tc));
+        }
         r.hitSpread = hi + lo > 0.0 ? (hi - lo) / (hi + lo) : 0.0;
         r.hitRollShare = rollShare(hitCtx, true);
         r.hitExtremes = db.flag("Extremity", hitCtx);
@@ -369,6 +378,25 @@ double CalcContext::baseAverage(const EvalContext& c) {
     return avg;
 }
 
+// How many hits baseAverage counts (the main one and those landing with it).
+double CalcContext::hitsOfBase() {
+    double hits = waveBurstFor(s.spellParts.empty() ? std::string("hit") : s.spellParts.front().name);
+    for (const MainSkill::ExtraHit& e : s.extraHits)
+        if (e.minTargets <= 0.0 || cfg.varOr("currents targets", 0.0) >= e.minTargets)
+            hits += (e.name == "Ash explosion" ? ashExplosionsPerHit()
+                                               : e.count + (e.name == "Fire Bomb" ? std::max(0.0, base("EruptedFireBombs")) : 0.0)) *
+                    waveBurstFor(e.name);
+    return hits;
+}
+
+// The flat damage of a type "Adds X - Y <type> Damage to Spells" lines give one hit.
+DamageRange CalcContext::addedTo(DamageType t) {
+    EvalContext tc = ctx;
+    tc.damageTypes = bit(t);
+    return {db.sum(ModType::Base, {"AddedDamageMin"}, tc) * s.addedDamageEffectiveness,
+            db.sum(ModType::Base, {"AddedDamageMax"}, tc) * s.addedDamageEffectiveness};
+}
+
 void CalcContext::hitPortions() {
     auto typeFactor = [&](DamageType own, DamageTypeMask history) {
         const DamageType t = mitigatedAs(own);
@@ -387,7 +415,23 @@ void CalcContext::hitPortions() {
     };
     DamageByType unit{};
     unit[index(s.damageType)] = {1.0, 1.0};
-    const auto portions = withGained(applyConversions(unit, saints ? std::vector<Conversion>{} : conversions));
+    // Flat damage of every type reaches the hit, as an attack's (issue #50): each type's average over the hit's own damage.
+    // Every type is converted, gained as others and scaled as itself.
+    const double hits = hitsOfBase();
+    std::string flatText;
+    if (baseAvg > 0.0)
+        for (DamageType t : kAllDamageTypeList) {
+            if (t == s.damageType) continue;
+            const DamageRange added = addedTo(t);
+            EvalContext tc = ctx;
+            tc.damageTypes = bit(t);
+            const double avg = rollAverage(added.min, added.max, tc) * hits;
+            if (avg <= 0.0) continue;
+            unit[index(t)] = {avg / baseAvg, avg / baseAvg};
+            flatText += std::format("{}{:.0f} {}", flatText.empty() ? "" : ", ", avg, toString(t));
+        }
+    if (!flatText.empty()) r.breakdown.add("Hit", "Flat damage of other types in the hit: " + flatText);
+    const auto portions = withGained(applyConversions(unit, saints || trinity > 0.0 ? std::vector<Conversion>{} : conversions));
     double total = 0.0;
     if (saints) {
         // Forced conversion (tlidb "Compulsory Damage Type Conversion"): all of it becomes the element picked, conventional
@@ -400,9 +444,17 @@ void CalcContext::hitPortions() {
             hitShares.emplace_back(part, bit(element));
         }
     } else if (trinity > 0.0) {
-        // Law of Trinity on a spell: its damage is one type, so its own type is never picked (chance 0) and the other two
-        // have nothing to deal (trinityHit; owner: one type alone deals next to nothing).
-        hitShares.emplace_back(0.0, bit(s.damageType));
+        // Law of Trinity on a spell, as on an attack: one element a hit, by its share of the flat damage (trinityHit). With
+        // one element alone it is seldom picked and the other two have nothing to deal (owner: next to nothing).
+        std::array<double, kDamageTypeCount> typeHit{};
+        for (const DamagePortion& p : portions) typeHit[index(p.type)] += p.damage.min * typeFactor(p.type, p.history);
+        for (DamageType t : {DamageType::Fire, DamageType::Cold, DamageType::Lightning}) {
+            std::array<double, kDamageTypeCount> only{};
+            only[index(t)] = typeHit[index(t)];
+            const double part = trinityHit(unit, only, {}, trinity).first;
+            total += part;
+            hitShares.emplace_back(part, bit(t));
+        }
     } else
     for (const DamagePortion& p : portions) {
         const double part = p.damage.min * typeFactor(p.type, p.history);
@@ -411,9 +463,26 @@ void CalcContext::hitPortions() {
     }
     const double own = typeFactor(s.damageType, bit(s.damageType));
     if (saints) factor("The Three Saints: forced conversion", own > 0.0 ? total / own : 0.0);
+    else if (trinity > 0.0) factor("Law of Trinity: one Elemental type a hit", own > 0.0 ? total / own : 0.0);
     else if (portions.size() > 1 || portions.empty() || portions[0].type != s.damageType)
-        factor(conversions.empty() ? "Damage gained as other types" : "Conversion and damage gained as other types",
+        factor(!flatText.empty()     ? "Flat damage of other types, conversion and gains"
+               : conversions.empty() ? "Damage gained as other types"
+                                     : "Conversion and damage gained as other types",
                own > 0.0 ? total / own : 0.0);
+    // What the other types' flat damage is worth, for the parts and extra hits measured against this one (overBase).
+    if (!flatText.empty() && trinity <= 0.0 && total > 0.0) {
+        double alone = 0.0;
+        DamageByType one{};
+        one[index(s.damageType)] = {1.0, 1.0};
+        const auto amount = [&](const std::vector<DamagePortion>& of) {
+            double sum = 0.0;
+            for (const DamagePortion& p : of) sum += saints ? p.damage.min : p.damage.min * typeFactor(p.type, p.history);
+            return sum;
+        };
+        alone = amount(withGained(applyConversions(one, saints ? std::vector<Conversion>{} : conversions)));
+        if (alone > 0.0) otherFlatAll = baseAvg * (amount(portions) / alone - 1.0);
+        otherFlat = hits > 0.0 ? otherFlatAll / hits : 0.0;
+    }
 }
 
 void CalcContext::spellCrit() {
@@ -467,13 +536,84 @@ void CalcContext::spellCrit() {
     castDamage = r.castsPerSecond;     // the same, weighted by burst-only hit damage
 }
 
+// A Cane's "+8% chance to trigger the Main Spell Skill 1 additional time when using it" (owner, 2026-12-23): on average that
+// many casts more per use, and none of them activates Spell Burst. ASSUMED: only skills you cast yourself, one use at a time:
+// not channelled, Terra, Tangled, summoned or Sentry skills, nor those an Activation Medium casts.
+void CalcContext::mainSpellRepeats() {
+    const double chance = std::clamp(base("MainSpellRepeatChance") / 100.0, 0.0, 1.0);
+    const TagMask none = bit(SkillTag::Channeled) | bit(SkillTag::Terra) | bit(SkillTag::Summon) | bit(SkillTag::Sentry);
+    if (chance <= 0.0 || !isMain || !(s.tags & bit(SkillTag::Spell)) || (s.tags & none) || tangled || s.autoCast) return;
+    const double extra = chance * r.castsPerSecond;
+    castsLanding += extra;
+    castDamage += extra;
+    r.spellBurstExtraPerCast += chance;   // the Dummy's extra casts a use
+    r.breakdown.add("Speed", std::format("{:g}% chance to trigger the Main Spell Skill once more: {:.3g} casts a second more", chance * 100.0, extra));
+}
+
+// Lightning Beam's Thunderbolts (owner's clips, 2026-12-23_2140 and _2147): every 2 casts one appears, up to 3 at once and one more
+// a Beam, for 6 s. Each fires its first Beam 0.2 s in and then one every 1.25 cast times in whole frames, rounded up (19 at 2.01
+// casts a second, 16 at 2.37: Cast Speed reaches them), every Beam the cast's own hit. They are no casts of yours: none counts
+// towards the next Thunderbolt. ASSUMED: Skill Effect Duration lengthens them, and the 2 casts are counted on while at the limit.
+// Aftershock: one that vanishes leaves another, within the limit (owner); Reverberation: that one is not counted (10 at most) and lasts half as long.
+// Salvo: they fire one Beam each time you cast instead (one hit each: owner, likely, as it has no Shotgun Effect).
+void CalcContext::thunderbolts() {
+    const double every = base("ThunderboltEvery"), casts = castsLanding;
+    if (every <= 0.0 || casts <= 0.0 || r.castsPerSecond <= 0.0) return;
+    constexpr double kFirst = 0.2, kCastTimes = 1.25;
+    const double limit = base("MaxThunderbolts") + std::max(0.0, std::floor(base("Beams"))) * base("ThunderboltsPerBeam");
+    const double lasts = characterDuration(base("ThunderboltSeconds"));
+    const double speed = s.baseCastSpeed * (1.0 + castInc / 100.0) * castMore;
+    const double interval = std::max(1.0, std::ceil(kCastTimes / speed * constants::kFramesPerSecond - 1e-9)) / constants::kFramesPerSecond;
+    const bool again = flagSet("ThunderboltAgain"), salvo = flagSet("ThunderboltSalvo");
+    double uncounted = 0.0, shorter = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "ThunderboltsUncounted" && db.applies(m, ctx)) uncounted = m.value, shorter = std::stod(m.group) / 100.0;
+    const double secondLasts = lasts * (uncounted > 0.0 ? 1.0 - shorter : 1.0);
+    auto shots = [&](double seconds) { return salvo ? seconds * casts : seconds < kFirst ? 0.0 : std::floor((seconds - kFirst) / interval + 1e-9) + 1.0; };
+    // A long fight, chance by chance (every 2nd cast), from when the first ones have come and gone.
+    struct Bolt {
+        double ends = 0.0;
+        bool first = true;
+    };
+    std::vector<Bolt> bolts;
+    constexpr int kChances = 4000;
+    double beams = 0.0, up = 0.0;
+    const double step = every / casts;
+    for (int k = 0; k < kChances; ++k) {
+        const double now = k * step;
+        std::vector<Bolt> left;
+        for (const Bolt& bolt : bolts) {
+            if (bolt.ends > now + 1e-9) left.push_back(bolt);
+            else if (again && bolt.first) {
+                const auto seconds = std::ranges::count_if(left, [](const Bolt& b) { return !b.first; });
+                if (uncounted > 0.0 && static_cast<double>(seconds) >= uncounted) continue;
+                beams += shots(secondLasts);
+                up += secondLasts;
+                if (bolt.ends + secondLasts > now + 1e-9) left.push_back({bolt.ends + secondLasts, false});
+            }
+        }
+        bolts = std::move(left);
+        const auto counted = std::ranges::count_if(bolts, [&](const Bolt& b) { return b.first || uncounted <= 0.0; });
+        if (static_cast<double>(counted) >= limit) continue;
+        bolts.push_back({now + lasts, true});
+        beams += shots(lasts);
+        up += lasts;
+    }
+    const double seconds = kChances * step, extra = beams / seconds;
+    castsLanding += extra;
+    castDamage += extra;
+    r.spellBurstExtraPerCast += extra / r.castsPerSecond;   // the Dummy's extra casts a use
+    r.breakdown.add("Speed", std::format("Thunderbolts: {:.2f} of {:g} up, a Beam every {:.3f} s: {:.3g} Beams a second more", up / seconds, limit,
+                                         salvo ? 1.0 / casts : interval, extra));
+}
+
 void CalcContext::spellDps() {
     r.dps = r.averageHit * (firstHits * castDamage + extraDamage) * r.tangles * sentryDemolisher(r.castsPerSecond) * illusionWeight;
     r.hitDps = r.dps;
     r.actionsPerSecond = castsLanding;
     // Hits landing per second, each rolling for ailments.
     const double landingHits = castsLanding * (firstHits < r.hitsPerCast ? 1.0 : projectiles) + extraHits;
-    addDeterioration(s.damageType == DamageType::Erosion || cfg.flag("enhanced by obliterate") ? r.hitDps : 0.0, landingHits * r.tangles);
+    addDeterioration(s.damageType == DamageType::Erosion || cfg.flag("enhanced by obliterate") ? r.hitDps : 0.0, landingHits * r.tangles, {});
     // Spell Ripple (owner, 2026-10-27): each hit of the main Spell skill has a chance to spawn a Pulse of True Damage
     // equal to a share of that hit's final damage, nothing else scaling it; one 0.03 s timer limits all Pulses.
     // In a Tangle build every spell is cast by the Tangles. Each Tangle copy of a hit rolls the chance, but the copies

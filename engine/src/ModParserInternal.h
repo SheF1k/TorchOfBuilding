@@ -3,6 +3,8 @@
 // The mod parser's own pieces, shared by its files; tob/ModParser.h is its interface. The files, by what they hold:
 //   ModParser.cpp              parseModLine and its cache, parseModText, canonicalVar / canonicalFlag, shared helpers
 //   ModParserRaw.cpp           parseRawLine(): lines read whole as written, before preprocess()
+//   ModParserRecovery.cpp      its rules for restores, Life Regeneration and Regain with a condition
+//   ModParserDefenceLines.cpp  its rules for avoidance, immunities, and defences that follow another value or are fixed
 //   ModParserPreprocess.cpp    preprocess(): wording made uniform before any matching
 //   ModParserLine.cpp          parseUncached(): whole-line rules, conditions and per clauses, then rules() on each part
 //   ModParserRules*.cpp        rules(), in three parts: Offence, Defence, Ailments (the broadest damage lines last)
@@ -75,6 +77,8 @@ void addGearLineRules(std::vector<Rule>& r);       // ModParserWholeGear.cpp
 
 // Rewrites that make wording uniform before any matching (ModParserPreprocess.cpp).
 std::string preprocess(std::string_view line, ParseResult& result);
+void addRecoveryRules(std::vector<Rule>& r);   // ModParserRecovery.cpp, among the raw rules
+void addDefenceLineRules(std::vector<Rule>& r);   // ModParserDefenceLines.cpp, among the raw rules
 void addTheaRawRules(std::vector<Rule>& r);
 void addRosaRawRules(std::vector<Rule>& r);   // ModParserWholeHeroes.cpp: Utmost Devotion, read whole   // ModParserWholeHeroes.cpp: Thea's lines read whole
 // Lines read whole as written, before preprocess() (ModParserRaw.cpp): the result, or nothing when `line` is none of them.

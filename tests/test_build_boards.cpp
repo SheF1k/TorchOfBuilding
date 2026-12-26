@@ -102,6 +102,40 @@ TEST_CASE("Crafted prisms: per-point area effects, amplify, core replacement; In
     CHECK(talentLines(loadBuild(data, mirrored)) < before);
 }
 
+TEST_CASE("Inverse Image at -100%: a talent's lines with no number still work, the numbered ones give nothing") {
+    // Owner, 2026-12-24 (a player's report): Assassin's "Inflicts Lightning Infiltration on Critical Strike" (6, 3),
+    // reflected onto (0, 1) by an untempered Inverse Image, works in game.
+    const GameData& data = gameData();
+    auto linesOf = [&](const char* board, Cell slot, Cell cell) {
+        nlohmann::json build = youga();
+        build["talents"] = nlohmann::json::array({{{"board", board}, {"core", nlohmann::json::array()},
+                                                   {"nodes", nlohmann::json::array({nlohmann::json::array({cell.first, cell.second, 1})})},
+                                                   {"inverse", {{"slot", nlohmann::json::array({slot.first, slot.second})}}}}});
+        std::vector<std::string> out;
+        for (const LineReport& l : loadBuild(data, build).lines)
+            if (l.source == std::string("Talents: ") + board) out.push_back(l.line);
+        return out;
+    };
+    CHECK(linesOf("Assassin", {5, 3}, {0, 1}) == std::vector<std::string>{"Inflicts Lightning Infiltration on Critical Strike"});
+    // A talent with both kinds of line keeps only the one with no number; one with numbers only gives nothing.
+    int mixed = 0, numbered = 0;
+    for (const char* name : {"Assassin", "Lich", "Prophet", "Elementalist", "Psychic", "Warlock"})
+        for (const auto& node : (*data.board(name))["nodes"]) {
+            const Cell at{node["col"].get<int>(), node["row"].get<int>()};
+            if (at.first < 5) continue;   // reflected from the slot beside it, away from the middle
+            std::vector<std::string> want;
+            for (const auto& m : node["mods"])
+                if (const std::string t = m; t.find_first_of("0123456789") == std::string::npos) want.push_back(t);
+            const Cell slot{at.first, at.second == 0 ? 1 : at.second - 1};
+            INFO(name << " " << at.first << "," << at.second);
+            CHECK(linesOf(name, slot, {6 - at.first, 4 - at.second}) == want);
+            mixed += !want.empty() && want.size() < node["mods"].size();
+            numbered += want.empty();
+        }
+    CHECK(mixed > 0);
+    CHECK(numbered > 0);
+}
+
 TEST_CASE("Core talent mutations: Effortless Command keeps the page's core talent and adds 1000 Max Energy") {
     const GameData& data = gameData();
     const std::string label = "Mutated Core Talents no longer replace the original talent, but add the following to the Core "
@@ -433,7 +467,6 @@ TEST_CASE("Blends and core talents: Fervor sources, Origin, inert lines and line
                              "[Centralize] Gains additional Fervor Rating equal to 25% of the current Fervor Rating on hit. "
                              "Cooldown: 0.3 s",
                              "Consumes half of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed",
-                             "[Resistance] +1% chance to avoidElemental Ailments for every 1% effective Erosion Resistance",
                              "[Rotted Taboo] Takes 100 True Damage when casting a skill. Interval: 0.1s"}) {
         const ParseResult r = parseModLine(line, "test");
         CHECK(r.ok);

@@ -100,12 +100,12 @@ void CalcContext::shadowSwampHits() {
     }
     if (splatterRate > 0.0 && s.shadowShotMax > 0.0 && baseAvg > 0.0) {
         const double share = std::max(0.0, 1.0 + base("SplatterDamage") / 100.0);
-        const double shot = rollAverage(s.shadowShotMin + addedMin, s.shadowShotMax + addedMax, hitCtx) * share;
-        extraDamage += splatterRate * shot / baseAvg / tangles;
+        const double shot = overBase(rollAverage(s.shadowShotMin + addedMin, s.shadowShotMax + addedMax, hitCtx)) * share;   // over the explosion
+        extraDamage += splatterRate * shot / tangles;
         extraHits += splatterRate / tangles;
         extraAilmentHits += splatterRate * share / tangles;
         r.breakdown.add("DPS", std::format("Splatter: {:.3g} Shadow Shots per second, {:.3g}x the explosion each",
-                                           splatterRate, shot / baseAvg));
+                                           splatterRate, shot));
     }
 }
 
@@ -128,12 +128,16 @@ void CalcContext::terra() {
     if (s.cooldownFloor > 0.0) cooldown = std::max(cooldown, s.cooldownFloor);   // the card's limits
     if (s.cooldownCeiling > 0.0) cooldown = std::min(cooldown, s.cooldownCeiling);
     // Config "cast terra at full charges" (owner, 2026-11-05) casts every Terra skill that way.
-    const bool castAtFull = cfg.flag("cast terra at full charges") || flagSet("TerraMedium") || reapPct > 0.0 || duration <= 0.0;
+    const double batter = base("HailMaryBatter");   // Haunting Abomination: Hail Mary leaves no Terra to wait for
+    const bool castAtFull = cfg.flag("cast terra at full charges") || flagSet("TerraMedium") || reapPct > 0.0 || duration <= 0.0 || batter > 0.0;
     // Swift Action's Charges a cast gives: the next full cast waits for the rest alone, by hand no sooner than
     // the attack allows (ASSUMED: its speed outside Multistrike); Activation Medium: Terra waits for no attack.
     const double onCast = std::min(maxCharges, base("TerraChargeOnCast"));
-    double recast = castAtFull ? std::max(cooldown, (maxCharges - onCast) * restore) : duration;
-    if (onCast > 0.0 && castAtFull) {
+    // Never cast with charges missing (owner, 2026-12-23: "always assume that the terra skills are cast at an interval where the
+    // terra charges are maxed out"): as the Terra ends, or once they are full when that comes later.
+    const double soonest = castAtFull ? cooldown : std::max(cooldown, duration);
+    double recast = std::max(soonest, (maxCharges - onCast) * restore);
+    if ((onCast > 0.0 && castAtFull) || batter > 0.0) {
         const bool attack = (s.tags & bit(SkillTag::Attack)) && !build.weapons.empty();
         double hands = 0.0;   // `weapons` is not filled yet
         for (const WeaponStats& w : build.weapons) hands += w.attackSpeed / static_cast<double>(build.weapons.size());
@@ -165,7 +169,7 @@ void CalcContext::terra() {
             const double bonus = bonuses - kGashSpeed * static_cast<double>(stacks);
             return bonus >= 0.0 ? s.terra.chargeRestore / (1.0 + bonus / 100.0) : s.terra.chargeRestore * (1.0 - bonus / 100.0);
         };
-        const bool fixedGap = !castAtFull || cfg.var("terra recast interval").has_value();
+        const bool fixedGap = cfg.var("terra recast interval").has_value();
         std::vector<double> timers;   // each stack's seconds left, the oldest first
         double gained = stacksFrom(cfg.varOr("terra charges consumed", maxCharges));
         double totalCharges = 0.0, totalRecast = 0.0, totalWeighted = 0.0, totalStacks = 0.0;
@@ -180,10 +184,11 @@ void CalcContext::terra() {
                 const auto next = std::ranges::find_if(timers, [&](double left) { return left > now + 1e-9; });
                 const std::size_t stacks = static_cast<std::size_t>(timers.end() - next);
                 const double each = chargeTime(stacks);
-                const double target = fixedGap ? recast : std::max(cooldown, now + std::max(0.0, maxCharges - restored) * each);
+                const double target = fixedGap ? recast : std::max(soonest, now + std::max(0.0, maxCharges - restored) * each);
                 const double end = stacks > 0 ? std::min(*next, target) : target;
                 restored = std::min(maxCharges, restored + (end - now) / each);
-                weighted += (end - now) * std::pow(1.0 + kGashDamage / 100.0, static_cast<double>(stacks));
+                const double terraUp = duration > 0.0 ? std::max(0.0, std::min(end, duration) - now) : end - now;
+                weighted += terraUp * std::pow(1.0 + kGashDamage / 100.0, static_cast<double>(stacks));
                 now = end;
                 if (now >= target - 1e-9) break;
             }
@@ -193,7 +198,8 @@ void CalcContext::terra() {
             if (i >= kSettle) {
                 totalCharges += charges;
                 totalRecast += gap;
-                totalWeighted += now > 0.0 ? weighted / now : 1.0;
+                const double up = duration > 0.0 ? std::min(now, duration) : now;   // the Terra's own time
+                totalWeighted += up > 0.0 ? weighted / up : 1.0;
                 totalStacks += static_cast<double>(held);
             }
             gained = stacksFrom(cfg.varOr("terra charges consumed", charges));
@@ -205,6 +211,13 @@ void CalcContext::terra() {
         gash.requiredTags = bit(SkillTag::Terra);
         db.add(gash);
         r.breakdown.add("Terra", std::format("Gash: {:.1f} stacks after each cast, for {:g} s", totalStacks / kAverage, kGashSeconds));
+    }
+    terraLasts = duration > 0.0 ? std::min(duration, recast) : recast;
+    // Charges that take longer to fill than the Terra lasts leave the dummy without one until the next cast. ASSUMED: "+N Max
+    // Terra Quantity" keeps that many older ones up.
+    if (const double up = duration * (1.0 + std::max(0.0, base("TerraQuantity"))) / recast; duration > 0.0 && batter <= 0.0 && up < 1.0 - 1e-9) {
+        db.add(builtin("Damage", ModType::Additional, (up - 1.0) * 100.0, "No Terra between casts"));
+        r.breakdown.add("Terra", std::format("The Terra is up {:.0f}% of the time", up * 100.0));
     }
     if (!cfg.var("terra charges consumed")) cfg.vars["terra charges consumed"] = consumed;
     r.breakdown.add("Terra", std::format("{:g} max Terra Charge, one restored every {:.3g} s{}, cast every {:.3g} s: {:g} "
@@ -241,15 +254,38 @@ void CalcContext::terra() {
         const double each = 1.0 + (less ? less->value : 0.0) / 100.0;
         if (shades > 0.0) {
             db.add(builtin("Damage", ModType::Additional, shades * each * 100.0, "Crimson Shades"));
+            traitStat(r, "Crimson Shades", std::format("{:g}", shades), {{"Each one's damage", std::format("x{:.2f}", each)}});
             r.breakdown.add("Terra", std::format("{:g} Crimson Shades, each a copy of the Terra at x{:.2f}", shades, each));
         }
     }
 }
 
+// Haunting Abomination: Misdeeds (its card): "+14% additional damage for every 1s the expansion lasts", and the Terra "expands
+// gradually over its duration, gaining +20% additional Skill Area every 1 second, up to +120%": 6 whole seconds at most, averaged
+// over one Terra's time. Config "terra expansion seconds" sets the average. ASSUMED: a recast starts the expansion again.
+void CalcContext::terraExpansion() {
+    constexpr double kExpansionSeconds = 6.0;   // +120% at +20% a second
+    if (terraLasts <= 0.0) return;
+    double seconds = 0.0;
+    for (double k = 1.0; k <= kExpansionSeconds; ++k) seconds += std::max(0.0, terraLasts - k) / terraLasts;   // the share past second k
+    seconds = cfg.vars.try_emplace("terra expansion seconds", seconds).first->second;
+    r.breakdown.add("Terra", std::format("The Terra expands for {:.3g} s on average", seconds));
+}
+
+double CalcContext::batters() { return 1.0 + std::max(0.0, cfg.varOr("terra charges consumed", 0.0)); }
+
 // Eruptions: the Terra hits every interval, shortened by Cast Speed (plain only, like Immolating World, unless the
 // card says additional Cast Speed applies too); the recasts themselves deal no hit (the Terra does the damage).
 // Barrage skills (Fallen Star) also take Barrage Wave Interval (owner); Nether Grasp's interval is fixed (owner).
 void CalcContext::eruptions() {
+    // Haunting Abomination: Hail Mary (owner, 2026-12-23): no damage at intervals; a cast launches 1 Batter plus 1 for every
+    // Terra Charge consumed, 0.3 s apart, each a hit at the line's additional Hit Damage. ASSUMED: all of them hit the dummy,
+    // and the next cast does not wait for them.
+    if (base("HailMaryBatter") > 0.0) {
+        r.castsPerSecond = terraCastRate;
+        r.breakdown.add("Terra", std::format("Hail Mary: {:.3g} casts a second, {:.3g} Batters each", terraCastRate, batters()));
+        return;
+    }
     if (s.terra.eruptionInterval > 0.0) {
         // Flame Jet (owner, 2026-12-02): "Eruption Interval" bonuses x (1 + bonus); Scorched Earth fixes it against Cast Speed.
         const bool fixed = s.terra.eruptionFixed || flagSet("EruptionNoCastSpeed");

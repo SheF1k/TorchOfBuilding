@@ -10,6 +10,43 @@ using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
 
+namespace {
+// A figure of the hero trait's own (SkillDpsResult::traitStats), "" when it is not listed.
+std::string traitValue(const SkillDpsResult& r, const std::string& name) {
+    const auto it = std::ranges::find(r.traitStats, name, &SheetStat::name);
+    return it == r.traitStats.end() ? std::string() : it->value;
+}
+} // namespace
+
+// A tester's request, 2026-12-23: the figures a hero trait works by, on the results panel and in the Sheet.
+TEST_CASE("Hero Trait Effects: the trait's figures end the Sheet, once each") {
+    nlohmann::json build = attackBuild(false, false);
+    build["skills"]["main"] = "Test Arrows";
+    build["skills"]["active"][0]["name"] = "Test Arrows";
+    const SkillDpsResult plain = calculateMainSkillDps(loadBuild(attackData(), build));
+    CHECK(plain.traitStats.empty());
+    CHECK(std::ranges::none_of(plain.sheet, [](const SheetStat& s) { return s.group == kHeroTraitGroup; }));
+    // Ranger of Glory: 6 ammo, 0.6 s over 1 + 1.5 x 50%.
+    build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"},
+                              {"lines", {"Projectile Skills consume ammo", "+6 initial magazine capacity", "+50% Attack Speed",
+                                         "Click the Trait Skill to reload the magazine. Base reloading time is 0.6 s",
+                                         "150% of the max bonus to Attack Speed or Cast Speed is also applied to Reload Speed"}}});
+    const BuildState state = loadBuild(attackData(), build);
+    const SkillDpsResult r = calculateMainSkillDps(state);
+    CHECK(traitValue(r, "Magazine size") == "6 ammo");
+    CHECK(traitValue(r, "Reload time") == "0.34 s");
+    CHECK(traitValue(r, "Special Ammo chance").empty());
+    REQUIRE(r.sheet.size() > r.traitStats.size());
+    for (std::size_t i = 0; i < r.traitStats.size(); ++i) {
+        const SheetStat& row = r.sheet[r.sheet.size() - r.traitStats.size() + i];
+        CHECK(row.group == kHeroTraitGroup);
+        CHECK(row.name == r.traitStats[i].name);
+        CHECK(row.value == r.traitStats[i].value);
+        CHECK(std::ranges::count(r.traitStats, row.name, &SheetStat::name) == 1);
+    }
+    CHECK(static_cast<std::size_t>(std::ranges::count(r.sheet, std::string(kHeroTraitGroup), &SheetStat::group)) == r.traitStats.size());
+}
+
 TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2026-11-07)") {
     auto bing = [](std::initializer_list<const char*> lines, const nlohmann::json& vars = nlohmann::json::object()) {
         nlohmann::json build = attackBuild(false, false);
@@ -48,6 +85,13 @@ TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2
     // Ingenuity: an Overload every 20 s, 10 casts by Spell Burst each (3x Max Spell Burst + 1, ASSUMED).
     const SkillDpsResult base = bing({essence, signal, overload, "+3 Max Spell Burst"});
     CHECK(base.hitDps == Approx(plain * 1.2 * (3.0 + 0.05 * 10) / 2));
+    // Over-Shield Module: 1 s of -50% at each Overload, every 20 s.
+    const char* shield = "- 50% additional damage taken when casting Ingenuity Overload for 1s";
+    CHECK(bing({essence, signal, overload, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken * 0.975));
+    CHECK(bing({essence, signal, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken));
+    // Trouble Maker: each Whimsy Explosion (every 5 s) takes 20% of both pools.
+    const Defences trouble = bing({essence, signal, overload, "+3 Max Spell Burst", "Loses 20% Max Life and Energy Shield when Whimsy Explosion hits yourself"}).defences;
+    CHECK(trouble.lifeLoss(0.3) == Approx(0.2 * trouble.maxLife / 5.0));
     // Without the Trait Skill's Overload, only the bursts.
     CHECK(bing({essence, signal, "+3 Max Spell Burst"}).hitDps == Approx(plain * 1.2 * 3.0 / 2));
     // Ingenious Chaos Principle: +20% per Max Spell Burst (+60%); Law of Ingenuity: 45% to keep it (cost 55).
@@ -161,6 +205,23 @@ TEST_CASE("Divineshot: the magazine is emptied, then reloaded (owner, 2026-11-08
                    "For every +1 Projectile Quantity or +1 Split Quantity, +3 Magazine Capacity (excludes the Projectile Quantity and "
                    "Split Quantity provided by the skill itself and linked Support Skills)"})
               .castsPerSecond == Approx(1.8 * 12.0 / (12.0 + 1.8 * 0.8)));
+    // Splits count the same (issue #47): +2 Projectiles and +1 Split are 6 + 3 x 3 = 15 ammo.
+    CHECK(fireAll({"Projectile Skills consume ammo", "+6 initial Magazine Capacity", "Base reloading time is 0.8 s", "Projectile Quantity +2",
+                   "+1 to Parabolic Projectile Splits quantity",
+                   "For every +1 Projectile Quantity or +1 Split Quantity, +3 Magazine Capacity (excludes the Projectile Quantity and "
+                   "Split Quantity provided by the skill itself and linked Support Skills)"})
+              .castsPerSecond == Approx(1.8 * 15.0 / (15.0 + 1.8 * 0.8)));
+    // Attack Speed counted from a worked-out value speeds up the reload as plain Attack Speed does (issue #48, Fleeting Sky).
+    CHECK(fireAll(with(ranger, {"+40% Lightning Resistance", "For every 1% Lightning Resistance, +1% Attack and Cast Speed, up to +275%"})).castsPerSecond ==
+          Approx(fireAll(with(ranger, {"+40% Attack Speed"})).castsPerSecond));
+    // So does Agility Blessing's (4% a stack), which the calculation adds itself.
+    nlohmann::json blessed = attackBuild(false, false);
+    blessed["skills"]["main"] = "Test Arrows";
+    blessed["skills"]["active"][0]["name"] = "Test Arrows";
+    blessed["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", std::vector<std::string>(ranger.begin(), ranger.end())}});
+    blessed["config"]["vars"]["agility blessing"] = 4;
+    CHECK(calculateMainSkillDps(loadBuild(attackData(), blessed)).castsPerSecond ==
+          Approx(1.8 * 1.16 * 6.0 / (6.0 + 1.8 * 1.16 * 0.6 / (1.0 + 1.5 * 0.16))));
     // A melee attack fires no ammo.
     CHECK(fireAll(ranger, "Test Strike").dps == Approx(fire({}, "Test Strike").dps));
 }
@@ -527,6 +588,14 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         REQUIRE(r.seethingSpirit);
         CHECK(r.seethingSpiritDps == Approx(up * berserk * 1.4));
         CHECK(r.dps == Approx((1.0 - up) * building + up * berserk * 1.4));
+        // Ancestral Hate: +3% Hit Damage taken for each of its attacks in 2 s (2.52 a second: 15.12%), while it is out.
+        const char* toll = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%";
+        const SkillDpsResult hated = rehan({"Seething Silhouette", "Ritual of Offering"}, {toll});
+        CHECK(hated.dps == Approx(r.dps));
+        CHECK(hated.defences.fireEhp.maxHit == Approx(r.defences.fireEhp.maxHit / (1.0 + 0.1512 * up)));
+        CHECK(hated.defences.fireEhp.dotEhp == Approx(r.defences.fireEhp.dotEhp));
+        const char* few = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 10%";
+        CHECK(rehan({"Seething Silhouette", "Ritual of Offering"}, {few}).defences.fireEhp.taken == Approx(r.defences.fireEhp.taken * (1.0 + 0.10 * up)));
     }
     // Disarmed: no Dual Wielding for the Spirit either (Fury's Onslaught leaves you armed, so the line counts there).
     {
@@ -592,6 +661,16 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         const double life = d.maxLife * (1.0 - missingIn(r, "Berserk") / 100.0);
         return 0.05 * life / (0.03 * (d.maxLife + d.maxEnergyShield));
     };
+    // Sealed Life counts as missing for Regain (tlidb Life Regain; owner, 2026-12-25): with 5% Regain every 0.2 s, 20% sealed
+    // gives back at least 1% of Max Life each time, more than the self-damage takes (1% of what is left): Life stays at the
+    // top. With none sealed it sinks well below.
+    {
+        const std::vector<std::string> nodes{"Seething Silhouette", "Ritual of Offering", "Self-damage", "Hysteria", "Split Form"};
+        CHECK(missingIn(rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval"}), "Berserk") > 5.0);
+        const SkillDpsResult sealed = rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval", "Seals 20% Max Life"});
+        REQUIRE(sealed.defences.sealedLifePercent == Approx(20.0));
+        CHECK(missingIn(sealed, "Berserk") == Approx(20.0).margin(0.3));
+    }
     // Without Split Form, Regain needs a hit, and the Spirit's hits give it while you are Disarmed (owner, 2026-11-09):
     // every 0.2 s the self-damage takes 1% of current Life and Regain gives back 30% of the missing, so Berserk's Life
     // stays near the top, as with Split Form's passive Regain (0.3 / 0.307 of it: 2.3% missing).
@@ -870,6 +949,13 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     REQUIRE(row(numbing, "Berserk", nullptr) > 1.0);
     CHECK(row(restored, "Berserk", nullptr) < row(numbing, "Berserk", nullptr) * 0.95);
     CHECK(row(restored, "build-up", nullptr) < row(numbing, "build-up", nullptr) * 0.95);
+    // Its Missing Life counts what is sealed, as Regain's (owner, 2026-12-25): with 40% sealed it gives more back, so it
+    // closes a bigger share of the gap below the unsealed top.
+    const char* seal = "Seals 40% Max Life";
+    const double sealedGap = row(rehan({consume, regen, lightning, numb, seal}), "Berserk", nullptr) - 40.0;
+    const double sealedLeft = row(rehan({consume, regen, lightning, numb, restore, seal}), "Berserk", nullptr) - 40.0;
+    REQUIRE(sealedGap > 1.0);
+    CHECK(sealedLeft / sealedGap < row(restored, "Berserk", nullptr) / row(numbing, "Berserk", nullptr) * 0.9);
     const SkillDpsResult noNumb = rehan({consume, regen, lightning});
     CHECK(row(rehan({consume, regen, lightning, restore}), "Berserk", nullptr) == Approx(row(noNumb, "Berserk", nullptr)));
     // Fury's Onslaught's Spirit arrives 0.9 s into Berserk: its casts take Life from then, as they cost Rage. Berserk's
@@ -883,6 +969,15 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     const double life = r.defences.maxLife * (1.0 - row(r, "Berserk", nullptr) / 100.0);
     const double share = (r.berserkDuration - 0.9) / r.berserkDuration;
     CHECK(row(r, "Berserk", "Life consumed a second") / (0.1 * life) == Approx(uses + spirit * share).epsilon(0.04));
+    // The Brave's Dirge (owner, 2026-12-25): its damage follows the cycle's falls into Low Life. Berserk takes Life to under
+    // 35%, the build-up brings it back; a swing that stays above it never gives any.
+    const char* dirge = "+30% additional damage for 2s upon entering Low Life";
+    const char *heavy = "Consumes 30% of current Life on skill use", *quick = "Regenerates 60% Life per second";
+    const double gain = rehan({heavy, quick, dirge}).uncappedDps / rehan({heavy, quick}).uncappedDps;
+    CAPTURE(gain);
+    CHECK(gain > 1.01);
+    CHECK(gain < 1.299);
+    CHECK(rehan({regen, dirge}).uncappedDps == Approx(rehan({regen}).uncappedDps));
 }
 
 TEST_CASE("Seething Silhouette: the Seething Spirit continues your combo (owner's clip, 2026-12-04)") {
@@ -1031,6 +1126,11 @@ TEST_CASE("Divineshot: Special Ammo and Magic Shot (owner, 2026-11-08)") {
     CHECK(fire({reload30, "+40% Attack Speed", "15% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo"},
                {"Test Power"})
               .dps == Approx(fire({"+40% Attack Speed"}, nlohmann::json::array()).dps * (0.64 + 0.36 * 1.5)));
+    // The same from Fleeting Sky's line, counted from the Lightning Resistance the calculation works out (issue #48).
+    CHECK(fire({reload30, "+40% Lightning Resistance", "For every 1% Lightning Resistance, +1% Attack and Cast Speed, up to +275%",
+                "15% of the increase/decrease on Attack and Cast Speed is also applied to reload chance of special ammo"},
+               {"Test Power"})
+              .dps == Approx(fire({"+40% Attack Speed"}, nlohmann::json::array()).dps * (0.64 + 0.36 * 1.5)));
 
     // Magic Shot: on a special ammo, 50% for 4 s, an 8 s interval; 3 ammo a shot, each special at 30%; no reloading.
     const char* magic = "50% chance to gain Magic Shot for 4 s when consuming a Special Ammo. Interval: 8 s.";
@@ -1108,6 +1208,12 @@ TEST_CASE("Escapist: Blast Nova's bombs (owner, 2026-11-07)") {
     CHECK(bombs({"+50% Attack Speed"}).castsPerSecond == Approx(3.0));
     CHECK(bombs({"+50% Attack Speed", "+20% additional Attack Speed"}).castsPerSecond == Approx(3.6));
     CHECK(bombs({"+40% additional Bomb Throwing Speed"}).castsPerSecond == Approx(2.8));
+    // Dangerous Runaway: 14% of Max Life, the 2 s interval and then the next throw (setFightRates).
+    const char* restoring = "When throwing Bombs, restores 14% Max Life and Max Energy Shield. Interval: 2";
+    const Defences thrown = bombs({restoring}).defences;
+    CHECK(thrown.lifeRecovery(0.5) == Approx(0.14 / 3.0 * thrown.maxLife));
+    const Defences seldom = bombs({restoring, "-75% additional Bomb Throwing Speed"}).defences;
+    CHECK(seldom.lifeRecovery(0.5) == Approx(0.14 / 6.0 * seldom.maxLife));
     // Firepower Coverage's penalty only while moving (Config "standing still while attacking").
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}).castsPerSecond == Approx(2.0));
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}, {}, "Test Arrows", true).castsPerSecond == Approx(2.0 * 0.73));
@@ -1174,9 +1280,9 @@ TEST_CASE("Selena: Artificial Moon, Activation Medium: Terra, Crimson Tide, Omin
     CHECK(skillWith("Test Terra", {moon}).dps == Approx(perCharge * 1.32));
     CHECK(skillWith("Test Terra", {moon, "Max Terra Charge Stacks +2"}).dps == Approx(perCharge * 1.96));
     // Activation Medium: Terra recasts at full charges (no waiting out the Terra) and adds +30% additional damage:
-    // 21 charges at 0.5 s each, all consumed, where the 6 s Terra alone restores 12.
+    // 21 charges at 0.5 s each, all consumed; the 6 s Terra is gone for the rest of the 10.5 s.
     const char* medium = "The Main Terra Skill is supported by Activation Medium: Terra";
-    CHECK(skillWith("Test Terra", {medium, "Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 21) * 1.3));
+    CHECK(skillWith("Test Terra", {medium, "Max Terra Charge Stacks +20"}).dps == Approx(perCharge * (1 + 0.26 * 21) * 1.3 * 6.0 / 10.5));
     // Crimson Tide is always up (the Terra follows you), so its damage taken applies; not without the Tide.
     const char* tide = "+75% additional damage taken by enemies affected by Crimson Tide";
     CHECK(skillWith("Test Terra", {tide}).dps == Approx(perCharge * 1.26));
@@ -1208,11 +1314,11 @@ TEST_CASE("Selena: The Cycle I Resist reaps on each recast; Drenched Hem; Eterna
     CHECK(reaped.reapingDps == Approx(plain.dps * 0.55 * 2));
     // The Config sets the recast interval: every 2 s, 10% of 4 s.
     CHECK(skillWith("Test Terra", {reap}, {{"terra recast interval", 2}}).reapingDps == Approx(plain.dps * 0.4 * 0.5));
-    // 25% of Crit Rating bonuses also lengthen the Terra: +100% -> 7.5 s, 15 charges restored.
+    // 25% of Crit Rating bonuses also lengthen the Terra: +100% -> 7.5 s of the 10.5 s its 21 charges take.
     const double perCharge = plain.dps / 1.26;
     CHECK(skillWith("Test Terra", {"25% of the increase/decrease on Critical Strike Rating is also applied to Terra Skill Duration",
                                    "+100% Critical Strike Rating", "Max Terra Charge Stacks +20"})
-              .dps == Approx(perCharge * (1 + 0.26 * 15)));
+              .dps == Approx(perCharge * (1 + 0.26 * 21) * 7.5 / 10.5));
 
     // Drenched Hem: the medium seals 20% Life instead of Mana; 1.8% per 3% Life sealed.
     const char* medium = "The Main Terra Skill is supported by Activation Medium: Terra";
@@ -1492,8 +1598,15 @@ TEST_CASE("Law of Trinity: one Elemental type per hit at 5x, weighted against it
     CHECK(sheetValue("Fire Damage") != "(none)");
     CHECK(sheetValue("Erosion Damage Bonus") == "(none)");
     CHECK(sheetValue("Additional Erosion Damage") == "(none)");
-    // One type alone is never picked (owner): nothing.
-    CHECK(skillWith("Test Strike", {"Adds 50 - 50 Fire Damage", "Law of Trinity"}).dps == Approx(0.0).margin(1e-6));
+    // Uneven shares, near the owner's clip (2026-12-23, 77 of 123 hits Cold): 45, 45 and 10% pick 19.9, 19.9 and 60.2%.
+    const double uneven = skillWith("Test Strike", {"Adds 45 - 45 Fire Damage", "Adds 10 - 10 Cold Damage", "Adds 45 - 45 Lightning Damage"}).dps - plain;
+    CHECK(skillWith("Test Strike", {"Adds 45 - 45 Fire Damage", "Adds 10 - 10 Cold Damage", "Adds 45 - 45 Lightning Damage",
+                                    "Law of Trinity"})
+              .dps == Approx(uneven * 5.0 * (2.0 * 0.1992 * 0.45 + 0.6015 * 0.1)).epsilon(0.01));
+    // One type alone deals next to nothing (owner): picked 1 / 33 of the time (4 of 113 at 95% in the owner's clip).
+    CHECK(skillWith("Test Strike", {"Adds 50 - 50 Fire Damage", "Law of Trinity"}).dps ==
+          Approx((skillWith("Test Strike", {"Adds 50 - 50 Fire Damage"}).dps - plain) * 5.0 / 33.0).epsilon(0.01));
+    CHECK(skillWith("Test Bolt", {"Law of Trinity"}).hitDps == Approx(skillWith("Test Bolt", {}).hitDps * 5.0 / 33.0));
     CHECK(skillWith("Test Strike", {"Law of Trinity"}).dps == Approx(0.0).margin(1e-6));
 }
 
@@ -2032,7 +2145,7 @@ TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst"
     REQUIRE(withoutTrait.parts.size() == 2);
     CHECK(withoutTrait.parts[1].result.spellBurstsPerSecond > 0.0);
 
-    for (const char* support : {"Spell Tangle", "Manifold Entanglement", "Clockwork Core"}) {
+    for (const char* support : {"Spell Tangle", "Activation Medium: Tangle", "Clockwork Core"}) {
         CAPTURE(support);
         build["skills"]["active"][1]["supports"] = {{{"name", support}}};
         const auto allowed = calculateFullDps(gameData(), build);
@@ -2230,8 +2343,17 @@ TEST_CASE("Frostfire Rampage: its uptime, Restless Ice-Fire, Ice-Fire Radiance's
     REQUIRE(rampage != alone.chanceStates.end());
     const double cycle = 1.0 / rampage->eventsPerSecond;
     CHECK(cycle == Approx(rampage->seconds + 5.5 / alone.castsPerSecond));
+    CHECK(traitValue(alone, "Frostfire Rampage uptime") == std::format("{:.3g}%", rampage->held * 100.0));
+    CHECK(traitValue(alone, "Frostfire Rampage duration") == std::format("{:.2f} s", rampage->seconds));
     CHECK(rampage->held == Approx(rampage->seconds / cycle));
     CHECK(alone.hitDps == Approx(out + (in - out) * rampage->held));
+    // Ice-Fire Radiance: Life Regeneration at each start, down to 0 over 3 s: 1.5 s' worth of it a cycle.
+    const SkillDpsResult healing = run({"Ice-Fire Radiance"});
+    const auto again = std::ranges::find_if(healing.chanceStates, [](const ChanceState& c) { return c.var == "frostfire rampage up"; });
+    REQUIRE(again != healing.chanceStates.end());
+    REQUIRE(1.0 / again->eventsPerSecond > 3.0);
+    CHECK(healing.defences.lifeRegenPerSecond - alone.defences.lifeRegenPerSecond ==
+          Approx(0.10 * 1.5 * again->eventsPerSecond * healing.defences.maxLife));
     // Restless Ice-Fire: +24% Elemental Penetration during it.
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 100}}).hitDps > in);
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 0}}).hitDps == Approx(out));
@@ -2366,6 +2488,9 @@ TEST_CASE("Tides: always on by default, Tide Effect, Wave Aria, Idyll of the Tid
     // Loud Song's +80% additional, Murmurs' +100% additional in Bard.
     CHECK(hit({base, loud, murmurs}, {"loud song"}) == Approx(none * 1.27));
     CHECK(hit({base, loud, murmurs}, {}) == Approx(none * 1.30));
+    // [Ceaseless Tide]: Loud Song's effects in Bard as well, with Bard's own.
+    CHECK(hit({base, loud, murmurs, "[Ceaseless Tide] Deemed to be in the Loud Song state while in the Bard state"}, {}) ==
+          Approx(none * (1.0 + 0.15 * 1.8 * 2.0)));
     // Wave Aria needs the dummy on the Tide too; Idyll of the Tide at its 15 stacks.
     CHECK(hit({base, wave, loud}, {"loud song"}) == Approx(none * 1.27 * (1.0 + 0.22 * 1.8)));
     CHECK(hit({base, wave, loud}, {"loud song"}, {"enemy on the tide"}) == Approx(none * 1.27));
@@ -2795,4 +2920,69 @@ TEST_CASE("The base trait switched off: its lines and the picks' stop counting, 
     for (const LineReport& l : offBuild.lines)
         if (l.source == "Trait: Test Base" || l.source == "Trait: Test Pick") listed += l.inert && l.error.starts_with("inactive") ? 1 : 0;
     CHECK(listed == 2);
+}
+
+TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage consumption") {
+    auto run = [](std::initializer_list<const char*> extra) {
+        nlohmann::json build = attackBuild(false, false);
+        std::vector<const char*> lines = {
+            "Adds 50 - 50 Lightning Damage", "Gains Mystic Mercury",
+            "Upon reaching max Mercury Pts, Mystic Mercury becomes Realm of Mercury. Realm of Mercury consumes 30 Mercury "
+            "Pts every second. When Mercury Pt is 0, Realm of Mercury becomes Mystic Mercury again",
+            "Mana can be consumed via methods other than Mystic Mercury. Gains 10% Mercury Pts for every 3000 Mana consumed",
+            "The supported skill's Attack Speed is fixed at 5",
+        };
+        lines.insert(lines.end(), extra);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        build["config"]["vars"] = {{"max mana", 10000}, {"max mercury pts", 100}, {"casts per second", 5}};
+        return calculateMainSkillDps(loadBuild(attackData(), build)).breakdown.sections.at("Realm of Mercury").front();
+    };
+    const char* fixed = "The skill cost is fixed at 1000";
+    CHECK(run({}).find("3.33 s draining 30 Pts/s: Realm up 68%") != std::string::npos);
+    CHECK(run({fixed}).find("7.50 s draining 13.3 Pts/s: Realm up 81%") != std::string::npos);
+    const std::string mixed = run({fixed, "Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s"});
+    INFO(mixed);
+    CHECK(mixed.find("11.48 s draining 8.71 Pts/s: Realm up 85%") != std::string::npos);
+}
+
+TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile Skills, which give Rage") {
+    GameData data = seethingSilhouetteData();
+    data.skills["Test Strike"]["tags"] = {"Attack", "Ranged", "Projectile", "Physical"};
+    auto rehan = [&](std::vector<std::string> lines, bool always, const char* medium = nullptr) {
+        nlohmann::json build = attackBuild(false, false);
+        build["traits"] = {{"tree", "Seething_Silhouette"},
+                           {"nodes", {{{"name", "Seething Silhouette"}, {"level", 1}}, {{"name", "Fury's Onslaught"}, {"level", 1}}}}};
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (medium) build["skills"]["active"][0]["supports"] = {{{"name", medium}}};
+        if (always) build["config"]["flags"] = {"always berserk"};
+        return calculateMainSkillDps(loadBuild(data, build));
+    };
+    const std::string uses = "[Starfall Wasteland] Seething Spirit now only uses Ranged Attack Projectile Skills (except Channeled and Parabolic Skills)";
+    const std::string rage = "Generates 15 Rage when using a Ranged Skill";
+    const std::string more = "+1 to Projectile Quantity, +1 Horizontal Projectile Jump(s), +1 Horizontal Projectile Penetration(s), +11% Projectile Size for Ranged Skills cast by Seething Spirit";
+    const std::string back = "33% chance for Ranged Skills cast by Seething Spirit to return after reaching their max range";
+    CHECK(!rehan({}, true).seethingSpirit);
+    const SkillDpsResult spirit = rehan({uses}, true);
+    REQUIRE(spirit.seethingSpirit);
+    CHECK(spirit.seethingSpiritDps > 0.0);
+    // The Spirit's own lines leave your skill alone; a third of its projectiles hit again on the way back.
+    const SkillDpsResult returned = rehan({uses, back}, true);
+    CHECK(returned.seethingSpiritDps / spirit.seethingSpiritDps == Approx(1.33));
+    CHECK(returned.dps - returned.seethingSpiritDps == Approx(spirit.dps - spirit.seethingSpiritDps));
+    const ParseResult parts = parseModLine(more);
+    REQUIRE(parts.mods.size() == 3);
+    for (const Mod& m : parts.mods) {
+        CHECK(std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "seething spirit" && !c.negate; }));
+        CHECK(m.requiredTags & bit(SkillTag::Ranged));
+    }
+    const char* shotgun = "Has Shotgun Effect";
+    const SkillDpsResult one = rehan({uses, shotgun}, true), two = rehan({uses, shotgun, more}, true);
+    CHECK(two.seethingSpiritDps > one.seethingSpiritDps);
+    CHECK(two.dps - two.seethingSpiritDps == Approx(one.dps - one.seethingSpiritDps));
+    // Without Rage from Ranged uses there is no Berserk.
+    CHECK(rehan({uses}, false).seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false).seethingSpiritDps > 0.0);
+    // A triggered skill is not used (owner, 2026-12-26).
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Rhythm").seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Motionless").seethingSpiritDps > 0.0);
 }

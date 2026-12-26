@@ -21,11 +21,25 @@ namespace {
 // source talent, at (1 + Tempered effect / 100) of its value.
 // A "(Max Active Divinity: 1)" slate talent with its numbers taken out, and the copy's size (the sum of its numbers),
 // so a copy Judgment boosted is still the same talent.
+// A number is an optional sign, digits and an optional fraction; read by hand, as every load asks for every such line.
 std::pair<std::string, double> divinityTalent(const std::string& line) {
-    static const std::regex kNumber(R"([+-]?\d+(?:\.\d+)?)");
+    const auto digit = [&](std::size_t i) { return i < line.size() && line[i] >= '0' && line[i] <= '9'; };
+    std::string shape;
     double size = 0.0;
-    for (std::sregex_iterator it(line.begin(), line.end(), kNumber), end; it != end; ++it) size += std::abs(std::stod(it->str()));
-    return {std::regex_replace(line, kNumber, "#"), size};
+    for (std::size_t i = 0; i < line.size();) {
+        std::size_t end = i + (line[i] == '+' || line[i] == '-');
+        if (!digit(end)) {
+            shape += line[i++];
+            continue;
+        }
+        while (digit(end)) ++end;
+        if (end < line.size() && line[end] == '.' && digit(end + 1))
+            for (++end; digit(end);) ++end;
+        size += std::abs(std::stod(line.substr(i, end - i)));
+        shape += '#';
+        i = end;
+    }
+    return {std::move(shape), size};
 }
 
 } // namespace
@@ -40,7 +54,7 @@ std::pair<std::string, double> divinityTalent(const std::string& line) {
 // Copies are the same talent at any values (Judgment or a projection scales one copy's numbers, which must not
 // let both apply): the strongest copy applies (owner, 2026-11-02), the first of equal ones.
 void LoadContext::divinitySlates() {
-    const nlohmann::json& boardSlates = build.value("slates", nlohmann::json::array());
+    const nlohmann::json& boardSlates = arr(build, "slates");
     auto slateLines = [](const nlohmann::json& slate) { return arr(slate, slate.contains("effective_lines") ? "effective_lines" : "lines"); };
     std::map<std::string, std::pair<double, std::string>> activeDivinity;   // talent -> strongest copy (size, text)
     for (const auto& slate : boardSlates)

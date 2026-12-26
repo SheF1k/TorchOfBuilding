@@ -52,7 +52,7 @@ void checkCrafterDps(const tob::GameData& game, const CraftData& data, nlohmann:
     const CraftDialog::DpsShown after = settle();
     std::printf("    Crafter DPS: %s\n      after emptying slot %d: %s\n", qPrintable(before.text), elemental, qPrintable(after.text));
     check(!alone.dpsShown().visible && before.visible && !before.pending && std::abs(before.base - dps) <= dps * 1e-9 &&
-              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("no change") &&
+              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("No change") &&
               before.text.contains("Main Hand") && before.text.contains("Before these changes"),
           "the Crafter shows the build's DPS with the item as worn (none without a build)");
     check(elemental >= 0 && !after.pending && after.now < after.base * 0.999 && std::abs(after.base - dps) <= dps * 1e-9 &&
@@ -97,7 +97,7 @@ void checkHeroMemoryDps(const tob::GameData& game, const CraftData& data, nlohma
     const DpsStrip::Shown after = settleStrip([strip] { return strip->shown(); });
     std::printf("    Memory Enhancing DPS: %s\n      with %s: %s\n", qPrintable(before.text), qPrintable(other), qPrintable(after.text));
     check(before.visible && !before.pending && std::abs(before.base - dps) <= dps * 1e-9 &&
-              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("no change") &&
+              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("No change") &&
               before.text.contains("Before these changes"),
           "Memory Enhancing shows the build's DPS with the memory as worn");
     check(!other.isEmpty() && !after.pending && after.now < after.base * 0.999 && std::abs(after.base - dps) <= dps * 1e-9 &&
@@ -133,7 +133,7 @@ void checkSlateDps(const tob::GameData& game, const CraftData& data, nlohmann::j
     std::printf("    Slate crafting DPS: %s\n      without its +1 Spell Skill Level: %s\n", qPrintable(before.text),
                 qPrintable(after.text));
     check(before.visible && !before.pending && std::abs(before.base - dps) <= dps * 1e-9 &&
-              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("no change"),
+              std::abs(before.now - dps) <= dps * 1e-9 && before.text.contains("No change"),
           "slate crafting shows the build's DPS with the slate as placed");
     check(level >= 0 && !after.pending && after.now < after.base * 0.999 && std::abs(after.base - dps) <= dps * 1e-9 &&
               after.text.contains(QString::fromUtf8("−")),
@@ -184,7 +184,7 @@ bool undoButtonsShow(QWidget* window, bool undo, bool redo) {
 }
 
 // The Crafter: emptying two affixes is two steps, a slider dragged in one go one more; Ctrl+Z / the button go back
-// step by step to the item as opened (the DPS strip back at "no change"), Redo forward again; a new edit after an Undo
+// step by step to the item as opened (the DPS strip back at "No change"), Redo forward again; a new edit after an Undo
 // drops the steps undone.
 void checkCrafterUndo(const tob::GameData& game, const CraftData& data, nlohmann::json mia) {
     GearEditor gearTab(data);
@@ -241,7 +241,7 @@ void checkCrafterUndo(const tob::GameData& game, const CraftData& data, nlohmann
         const auto d = dialog.dpsShown();
         return DpsStrip::Shown{d.visible, d.pending, d.base, d.now, d.text};
     });
-    check(!back.pending && back.text.contains("no change"), "the Crafter's DPS strip follows Undo back to no change");
+    check(!back.pending && back.text.contains("No change"), "the Crafter's DPS strip follows Undo back to no change");
     check(pressUndoKey(&dialog, true) && dialog.item() == one && undo->redo() && dialog.item() == two &&
               undoButtonsShow(&dialog, true, true),
           "Ctrl+Y and Redo in the Crafter put the steps back");
@@ -280,7 +280,7 @@ void checkHeroMemoryUndo(const tob::GameData& game, const CraftData& data, nlohm
     check(pressUndoKey(enhance, false) && mia["hero_memories"][2] == worn && !undo->canUndo(),
           "Ctrl+Z in Memory Enhancing puts the memory back as worn");
     const DpsStrip::Shown back = settleStrip([strip] { return strip->shown(); });
-    check(!back.pending && back.text.contains("no change"), "Memory Enhancing's DPS strip follows Undo back to no change");
+    check(!back.pending && back.text.contains("No change"), "Memory Enhancing's DPS strip follows Undo back to no change");
     check(pressUndoKey(enhance, true) && mia["hero_memories"][2] == swapped && undoButtonsShow(enhance, true, false),
           "Ctrl+Y in Memory Enhancing redoes the swap");
     const DpsStrip::Shown redone = settleStrip([strip] { return strip->shown(); });
@@ -319,7 +319,7 @@ void checkSlateUndo(const tob::GameData& game, const CraftData& data, nlohmann::
     check(pressUndoKey(crafter, false) && editor.craftSlotsForTest() == before && mia["slates"][4]["lines"] == lines,
           "Ctrl+Z in slate crafting inscribes the node again");
     const DpsStrip::Shown back = settleStrip([strip] { return strip->shown(); });
-    check(!back.pending && back.text.contains("no change"), "slate crafting's DPS strip follows Undo back to no change");
+    check(!back.pending && back.text.contains("No change"), "slate crafting's DPS strip follows Undo back to no change");
     check(pressUndoKey(crafter, true) && editor.craftSlotsForTest() == cleared, "Ctrl+Shift+Z in slate crafting clears it again");
     const DpsStrip::Shown redone = settleStrip([strip] { return strip->shown(); });
     check(!redone.pending && redone.now < redone.base * 0.999, "slate crafting's DPS strip follows Redo");

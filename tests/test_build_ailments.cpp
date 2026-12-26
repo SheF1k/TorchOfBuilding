@@ -81,6 +81,11 @@ TEST_CASE("Reaping deals seconds of final DoT, limited by each source's cooldown
     CHECK(r.reapingDps == Approx(0.5 * wilt * 0.5));
     CHECK(r.dps == Approx(r.hitDps + wilt + 0.5 * wilt * 0.5));
 
+    // Dual Kismet: Plague Source: 3 s of it every 99 s, which Reaping Recovery Speed does not shorten.
+    const char* plague = "0.5s after dealing Damage Over Time, Reaps 3s of Damage Over Time. Cooldown: 99s";
+    CHECK(withLines({wiltLines[0], wiltLines[1], plague}).reapingDps == Approx(wilt * 3.0 / 99.0));
+    CHECK(withLines({wiltLines[0], wiltLines[1], plague, "+100% Reaping Recovery Speed"}).reapingDps == Approx(wilt * 3.0 / 99.0));
+
     // Blur on Reaping (owner, 2026-12-05), run on the reaps' own timing: each reap gains Blur at the chance (back to 100
     // if it is down, or through Valerie's refresh a second or more after the last), then deals its damage with it.
     // Every 2 s with the refresh: 100 -> 80 between reaps, 90 on average, 100 when each lands. Every 3 s without it:
@@ -198,6 +203,11 @@ TEST_CASE("Reaping when inflicting an ailment, typed reaps and Trauma Reaping Du
     CHECK(reap({typed, "+100% Reaping Recovery Speed", "Reaping Recovery Speed is fixed at 375% of the default value"}) ==
           Approx(0.16 * t * 3.75));
     CHECK(reap({onWilt, typed, "Cannot inflict Reap"}) == 0.0);
+    // Sage's Ingredient (2026-12-25): each reap has a chance of a second one; two sources add up, at most always.
+    const char* twice = "When Reaping, +10% chance to Reap 2 times";
+    CHECK(reap({onWilt, twice}) == Approx(0.2 * (w + t) * 1.1));
+    CHECK(reap({onWilt, twice, "When Reaping, +14% chance to Reap 2 times"}) == Approx(0.2 * (w + t) * 1.24));
+    CHECK(reap({onWilt, "When Reaping, +150% chance to Reap 2 times"}) == Approx(0.2 * (w + t) * 2.0));
 }
 
 TEST_CASE("Recent Reapings and Critical Strikes dealt recently are counted from the rates (issue #11)") {

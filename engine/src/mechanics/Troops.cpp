@@ -4,6 +4,7 @@
 #include "CalcContext.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
+#include "tob/MinionDefence.h"
 
 namespace tob::calc {
 
@@ -36,17 +37,27 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopMods();   // Troops.cpp
     magusTraits();   // Magi.cpp
     troopUses();   // Troops.cpp
+    recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
+    minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
     troopSkillMods();   // Troops.cpp
     fullBloom();   // Magi.cpp
     euphoria();   // Magi.cpp
     magusTriggers();   // Magi.cpp
+    minionHitStacks();   // Magi.cpp
     troopHits();   // Troops.cpp
     troopAilments();   // Troops.cpp
     troopSheet();   // Troops.cpp
     return r;
+}
+
+// "+1% additional damage for every 2300 Armor they have" (Stone Refinement).
+void CalcContext::minionArmor() {
+    if (cfg.var("minion armor") || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "minion armor"; })) return;
+    for (const MinionDefences& d : minionDefences(build, r.defences))
+        if (d.skill == s.name) cfg.vars["minion armor"] = d.armor;
 }
 
 void CalcContext::troopMods() {
@@ -56,12 +67,13 @@ void CalcContext::troopMods() {
     // ASSUMED: Synthetic Troops of other skills are not counted (only this skill's own troops).
     {
         double have = 0.0;
-        for (const auto& [name, count] : build.magi.inMap) have += count;
+        if (magus) for (const auto& [name, count] : build.magi.inMap) have += count;
         cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
     }
     for (const Mod& m : db.mods())
-        if (m.effectStat == "OriginEffect" && (m.requiredTags & bit(SkillTag::SpiritMagus))) {
-            // An Origin line for the Magi (Wicked's), scaled by your Origin of Spirit Magus Effect as the Origin is.
+        if (m.effectStat == "OriginEffect" && (m.requiredTags & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Minion)))) {
+            // An Origin line for the Magi (Wicked's) or all your Minions ("Origin of Thunder gains ..."), scaled
+            // by your Origin of Spirit Magus Effect as the Origin is.
             Mod probe = m;
             probe.per.reset();
             Mod own = m;
@@ -181,6 +193,26 @@ void CalcContext::troopUses() {
     cfg.vars.try_emplace("minions on the field", s.minions.troops * alive);
 }
 
+// "+30% additional damage for recently summoned Minions" (Whisperwind Leaves; owner, 2026-12-23): for 4 s after each summon,
+// so all the time for troops you keep resummoning and for Charge Calling's, which explode within 1 s; none for those that
+// stay out (Spirit Magi, troops never recast).
+void CalcContext::recentlySummoned() {
+    const bool explodes = std::ranges::any_of(s.minions.skills, [](const MainSkill::MinionSkill& ms) { return ms.selfDestruct; });
+    const double share = magus ? 0.0 : explodes ? 1.0 : life > 0.0 ? std::min(1.0, kRecentlySeconds / life) : 0.0;
+    if (share <= 0.0) return;
+    bool any = false;
+    for (const Mod& m : db.mods()) {
+        const bool damage = m.stat == "RecentlySummonedDamage";
+        if (!damage && m.stat != "RecentlySummonedCritRating") continue;
+        Mod own = m;
+        own.stat = damage ? "Damage" : "CritRating";
+        own.value = m.value * share;
+        troopDb.add(std::move(own));
+        any = true;
+    }
+    if (any) r.breakdown.add("Troops", std::format("Recently summoned (4 s): {:.0f}% of each troop's time", share * 100.0));
+}
+
 // Back-to-back Enhanced procs share a use (dummy clips, 2026-11-04): k in a row land the hits of k + 1 uses, so a proc
 // lands its hits less a use's for the chance that the one before it was Enhanced too. ASSUMED for Thunderlight Arrow.
 double CalcContext::useHits(const MainSkill::MinionSkill& ms) {
@@ -193,6 +225,25 @@ double CalcContext::useRolls(const MainSkill::MinionSkill& ms) {
 
 EvalContext CalcContext::skillCtx(const MainSkill::MinionSkill& ms) {
     return EvalContext{ms.tags | troopTags, 0, &cfg, s.name, &resolver};
+}
+
+// Machine's Joy (owner, 2026-12-23): +3% additional Overload Effect, multiplying, for each hit of yours, up to 30 stacks, all
+// lost when the Trait Skill is cast, which comes on its cooldown. Minions' hits do not count: the hits a second of the skills
+// ticked for Full DPS (LoadContext::yourHits) or Config "your hits per second". The average over an Overload, which starts with
+// the Trait Skill's cast. ASSUMED: a running Overload grows with each new stack.
+double CalcContext::machinesJoy(double cooldown, double lasts) {
+    const double each = base("MachinesJoy"), hits = cfg.varOr("your hits per second", 0.0);
+    if (each <= 0.0 || hits <= 0.0 || cooldown <= 0.0) return 1.0;
+    const double most = base("MachinesJoyStacks"), span = std::min(cooldown, lasts);
+    constexpr int kSteps = 400;
+    double total = 0.0, stacks = 0.0;
+    for (int i = 0; i < kSteps; ++i) {
+        const double held = std::min(most, std::floor((i + 0.5) / kSteps * span * hits));
+        total += std::pow(1.0 + each / 100.0, held) / kSteps;
+        stacks += held / kSteps;
+    }
+    r.breakdown.add("Troops", std::format("Machine's Joy: {:.3g} hits of yours a second, {:.1f} stacks on average: x{:.3f} Overload Effect", hits, stacks, total));
+    return total;
 }
 
 // Moto's Overload (owner, 2026-11-04): a buff on all your minions, 4 s at base with Skill Effect Duration
@@ -277,12 +328,15 @@ void CalcContext::troopOverload() {
         } else if (period > 0.0 && spawn <= 0.0 && life <= 0.0) {
             r.overload = OverloadCycle{cycles, names, cooldown, kOverloadSeconds * durationScale, false};
         }
+        overloadShare = first + later;
         const double effect = grants * (1.0 + db.sum(ModType::Increased, {"OverloadEffect", "EmpowerEffect"}, ctx) / 100.0) *
-                              db.more({"OverloadEffect", "EmpowerEffect"}, ctx);
+                              db.more({"OverloadEffect", "EmpowerEffect"}, ctx) * machinesJoy(cooldown, kOverloadSeconds * durationScale);
         const double firstEffect = effect * db.more({"OverloadFirstEffect"}, ctx);
         if (r.overload) r.overload->firstDiffers = std::abs(firstEffect - effect) > 1e-9;
         const double withOverload = db.more({"OverloadDamage"}, ctx);
         const double average = 1.0 - first - later + (first * (1.0 + firstEffect / 100.0) + later * (1.0 + effect / 100.0)) * withOverload;
+        traitStat(r, "Overload uptime", traitPercent(first + later), {{"A troop's first Overload", traitPercent(first)}});
+        traitStat(r, "Overload's additional damage", std::format("{:+.4g}%", effect));
         r.breakdown.add("Troops", std::format("Overload up {:.0f}% of the time ({:.0f}% the first), +{:.4g}% additional damage "
                                               "(+{:.4g}% the first) x{:.3f} with it: x{:.4f} on average",
                                               (first + later) * 100.0, first * 100.0, effect, firstEffect, withOverload, average));
@@ -326,6 +380,9 @@ double CalcContext::selfDestructRate(bool report) {
     if (report && chance > 0.0)
         r.breakdown.add("Troops", std::format("Mechanical Parts picked up in the last 4 s: {:.3g} (one up {:.0f}% of the time)",
                                               *cfg.var("mechanical parts picked up recently"), *cfg.var("mechanical part recently uptime") * 100.0));
+    if (report) traitStat(r, "Self-Destructs a second", std::format("{:.3g}", troops * rate), {{"Each troop", std::format("{:.3g}", rate)}});
+    if (report && chance > 0.0)
+        traitStat(r, "Mechanical Parts picked up recently", std::format("{:.3g}", *cfg.var("mechanical parts picked up recently")));
     if (report)
         r.breakdown.add("Troops", std::format("Self-Destruct: each troop explodes {:.3g} times a second ({:g} s to explode, {} cast {:.3g} "
                                               "times a second, {:g} at a time)", rate, seconds, s.name, recasts, atATime));
@@ -747,6 +804,14 @@ void CalcContext::troopHits() {
             r.breakdown.add("Troops", std::format("{}: Multistrike {:.0f}%, +{:.1f}% increment: x{:.3f}", ms.name, multistrikeChance * 100.0,
                                                   msIncrement * 100.0, chainFactor));
         }
+        // Summon Spider Tank: Steamroll: after 12 hits on the enemy the next sets off a Pulse of 250% of the Projectile's damage,
+        // and Pulses count for no other. ASSUMED: every tank's hits count together and the 13th starts the count again.
+        if (const double pulse = own.sum(ModType::Base, {"SteamrollPulse"}, mc); pulse > 0.0 && (ms.tags & bit(SkillTag::Projectile))) {
+            constexpr double kHitsBefore = 12.0;
+            const double worth = 1.0 + pulse / 100.0 / (kHitsBefore + 1.0);
+            chainFactor *= worth;
+            r.breakdown.add("Troops", std::format("Steamroll: every 13th hit sets off a Pulse of {:g}% of it: x{:.3f}", pulse, worth));
+        }
         perTroop += perSecond[i] * hit * useHits(ms) * next * chainFactor * overloadPairing[i];
         if (i < magusTriggered.size() && magusTriggered[i] > 0.0)
             perTroop += magusTriggered[i] * hit * magusTriggerHits[i] * magusTriggerBoost[i];
@@ -765,6 +830,17 @@ void CalcContext::troopHits() {
                                                   triple ? "Triple" : "Double"));
     }
     r.hitDps = r.dps = perTroop * s.minions.troops * alive;
+    // Nature's Party: an Erosion Magus' hits inflict Deterioration while it has Nourishment: 60% of the hit's Erosion Damage
+    // when the stack expires, with the Magi's own Deterioration Damage lines. ASSUMED: the Magus deals Erosion only.
+    if (deteriorating > 0.0) {
+        const double scale = (1.0 + troopDb.sum(ModType::Increased, {"DeteriorationDamage"}, magusCtx) / 100.0) * troopDb.more({"DeteriorationDamage"}, magusCtx);
+        double persistent = 0.0;
+        for (std::size_t i = 0; i < n; ++i)
+            if (s.minions.skills[i].persistent && perSecond[i] > 0.0) persistent += sheetHit[i];
+        r.deteriorationDps = (perTroop - persistent) * s.minions.troops * alive * deteriorating * 0.6 * scale;
+        r.dps += r.deteriorationDps;
+        r.breakdown.add("Troops", std::format("Nature's Party: Deterioration on {:.0f}% of uses: {:.4g} DPS", deteriorating * 100.0, r.deteriorationDps));
+    }
 }
 
 // Your main stats reach the skill's damage (owner, 2026-11-04): one sum, +0.5% additional a point, as your own
@@ -1002,6 +1078,10 @@ void CalcContext::troopSheet() {
         });
     }
     r.castsPerSecond = 0.0;
+    // Interlocking Soul (DefenceStates.cpp). ASSUMED: a Minion attacks with its skills that have the Attack tag.
+    for (std::size_t i = 0; i < n; ++i)
+        if (!s.minions.skills[i].empower && (s.minions.skills[i].tags & bit(SkillTag::Attack))) r.minionAttacksPerSecond += s.minions.troops * alive * perSecond[i];
+    r.summonUsesPerSecond = recasts;
     r.breakdown.add("DPS", std::format("{:.3g} troops x {:.4g} = {:.4g} DPS", s.minions.troops * alive, perTroop, r.dps));
 }
 

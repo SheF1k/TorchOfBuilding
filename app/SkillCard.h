@@ -28,7 +28,7 @@ QPixmap starRow(int count, int of = 5, int size = 15);
 class TagBubbles : public QWidget {
 public:
     explicit TagBubbles(QWidget* parent = nullptr);
-    void setTags(const QStringList& tags);
+    void setTags(const QStringList& tags, const QStringList& shown = {});   // shown: the same in the app's language
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override;
     QSize sizeHint() const override;
@@ -39,7 +39,7 @@ protected:
 private:
     // Each bubble's place for this width.
     std::vector<QRectF> place(int width) const;
-    QStringList tags_;
+    QStringList tags_, shown_;
 };
 
 // The hover card for a skill or support, as the game shows it: icon and name, its kind and level, a Tags section,
@@ -57,9 +57,9 @@ public:
 
     // `card` from skills.json (nullptr for a support with no card, which shows its name only), `level` 0 when no
     // level applies, `note` rich text under the lines (a dropdown's DPS change), `roll` a slotted support's roll in
-    // place of the card's level text. Shown beside `anchor` (global), kept on its screen.
+    // place of the card's level text, `translated` in the app's language (Lang.h). Shown beside `anchor` (global), kept on its screen.
     static void showFor(const nlohmann::json* card, const QString& name, int level, const QString& note,
-                        const QRect& anchor, const Roll* roll = nullptr, QScreen* screen = nullptr);
+                        const QRect& anchor, const Roll* roll = nullptr, QScreen* screen = nullptr, bool translated = false);
     // Hides after a moment, unless another hover shows a card first (moving between rows and hexagons does not blink).
     static void hideCard();
     static void hideNow();
@@ -70,7 +70,7 @@ public:
 
 private:
     SkillCard();
-    void fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll);
+    void fill(const nlohmann::json* card, const QString& name, int level, const QString& note, const Roll* roll, bool translated);
     QVBoxLayout* layout_ = nullptr;
     // Where a card of `size` goes: beside the anchor on the side with room, wholly on the anchor's screen.
     QPoint placeFor(const QSize& size) const;

@@ -3,6 +3,7 @@
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QCompleter>
+#include <QCoreApplication>
 #include <QLineEdit>
 
 void makeSearchable(QComboBox* box) {
@@ -17,7 +18,7 @@ void makeSearchable(QComboBox* box) {
     completer->popup()->setMinimumWidth(480);
     box->view()->setTextElideMode(Qt::ElideNone);
     box->view()->setMinimumWidth(480);
-    box->lineEdit()->setPlaceholderText("Type to search...");
+    box->lineEdit()->setPlaceholderText(QCoreApplication::translate("Searchable", "Type to search..."));
     // Full text on hover, for entries the box is too narrow to show; long entries show from their start.
     QObject::connect(box, &QComboBox::currentIndexChanged, box, [box](int index) {
         box->setToolTip(index >= 0 ? box->itemText(index) : QString());

@@ -14,6 +14,17 @@ namespace tob::calc {
 void CalcContext::splitCount() {
     if (!(s.tags & bit(SkillTag::Parabolic))) return;
     splitQuantity = flagSet("CannotSplit") ? 0.0 : std::max(0.0, base("SplitQuantity"));
+    // Thunderbolt Overload: +30% additional damage for each Split past its max, those of its supports left out. ASSUMED: the
+    // Splits' shares add up (3 past it: +90%).
+    if (const double each = base("SplitExcessDamage"); each > 0.0 && splitQuantity > 0.0) {
+        double allowed = 0.0, own = 0.0;
+        for (const Mod& m : db.mods())
+            if (m.stat == "SplitExcessDamage" && db.applies(m, ctx)) allowed = std::max(allowed, std::stod(m.group));
+        for (const auto& c : db.contributions(ModType::Base, {"SplitQuantity"}, ctx))
+            if (!c.mod->source.starts_with("Support:")) own += c.value;
+        if (own > allowed)
+            db.add(builtin("Damage", ModType::Additional, each * (own - allowed), std::format("{:g} Splits past {:g}", own - allowed, allowed)));
+    }
     if (const double cap = base("SplitQuantityMax"); cap > 0.0) splitQuantity = std::min(splitQuantity, cap);
     cfg.vars.try_emplace("split quantity", splitQuantity);
 }
@@ -31,6 +42,8 @@ double CalcContext::fixedProjectiles(double fired) {
 }
 
 void CalcContext::projectileCount() {
+    if (cfg.varOr("centralized loading projectiles", 0.0) > 0.0)   // Centralized Loading's lucky casts (SkillDps.cpp)
+        db.add(builtin("ProjectileQuantity", ModType::Base, 2.0, "Centralized Loading"));
     double fired = s.projectiles.base;
     // Eruption skills: the hits of one eruption ("Each wave rains down 3 Comet(s)"). Fallen Star's Comets fall anywhere in
     // the Terra, so 1-3 land on the dummy (owner's clip); Config "projectiles hitting the dummy" lowers it.
@@ -41,6 +54,12 @@ void CalcContext::projectileCount() {
         fired += std::min<double>(s.projectiles.extraCap, std::floor(base("ProjectileQuantity") / s.projectiles.extraPer));
     else if (s.projectiles.quantityApplies || s.projectiles.componentQuantity)
         fired += std::max(0.0, std::floor(base("ProjectileQuantity")));
+    // Corrosion Focus: Splash: +1 Projectile for every +2 Projectile Quantity, up to 2 more, whatever the card's own count.
+    for (const Mod& m : db.mods())
+        if (m.stat == "ProjectilePerQuantity" && db.applies(m, ctx)) {
+            const double every = std::stod(m.group), most = std::stod(m.group.substr(m.group.find('|') + 1));
+            fired += std::clamp(m.value * std::floor(std::max(0.0, base("ProjectileQuantity")) / every), 0.0, most);
+        }
     // Miraculous Gain's God of War's Blessing (owner, 2026-12-04): +2.5 Projectile Quantity while up, whole projectiles only.
     if (godOfWarUp > 0.0 && s.terra.eruptionHits <= 0.0 && s.projectiles.extraPer <= 0 &&
         (s.projectiles.quantityApplies || s.projectiles.componentQuantity)) {
@@ -254,11 +273,12 @@ void CalcContext::starfall() {
 // the card's 5 s; the next cast comes a cast time later. With 2 or more blades every blade's tick takes the Shotgun falloff,
 // the first too (the clip's 3 blades: about 25% each; the owner: maybe a game bug, Config "whirlwind blade shotgun bug").
 // ASSUMED: no hit on the way back.
-// Lightning Storm: Surging Thunder (owner, 2026-12-08): "+X% additional damage for every S s duration, stacks up to N"
-// counts each storm's own age, from 0 at its cast. A storm strikes every 0.5 s for its 5 s (its card), Skill Duration
-// lengthening it; its strikes' bonus is averaged. ASSUMED: the first strike lands at the cast (age 0).
-void CalcContext::stormAge() {
-    if (!s.is("Lightning Storm")) return;
+// Lightning Storm (owner's test, 2026-12-26): a storm strikes every 0.5 s for its 5 s, 10 hits; Skill Duration makes it more,
+// Cast Speed changes nothing, and each new storm strikes beside the ones still there, up to the card's 40.
+// Surging Thunder (owner, 2026-12-08): "+X% additional damage for every S s duration, stacks up to N" counts each storm's own
+// age, from 0 at its cast. A storm's strikes share its cast's crit roll (owner, the same day), as
+// Blizzard's waves do. ASSUMED: the first strike lands at the cast (age 0); past 40 the oldest storm goes.
+void CalcContext::stormStrikes() {
     double per = 0.0, step = 0.0, cap = 0.0;
     for (const Mod& m : db.mods()) {
         if (m.stat != "StormAgeDamage" || !db.applies(m, ctx)) continue;
@@ -268,18 +288,24 @@ void CalcContext::stormAge() {
         step = std::stod(m.group.substr(0, slash));
         cap = std::stod(m.group.substr(slash + 1));
     }
-    if (per <= 0.0 || step <= 0.0) return;
-    constexpr double kStrikeEvery = 0.5, kLasts = 5.0;
-    const double lasts = kLasts * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0);
+    constexpr double kStrikeEvery = 0.5, kLasts = 5.0, kMaxStorms = 40.0;
+    double lasts = kLasts * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
+                   db.more({"SkillEffectDuration"}, ctx);
+    if (const double up = r.castsPerSecond * lasts; up > kMaxStorms) lasts *= kMaxStorms / up;
     double sum = 0.0;
     int strikes = 0;
     for (double age = 0.0; age < lasts - 1e-9; age += kStrikeEvery, ++strikes)
-        sum += 1.0 + per / 100.0 * std::min(cap, std::floor(age / step + 1e-9));
+        sum += 1.0 + (step > 0.0 ? per / 100.0 * std::min(cap, std::floor(age / step + 1e-9)) : 0.0);
     if (strikes == 0) return;
-    const double factor = sum / strikes;
-    r.hitsPerCast *= factor;
-    r.breakdown.add("Hits", std::format("Surging Thunder: x{:.3f}, averaged over a {:.2f} s storm's {} strikes", factor, lasts,
-                                        strikes));
+    r.hitsPerCast *= sum;
+    projectiles *= strikes;   // hits landing a cast, for ailments and on-hit effects
+    // The Dummy lands them one by one, as a Barrage's waves.
+    r.barrageWaves.fixed = strikes;
+    r.barrageWaves.gap = kStrikeEvery;
+    r.barrageWaves.bonus = step > 0.0 ? per / 100.0 * kStrikeEvery / step : 0.0;
+    r.breakdown.add("Hits", std::format("A storm strikes every {:g} s for {:.3g} s: {} hits a cast, {:.3g} storms at once", kStrikeEvery, lasts,
+                                        strikes, r.castsPerSecond * lasts));
+    if (per > 0.0) r.breakdown.add("Hits", std::format("Surging Thunder: x{:.3f} on average over a storm's strikes", sum / strikes));
 }
 
 // Sparkle's hits on the dummy from so many metres away, at a Projectile Speed (1 = its own), fitted on the owner's clips
@@ -507,6 +533,24 @@ double CalcContext::multipleDamageNow() {
     return triple * 3.0 + (1.0 - triple) * (1.0 + dbl * (1.0 + 2.0 * quadruple));
 }
 
+// Split Firebolt (its card): "the fireball forks into 3 small fireballs", more with Split; Focal Point counts them. On one
+// dummy only the fireball's explosion hits, the small ones fly off past it (owner's screenshot, 2026-12-23): one hit a cast.
+void CalcContext::smallFireballs() {
+    constexpr double kSmallFireballs = 3.0;
+    cfg.vars["forked small fireballs"] = kSmallFireballs + base("SmallFireballs");
+}
+
+// Fire Burst: Converge: "When the supported skill is triggered by its own Critical Strike, explodes 2 additional time(s)": the
+// casts Violent Blast triggers (Speed.cpp triggeredCasts: one for each cast that crits). ASSUMED: each explosion a full hit.
+void CalcContext::convergeExplosions() {
+    const double more = base("CritTriggerExplosions"), crit = std::clamp(cfg.varOr("crit chance", 0.0), 0.0, 1.0);
+    if (more <= 0.0 || crit <= 0.0) return;
+    const double average = (1.0 + crit * (1.0 + more)) / (1.0 + crit);   // explosions a cast, your own and the triggered
+    r.hitsPerCast *= average;
+    projectiles *= average;
+    r.breakdown.add("Speed", std::format("Converge: the triggered casts explode {:g} times, {:.3g} explosions a cast on average", 1.0 + more, average));
+}
+
 // Hammer of Ash on one enemy (owner's clips and tests, 2026-12-05). A use hits it once unless it consumes a Demolisher
 // Charge: with the pummel in range only the pummel lands, out of range one Ember (its Embers never shotgun, and the
 // pummel keeps them off the enemy it hits). A charged use's Embers deal nothing themselves; each fired Ember explodes,
@@ -515,7 +559,12 @@ double CalcContext::multipleDamageNow() {
 // dummy" sets how many explosions land (all fired by default, Quantity bonuses counted).
 TOB_NOINLINE void CalcContext::hammerOfAshHits(double fired, bool shotgun, double falloffPct) {
     const bool inRange = !cfg.flag("out of hammer of ash pummel range");
-    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", fired), 0.0, fired);
+    // Blast Quake (owner's clip, 2026-12-23_2000): the Embers fly through and explode 3 times along their way (1 + 2 more), and 2
+    // of the sets reach the dummy, from afar and next to it. More Skill Area may bring the third in (open): Config "blast quake
+    // explosion sets hitting".
+    const double sets = 1.0 + std::max(0.0, base("BlastQuakeExplosions"));
+    const double setsHitting = sets > 1.0 ? std::clamp(std::floor(cfg.varOr("blast quake explosion sets hitting", 2.0)), 0.0, sets) : 1.0;
+    const double landing = std::clamp(cfg.varOr("hammer of ash embers hitting the dummy", fired), 0.0, fired) * setsHitting;
     const double later = shotgun ? (1.0 - falloffPct / 100.0) * db.more({"ShotgunSubsequent"}, ctx) : 1.0;
     pummelHits = inRange ? 1.0 : 0.0;
     explosionsLanding = landing;

@@ -34,6 +34,7 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <set>
 #include <string>
@@ -426,6 +427,68 @@ void checkSlates(const CraftData& data, const Dps& dps, const nlohmann::json& mi
           "each talent in slate crafting shows the DPS it changes (" + std::to_string(tally.checked) + " checked)");
 }
 
+// "Sort by DPS%" in slate crafting: best first, as the rows lie, and the game's order again once off.
+void checkSlateSort(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
+    nlohmann::json build = mia;
+    SlateEditor editor(data.slates);
+    editor.setDpsFunction(dps);
+    editor.setBuild(&build);
+    editor.selectSlateForTest(4);
+    editor.openCrafter();
+    QPushButton* sort = editor.craftSortForTest();
+    const QStringList before = editor.craftOptionsForTest();
+    const auto inOrder = [&] {
+        const QStringList rows = editor.craftRowsForTest();
+        double last = std::numeric_limits<double>::infinity();
+        bool ok = rows == editor.craftOptionsForTest(), valued = true;
+        for (const QString& text : rows) {
+            const ModDpsValue v = editor.craftOptionDps(text);
+            if (!v.known) {
+                valued = false;
+                continue;
+            }
+            ok = ok && valued && !v.old && v.change <= last;   // those without a value come last
+            last = v.change;
+        }
+        return ok && last < std::numeric_limits<double>::infinity();
+    };
+    check(sort && !sort->isHidden() && !sort->isChecked() && editor.craftRowsForTest() == before,
+          "slate crafting lists its talents in the game's order until Sort by DPS% is on");
+    if (!sort) return;
+    sort->click();
+    settle([&] { return editor.modDps()->pending() || !inOrder(); });
+    const QStringList sorted = editor.craftOptionsForTest();
+    check(inOrder() && sorted != before && sorted.size() == before.size() && editor.craftOptionDps(sorted.front()).change > 0,
+          "Sort by DPS% puts the best talent first");
+    if (qEnvironmentVariableIsSet("TOB_MODS_SHOT"))
+        editor.crafterForTest()->grab().save(qEnvironmentVariable("TOB_MODS_SHOT") + "_slate_sort.png");
+    editor.craftPickForTest(sorted[1]);
+    editor.craftSelectForTest(1);
+    settle([&] { return editor.modDps()->pending() || !inOrder(); });
+    check(inOrder(), "the talents stay sorted for the next node and after a pick");
+    editor.craftSelectForTest(0);
+    sort->click();
+    check(!sort->isChecked() && editor.craftRowsForTest() == before, "with Sort by DPS% off the talents are in the game's order again");
+    editor.crafterForTest()->hide();
+    // A named slate's list is cut at 400 in the game's order, never when sorted.
+    int longest = 0;
+    bool whole = true;
+    for (int slate = 0; slate < static_cast<int>(build["slates"].size()); ++slate) {
+        if (build["slates"][slate].value("kind", "") != "legendary") continue;
+        editor.selectSlateForTest(slate);
+        editor.openCrafter();
+        for (const bool on : {false, true}) {
+            if (sort->isChecked() != on) sort->click();
+            const int all = editor.craftOptionCountsForTest()["all"], listed = static_cast<int>(editor.craftOptionsForTest().size());
+            longest = std::max(longest, all);
+            whole = whole && listed == (on ? all : std::min(all, 400));
+        }
+        sort->click();
+        editor.crafterForTest()->hide();
+    }
+    check(whole && longest > 400, "sorting by DPS% covers a named slate's whole list (" + std::to_string(longest) + " talents)");
+}
+
 void checkPrism(const CraftData& data, const Dps& dps, const nlohmann::json& mia) {
     int page = -1;
     for (int r = 0; r < static_cast<int>(mia["talents"].size()); ++r)
@@ -529,6 +592,7 @@ void selftestMoreMods(const Selftest& self) {
     checkFollows(self.data, dps, mia);
     checkMemories(self.game, self.data, dps, mia);
     checkSlates(self.data, dps, mia);
+    checkSlateSort(self.data, dps, mia);
     checkPrism(self.data, dps, mia);
     checkFollower(self.game, self.data, dps, mia);
     ModDps::setOwnShown(false);

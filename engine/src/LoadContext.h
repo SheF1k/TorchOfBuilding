@@ -6,6 +6,7 @@
 // mod): docs/engine/load-pipeline.md lists what each step reads and writes.
 
 #include "NoInline.h"
+#include "ParserRegex.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 
@@ -25,9 +26,20 @@
 
 namespace tob::load {
 
+// Every line of a build is asked by each of these patterns on every load, and most cannot match it (ParserRegex.h).
+using parser::Re;
+using parser::rxMatch;
+using parser::rxReplace;
+using parser::rxSearch;
+
 constexpr int kBaseSkillLevel = 20;
 // Canvas (Noble/Magnificent) supports: separate additional damage by star level 1..5 (confirmed).
 constexpr double kCanvasStarDamage[] = {0.0, 0.0, 4.0, 8.0, 14.0, 20.0};
+
+// Each Origin and the summon skill that gives it; while you have it the Config flag kOriginFlag + its name is on.
+inline constexpr std::pair<const char*, const char*> kOriginSummons[] = {{"thunder", "Summon Thunder Magus"},
+    {"fire", "Summon Fire Magus"}, {"ice", "Summon Frost Magus"}, {"rock", "Summon Rock Magus"}, {"erosion", "Summon Erosion Magus"}};
+inline constexpr const char* kOriginFlag = "affected by origin of ";
 
 struct LineOptions {
     std::string scope;          // skill the mods are limited to (empty = global)
@@ -87,6 +99,9 @@ struct LoadContext {
         bool handCast = false;
         double cardCastSpeed = 0.0;
         std::string medium;   // the Activation Medium in its first support slot, if any (SkillDps renews event Media)
+        double restoresLife = 0.0, restoresWithin = 0.0;   // Resurrection Warcry's "Restores 1160 Life within 4s"
+        RestorationTrigger restoresOn;
+        double costsLife = 0.0;   // Bull's Rage: "Mana Cost 15%", "This skill costs Life instead of Mana"
         bool defensive = false;   // a Defensive skill's defensive effect and its supports' lines (readDefensive)
     };
 
@@ -117,11 +132,11 @@ struct LoadContext {
 
     // --- Gear.cpp -------------------------------------------------------------------------------------------
     double energy{};
-    nlohmann::json wornItems;
+    const nlohmann::json& wornItems = arr(build, "items");
     // Each worn item's own gear defences, by slot (gearSlotDefence).
     struct GearDefence {
         std::string source;
-        double energyShield = 0.0, energyShieldPct = 0.0, armor = 0.0, evasion = 0.0, unused = 0.0;
+        double energyShield = 0.0, energyShieldPct = 0.0, armor = 0.0, armorPct = 0.0, evasion = 0.0, evasionPct = 0.0, unused = 0.0;
     };
     std::map<std::string, GearDefence> gearDefence;
     void weaponConditions();
@@ -159,11 +174,19 @@ struct LoadContext {
     void elixirSkills();
     void passiveSkills();
     void auraCount();
+    Mod warcryHeal(const EmpowerBuff& buff, double cycle, const EvalContext& ctx) const;
     void empowerUptime();
+    // CastEffects.cpp: what a cast gives for a few seconds, averaged; called by empowerUptime with each buff's cycle.
+    void ownCastEffects(const EmpowerBuff& buff, double uptime, double cycle);
+    void anyCastEffects(double empowerCycle, double empowerOrDefensiveCycle);
     void focusStrikeSkills();
     void fullBurstTrigger();
     void spellBurstSkillUses();
     void fullDpsNumbed();
+    void otherSkillsHits();
+    void otherUsedTags();
+    void activatedSupports();
+    void centralizedLoading();
     void lockOn();
     void frostTerraSources();
     void shadowSwampSources();
@@ -204,8 +227,11 @@ struct LoadContext {
     // --- Minions.cpp ----------------------------------------------------------------------------------------
     void bond();
     void syntheticTroops();
+    void minionStats();
     void mergingStream();
     void spiritMagusTypes();   // Config "spirit magus types": the kinds of Spirit Magus summoned
+    void naturesPartyNumbed();
+    void magiOnTheMap();
     int troops(const nlohmann::json& card, int count);
 };
 

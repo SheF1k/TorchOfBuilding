@@ -31,6 +31,8 @@ struct CalcContext {
     explicit CalcContext(const BuildState& b) : build(b) {}
     SkillDpsResult run();   // SkillDps.cpp: the steps, then what the Dummy reads of them (recentRamps)
     SkillDpsResult runSteps();
+    void heldTraitStats(SkillDpsResult& out);   // HeroTraits.cpp
+    void ammoBonuses(SkillDpsResult& out);   // Speed.cpp: what the magazine reads (Magazine.cpp)
     // --- Context.cpp: for the Dummy -------------------------------------------------------------------------------------
     void recentRamps(SkillDpsResult& out);
     bool readsVar(std::string_view var);
@@ -89,9 +91,29 @@ struct CalcContext {
     // --- Context.cpp: the defences again with what the steps found (Blur, Pure Heart, Realm of Mercury...) ----
     std::vector<Mod> defenceMods;
     std::set<std::string> defenceFlags;
+    bool defenceStacks = false;     // a line reads Tenacity Blessing's stacks, Max Focus Blessing or the Sentries: again with them
     bool regenFromStacks = false;   // Life Regeneration was worked out again with the Blessing stacks
     void defenceFlag(const std::string& flag);
     void laterDefences();
+
+    // --- DefenceStates.cpp ----------------------------------------------------------------------------------
+    bool chargeKnown = false;   // the Energy Shield Charge is worked out with what the build does (shieldCharge)
+    void defenceStates();
+    void overShield();
+    void defenceDamage();
+    double shieldChargeStartsEvery();
+    void fortitude();
+    void shieldCharge();
+    // --- DefenceUses.cpp
+    void windBarrier();
+    void emergencyAvoidance();
+    void finisherRegain(double share);
+    void redShoes();
+    void controlRestores();
+    void deflectionGains();
+    void deflectionSources();
+    void thrillBarrier();
+    double agilityDevoured = 0.0;   // NewGod.cpp: Agility Blessing stacks at each devouring
 
     // --- SpellBurst.cpp -------------------------------------------------------------------------------------
     std::optional<double> otherUsesCache;
@@ -108,10 +130,14 @@ struct CalcContext {
     void squidnovaSource();
     void squidnovaBuff();
     void burstCritRating();
+    void turmoil();
     void burstCasts();
     double otherUses();
     double waveBurstFor(std::string part);
+    double burstNatural = 0.0;   // s to a full charge without the main skill's own charge-on-cast rolls
     std::pair<double, double> burstTiming(double extraMore);
+    int castsTogether = 1;   // Spacetime Illusions that cast at the same moment
+    double burstSlots(double casts, int first);
 
     // --- Escapist.cpp ---------------------------------------------------------------------------------------
     bool throwsBombs{};
@@ -178,6 +204,9 @@ struct CalcContext {
     double addedMax{};
     double perHitBase{};
     double baseAvg{};
+    // Flat added damage of the types other than the spell's own, as much of the own type as it is worth after every factor
+    // (hitPortions): for one hit, and for all the hits of baseAvg.
+    double otherFlat = 0.0, otherFlatAll = 0.0;
     double mainStat = 0.0;
     double inc{};
     std::vector<std::pair<double, DamageTypeMask>> hitShares;
@@ -194,6 +223,8 @@ struct CalcContext {
     void hitPortions();
     void spellCrit();
     void spellDps();
+    void mainSpellRepeats();
+    void thunderbolts();
     double enemyArmor(const ModDB& d, DamageType t, const EvalContext& c);
     double enemyRes(const ModDB& d, const EvalContext& c);
     DamageType mitigatedAs(DamageType t);
@@ -206,6 +237,10 @@ struct CalcContext {
     DamageType baptismInfiltrationType();         // Rosa.cpp
     void factor(std::string name, double v);
     double baseAverage(const EvalContext& c);
+    double hitsOfBase();
+    DamageRange addedTo(DamageType t);
+    // A part's or an extra hit's damage (its own type's average `avg`) over the hit's, their flat damage of other types in.
+    double overBase(double avg) const { return baseAvg > 0.0 ? (avg + otherFlat) / (baseAvg + otherFlatAll) : 0.0; }
 
     // --- Sentries.cpp ---------------------------------------------------------------------------------------
     bool sentry{};
@@ -258,7 +293,7 @@ struct CalcContext {
     void blessingEffects();
     double blessingEffect(const std::string& type);
     void blessingTriggers();
-    double generation(const std::string& t);
+    double generation(const std::string& t, double* gains = nullptr);   // stacks a second; `gains`: how often
     bool hasSource(const std::string& t);
     double blessingStacks(const std::string& t, double max, bool canGain, const std::string& alsoFrom = {});
     bool sourceWorks(std::string_view need);
@@ -289,6 +324,7 @@ struct CalcContext {
     void holyDomain();   // HolyDomain.cpp
     void channelledParts();
     void channelledSpell();
+    void galeSeconds();
 
     // --- Speed.cpp ------------------------------------------------------------------------------------------
     double loopShare = 1.0;   // the main skill's share of the time
@@ -299,10 +335,15 @@ struct CalcContext {
     double castMore{};
     void mobilitySkills();
     void castRate();
+    void tangleBreakpoint();
     void fixedCooldownCasts();
+    double recoveredCooldown(double seconds);
+    bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
+    void stormCooldown();
     double bardSongTicks();
     void bardSong(double speed);
     void triggeredCasts();
+    double usedShare(double casts);
     double triggeredMainCasts(bool note);   // the main skill's triggered casts a second (attackRate adds them too)
     void attackSpeedFalloff();
     bool attackSpeedFallsOff();   // Gale Slash's Mobility falloff
@@ -323,6 +364,7 @@ struct CalcContext {
     void frostbite();
     void iceCage();
     void ignite();
+    void ablaze();
     void ailmentsOnEnemy();
     bool skillNumbs{};             // a skill of yours Numbs the dummy (ailmentsOnEnemy)
     bool ownHitNumbs{};            // this skill's own hits Numb (ailmentsOnEnemy)
@@ -349,7 +391,11 @@ struct CalcContext {
     double ailmentRollFactor(const std::string& ailment, double hitCritChance);
     double rampAverage(double rampTime);
     void addAilments(double hitsPerSec, double flatAddedAvg, double shotgunShare = 1.0);
-    void addDeterioration(double erosionHitDps, double hitRate);
+    struct FinisherDeterioration {   // a Combo Finisher's own (Crescent Slash: Rising)
+        double damageShare = 0.0, hitShare = 0.0, extraStacks = 0.0, damageScale = 1.0;
+    };
+    void addDeterioration(double erosionHitDps, double hitRate, const FinisherDeterioration& finisher);
+    FinisherDeterioration finisherDeterioration(const std::vector<double>& stageDamage, const std::vector<double>& stageHits);
 
     // --- Legendaries.cpp ------------------------------------------------------------------------------------
     bool saints{};
@@ -364,11 +410,16 @@ struct CalcContext {
     void frail();
     void infiltrationTypes();
     void infiltrationEffects();
+    void allInfiltrations();
     void crowdControl();
     void illWill();
     void condensedFrost();
     void firstFlake();
     bool enemyGets(std::string_view stat);
+    void barbarianIntimidation();
+    void followerDebuffs();
+    void synergyShift();
+    double controlInTurn();
     bool dealsInfiltrationType(DamageType type);
     void hasInfiltration(DamageType type, double up);
 
@@ -376,6 +427,8 @@ struct CalcContext {
     double terraCastRate = 0.0;
     void warcry();
     void fervor();
+    double fervorToLife(double rating, double perSecond);
+    double blurFromAvoiding();
     void tranquility();
     void fervorDistance(bool fervorOn);
     void blur();
@@ -384,9 +437,12 @@ struct CalcContext {
     void nightFeather();
     void playerBuffs();
     void hasten();
+    void stealth();
     void ferocity();
     void repentanceAndProfane();
     void stackBuffs();
+    void leapBuff();
+    void valkyriesHymn();
     void auraBuffStacks();
     void mysticSpread();
     void skillBuffStacks();
@@ -415,19 +471,22 @@ struct CalcContext {
     double steepFlameHits = 1.0;   // Flame Slash: a Steep Strike's fire torrents on the dummy, later ones at the falloff
     void fireTorrents();
     double explosionsLanding = 0.0;                 // Hammer of Ash: whole explosions on the dummy a charged use
+    double chargedUseEvery = 0.0;                   // seconds between the uses that consume one (0: none)
     double chargedUseShare = 0.0;                   // the share of uses that consume a Demolisher Charge (Attacks.cpp)
     void hammerOfAshHits(double fired, bool shotgun, double falloffPct);
     double multipleDamage{};
     double laterHit{};
     bool shotgunOn{};   // projectileCount: the skill has a Shotgun Effect (its own, a support's or Blitz Strike's)
     double blitzShare{};   // Blitz Strike: share of the time with its Shotgun Effect (projectileCount)
+    void smallFireballs();
+    void convergeExplosions();
     void splitCount();   // a Parabolic skill's Splits, before damage (Grenade reads them)
     double splitQuantity = 0.0;
     void projectileCount();
     double multipleDamageNow();   // Double / Triple / Quadruple Damage under the current Config (a combo stage's)
     void projectileHits();
     void bladeStay();
-    void stormAge();
+    void stormStrikes();
     void sparkleHits();
     double recalledPasses();
     void forkingThunder();
@@ -461,6 +520,7 @@ struct CalcContext {
     std::vector<double> speeds;
     std::vector<double> magusCycle;
     double overloadUp{};          // troopOverload: the share of the time Overload is up
+    double overloadShare = 0.0;   // ... with or without a speed bonus, for the Minions' own defences
     double overloadSpeed{};       // troopOverload: its increased speed while up (averaged into troopDb as overloadUp x it)
     double overloadUpDamage = 1.0;    // troopOverload: its damage multiplier while up, and on average (troopDb holds the average)
     double overloadAverageDamage = 1.0;
@@ -482,9 +542,12 @@ struct CalcContext {
     std::vector<double> sheetCritMultiplier;
     SkillDpsResult troopsAndMagi();
     void troopMods();
+    void minionArmor();
     void commandSteps();
     void troopUses();
+    void recentlySummoned();
     void troopOverload();
+    double machinesJoy(double cooldown, double lasts);
     void troopRotation();
     void troopSkillMods();
     void troopHits();
@@ -508,6 +571,12 @@ struct CalcContext {
     double magusCastings = 1.0;   // the Fire Magus' castings an Enhanced cast makes, on average (Double/Triple Casting)
     void sweepingFury();
     void starfall();   // Projectiles.cpp: Fallen Star: Starfall's giant Comets
+    double devourPeriod();   // NewGod.cpp: seconds between two devourings (0: none)
+    double takeEvery(double period, double rate, bool configured, double& held, double wait = 0.0);   // NewGod.cpp
+    double blessingGainKept(const std::string& t);   // StackLoss.cpp, a Netherrealm map's losses
+    void loseBlessings(const std::string& t, double rate, double gains, bool configured, double& regular);
+    void devourBlessing(const std::string& t, double rate, bool configured, double& regular);   // NewGod.cpp
+    double devourFervor(double rating, double perSecond, bool fixed);   // NewGod.cpp
     double miraculousGains();   // Blessings.cpp: Miraculous Gain's triggers a second
     void miraculousSkills();   // Blessings.cpp: its Empower and Defensive skills' lines, by the Gains a second
     void miraculousStates(double gains);   // Blessings.cpp: its picks, rolled per Gain in the Dummy
@@ -518,11 +587,15 @@ struct CalcContext {
     void fullBloom();
     void euphoria();
     void magusTriggers();
+    void minionHitStacks();
+    void naturesParty(double held, double share, double effect, bool onlyUltimates);
+    double deteriorating = 0.0;   // Nature's Party: the share of the Erosion Magus' uses that inflict Deterioration
     std::vector<double> magusTriggered;      // each skill's triggered uses a second (Frequent Quake, Malignant)
     std::vector<double> magusTriggerHits;    // their hits a use
     std::vector<double> magusTriggerBoost;   // the Empower buffs' full value over their averaged value
     double magusStat(const char* stat);
     double nourishInterval();
+    double magiGrowth();
 
     // --- Attacks.cpp ----------------------------------------------------------------------------------------
     std::vector<WeaponStats> weapons;
@@ -552,6 +625,10 @@ struct CalcContext {
     void attackStrike();
     void multistrike();
     SkillDpsResult comboAttack();
+    struct IceSpikes {   // Frost Impact: waves a use, each one's average worth
+        double waves = 1.0, scale = 1.0;
+    };
+    IceSpikes iceSpikes(double demoShare, double demoScale);
     void attackRate();
     void attackParts();
     void attackResults();
@@ -572,7 +649,9 @@ struct CalcContext {
     // --- Rosa.cpp -------------------------------------------------------------------------------------------
     void unsulliedBlade();
     void mysticMercury();
+    double lifeCostShare();
     double skillCost();          // Context.cpp: the main skill's cost a cast (Mana, or Life with ManaCostToLife)
+    double manaSpentPerSecond(double useRate);
     double skillCostPerCast();   // Context.cpp: the main skill's Mana Cost a cast (0 when it costs Life)
     struct MercuryCycle {
         double mysticSeconds = 0.0, realmSeconds = 0.0, averagePts = 0.0;
@@ -620,10 +699,18 @@ struct CalcContext {
     double splatterRate = 0.0;    // Splatter's Shadow Shots on the dummy per second
     bool swampStillWater = false;
     void terra();
+    double terraLasts = 0.0;   // terra: one Terra's time, to its end or the next cast
+    void terraExpansion();
+    double batters();   // Hail Mary: Batters a cast
     void eruptions();
 
     // --- Sheet.cpp ------------------------------------------------------------------------------------------
     void fillSheet();
+    // What comes back of Mana a second, as points and as % of Max Mana, at this many uses and hits a second of the main skill.
+    struct ManaRates { double regenFlat = 0.0, regenPct = 0.0, restoreFlat = 0.0, restorePct = 0.0; };
+    ManaRates manaRates(const Defences& d, double uses, double hits);
+    double temporaryMana();
+    void manaRecoverySheet(SkillDpsResult& out);
     void spellSheetRanges();   // r.sheetRanges for a spell
     // fillSheet's sections, each at its place in the in-game sheet's order; each writes only what the build uses.
     void sheetMultistrike(SheetRows& w);   // Damage, after the speed rows
