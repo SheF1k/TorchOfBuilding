@@ -26,6 +26,8 @@ namespace tob::calc {
 // - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives 0.9 s into Berserk,
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
+// - Restoration Skills (Defences::restorationSkills: Life Tonic, Resurrection Warcry), cast and charged as in HitSurvival.cpp:
+//   by hand at Low Life, a trigger on its own condition. ASSUMED: one on Energy Shield or a Severe Injury is never cast here.
 // Life never drops below 1 (a cost cannot kill).
 // Falling into Low Life opens a window of `load.lowWindow` s (The Brave's Dirge's damage; owner, 2026-12-25: by the Life cycle, as
 // here); falling into it again starts the window anew. Life that is always low (sealed) never falls into it.
@@ -63,7 +65,9 @@ public:
         : d_(d), maxLife_(std::max(0.0, d.maxLife)), top_(std::max(0.0, d.unsealedLife)),
           regainEvery_(std::max(kStep, d.lifeRegainInterval)),
           ticks_(std::max(1, static_cast<int>(std::lround(d.regainRestorationSeconds / kTick)))), life_(top_),
-          nextRegain_(regainEvery_) {}
+          nextRegain_(regainEvery_) {
+        for (const Defences::RestorationSkill& s : d.restorationSkills) stock_.push_back({static_cast<int>(s.charges)});
+    }
     bool valid() const { return maxLife_ > 0.0 && top_ > 0.0; }
     double life() const { return life_; }
     double top() const { return top_; }
@@ -109,6 +113,36 @@ private:
                 life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - life_)));
         }
     }
+    static long long toSteps(double seconds) { return std::max(1LL, std::llround(seconds / kStep)); }
+    // The Restoration Skills: charges coming back, the heals under way, and the next cast.
+    void drink() {
+        for (std::size_t i = 0; i < stock_.size(); ++i)
+            if (Stock& s = stock_[i]; s.next > 0 && step_ >= s.next) {
+                ++s.charges;
+                s.next = s.charges < static_cast<int>(d_.restorationSkills[i].charges) ? step_ + toSteps(d_.restorationSkills[i].every) : 0;
+            }
+        bool active = !healing_.empty();
+        for (const Healing& h : healing_) life_ = std::min(top_, life_ + h.each);
+        std::erase_if(healing_, [&](const Healing& h) { return step_ >= h.until || (life_ >= top_ && !h.skill->sticky); });
+        if (d_.cannotRestoreLife) return;
+        for (std::size_t i = 0; i < stock_.size(); ++i) {
+            const Defences::RestorationSkill& s = d_.restorationSkills[i];
+            const bool wanted = s.on == RestorationTrigger::On::Ready ||
+                                (s.on == RestorationTrigger::On::Life && !active && life_ < std::min(top_, s.below / 100.0 * maxLife_));
+            if (stock_[i].charges <= 0 || step_ < stock_[i].ready || !wanted) continue;
+            --stock_[i].charges;
+            stock_[i].ready = s.cooldown > 0.0 ? step_ + toSteps(s.cooldown) : 0;
+            if (stock_[i].next == 0 && s.every > 0.0) stock_[i].next = step_ + toSteps(s.every);
+            active = true;
+            const double amount = s.life * (life_ < kLowShare * maxLife_ ? s.atLowLife : 1.0);
+            if (s.seconds <= 0.0) {
+                life_ = std::min(top_, life_ + amount);
+                continue;
+            }
+            std::erase_if(healing_, [&](const Healing& h) { return h.skill == &s; });   // cast again: its heal starts anew
+            if (life_ < top_ || s.sticky) healing_.push_back({&s, amount / toSteps(s.seconds), step_ + toSteps(s.seconds)});
+        }
+    }
     void advance(const LifeLoad& load, Totals& tot) {
         const double t = ++step_ * kStep;
         take(load.perSecondShare / 100.0 * life_ * kStep, true, tot);
@@ -136,6 +170,7 @@ private:
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
         life_ = std::min(life_, top_);
+        drink();
         tot.missing += (maxLife_ - life_) / maxLife_ * 100.0;
         tot.life += life_;
         tot.low += life_ < kLowShare * maxLife_ ? 1 : 0;   // Low and Full Life as the Config's switches (load/Config.cpp)
@@ -152,6 +187,17 @@ private:
         int left;
         double next;
     };
+    struct Stock {
+        int charges;
+        long long next = 0, ready = 0;   // the step the next charge comes at (0: full, or never); castable from `ready`
+    };
+    struct Healing {
+        const Defences::RestorationSkill* skill;
+        double each;      // a step
+        long long until;
+    };
+    std::vector<Stock> stock_;   // one per Restoration Skill
+    std::vector<Healing> healing_;
     const Defences& d_;
     double maxLife_, top_, regainEvery_;
     int ticks_;
