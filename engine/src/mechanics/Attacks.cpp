@@ -960,7 +960,9 @@ void CalcContext::attackParts() {
     if (const double per = base("SteepTriggerPerExcess"); per > 0.0 && slashStrike && isMain && !sentry && base("NoSteepStrike") <= 0) {
         const double chance = std::clamp(per * (base("SteepStrikeChance") - 100.0) / 100.0, 0.0, 1.0);
         if (chance > 0.0) {
-            const double more = 1.0 + base("SteepTriggerDamage") / 100.0;
+            // Its additional Skill Area is one more line for Rampage (owner, 2026-12-26), multiplying as the others do.
+            const double more = (1.0 + base("SteepTriggerDamage") / 100.0) *
+                                (1.0 + base("SkillAreaToSteepStrike") / 100.0 * base("SteepTriggerArea") / 100.0);
             steepTriggered = chance * more / std::max(1.0, msDamage);
             r.breakdown.add("DPS", std::format("Nether King: {:.0f}% of casts trigger one more Steep Strike at x{:.2f} damage",
                                                chance * 100.0, more));

@@ -113,7 +113,7 @@ public:
 
     std::optional<double> run(double hit, int every, int hits) {
         const int last = (hits - 1) * every;
-        const int lifeRegain = toSteps(d_.lifeRegainInterval), shieldRegain = toSteps(d_.shieldRegainInterval);
+        const int lifeRegain = toSteps(regainSeconds(d_.lifeRegainInterval)), shieldRegain = toSteps(regainSeconds(d_.shieldRegainInterval));
         const int tail = std::max(kBufferTickSteps * kBufferTicks, d_.held > 0.0 ? toSteps(d_.heldSeconds) : 0);
         for (int step = 0; step <= last + tail; ++step) {
             if (step > 0) recover(step);

@@ -6,6 +6,7 @@
 #include "HeroEditor.h"
 #include "PriceCheck.h"
 
+#include <set>
 #include <fstream>
 #include <iostream>
 
@@ -292,11 +293,11 @@ void checkPriceChecks(const Selftest& self) {
     std::ifstream in(self.priceCheckLog, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const auto checks = gamelog::priceChecks(text);
-    check(checks.size() == 45 && checks[0].base == 2219 && checks[0].level == 86 && checks[0].energy == 55 &&
+    check(checks.size() == 46 && checks[0].base == 2219 && checks[0].level == 86 && checks[0].energy == 55 &&
               checks[0].lines.size() == 6 && checks[0].time == "2026.12.06-14.08.22" && checks[1].legendary == 113277 &&
               checks[1].lines.size() == 4 && !checks[1].corroded,
           "price checks: the log's searches with their base or legendary, level, Energy and lines");
-    if (checks.size() < 45) return;
+    if (checks.size() < 46) return;
     {   // The owner's second Fallen Starlight (2026-12-06): "101070016_487289" is two stats (Immune to Wilt), not a value.
         std::vector<std::string> notes;
         const nlohmann::json fs = gamelog::importSlateCheck(checks[26], data, notes);
@@ -330,6 +331,26 @@ void checkPriceChecks(const Selftest& self) {
                   craft.value("suffixes", nlohmann::json::array()).size() == 3 &&
                   craft.value("blending", nlohmann::json::object()).value("text", "").starts_with("[Bunch]"),
               "price check: a belt's Blending Ritual (Bunch, by its core talent) and its six lines");
+    }
+    {   // The owner's corroded Eternal Sun (2026-12-26): its aromatic Blending Ritual by its stat ("871791744_mt37").
+        const gamelog::Imported sun = gamelog::importPriceCheck(checks[45], data);
+        for (const auto& n : sun.notes) std::cout << "    Eternal Sun note: " << n << "\n";
+        const nlohmann::json craft = sun.craft.is_object() ? sun.craft : nlohmann::json::object();
+        check(sun.notes.empty() && sun.slot == "Belt" &&
+                  craft.value("blending", nlohmann::json::object()).value("text", "").starts_with("[Divine Grace] Changes"),
+              "price check: a legendary belt's aromatic Blending Ritual (Divine Grace)");
+        // Every other medium and aromatic ritual, by its stat in that search's place, finds its own text.
+        const nlohmann::json rituals = data.affixStats.value("blending", nlohmann::json::object());
+        std::set<std::string> found;
+        for (const auto& [id, stats] : rituals.items()) {
+            gamelog::PriceCheck other = checks[45];
+            for (auto& line : other.lines)
+                if (line.part == 37) line.stat = stats[0].get<long long>(), line.part = id.starts_with("34") ? 34 : 37;
+            const gamelog::Imported belt = gamelog::importPriceCheck(other, data);
+            if (belt.craft.is_object() && belt.craft.contains("blending")) found.insert(belt.craft["blending"].value("text", ""));
+            else std::cout << "    no Blending Ritual for " << id << "\n";
+        }
+        check(rituals.size() == 42 && found.size() == rituals.size(), "price check: each medium and aromatic Blending Ritual by its stat");
     }
     checkTartarusChecks(data, checks);
     checkNetherKingChecks(data, checks);
@@ -371,7 +392,7 @@ void checkPriceChecks(const Selftest& self) {
     check(arrogance.notes.empty() && arrogance.craft.is_object() && arrogance.craft.value("corrosion", "") == "arrogance",
           "price check: one line rolled as its corroded version makes an Arrogance corrosion");
     const std::size_t lastEnd = text.rfind("----Socket SendMessage End----");
-    check(gamelog::priceChecks(text.substr(0, lastEnd)).size() == 44, "price check: a search still being written is not read yet");
+    check(gamelog::priceChecks(text.substr(0, lastEnd)).size() == 45, "price check: a search still being written is not read yet");
 }
 
 } // namespace

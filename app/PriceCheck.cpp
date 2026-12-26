@@ -95,6 +95,11 @@ PriceCheck::Line specialLine(const std::string& refer) {
     return line;
 }
 
+// A belt's Blending line. The part goes with the ritual's id: 35 a core talent (3502xxx: the owner's Bunch) and 37 an
+// aromatic one (3704xxx: the owner's Divine Grace, 2026-12-26); 34 a medium talent (3401xxx) and 36 the other core
+// talents (3603xxx) are ASSUMED from that, no search with one seen yet.
+bool isBlend(const PriceCheck::Line& line) { return line.part >= 34 && line.part <= 37; }
+
 PriceCheck::Line lineOf(const std::string& refer, const std::vector<double>& values) {
     if (refer.find("_Get") != std::string::npos) return talentLine(refer);
     if (refer.find("_mt") == std::string::npos && refer.find("_d") == std::string::npos) return pairLine(refer);
@@ -114,7 +119,7 @@ PriceCheck::Line lineOf(const std::string& refer, const std::vector<double>& val
     line.stats = {line.stat};
     // A belt's Blending Ritual named after a core talent: "<stat>_<talent id>_mt35" (the owner's Magic Girdle, Bunch);
     // a Vorax limb's grafted "[Gale] ..." line the same way: "376079584_21001100_mt6" (the owner's Vorax Head, 2026-12-06).
-    if (const std::size_t bar = rest.find('_', i); (line.part == 35 || line.part == 6) && bar == i && !wanted)
+    if (const std::size_t bar = rest.find('_', i); (line.part == 35 || line.part == 36 || line.part == 6) && bar == i && !wanted)
         line.ref = number(rest.substr(i + 1, rest.find('_', i + 1) - i - 1));
     // A memory's Revived Affix: "_mt50_10044_5_3_d1_1", its revival's id after the part (10044 Artificial Moon:
     // Progress, the owner's card, 2026-12-06).
@@ -243,7 +248,7 @@ std::vector<Affix> legendaryAffixes(const PriceCheck& check, const nlohmann::jso
     // corroded (none Void, one Arrogance, two Desecration; owner, 2026-12-06), as the log import counts them.
     const std::vector<int> order = {1, 0, 2, 3};
     for (const auto& line : check.lines) {
-        if (line.part == 35 || line.part == 1 || line.part == 2 || line.part == 41) continue;   // Blending (blendingOf), base lines (baseAffixesOf)
+        if (isBlend(line) || line.part == 1 || line.part == 2 || line.part == 41) continue;   // Blending (blendingOf), base lines (baseAffixesOf)
         long long pick = 0;
         for (int digit : order) {
             for (long long affix : candidates) {
@@ -323,15 +328,23 @@ void levelForTiers(const nlohmann::json& typeData, Imported& out) {
     out.craft["ilvl"] = level;
 }
 
-// A belt's Blending line (part 35): a Blending Ritual named after a core talent ("[Bunch] ..."), by the talent's id.
+// A belt's Blending Ritual: one named after a core talent ("[Bunch] ...") by the talent's id, a medium or aromatic one
+// ("[Divine Grace] ...") by its stat.
 void blendingOf(const PriceCheck& check, const CraftData& data, Imported& out) {
     for (const auto& line : check.lines) {
-        if (line.part != 35) continue;
-        const nlohmann::json talent = data.itemIds.value("talents", nlohmann::json::object()).value(std::to_string(line.ref), nlohmann::json());
-        const std::string name = talent.is_object() ? talent.value("name", "") : std::string();
+        if (!isBlend(line)) continue;
+        std::string name;
+        if (line.ref) {
+            const nlohmann::json talent = data.itemIds.value("talents", nlohmann::json::object()).value(std::to_string(line.ref), nlohmann::json());
+            if (talent.is_object()) name = talent.value("name", "");
+        } else {
+            const nlohmann::json rituals = data.affixStats.value("blending", nlohmann::json::object());
+            for (const auto& [id, stats] : rituals.items())
+                if (hasStat(stats, line.stat)) name = data.itemIds.value("affixes", nlohmann::json::object()).value(id, "");
+        }
         const std::string text = name.empty() ? std::string() : blendingLine(data.crafting.value("blending", nlohmann::json::array()), name);
         if (text.empty() || !out.craft.is_object()) {
-            out.notes.push_back("a Blending line (" + std::to_string(line.stat) + "_" + std::to_string(line.ref) + ") was left out");
+            out.notes.push_back("a Blending line (" + std::to_string(line.stat) + (line.ref ? "_" + std::to_string(line.ref) : std::string()) + ") was left out");
             continue;
         }
         out.craft["blending"] = {{"text", text}, {"values", nlohmann::json::array()}};
@@ -430,7 +443,7 @@ Imported craftedCheck(const PriceCheck& check, const CraftData& data, Item& it) 
         Affix affix;
         std::string note;
         suffixes = suffixes || line.part == 4;
-        if (line.part == 35 || line.part == 1 || line.part == 2 || line.part == 41) {
+        if (isBlend(line) || line.part == 1 || line.part == 2 || line.part == 41) {
             continue;   // the Blending line (blendingOf) and base lines (baseAffixesOf)
         } else if (line.part == 6 && base.value("vorax", false)) {
             // A grafted organ takes an affix slot where the card shows it (a Head's after its two prefixes, a Chest's

@@ -1706,6 +1706,11 @@ TalentEditor::TalentEditor(const nlohmann::json& boards, const nlohmann::json& p
             for (int rr = 0; rr < kRows; ++rr) {
                 auto* b = new TalentNode;
                 b->setFixedSize(96, 96);
+                // A place with no talent keeps its room, so a page with no tree yet measures as any other (fitBoard): it
+                // was taken for nearly empty, and the first tree picked for it came up too low.
+                QSizePolicy room = b->sizePolicy();
+                room.setRetainSizeWhenHidden(true);
+                b->setSizePolicy(room);
                 b->installEventFilter(this);   // tooltip as soon as the mouse is over it
                 b->setContextMenuPolicy(Qt::CustomContextMenu);
                 row.grid->addWidget(b, rr, c);

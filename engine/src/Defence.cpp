@@ -245,13 +245,15 @@ double restoredPerSecond(const Defences& d, Defences::Restore::Pool pool, double
 
 double Defences::manaRestored() const { return restoredPerSecond(*this, Restore::Pool::Mana, maxMana, 0.0); }
 
+double regainSeconds(double interval) { return std::max(1.0 / constants::kFramesPerSecond, interval); }
+
 // Missing Life counts what is sealed (tlidb Life Regain).
 double Defences::lifeRecovery(double missing) const {
     if (cannotRestoreLife) return 0.0;
     const double gone = sealedLife + unsealedLife * missing;
     const bool regains = maxLife > 0.0 && (maxLife - gone) / maxLife * 100.0 < lifeRegainBelow;
     const double regain = regains ? (lifeRegain + lifeRegainAsRestoration) / 100.0 *
-                                        (gone + (lifeRegainFromShield ? maxEnergyShield * missing : 0.0)) / std::max(0.01, lifeRegainInterval)
+                                        (gone + (lifeRegainFromShield ? maxEnergyShield * missing : 0.0)) / regainSeconds(lifeRegainInterval)
                                   : 0.0;
     return lifeRegenPerSecond + regain + restoredPerSecond(*this, Restore::Pool::Life, maxLife, gone);
 }
@@ -260,7 +262,7 @@ double Defences::shieldRecovery(double missing) const {
     if (maxEnergyShield <= 0.0) return 0.0;
     const double gone = maxEnergyShield * missing;
     return (shieldRegain + shieldRegainAsRestoration) / 100.0 *
-               (gone + (shieldRegainFromLife ? sealedLife + unsealedLife * missing : 0.0)) / std::max(0.01, shieldRegainInterval) +
+               (gone + (shieldRegainFromLife ? sealedLife + unsealedLife * missing : 0.0)) / regainSeconds(shieldRegainInterval) +
            restoredPerSecond(*this, Restore::Pool::Shield, maxEnergyShield, gone);
 }
 
@@ -735,9 +737,11 @@ Defences calculateDefences(const BuildState& build) {
     d.shieldRegainAsRestoration = shieldRegain * toRestoration;
     d.lifeRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "LifeRegainInterval"}, ctx);
     d.shieldRegainInterval = kBaseRegainInterval * db.more({"RegainInterval", "ShieldRegainInterval"}, ctx);
-    // Ancestral Hate: the additional bonuses to Energy Shield's interval on Life's too, "up to -65%".
+    // Ancestral Hate: the additional bonuses to Energy Shield's interval on Life's too, "up to -65%": those to both intervals
+    // ("-50% additional Regain Interval") count a second time (a player's sheet, owner 2026-12-26: Life 0.028 s, "Hero Memories
+    // x0.42" with Rebirth's -50% and the Druid's -16%).
     if (const double most = db.sum(ModType::Base, {"ShieldIntervalToLife"}, ctx); most > 0.0)
-        d.lifeRegainInterval *= std::max(1.0 - most / 100.0, db.more({"ShieldRegainInterval"}, ctx));
+        d.lifeRegainInterval *= std::max(1.0 - most / 100.0, db.more({"RegainInterval", "ShieldRegainInterval"}, ctx));
     d.lifeRegenPerSecond = lifeRegeneration(db, ctx, d.maxLife);
     d.attackBlock = std::clamp(db.sum(ModType::Base, {"AttackBlock"}, ctx) + dualWield, 0.0, kBlockChanceCap);
     if (db.flag("CannotBlockAttacks", ctx)) d.attackBlock = 0.0;   // Arcane Shield

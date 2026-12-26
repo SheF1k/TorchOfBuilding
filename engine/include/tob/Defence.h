@@ -276,6 +276,10 @@ struct Defences {
 //                Damage" multiplies it). Avoid = Chance to Avoid Damage, at most 60% (tlidb).
 //   DoT EHP    = pool / taken(T) without Armor: no Armor, Block, Evade, Avoid or crit (tlidb Damage
 //                Form; only Hit Damage crits, tlidb Critical Strike).
+// How often Regain fires, from its interval as the sheet shows it: once a frame (1/30 s) at most, a shorter interval is wasted
+// (owner, 2026-12-26).
+double regainSeconds(double interval);
+
 Defences calculateDefences(const BuildState& build);
 // The hits taken are `factor` as big: every hit survived shrinks by it, damage over time does not.
 void scaleHitsTaken(Defences& d, double factor);

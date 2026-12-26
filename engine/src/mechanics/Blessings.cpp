@@ -142,7 +142,7 @@ TOB_NOINLINE double CalcContext::generation(const std::string& t, double* gainsP
         else if (trigger == "elixir") triggers = cfg.varOr("elixir skills cast recently", 0.0) / kRecentlySeconds;
         else if (trigger.starts_with("every ")) triggers = 1.0 / std::stod(trigger.substr(6));
         // Regain (owner, 2026-11-10): on a hit, at most once a Life Regain Interval.
-        else if (trigger == "regain") triggers = std::min(*hitsPerSecond, 1.0 / std::max(0.01, r.defences.lifeRegainInterval));
+        else if (trigger == "regain") triggers = std::min(*hitsPerSecond, 1.0 / regainSeconds(r.defences.lifeRegainInterval));
         // "for every 10% Mana consumed": the Mana spent a second (the first pass's costs) over that share of Max Mana.
         else if (trigger.starts_with("mana ")) {
             const double chunk = std::stod(trigger.substr(5)) / 100.0 * cfg.varOr("max mana", 0.0);

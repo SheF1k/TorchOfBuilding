@@ -1716,6 +1716,18 @@ TEST_CASE("Life consumed recently comes from the build's Life costs (Crimson Kin
     // Per second: 30% x 4 s.
     CHECK(run({crimson, "Consumes 30% of current Life and Energy Shield per second"}) == Approx(both));
     CHECK(parseModLine(crimson).mods.size() == 2);
+    // Its "-45% additional damage taken" reaches the defences, which are worked out before the Life consumed is known.
+    auto taken = [](std::initializer_list<const char*> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        nlohmann::json ring = {{"slot", "Ring 1"}, {"name", "Test Crimson"}, {"lines", nlohmann::json::array()}};
+        for (const char* l : lines) ring["lines"].push_back(l);
+        build["items"].push_back(ring);
+        return calculateMainSkillDps(loadBuild(attackData(), build)).defences.physicalEhp.taken;
+    };
+    const char* consumes = "Consumes 20% of current Life on skill use";
+    const char* less = "-45% additional damage taken if more than 100 Life has been consumed recently";
+    CHECK(taken({less, consumes}) == Approx(taken({consumes}) * 0.55));
+    CHECK(taken({less}) == Approx(taken({})));
 }
 
 TEST_CASE("Stacks gained on defeat are a Config number, 0 on the dummy (Eternity)") {

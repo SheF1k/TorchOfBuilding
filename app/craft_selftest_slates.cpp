@@ -662,6 +662,47 @@ void checkSlateBoard(const Selftest& self) {
     }
 }
 
+// Pedigree of Gods' portrait has art for the cells the slate covers, however it is turned and flipped (owner, 2026-12-26: a
+// quarter turn showed the picture's two empty corners): turns and flips that cover the same cells look the same.
+void checkPedigreeTurns(const CraftData& data) {
+    nlohmann::json build = {{"slates", nlohmann::json::array()}};
+    SlateEditor board(data.slates);
+    board.setBuild(&build);
+    board.addSlate(board.newSlate("Pedigree of Gods"));
+    board.resize(1300, 820);
+    board.show();
+    QApplication::processEvents();
+    const QPoint away = board.boardCellCentreForTest({2, 2}) + QPoint(0, 400);
+    std::map<std::vector<std::pair<int, int>>, std::vector<QImage>> looks;   // by the cells covered
+    for (const bool flip : {false, true})
+        for (int turn = 0; turn < 4; ++turn) {
+            build["slates"][0]["rotation"] = turn;
+            build["slates"][0]["flip"] = flip;
+            board.dragStartForTest(0, away);
+            auto cells = SlateEditor::shapeCells("Pedigree of Gods", turn, {0, 0}, flip);
+            std::sort(cells.begin(), cells.end());
+            if (QWidget* ghost = board.dragGhostForTest()) looks[cells].push_back(ghost->grab().toImage());
+            if (const char* shot = env("TOB_TALENT_SHOT"); shot && !looks[cells].empty())
+                looks[cells].back().save(QString(shot).replace(".png", QString("_pedigree_%1%2.png").arg(turn).arg(flip ? "f" : "")));
+            board.dragEndForTest(false);
+        }
+    // The cells' order moves the faint lines between them by a shade: only a clear difference counts, on under 1% of it.
+    auto alike = [](const QImage& a, const QImage& b) {
+        if (a.isNull() || a.size() != b.size()) return false;
+        int off = 0;
+        for (int y = 0; y < a.height(); ++y)
+            for (int x = 0; x < a.width(); ++x) {
+                const QColor p = a.pixelColor(x, y), q = b.pixelColor(x, y);
+                off += std::abs(p.red() - q.red()) + std::abs(p.green() - q.green()) + std::abs(p.blue() - q.blue()) > 60;
+            }
+        return off * 100 < a.width() * a.height();
+    };
+    bool same = looks.size() == 2;
+    for (const auto& [cells, images] : looks)
+        same = same && images.size() == 4 && std::all_of(images.begin(), images.end(), [&](const QImage& i) { return alike(i, images[0]); });
+    checkPicture(same, "Pedigree of Gods' portrait fills its cells however it is turned and flipped");
+}
+
 // A slate's picture in the inventory, its card and Add Slate is drawn as the board draws it, in its own shape
 // (owner, 2026-11-09); Pedigree of Gods keeps its portrait.
 void checkSlateIcons(const Selftest& self) {
@@ -1147,6 +1188,7 @@ void selftestSlates(const Selftest& self) {
     checkOwnSlates(self);
     checkSlateBoard(self);
     checkSlateIcons(self);
+    checkPedigreeTurns(self.data);
     checkSlateInventory(self);
     checkNetherKingTurns(self.data);
     checkCopyingSlates(self);
