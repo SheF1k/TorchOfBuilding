@@ -44,6 +44,12 @@ void setWatchGameLog(bool on);
 bool keywordHint();   // the note under a hover card that Ctrl reaches its keywords; off once the player did it (Keywords.h)
 void setKeywordHint(bool on);
 
+// How much of the processor Find upgrades takes (owner, 2026-12-26): light, the default, a quarter of its threads (1 to 8);
+// else three quarters (2 to 16).
+bool lightUpgrades();
+void setLightUpgrades(bool on);
+int upgradeThreads(int processorThreads, bool light);
+
 // What the Dummy tab and the Advanced Dummy start with.
 struct Dummy {
     int seconds = 60;

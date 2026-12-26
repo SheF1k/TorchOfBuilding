@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <array>
 #include <QDialog>
 #include <QDir>
 #include <QFile>
@@ -89,9 +90,10 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     auto* seconds = dialog->findChild<QSpinBox*>("settingDummySeconds");
     auto* runs = dialog->findChild<QSpinBox*>("settingDummyRuns");
     auto* cap = dialog->findChild<QCheckBox*>("settingDummyCap");
+    auto* use = dialog->findChild<QComboBox*>("settingUpgradesUse");
     auto* page = w.findChild<DummyPage*>("dummyPage");
     auto* summary = w.findChild<SummaryPage*>();
-    const bool all = start && autosave && scale && backups && watch && folder && restart && mode && speed && seconds && runs && cap && page && summary;
+    const bool all = start && autosave && scale && backups && watch && folder && restart && mode && speed && seconds && runs && cap && use && page && summary;
     check(all, "the start, builds, size, log and Dummy settings are there");
     if (!all) return;
     auto* pageSeconds = page->findChild<QSpinBox*>("dummySeconds");
@@ -102,7 +104,7 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     auto usual = [&] {
         return start->currentData() == 0 && autosave->currentData() == 60 && scale->currentData() == 100 && backups->value() == 10 &&
                watch->isChecked() && mode->currentData() == 0 && speed->currentData() == 1 && seconds->value() == 60 && runs->value() == 200 &&
-               !cap->isChecked() && restart->parentWidget()->isHidden() &&
+               !cap->isChecked() && use->currentData() == 1 && restart->parentWidget()->isHidden() &&
                pageSeconds->value() == 60 && pageSpeed->currentData() == 1 && pageMode->currentIndex() == 0 && pageRuns->value() == 200 && !pageCap->isChecked();
     };
     check(usual(), "each starts at its default");
@@ -123,6 +125,12 @@ void checkNewSettings(MainWindow& w, SettingsDialog* dialog, const Check& check)
     pick(autosave, 300);
     backups->setValue(3);
     pick(scale, 125);
+    pick(use, 0);
+    check(!prefs::lightUpgrades(), "Find upgrades can take more of the processor");
+    bool fits = true;   // on small and big processors alike
+    for (const auto& [has, light, normal] : {std::array{2, 1, 2}, {4, 1, 3}, {8, 2, 6}, {12, 3, 9}, {16, 4, 12}, {32, 8, 16}, {64, 8, 16}})
+        fits = fits && prefs::upgradeThreads(has, true) == light && prefs::upgradeThreads(has, false) == normal;
+    check(fits, "its threads follow what the processor has");
     check(prefs::reopenLast() && prefs::autosaveSeconds() == 300 && prefs::backups() == 3 && prefs::scale() == 125, "each is remembered");
     check(!restart->parentWidget()->isHidden(), "a new size offers a restart");
     watch->setChecked(false);

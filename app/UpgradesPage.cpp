@@ -1,6 +1,7 @@
 #include "UpgradesPage.h"
 #include "GameImages.h"
 #include "PassThread.h"
+#include "Preferences.h"
 #include "Editors.h"
 #include "EngineWords.h"
 #include "GearView.h"
@@ -94,8 +95,9 @@ QLabel* note(const QString& text) {
     return l;
 }
 
-// At low priority (beginPassThread), and not every thread: the app, and a game beside it, stay quick while it looks.
-int searchThreads() { return std::clamp(static_cast<int>(std::thread::hardware_concurrency()) * 3 / 4, 2, 16); }
+// At low priority (beginPassThread), and not every thread (Settings > Performance): the app, and a game beside it, stay quick
+// while it looks.
+int searchThreads() { return prefs::upgradeThreads(static_cast<int>(std::thread::hardware_concurrency()), prefs::lightUpgrades()); }
 
 } // namespace
 
@@ -641,6 +643,7 @@ void UpgradesPage::findUpgrades() {
         const auto was = defencesOf(data_, options->build());
         known_->startSearch();
         const UpgradeRules::Kept rulesNow(was.value_or(tob::Defences{}));
+        const int threads = searchThreads();
         const std::size_t prepared = options->prepare({[this, margins = rules.margins(rulesNow), ruled = was.has_value()](const nlohmann::json& b) {
                               // What breaks a rule counts against it, as another change would have to mend it.
                               double missing = 0.0;
@@ -651,7 +654,7 @@ void UpgradesPage::findUpgrades() {
                               const double dps = ruled ? known_->dps(data_, b, look) : tob::buildDps(data_, b);
                               return std::log(std::max(dps, 1e-9)) - kMissingPoint * missing;
                           },
-                          searchThreads(), &cancel});
+                          threads, &cancel});
         tob::UpgradeSearch search;
         search.options = options->searchOptions();
         search.with = [&](const std::vector<int>& which) -> std::optional<nlohmann::json> {
@@ -667,7 +670,7 @@ void UpgradesPage::findUpgrades() {
             return ruled ? known_->dps(data_, b, [&](const UpgradeRules::Kept& d) { return look(margins(d)); }) : tob::buildDps(data_, b);
         };
         search.maxChanges = most;
-        search.threads = searchThreads();
+        search.threads = threads;
         search.onThread = [] { beginPassThread(); };
         search.cancel = &cancel;
         search.progress = [this](int step, int steps) {

@@ -11874,6 +11874,24 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <source>Every tab and window is translated. A game line tlidb has no translation of, such as a Netherrealm map&apos;s affixes, stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
         <translation type="unfinished">Переведены все вкладки и окна. Строки игры, перевода которых нет на tlidb, например аффиксы карт Преисподней, остаются на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
+    <message>
+        <source>Processor use of Find upgrades</source>
+        <translation type="unfinished">Нагрузка на процессор при поиске улучшений</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>processor use</comment>
+        <translation type="unfinished">Низкая</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>processor use</comment>
+        <translation type="unfinished">Обычная</translation>
+    </message>
+    <message>
+        <source>Light uses up to a quarter of the processor. Normal uses up to three quarters and finds them sooner. It counts from the next search.</source>
+        <translation type="unfinished">«Низкая» занимает до четверти процессора, «Обычная» — до трёх четвертей и находит улучшения быстрее. Действует со следующего поиска.</translation>
+    </message>
 </context>
 <context>
     <name>SkillBoard</name>

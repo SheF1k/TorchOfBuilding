@@ -11874,6 +11874,24 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <source>Every tab and window is translated. A game line tlidb has no translation of, such as a Netherrealm map&apos;s affixes, stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
         <translation type="unfinished">所有标签页和窗口均已翻译。tlidb 上没有译文的游戏词条（例如异界地图的词缀）仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
+    <message>
+        <source>Processor use of Find upgrades</source>
+        <translation type="unfinished">寻找提升的处理器占用</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>processor use</comment>
+        <translation type="unfinished">低</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <comment>processor use</comment>
+        <translation type="unfinished">普通</translation>
+    </message>
+    <message>
+        <source>Light uses up to a quarter of the processor. Normal uses up to three quarters and finds them sooner. It counts from the next search.</source>
+        <translation type="unfinished">“低”最多占用处理器的四分之一；“普通”最多占用四分之三，能更快找到提升。下次寻找时生效。</translation>
+    </message>
 </context>
 <context>
     <name>SkillBoard</name>

@@ -424,6 +424,9 @@ void SettingsDialog::addPerformance() {
     addHeading(pane, tr("Calculation"));
     addCheck(pane, tr("Auto-update DPS"), tr("Work the results out again after every change. Off, they wait for Recalculate (F5)."),
              "settingAutoDps", window_.autoDps, window_.setAutoDps);
+    addChoice(pane, tr("Processor use of Find upgrades"), "settingUpgradesUse", {{tr("Light", "processor use"), 1}, {tr("Normal", "processor use"), 0}},
+              [] { return prefs::lightUpgrades() ? 1 : 0; }, [](int light) { prefs::setLightUpgrades(light == 1); });
+    addNote(pane, tr("Light uses up to a quarter of the processor. Normal uses up to three quarters and finds them sooner. It counts from the next search."));
     addHeading(pane, tr("Animations"));
     addCheck(pane, tr("Talent page effects"), tr("Sparks drifting over the Talents tab, as in game."), "settingTalentEffects",
              effects::talentPage, effects::setTalentPage);
