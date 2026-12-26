@@ -13,11 +13,14 @@ tlidb serves every page in each of the game's languages under the same slug, and
   skills the skill names, tags and stats that differ from "names" ("Sentry" is also an item).
 
 Skills carry no modifier ids, so theirs are matched by place: the same block, level and line of the same page, against the
-English text in skills.json. So are hero traits (by the trait's id, then level and line) and talent boards (by a node's place). Synthetic Troop Module affixes are matched by their hover card's id.
+English text in skills.json. So are hero traits (by the trait's id, then level and line), talent boards (by a node's place),
+Pactspirits (by level and node) and the Divinity Slates' talents (by their row on the Craft page). Synthetic Troop Module
+affixes are matched by their hover card's id.
 
 A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
-Crafter, the New item window, the Skills, Hero and Talents tabs so far: gear types, Vorax limbs, legendaries, the Craft page,
-skills, hero traits and memories, talent boards and Ethereal Prisms.
+Crafter, the New item window, the Skills, Hero, Talents, Slates and Pactspirits tabs so far: gear types, Vorax limbs,
+legendaries, the Craft page, skills, hero traits and memories, talent boards, Ethereal Prisms, Divinity Slates, Pactspirits
+and Fates.
 """
 from __future__ import annotations
 
@@ -58,6 +61,7 @@ def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | N
         return [(re.sub(r"\s", "", m.group()).replace("-", "–"), text[m.end():].lstrip().startswith("%")) for m in TOKEN.finditer(text)]
 
     ours, theirs = numbers(english), numbers(other)
+    ours_signs, their_signs = ([sign if (sign := text[:m.start()][-1:]) in ("+", "-") else "" for m in TOKEN.finditer(text)] for text in (english, other))
     holds: list[str | None] = [None] * len(ours)
     slot: dict[int, int] = {}   # their number -> ours
     for number in dict.fromkeys(ours):
@@ -66,6 +70,9 @@ def template(english: str, other: str) -> tuple[tuple[str | None, ...], str] | N
         pair = len(mine) == 2 and mine[1] == mine[0] + 1 and re.search(r"#\s*[–-]\s*#", key(english)) is not None   # "Adds 3 - 3"
         if len(mine) == len(found) and (len(mine) == 1 or pair):
             slot.update(zip(found, mine))
+        elif len(mine) == len(found) and len({ours_signs[i] for i in mine}) == len(mine) and {ours_signs[i] for i in mine} == {their_signs[i] for i in found}:
+            # "-50% ... while it is no less than 50%": told apart by the sign.
+            slot.update({next(j for j in found if their_signs[j] == ours_signs[i]): i for i in mine})
         elif "(" in number[0]:
             return None
         else:
@@ -126,7 +133,7 @@ def groups(soup: BeautifulSoup) -> list[str]:
 TIERS_START = "<th  >Tier</th>"   # a "Progression" table's first heading, English on every page
 
 
-SAID = {"1": "", "2": r"twice|two|second|double", "3": r"three|third|triple", "4": r"four", "5": r"five|fifth"}
+SAID = {"1": "", "2": r"twice|two|second|double|half|halve", "3": r"three|third|triple", "4": r"four", "5": r"five|fifth"}
 
 
 def other_numbers(english: str, made: str) -> list[str]:
@@ -335,10 +342,93 @@ def core_pairs(fetcher: tlidb.Fetcher) -> Pairs:
     return [(core, text[start])], [(ours[0], text[start + 1])], []
 
 
+PACT_LEVELS = re.compile(r'(Func_Pet_PromoteTitleHint">)[^<]*(</caption>)')   # the level table's heading, translated
+
+
+def pact_pairs(pact: dict, html: str) -> Pairs:
+    """A Pactspirit: its name, the major node's lines at each level and the branch nodes, by their places."""
+    other = tlidb.parse_pactspirit(pact["slug"], PACT_LEVELS.sub(r"\1Upgrade Reward\2", html))
+    named, lines, left = [(pact["name"], other["name"])], [], []
+
+    def pair(ours: list[str], theirs: list[str], what: str) -> None:
+        if len(ours) == len(theirs):
+            lines.extend(zip(ours, theirs))
+        else:
+            left.append(f"{pact['slug']}: {what}")
+
+    for level, ours in pact["levels"].items():
+        pair(ours, other["levels"].get(level, []), f"level {level}")
+    if len(pact["nodes"]) != len(other["nodes"]):
+        return named, lines, left + [f"{pact['slug']}: nodes"]
+    for ours, theirs in zip(pact["nodes"], other["nodes"]):
+        if ours["ring"] == "Destiny":   # the empty Fate slots: their text is a template there
+            continue
+        named.append((ours["name"], theirs["name"]))
+        pair(ours["lines"], theirs["lines"], ours["name"])
+    return named, lines, left
+
+
+SLATE_ROWS = "Non-Legendary Divinity Slate"
+DIVINITIES = ("Judgment", "Contamination", "Banishment")
+
+
+def slate_pairs(fetcher: tlidb.Fetcher, en_raw: Path) -> Pairs:
+    """The Divinity Slates' talents, from the Craft page's rows (both languages list the same ones in the same order), the
+    slates' names, and Banishment's effects under their links' text ("Effect: Demolisher")."""
+    named, lines, left = [], [], []
+    page = lambda slug: BeautifulSoup((en_raw / f"{slug}.html").read_text(encoding="utf-8"), "html.parser")
+    label = re.compile(r"\[([^\]]+)\]\s*(.*)$", re.S)
+    tables = [tlidb.parse_tables(html) for html in ((en_raw / "Craft.html").read_text(encoding="utf-8"), fetcher.get("Craft"))]
+    for ours, theirs in zip(*tables):
+        if not ours["rows"] or ours["rows"][0].get("Source", {}).get("text") != [SLATE_ROWS]:
+            continue
+        if len(ours["rows"]) != len(theirs["rows"]):
+            left.append("Craft: the slates' talents")
+            continue
+        for en, other in zip(ours["rows"], theirs["rows"]):
+            (text, _, god), (text2, _, god2) = ([cell["text"] for cell in row.values()] for row in (en, other))
+            if god and god2:
+                named.append((god[0], god2[0]))
+            text, text2 = list(text), list(text2)
+            if (a := label.match(text[0])) and (b := label.match(text2[0])):
+                named.append((a.group(1), b.group(1)))
+                text[0], text2[0] = a.group(2), b.group(2)
+            if len(text) == len(text2):
+                lines += zip(text, text2)
+            else:
+                left.append("slate: " + " | ".join(text))
+    other_names = names(BeautifulSoup(fetcher.get("Divinity_Slate"), "html.parser"))
+    for href, texts in names(page("Divinity_Slate")).items():
+        if "Divinity" in href and href in other_names:
+            named.append((texts.most_common(1)[0][0], other_names[href].most_common(1)[0][0]))
+    colon = re.compile(r"\s*[:：]\s*")
+    for divinity in DIVINITIES:
+        slug = f"Nether_Kings_Divinity_{divinity}"
+        title = BeautifulSoup(fetcher.get(slug), "html.parser").h1.get_text(strip=True)
+        named += [(f"Nether King's Divinity: {divinity}", title), ("Nether King's Divinity", colon.split(title)[0])]
+    links = [[a for a in soup.select("[data-hover]") if colon.search(a.get_text())]
+             for soup in (page(slug), BeautifulSoup(fetcher.get(slug), "html.parser"))]
+    effects = json.loads((tlidb.JSON_DIR / "slates.json").read_text(encoding="utf-8"))["banishment_effects"]
+    if len(links[0]) != len(links[1]):
+        return named, lines, left + ["Banishment's effects"]
+    for a, b in zip(*links):
+        effect = colon.split(a.get_text(" ", strip=True))[-1]
+        named.append((f"Effect: {effect}", b.get_text(" ", strip=True)))
+        card = BeautifulSoup(fetcher.get(b["data-hover"]), "html.parser").select_one(".card-text")
+        text = tlidb.text_lines(card) if card else []
+        ours = effects.get(effect, [])
+        # The Russian Spell Burst runs its lines into each other: with other numbers on a line than ours, the effect is left out.
+        if len(text) == len(ours) and all({*NUMBERS.findall(x)} - {"1"} == {*NUMBERS.findall(y)} - {"1"} for x, y in zip(ours, text)):
+            lines += zip(ours, text)
+        else:
+            left.append(f"Banishment: {effect}")
+    return named, lines, left
+
+
 def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
-    """The pages of a json file's entries (hero traits, talent boards), each read beside its English entry."""
+    """The pages of a json file's entries (hero traits, talent boards, Pactspirits), each read beside its English entry."""
     entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
-    return [read(entry, fetcher.get(entry["slug"])) for entry in entries]
+    return [read(entry, fetcher.get(entry["slug"])) for entry in (entries.values() if isinstance(entries, dict) else entries)]
 
 
 def main() -> int:
@@ -411,7 +501,8 @@ def main() -> int:
     if args.fetch_only:
         tree_pairs(fetcher)
         core_pairs(fetcher)
-        for file in ("hero_traits.json", "talent_boards.json"):
+        slate_pairs(fetcher, args.en_raw)
+        for file in ("hero_traits.json", "talent_boards.json", "pactspirits.json"):
             page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
     skill_lines: dict[tuple, collections.Counter] = {}
@@ -422,7 +513,9 @@ def main() -> int:
         with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
-        trees = [tree_pairs(fetcher), core_pairs(fetcher)] + page_pairs(fetcher, "hero_traits.json", trait_pairs) + page_pairs(fetcher, "talent_boards.json", board_pairs)
+        trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw)]
+        for file, read_page in (("hero_traits.json", trait_pairs), ("talent_boards.json", board_pairs), ("pactspirits.json", pact_pairs)):
+            trees += page_pairs(fetcher, file, read_page)
         skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]
         for page, (pairs, texts, left) in enumerate([*skill_pages, *trees]):
             unmatched += left

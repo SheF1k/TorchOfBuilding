@@ -50,6 +50,9 @@ class QVBoxLayout;
 // A slate's picture as the board draws it (lists, cards, the Summary tab), `px` pixels a cell.
 QPixmap slateIcon(const nlohmann::json& s, int px, int index = 0);
 
+// A slate's name in the running language: a god's or a named slate's; one the player gave stays.
+QString slateShown(const QString& name);
+
 // A talent line with its values times `factor` (slate boosts, an Inverse Image's reflected effect).
 QString scaleLine(const QString& line, double factor);
 
@@ -185,6 +188,7 @@ public:
     // "Place on the board", "Delete" (false when not offered, or the slate does not count after).
     bool slateAction(int index, const QString& action);
     QStringList slateActionsForTest(int index);
+    const nlohmann::json& slateData() const { return data_; }   // slates.json
     QStringList inventoryForTest() const;   // the inventory's tiles, by slate name
     // Batch delete (owner, 2026-11-22): the inventory slates ticked in the picker, after one question (`ask`); slates on
     // the board are never in the inventory, so never deleted. One change, so one Undo. How many went.

@@ -1769,7 +1769,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Duplicate</source>
-        <translation type="unfinished">复制</translation>
+        <translation type="unfinished">创建副本</translation>
     </message>
     <message>
         <source>A copy of the selected loadout, put after it</source>
@@ -3886,8 +3886,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“石板”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>
@@ -4306,6 +4306,755 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">%1 的辅助技能</translation>
+    </message>
+</context>
+<context>
+    <name>SlateEditor</name>
+    <message>
+        <source>Custom slate</source>
+        <translation type="unfinished">自定义石板</translation>
+    </message>
+    <message>
+        <source>New slate</source>
+        <translation type="unfinished">新石板</translation>
+    </message>
+    <message>
+        <source>it has no shape to place</source>
+        <translation type="unfinished">它没有可放置的形状</translation>
+    </message>
+    <message>
+        <source>it hangs off the board</source>
+        <translation type="unfinished">它超出了石板盘</translation>
+    </message>
+    <message>
+        <source>it overlaps another slate</source>
+        <translation type="unfinished">它与另一块石板重叠</translation>
+    </message>
+    <message>
+        <source>a board holds at most %1 %2</source>
+        <translation type="unfinished">石板盘最多可放 %1 块%2</translation>
+    </message>
+    <message>
+        <source>Only one Nether King&apos;s Divinity acts on the board.</source>
+        <translation type="unfinished">石板盘上只有一块冥王的神格生效。</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: inactive until all three Brands are inscribed (%1 of 3).</source>
+        <translation type="unfinished">冥王的权柄：写入全部三个烙印天赋后才生效（%1/3）。</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: inactive until every cell is on the board.</source>
+        <translation type="unfinished">冥王的权柄：所有格子都在石板盘上后才生效。</translation>
+    </message>
+    <message>
+        <source>On Judgment&apos;s line: +%1% effect</source>
+        <translation type="unfinished">位于审判的连线上：+%1% 效果</translation>
+    </message>
+    <message>
+        <source>Judgment active. Slates on its lines: none.</source>
+        <translation type="unfinished">审判已激活。连线上的石板：无。</translation>
+    </message>
+    <message>
+        <source>Judgment active. Slates on its lines: %1.</source>
+        <translation type="unfinished">审判已激活。连线上的石板：%1。</translation>
+    </message>
+    <message>
+        <source>Contamination projects onto it at %1% effect</source>
+        <translation type="unfinished">侵染以 %1% 的效果投影到该石板</translation>
+    </message>
+    <message>
+        <source>Contamination active. Projected onto: none.</source>
+        <translation type="unfinished">侵染已激活。投影到：无。</translation>
+    </message>
+    <message>
+        <source>Contamination active. Projected onto: %1.</source>
+        <translation type="unfinished">侵染已激活。投影到：%1。</translation>
+    </message>
+    <message>
+        <source>Banishment active. Touching slates: %1, not touching: %2. Effect applies.</source>
+        <translation type="unfinished">放逐已激活。相邻石板：%1，不相邻石板：%2。效果生效。</translation>
+    </message>
+    <message>
+        <source>Banishment active. Touching slates: %1, not touching: %2. Effect needs at least 3 of each.</source>
+        <translation type="unfinished">放逐已激活。相邻石板：%1，不相邻石板：%2。效果需要两者各至少 3 块。</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">上</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation type="unfinished">下</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation type="unfinished">左</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation type="unfinished">右</translation>
+    </message>
+    <message>
+        <source>Slate %1 (%2)</source>
+        <translation type="unfinished">石板 %1（%2）</translation>
+    </message>
+    <message>
+        <source>%1: not counted, %2; move it to a free spot</source>
+        <translation type="unfinished">%1：未计入，%2；请移到空位</translation>
+    </message>
+    <message>
+        <source>%1 sticks out of the board</source>
+        <translation type="unfinished">%1超出了石板盘</translation>
+    </message>
+    <message>
+        <source>%1 overlaps slate %2</source>
+        <translation type="unfinished">%1与石板 %2 重叠</translation>
+    </message>
+    <message>
+        <source>%1: core talents only roll on Pedigree of Gods</source>
+        <translation type="unfinished">%1：核心天赋只会出现在神之谱系上</translation>
+    </message>
+    <message>
+        <source>%1: at most 2 core talents</source>
+        <translation type="unfinished">%1：最多 2 个核心天赋</translation>
+    </message>
+    <message>
+        <source>%1: %2 mods, Pedigree of Gods has 4</source>
+        <translation type="unfinished">%1：有 %2 条词缀，神之谱系只有 4 条</translation>
+    </message>
+    <message>
+        <source>%1: %2 mods, Fallen Starlight has 4</source>
+        <translation type="unfinished">%1：有 %2 条词缀，群星辉陨只有 4 条</translation>
+    </message>
+    <message>
+        <source>%1: at most 2 Legendary Medium or Medium talents on Fallen Starlight</source>
+        <translation type="unfinished">%1：群星辉陨上最多 2 个传奇中型或中型天赋</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches it</source>
+        <translation type="unfinished">%1：没有石板与它相邻</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its up side</source>
+        <translation type="unfinished">%1：上侧没有相邻石板</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its down side</source>
+        <translation type="unfinished">%1：下侧没有相邻石板</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its left side</source>
+        <translation type="unfinished">%1：左侧没有相邻石板</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its right side</source>
+        <translation type="unfinished">%1：右侧没有相邻石板</translation>
+    </message>
+    <message>
+        <source>%1: more than one slate touches its side</source>
+        <translation type="unfinished">%1：该侧有不止一块相邻石板</translation>
+    </message>
+    <message>
+        <source>%1: slate %2&apos;s bottom mod is a core talent and cannot be copied</source>
+        <translation type="unfinished">%1：石板 %2 的最后一条是核心天赋，无法复制</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is on %2 slates but applies once (Max Active Divinity 1)</source>
+        <translation type="unfinished">“%1”出现在 %2 块石板上，但只生效一次（神格生效上限：1）</translation>
+    </message>
+    <message>
+        <source>%1 %2 slates on the board; a board holds at most %3</source>
+        <translation type="unfinished">石板盘上有 %1 块%2；最多可放 %3 块</translation>
+    </message>
+    <message>
+        <source>Board</source>
+        <translation type="unfinished">石板盘</translation>
+    </message>
+    <message>
+        <source>Optimize board</source>
+        <translation type="unfinished">优化石板盘</translation>
+    </message>
+    <message>
+        <source>Try every slate in every free spot, turned and flipped, and rearranged with each other slate (copies and the Nether King worked out for each); make the best move, and again until no move raises the DPS. One Undo takes it all back.</source>
+        <translation type="unfinished">尝试将每块石板以各种旋转和翻转放到每个空位，并与其他石板互换位置（每次都重新计算复制效果和冥王的神格）；采用最好的一步，再重复，直到没有任何移动能提高 DPS。一次撤销即可全部还原。</translation>
+    </message>
+    <message>
+        <source>Drag slates between the inventory and the board; while dragging, R or a right-click turns the slate, F flips it and Esc cancels. Right-click a slate to turn, flip or reshape it; double-click to inscribe its talents. Keys for the selected slate: R turns, F flips, Delete takes it off the board.
+Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</source>
+        <translation type="unfinished">在库存与石板盘之间拖动石板；拖动时按 R 或右键旋转，按 F 翻转，按 Esc 取消。右键点击石板可旋转、翻转或改变形状；双击可写入天赋。选中石板的快捷键：R 旋转，F 翻转，Delete 从石板盘取下。
+在冥王的神格的本源格子上按住 Alt，可只看其本源天赋。</translation>
+    </message>
+    <message>
+        <source>Slate inventory</source>
+        <translation type="unfinished">石板库存</translation>
+    </message>
+    <message>
+        <source>Add Slate</source>
+        <translation type="unfinished">添加石板</translation>
+    </message>
+    <message>
+        <source>Craft a new slate into the inventory</source>
+        <translation type="unfinished">制作一块新石板并放入库存</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">从游戏导入...</translation>
+    </message>
+    <message>
+        <source>Slates you price-checked in game while the app is open</source>
+        <translation type="unfinished">本程序打开期间你在游戏中查过价的石板</translation>
+    </message>
+    <message>
+        <source>Search the inventory by name or talent</source>
+        <translation type="unfinished">按名称或天赋搜索库存</translation>
+    </message>
+    <message>
+        <source>Hover a slate for its card. Drag it onto the board to place it, or off the board onto the inventory to take it off; right-click for more. Ctrl- or Shift-click slates in the inventory (or Select) to delete several at once.</source>
+        <translation type="unfinished">将鼠标悬停在石板上可查看卡片。拖到石板盘上即可放置，从石板盘拖回库存即可取下；右键查看更多操作。在库存中按住 Ctrl 或 Shift 点击石板（或使用“选择”）可一次删除多块。</translation>
+    </message>
+    <message>
+        <source>Not allowed: </source>
+        <translation type="unfinished">不允许：</translation>
+    </message>
+    <message>
+        <source>Two Fixed and up to three Brand talents from its god&apos;s and professions&apos; talents.</source>
+        <translation type="unfinished">两条固定天赋和最多三条烙印天赋，来自该神及其职业的天赋。</translation>
+    </message>
+    <message>
+        <source>Four talents from any god, one or two of them core talents.</source>
+        <translation type="unfinished">四条来自任意神的天赋，其中一条或两条为核心天赋。</translation>
+    </message>
+    <message>
+        <source>Four talents from any god, at most two of them Legendary Medium or Medium.</source>
+        <translation type="unfinished">四条来自任意神的天赋，其中传奇中型或中型天赋最多两条。</translation>
+    </message>
+    <message>
+        <source>Up to two Legendary Medium talents from any god.</source>
+        <translation type="unfinished">最多两条来自任意神的传奇中型天赋。</translation>
+    </message>
+    <message>
+        <source>Copies the bottom talent of the slate on the chosen side.</source>
+        <translation type="unfinished">复制所选一侧石板的最后一条天赋。</translation>
+    </message>
+    <message>
+        <source>Copies the bottom talent of every slate touching it.</source>
+        <translation type="unfinished">复制所有相邻石板的最后一条天赋。</translation>
+    </message>
+    <message>
+        <source>Copies the Medium, Legendary Medium and Ultimate Nether King talents of the slate on the chosen side.</source>
+        <translation type="unfinished">复制所选一侧石板的中型天赋、传奇中型天赋和至臻冥王天赋。</translation>
+    </message>
+    <message>
+        <source>Copies the Medium talents of every slate touching it.</source>
+        <translation type="unfinished">复制所有相邻石板的中型天赋。</translation>
+    </message>
+    <message>
+        <source>Up to two Fixed nodes and three Brands; its Authority acts once all three Brands are inscribed.</source>
+        <translation type="unfinished">最多两个固定天赋点和三个烙印天赋点；写入全部三个烙印后，冥王的权柄才生效。</translation>
+    </message>
+    <message>
+        <source>Any affixes, typed as the game shows them.</source>
+        <translation type="unfinished">任意词缀，按游戏中的显示输入。</translation>
+    </message>
+    <message>
+        <source>Slate inventory (%1)</source>
+        <translation type="unfinished">石板库存（%1）</translation>
+    </message>
+    <message>
+        <source>Slate inventory (%1 of %2)</source>
+        <translation type="unfinished">石板库存（%1/%2）</translation>
+    </message>
+    <message>
+        <source>Delete slates</source>
+        <translation type="unfinished">删除石板</translation>
+    </message>
+    <message>
+        <source>Delete 1 slate from the slate inventory?</source>
+        <translation type="unfinished">从石板库存中删除 1 块石板？</translation>
+    </message>
+    <message>
+        <source>Delete %1 slates from the slate inventory?</source>
+        <translation type="unfinished">从石板库存中删除 %1 块石板？</translation>
+    </message>
+    <message>
+        <source>Slates on the board are not in the inventory and stay on it. Undo (Ctrl+Z) brings them all back.</source>
+        <translation type="unfinished">石板盘上的石板不在库存中，会保留。撤销（Ctrl+Z）可全部恢复。</translation>
+    </message>
+    <message>
+        <source>this slate has no shape to place</source>
+        <translation type="unfinished">这块石板没有可放置的形状</translation>
+    </message>
+    <message>
+        <source>no free spot on the board fits it</source>
+        <translation type="unfinished">石板盘上没有放得下它的空位</translation>
+    </message>
+    <message>
+        <source>Inscribe Divinity...</source>
+        <translation type="unfinished">写入神格天赋...</translation>
+    </message>
+    <message>
+        <source>Edit affixes...</source>
+        <translation type="unfinished">编辑词缀...</translation>
+    </message>
+    <message>
+        <source>Edit affixes</source>
+        <translation type="unfinished">编辑词缀</translation>
+    </message>
+    <message>
+        <source>Affixes, one per row, as shown in game</source>
+        <translation type="unfinished">词缀，每行一条，与游戏中显示的一致</translation>
+    </message>
+    <message>
+        <source>Rotate 90°</source>
+        <translation type="unfinished">旋转 90°</translation>
+    </message>
+    <message>
+        <source>Flip</source>
+        <translation type="unfinished">翻转</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation type="unfinished">形状</translation>
+    </message>
+    <message>
+        <source>Copies from</source>
+        <translation type="unfinished">复制来源</translation>
+    </message>
+    <message>
+        <source>Take off the board</source>
+        <translation type="unfinished">从石板盘取下</translation>
+    </message>
+    <message>
+        <source>Place on the board</source>
+        <translation type="unfinished">放到石板盘上</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">创建副本</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation type="unfinished">重命名...</translation>
+    </message>
+    <message>
+        <source>Rename slate</source>
+        <translation type="unfinished">重命名石板</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">名称</translation>
+    </message>
+    <message>
+        <source>Delete slate</source>
+        <translation type="unfinished">删除石板</translation>
+    </message>
+    <message>
+        <source>God slate</source>
+        <translation type="unfinished">神系石板</translation>
+    </message>
+    <message>
+        <source>God</source>
+        <translation type="unfinished">神</translation>
+    </message>
+    <message>
+        <source>Divinity</source>
+        <translation type="unfinished">神格</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
+        <source>Craft</source>
+        <translation type="unfinished">制作</translation>
+    </message>
+    <message>
+        <source>DPS could not be worked out</source>
+        <translation type="unfinished">无法计算 DPS</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">%1 DPS</translation>
+    </message>
+    <message>
+        <source>%1 DPS (%2)</source>
+        <translation type="unfinished">%1 DPS（%2）</translation>
+    </message>
+    <message>
+        <source>box</source>
+        <translation type="unfinished">方块</translation>
+    </message>
+    <message>
+        <source>Where it is now</source>
+        <translation type="unfinished">当前位置</translation>
+    </message>
+    <message>
+        <source>Move to column %1, row %2</source>
+        <translation type="unfinished">移到第 %1 列、第 %2 行</translation>
+    </message>
+    <message>
+        <source>, turned %1°</source>
+        <translation type="unfinished">，旋转 %1°</translation>
+    </message>
+    <message>
+        <source>, flipped</source>
+        <translation type="unfinished">，翻转</translation>
+    </message>
+    <message>
+        <source>, unflipped</source>
+        <translation type="unfinished">，取消翻转</translation>
+    </message>
+    <message>
+        <source>, made as </source>
+        <translation type="unfinished">，改为形状 </translation>
+    </message>
+    <message>
+        <source>Rearrange with slate %1 (%2)</source>
+        <translation type="unfinished">与石板 %1（%2）重新排列</translation>
+    </message>
+    <message>
+        <source>Trade places with slate %1 (%2)</source>
+        <translation type="unfinished">与石板 %1（%2）互换位置</translation>
+    </message>
+    <message>
+        <source> (it made as %1)</source>
+        <translation type="unfinished">（对方改为形状 %1）</translation>
+    </message>
+    <message>
+        <source>Not on the board.</source>
+        <translation type="unfinished">不在石板盘上。</translation>
+    </message>
+    <message>
+        <source>Without it: </source>
+        <translation type="unfinished">去掉后：</translation>
+    </message>
+    <message>
+        <source>Copies the last Talent on all adjacent slates. Unable to copy Core Talents.</source>
+        <translation type="unfinished">复制所有相邻石板的最后一条天赋到该石板，无法复制核心天赋</translation>
+    </message>
+    <message>
+        <source>Copies the Medium Talents on the adjacent slate to this slate. Unable to copy Legendary Medium Talents.</source>
+        <translation type="unfinished">复制相邻石板的中型天赋到该石板，无法复制传奇中型天赋</translation>
+    </message>
+    <message>
+        <source>Copies the Medium, Legendary Medium and Ultimate Nether King Talents of the slate to its %1.</source>
+        <translation type="unfinished">复制%1侧相邻石板的中型天赋、传奇中型天赋和至臻冥王天赋到该石板</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation type="unfinished">左</translation>
+    </message>
+    <message>
+        <source>right</source>
+        <translation type="unfinished">右</translation>
+    </message>
+    <message>
+        <source>below it</source>
+        <translation type="unfinished">下侧</translation>
+    </message>
+    <message>
+        <source>to its left</source>
+        <translation type="unfinished">左侧</translation>
+    </message>
+    <message>
+        <source>to its right</source>
+        <translation type="unfinished">右侧</translation>
+    </message>
+    <message>
+        <source>above it</source>
+        <translation type="unfinished">上侧</translation>
+    </message>
+    <message>
+        <source>Copies the last Talent on the adjacent slate %1. Unable to copy Core Talents.</source>
+        <translation type="unfinished">复制%1相邻石板的最后一条天赋到该石板，无法复制核心天赋</translation>
+    </message>
+    <message>
+        <source>%1&apos;s Source</source>
+        <translation type="unfinished">%1（本源）</translation>
+    </message>
+    <message>
+        <source>%1&apos;s Offspring</source>
+        <translation type="unfinished">%1（子嗣）</translation>
+    </message>
+    <message>
+        <source>Divinity Slate (custom lines)</source>
+        <translation type="unfinished">神格石板（自定义词缀）</translation>
+    </message>
+    <message>
+        <source>(inactive: another slate already gives it)</source>
+        <translation type="unfinished">（未生效：另一块石板已提供）</translation>
+    </message>
+    <message>
+        <source>Brand Talent Nodes</source>
+        <translation type="unfinished">烙印天赋点</translation>
+    </message>
+    <message>
+        <source>Effect: (-30%)</source>
+        <translation type="unfinished">效果：（-30%）</translation>
+    </message>
+    <message>
+        <source>Both Ends</source>
+        <translation type="unfinished">两端</translation>
+    </message>
+    <message>
+        <source>Diagonal</source>
+        <translation type="unfinished">对角</translation>
+    </message>
+    <message>
+        <source>Clockwise</source>
+        <translation type="unfinished">顺时针</translation>
+    </message>
+    <message>
+        <source>Proliferation Direction: </source>
+        <translation type="unfinished">增殖方向：</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority</source>
+        <translation type="unfinished">冥王的权柄</translation>
+    </message>
+    <message>
+        <source>Activated</source>
+        <translation type="unfinished">已激活</translation>
+    </message>
+    <message>
+        <source>Not activated (inscribe all 3 Brands)</source>
+        <translation type="unfinished">未激活（需写入全部 3 个烙印）</translation>
+    </message>
+    <message>
+        <source>Fixed Talent Nodes</source>
+        <translation type="unfinished">固定天赋点</translation>
+    </message>
+    <message>
+        <source>Brand Talent Nodes (%1/3)</source>
+        <translation type="unfinished">烙印天赋点（%1/3）</translation>
+    </message>
+    <message>
+        <source>Talents Affected</source>
+        <translation type="unfinished">受影响的天赋</translation>
+    </message>
+    <message>
+        <source>Nothing: no slate touches it where it copies.</source>
+        <translation type="unfinished">无：复制方向上没有相邻石板。</translation>
+    </message>
+    <message>
+        <source>(Max Active Divinity Slates: %1)</source>
+        <translation type="unfinished">（该神格石板生效上限：%1）</translation>
+    </message>
+    <message>
+        <source>(Max Active Divinity Slate: %1)</source>
+        <translation type="unfinished">（该神格石板生效上限：%1）</translation>
+    </message>
+    <message>
+        <source>Not counted: %1. Move it to a free spot.</source>
+        <translation type="unfinished">未计入：%1。请移到空位。</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Hold still for the DPS without it.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;停留片刻可查看去掉它后的 DPS。&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Working out the DPS of its lines...&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;正在计算其词条的 DPS...&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Working out the DPS without it...&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;正在计算去掉它后的 DPS...&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Adding its lines to the build: %1 DPS</source>
+        <translation type="unfinished">将其词条加入构筑：%1 DPS</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;No lines of its own: it copies the slates it touches on the board.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;自身没有词条：它复制石板盘上相邻的石板。&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Its own lines only, not what the board would make of them.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;仅计算自身词条，不含石板盘对其的影响。&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Taking it off the board: %1 DPS</source>
+        <translation type="unfinished">从石板盘取下：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Micro</source>
+        <translation type="unfinished">小型</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished">中型</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">至臻</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation type="unfinished">核心</translation>
+    </message>
+    <message>
+        <source>Med.</source>
+        <translation type="unfinished">中型</translation>
+    </message>
+    <message>
+        <source>Leg.</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Ult.</source>
+        <translation type="unfinished">至臻</translation>
+    </message>
+    <message>
+        <source>Core Talents</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Already on this slate: a Legendary talent rolls once</source>
+        <translation type="unfinished">该石板上已有：同一传奇天赋只能出现一次</translation>
+    </message>
+    <message>
+        <source>At most 2 Legendary Medium or Medium talents</source>
+        <translation type="unfinished">最多 2 个传奇中型或中型天赋</translation>
+    </message>
+    <message>
+        <source>DPS with this slate</source>
+        <translation type="unfinished">使用此石板的 DPS</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">更改之前</translation>
+    </message>
+    <message>
+        <source>Divinity: %1</source>
+        <translation type="unfinished">神格：%1</translation>
+    </message>
+    <message>
+        <source>1 core talent</source>
+        <translation type="unfinished">1 个核心天赋</translation>
+    </message>
+    <message>
+        <source>2 core talents</source>
+        <translation type="unfinished">2 个核心天赋</translation>
+    </message>
+    <message>
+        <source>Pedigree of Gods has %1 talents; remove one before choosing 2 core talents</source>
+        <translation type="unfinished">神之谱系已有 %1 条天赋；请先移除一条，再选择 2 个核心天赋</translation>
+    </message>
+    <message>
+        <source>Remove talent</source>
+        <translation type="unfinished">移除天赋</translation>
+    </message>
+    <message>
+        <source>Inscribe Divinity</source>
+        <translation type="unfinished">写入神格天赋</translation>
+    </message>
+    <message>
+        <source>Search talents</source>
+        <translation type="unfinished">搜索天赋</translation>
+    </message>
+    <message>
+        <source>Show only %1 talents (with other filters on: any of them)</source>
+        <translation type="unfinished">只显示%1天赋（同时开启其他筛选时：显示其中任意一类）</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
+        <translation type="unfinished">冥王的权柄：%1  ·  &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Not activated</source>
+        <translation type="unfinished">未激活</translation>
+    </message>
+    <message>
+        <source>Slate crafting: </source>
+        <translation type="unfinished">石板制作：</translation>
+    </message>
+    <message>
+        <source>Empty Talent Node</source>
+        <translation type="unfinished">空天赋点</translation>
+    </message>
+    <message>
+        <source>Inscribe the Brand before it first</source>
+        <translation type="unfinished">请先写入前一个烙印</translation>
+    </message>
+    <message>
+        <source>Source  |  </source>
+        <translation type="unfinished">本源  |  </translation>
+    </message>
+    <message>
+        <source>Offspring  |  </source>
+        <translation type="unfinished">子嗣  |  </translation>
+    </message>
+    <message>
+        <source>Brands are inscribed in order: fill the one before this first.</source>
+        <translation type="unfinished">烙印须按顺序写入：请先填写前一个。</translation>
+    </message>
+    <message>
+        <source>%1 of %2 talents%3. Click one to inscribe it in the selected slot.</source>
+        <translation type="unfinished">%1/%2 条天赋%3。点击一条即可写入所选栏位。</translation>
+    </message>
+    <message>
+        <source> (the first 400: search to narrow them)</source>
+        <translation type="unfinished">（仅前 400 条：可搜索缩小范围）</translation>
+    </message>
+    <message>
+        <source>The same core talent cannot be chosen twice</source>
+        <translation type="unfinished">同一核心天赋不能选择两次</translation>
+    </message>
+    <message>
+        <source>Inscribed, but the slate is not counted: </source>
+        <translation type="unfinished">已写入，但该石板未计入：</translation>
+    </message>
+    <message>
+        <source>Optimizing the slate board...</source>
+        <translation type="unfinished">正在优化石板盘...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">停止</translation>
+    </message>
+    <message>
+        <source>Round %1: trying %2 moves and swaps (DPS %3 so far, %4 moves made)</source>
+        <translation type="unfinished">第 %1 轮：尝试 %2 种移动和互换（目前 DPS %3，已移动 %4 次）</translation>
+    </message>
+    <message>
+        <source>1 move made</source>
+        <translation type="unfinished">已移动 1 次</translation>
+    </message>
+    <message>
+        <source>%1 moves made</source>
+        <translation type="unfinished">已移动 %1 次</translation>
+    </message>
+    <message>
+        <source> Stopped before the end.</source>
+        <translation type="unfinished">提前停止。</translation>
+    </message>
+    <message>
+        <source> No further move raises the DPS.</source>
+        <translation type="unfinished">没有其他移动能提高 DPS。</translation>
+    </message>
+    <message>
+        <source>Stopped: no move made.</source>
+        <translation type="unfinished">已停止：没有移动。</translation>
+    </message>
+    <message>
+        <source>No move or swap raises the DPS (%1 tried): the board is at its best for one move at a time.</source>
+        <translation type="unfinished">没有移动或互换能提高 DPS（已尝试 %1 种）：就单步移动而言，石板盘已是最佳。</translation>
+    </message>
+    <message>
+        <source>Sort by DPS%</source>
+        <translation type="unfinished">按 DPS% 排序</translation>
+    </message>
+    <message>
+        <source>Lists the talents by the DPS each would add, best first</source>
+        <translation type="unfinished">按各天赋能增加的 DPS 排列，最好的在前</translation>
     </message>
 </context>
 <context>
@@ -4768,7 +5517,7 @@ gives the shot that consumes it its support.</source>
     </message>
     <message>
         <source>Edit affixes...</source>
-        <translation type="unfinished">编辑词缀…</translation>
+        <translation type="unfinished">编辑词缀...</translation>
     </message>
     <message>
         <source>Remove (back to the Inverse Image inventory)</source>
@@ -5049,7 +5798,7 @@ gives the shot that consumes it its support.</source>
     </message>
     <message>
         <source>Up</source>
-        <translation type="unfinished">生效</translation>
+        <translation type="unfinished">上</translation>
     </message>
     <message>
         <source>Off</source>

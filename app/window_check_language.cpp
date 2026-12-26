@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills, Hero and Talents tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills, Hero, Talents and Slates tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -17,6 +17,7 @@
 #include "SettingsDialog.h"
 #include "SkillCard.h"
 #include "SkillPicker.h"
+#include "SlateEditor.h"
 #include "TalentEditor.h"
 
 #include <QAbstractButton>
@@ -56,7 +57,7 @@ using windowcheck::Check;
 QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
-        "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
+        "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|Spell Damage|Helmet|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
@@ -843,6 +844,239 @@ void checkTalents(MainWindow& w, const nlohmann::json& build, const Check& check
     page.hide();
 }
 
+// Every talent a Divinity Slate can take, the core talents' names, Banishment's effects and the slates' own names.
+void checkSlateText(const nlohmann::json& data, const Check& check, QStringList& lines) {
+    std::set<QString> left;
+    int texts = 0;
+    const auto text = [&](const std::string& source, const QString& shown) {
+        ++texts;
+        if (english(shown)) left.insert(QString::fromStdString(source));
+    };
+    for (const auto& [pool, talents] : data["pools"].items()) {
+        if (pool != "Other") text(pool, lang::name(QString::fromStdString(pool)));
+        for (const auto& t : talents) {
+            const std::string line = t["text"];
+            text(line, lang::text(QString::fromStdString(line)));
+            if (t["kind"] == "core") text(t["name"], lang::name(QString::fromStdString(t["name"])));
+        }
+    }
+    for (const auto& [effect, talents] : data["banishment_effects"].items()) {
+        text(effect, lang::name(QString::fromStdString("Effect: " + effect)));
+        for (const auto& line : talents) text(line, lang::text(QString::fromStdString(line)));
+    }
+    for (const char* name : {"Divinity Slate", "Nether King's Divinity", "Nether King's Divinity: Judgment", "Nether King's Divinity: Contamination",
+                             "Nether King's Divinity: Banishment", "God of Machines's Divinity (T)", "Goddess of Hunting's Divinity (2x2)",
+                             "Fallen Starlight (Lv93)", "Custom slate"})
+        text(name, slateShown(name).remove(QRegularExpression("\\(.*\\)")));
+    for (const QString& l : left) lines << "     in English: " + l;
+    // Russian: Banishment's Spell Burst effect, whose lines run into each other there (languages.py).
+    check(texts > 1200 && left.size() <= (lang::running() == "ru" ? 2u : 0u), QString("slates: %1 of %2 texts are translated").arg(texts - static_cast<int>(left.size())).arg(texts));
+    check(slateShown("My own slate") == "My own slate", "a slate's own name stays as it was typed");
+}
+
+// The Slates tab: the build's own board and inventory, then on a copy every kind of slate with its card, menu and crafting
+// window, Add Slate, each Nether King's Divinity acting on a board, the warnings and Optimize board's report.
+void checkSlates(MainWindow& w, const nlohmann::json& build, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "slates");
+    auto* slates = w.findChild<SlateEditor*>();
+    check(slates != nullptr, "the Slates tab is there");
+    if (!slates) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        QApplication::processEvents();   // labels a finished DPS run changed are laid out again
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    checkPage(*slates, "the Slates tab", check, true);
+    save(w, "slates");
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Slates tab changes nothing in the build");
+    const nlohmann::json& data = slates->slateData();
+    checkSlateText(data, check, lines);
+
+    QElapsedTimer time;
+    time.start();
+    std::set<QString> wrong;
+    const auto say = [&](const QString& text, const QString& what) {
+        if (english(text)) wrong.insert(what + ": " + text);
+    };
+    const auto look = [&](const QWidget& widget, const QString& what) {
+        for (const QString& t : textsIn(widget, true)) say(t, what);
+    };
+    const auto report = [&](bool good, const QString& what) {
+        check(good && wrong.empty(), what + " " + QStringList(wrong.begin(), wrong.end()).join(", "));
+        wrong.clear();
+    };
+    const auto readCard = [&](const ItemCard& card, const QString& what) {
+        QStringList texts = QStringList{card.name, card.typeLine} + card.notes;
+        for (const auto& [section, heading] : card.headings) texts << heading;
+        for (const auto& row : card.rows) texts << row.text;
+        for (const QString& t : texts) say(t, what);
+    };
+    nlohmann::json copy = build;
+    copy["slates"] = nlohmann::json::array();
+    SlateEditor page(data);
+    page.setDpsFunction([](const nlohmann::json& b) { return 1000.0 + static_cast<double>(std::hash<std::string>{}(b["slates"].dump()) % 500); });
+    page.resize(1500, 950);
+    page.setBuild(&copy);
+    page.show();
+    // Add Slate, every kind in it.
+    int kinds = 0;
+    if (QDialog* add = page.addSlateDialog()) {
+        add->show();
+        auto* types = add->findChild<QListWidget*>("slateTypes");
+        for (int i = 0; types && i < types->count(); ++i, ++kinds) {
+            types->setCurrentRow(i);
+            look(*add, "Add Slate");
+            if (i == 0 || i + 1 == types->count()) save(*add, QString("slate_add_%1").arg(i == 0 ? "god" : "king"));
+        }
+        add->close();
+    }
+    report(kinds == 9, QString("Add Slate: %1 kinds, none in English").arg(kinds));
+
+    // Each kind: its crafting window with every slot's talents, filled, its card and its menu.
+    const std::vector<std::pair<std::string, std::string>> made = {{"god", ""}, {"Pedigree of Gods", ""}, {"Fallen Starlight", ""}, {"A Corner of Divinity", ""},
+        {"Sparks of Moth Fire", "Left"}, {"When Sparks Set the Prairie Ablaze", ""}, {"Space Rift", "Right"}, {"Residence of Stars", ""},
+        {"Nether King's Divinity", "Judgment"}, {"Nether King's Divinity", "Contamination"}, {"Nether King's Divinity", "Banishment"}};
+    const auto menuOf = [&](int index) {
+        bool seen = false;
+        QTimer::singleShot(0, [&] {
+            if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+                seen = true;
+                for (const QMenu* m : QList<QMenu*>{menu} + menu->findChildren<QMenu*>())
+                    for (const QAction* a : m->actions()) say(a->text(), "menu");
+                if (index == 0) save(*menu, "slate_menu");
+                menu->close();
+            }
+        });
+        for (ItemTile* tile : page.findChildren<ItemTile*>())
+            if (tile->id() == index + 1) emit tile->menuRequested(page.mapToGlobal(QPoint(50, 50)));
+        QApplication::processEvents();
+        return seen;
+    };
+    int offered = 0, menus = 0;
+    for (const auto& [type, variant] : made) {
+        page.addSlate(page.newSlate(type, "God of Machines", "Box", variant));
+        const int index = static_cast<int>(copy["slates"].size()) - 1;
+        const QString what = QString::fromStdString(type + " " + variant);
+        menus += menuOf(index);
+        page.openCrafter();
+        QDialog* window = page.crafterForTest();
+        if (!window || !window->isVisible()) {   // a copying slate has none
+            readCard(page.slateCard(index), what);
+            continue;
+        }
+        QStringList slots_ = page.craftSlotsForTest();
+        for (int i = 0; i < slots_.size(); ++i) {
+            page.craftSelectForTest(i);
+            look(*window, what);
+            const QStringList options = page.craftOptionsForTest();
+            offered += static_cast<int>(options.size());
+            if (i == 2) save(*window, "slate_craft_" + QString::fromStdString(type).left(6) + QString::fromStdString(variant));
+            if (!options.isEmpty()) page.craftPickForTest(options[std::min<qsizetype>(i * 7, options.size() - 1)]);
+        }
+        look(*window, what);
+        page.craftSelectForTest(0);
+        page.craftSearchForTest(QString::fromUtf8(lang::running() == "ru" ? "урон" : "伤害"));
+        const bool byWord = !page.craftOptionsForTest().isEmpty();
+        page.craftSearchForTest("damage");
+        if (type == "god" && (!byWord || page.craftOptionsForTest().isEmpty())) wrong.insert("the talent search takes both languages");
+        page.craftSearchForTest({});
+        window->close();
+        readCard(page.slateCard(index), what);
+    }
+    report(offered > 1500 && menus == static_cast<int>(made.size()), QString("slate crafting: %1 talents offered, %2 menus, none in English").arg(offered).arg(menus));
+    look(page, "inventory");
+    save(page, "slates_inventory");
+    // A word of the other language finds a slate in the inventory.
+    auto* search = page.findChild<QLineEdit*>();
+    for (const QString& word : {slateShown("Space Rift"), QString("Space Rift")}) {
+        search->setText(word);
+        check(page.inventoryForTest().contains("Space Rift"), "the slate inventory's search finds " + word);
+    }
+    search->clear();
+    lines << QString("     the slates' windows took %1 ms").arg(time.restart());
+
+    // Each Nether King's Divinity on a board with others round it, inscribed or not; every one of its talents on its card.
+    const nlohmann::json all = copy["slates"];
+    int cards = 0, placed = 0;
+    for (std::size_t king = 8; king < all.size(); ++king) {
+        copy["slates"] = nlohmann::json::array({all[king]});
+        page.setBuild(&copy);
+        page.slateAction(0, "Place on the board");
+        for (const int k : {0, 2, 3, 1, 4, 5, 6, 7}) {
+            page.addSlate(all[static_cast<std::size_t>(k)]);
+            placed += page.slateAction(static_cast<int>(copy["slates"].size()) - 1, "Place on the board");
+        }
+        QApplication::processEvents();
+        look(page, "board");
+        save(page, QString("slates_board_%1").arg(king - 7));
+        for (int i = 0; i < static_cast<int>(copy["slates"].size()); ++i, ++cards) {
+            readCard(page.slateCard(i, {-1, -1}, true), "board card");
+            page.slateTooltip(i);
+        }
+        for (int c = 0; c < 6; ++c)
+            for (int r = 0; r < 6; ++r)
+                if (page.slateAtCell(c, r) == 0) readCard(page.slateCard(0, {c, r}, false, true), "a cell of it");
+        const nlohmann::json board = copy;
+        for (const auto& talent : data["pools"]["Nether King"])
+            for (const char* key : {"fixed", "branded"}) {
+                auto& texts = copy["slates"][0][key];
+                if (texts.empty()) continue;
+                texts[0] = talent["text"];
+                page.setBuild(&copy);
+                readCard(page.slateCard(0), "Nether King talent");
+                ++cards;
+            }
+        for (const auto& [effect, talents] : data["banishment_effects"].items()) {
+            if (english(lang::text(QString::fromStdString(talents[0])))) continue;   // checkSlateText lists it
+            copy["slates"][0]["effect"] = effect;
+            page.setBuild(&copy);
+            readCard(page.slateCard(0), "Banishment");
+        }
+        copy["slates"][0]["branded"].erase(0);   // not all inscribed
+        page.setBuild(&copy);
+        readCard(page.slateCard(0), "not inscribed");
+        copy = board;
+        page.setBuild(&copy);
+    }
+    report(cards > 300 && placed > 5, QString("the Nether King's boards: %1 cards, %2 slates placed, none in English").arg(cards).arg(placed));
+
+    // What is refused and warned of: overlaps, slates past the cap, twice the same talent, a lone copier, mods too many.
+    copy["slates"] = nlohmann::json::array();
+    page.setBuild(&copy);
+    for (int i = 0; i < 2; ++i) {
+        page.addSlate(all[0]);
+        page.placeSlate(i, {2, 1});
+    }
+    page.addSlate(all[1]);
+    page.placeSlate(2, {5, 0});
+    look(page, "warnings");
+    readCard(page.slateCard(1), "not counted");
+    copy["slates"] = nlohmann::json::array({all[7], all[5], all[4], all[6], all[2], all[2]});
+    for (int i = 0; i < 6; ++i) copy["slates"][i]["cell"] = {i % 3 * 2, i};
+    const nlohmann::json talent = {{"kind", "legendary"}, {"text", "+9% damage(Max Active Divinity: 1)"}, {"name", ""}};
+    copy["slates"][4]["lines"] = copy["slates"][5]["lines"] = {"+2 Max Spell Burst(Max Active Divinity: 1)"};
+    for (int i = 0; i < 6; ++i) copy["slates"][4]["mods"].push_back(talent);
+    copy["slates"][4]["mods"].push_back({{"kind", "core"}, {"text", ""}, {"name", ""}});
+    for (const QString& p : SlateEditor::problems(copy)) say(p, "warning");
+    const int warned = static_cast<int>(SlateEditor::problems(copy).size());
+    report(warned >= 6, QString("%1 warnings, none in English").arg(warned));
+
+    copy["slates"] = nlohmann::json::array({all[0], all[3]});
+    page.setBuild(&copy);
+    for (int i = 0; i < 2; ++i) page.slateAction(i, "Place on the board");
+    const auto best = page.optimizeBoard(false);
+    for (const QString& step : best.steps) say(step, "optimize");
+    for (const auto& p : page.placements(0)) say(p.text, "placement");
+    page.waitForDps();
+    if (const auto note = page.inventoryDpsNote(0)) say(*note, "inventory DPS");
+    page.waitForDps();
+    report(best.tried > 5, QString("Optimize board: %1 moves tried, none in English").arg(best.tried));
+    check(!translatedText(copy) && !translatedText(all), "the build the Slates tab edited is in English");
+    lines << QString("     the slate boards took %1 ms").arg(time.elapsed());
+    page.hide();
+}
+
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
@@ -928,6 +1162,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
         checkSkills(w, check, lines, {});
         checkHero(w, build, check, lines, {});
         checkTalents(w, build, check, lines, {});
+        checkSlates(w, build, check, lines, {});
         checkMain(w, check, {});
         return;
     }
@@ -971,5 +1206,6 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     checkSkills(w, check, lines, dir);
     checkHero(w, build, check, lines, dir);
     checkTalents(w, build, check, lines, dir);
+    checkSlates(w, build, check, lines, dir);
     checkMain(w, check, dir);
 }

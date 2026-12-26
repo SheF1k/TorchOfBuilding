@@ -2872,7 +2872,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 DPS</source>
-        <translation type="unfinished">DPS: %1</translation>
+        <translation type="unfinished">%1 DPS</translation>
     </message>
     <message>
         <source> (%1 stacks)</source>
@@ -3886,8 +3886,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -4306,6 +4306,755 @@ gives the shot that consumes it its support.</source>
     <message>
         <source>Supports for %1</source>
         <translation type="unfinished">Поддержка для «%1»</translation>
+    </message>
+</context>
+<context>
+    <name>SlateEditor</name>
+    <message>
+        <source>Custom slate</source>
+        <translation type="unfinished">Своя скрижаль</translation>
+    </message>
+    <message>
+        <source>New slate</source>
+        <translation type="unfinished">Новая скрижаль</translation>
+    </message>
+    <message>
+        <source>it has no shape to place</source>
+        <translation type="unfinished">у неё нет формы для размещения</translation>
+    </message>
+    <message>
+        <source>it hangs off the board</source>
+        <translation type="unfinished">она выходит за пределы доски</translation>
+    </message>
+    <message>
+        <source>it overlaps another slate</source>
+        <translation type="unfinished">она перекрывает другую скрижаль</translation>
+    </message>
+    <message>
+        <source>a board holds at most %1 %2</source>
+        <translation type="unfinished">на доске может быть не больше %1: %2</translation>
+    </message>
+    <message>
+        <source>Only one Nether King&apos;s Divinity acts on the board.</source>
+        <translation type="unfinished">На доске действует только одна Божественная сущность Короля подземного мира.</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: inactive until all three Brands are inscribed (%1 of 3).</source>
+        <translation type="unfinished">Власть Короля подземного мира: не действует, пока не начертаны все три клейма (%1 из 3).</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: inactive until every cell is on the board.</source>
+        <translation type="unfinished">Власть Короля подземного мира: не действует, пока все клетки не окажутся на доске.</translation>
+    </message>
+    <message>
+        <source>On Judgment&apos;s line: +%1% effect</source>
+        <translation type="unfinished">На линии Приговора: +%1% к эффекту</translation>
+    </message>
+    <message>
+        <source>Judgment active. Slates on its lines: none.</source>
+        <translation type="unfinished">Приговор действует. Скрижали на его линиях: нет.</translation>
+    </message>
+    <message>
+        <source>Judgment active. Slates on its lines: %1.</source>
+        <translation type="unfinished">Приговор действует. Скрижали на его линиях: %1.</translation>
+    </message>
+    <message>
+        <source>Contamination projects onto it at %1% effect</source>
+        <translation type="unfinished">Заражение проецируется на неё с эффектом %1%</translation>
+    </message>
+    <message>
+        <source>Contamination active. Projected onto: none.</source>
+        <translation type="unfinished">Заражение действует. Проекция на скрижали: нет.</translation>
+    </message>
+    <message>
+        <source>Contamination active. Projected onto: %1.</source>
+        <translation type="unfinished">Заражение действует. Проекция на скрижали: %1.</translation>
+    </message>
+    <message>
+        <source>Banishment active. Touching slates: %1, not touching: %2. Effect applies.</source>
+        <translation type="unfinished">Отвержение действует. Соседних скрижалей: %1, несоседних: %2. Эффект применяется.</translation>
+    </message>
+    <message>
+        <source>Banishment active. Touching slates: %1, not touching: %2. Effect needs at least 3 of each.</source>
+        <translation type="unfinished">Отвержение действует. Соседних скрижалей: %1, несоседних: %2. Для эффекта нужно не меньше 3 каждого вида.</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">Сверху</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation type="unfinished">Снизу</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation type="unfinished">Слева</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation type="unfinished">Справа</translation>
+    </message>
+    <message>
+        <source>Slate %1 (%2)</source>
+        <translation type="unfinished">Скрижаль %1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1: not counted, %2; move it to a free spot</source>
+        <translation type="unfinished">%1: не учитывается, %2; переместите её на свободное место</translation>
+    </message>
+    <message>
+        <source>%1 sticks out of the board</source>
+        <translation type="unfinished">%1 выходит за пределы доски</translation>
+    </message>
+    <message>
+        <source>%1 overlaps slate %2</source>
+        <translation type="unfinished">%1 перекрывает скрижаль %2</translation>
+    </message>
+    <message>
+        <source>%1: core talents only roll on Pedigree of Gods</source>
+        <translation type="unfinished">%1: основные таланты бывают только на «Родословной богов»</translation>
+    </message>
+    <message>
+        <source>%1: at most 2 core talents</source>
+        <translation type="unfinished">%1: не больше 2 основных талантов</translation>
+    </message>
+    <message>
+        <source>%1: %2 mods, Pedigree of Gods has 4</source>
+        <translation type="unfinished">%1: аффиксов %2, а у «Родословной богов» их 4</translation>
+    </message>
+    <message>
+        <source>%1: %2 mods, Fallen Starlight has 4</source>
+        <translation type="unfinished">%1: аффиксов %2, а у «Падающих звезд» их 4</translation>
+    </message>
+    <message>
+        <source>%1: at most 2 Legendary Medium or Medium talents on Fallen Starlight</source>
+        <translation type="unfinished">%1: на «Падающих звездах» не больше 2 средних или средних легендарных талантов</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches it</source>
+        <translation type="unfinished">%1: рядом нет ни одной скрижали</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its up side</source>
+        <translation type="unfinished">%1: сверху нет соседней скрижали</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its down side</source>
+        <translation type="unfinished">%1: снизу нет соседней скрижали</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its left side</source>
+        <translation type="unfinished">%1: слева нет соседней скрижали</translation>
+    </message>
+    <message>
+        <source>%1: no slate touches its right side</source>
+        <translation type="unfinished">%1: справа нет соседней скрижали</translation>
+    </message>
+    <message>
+        <source>%1: more than one slate touches its side</source>
+        <translation type="unfinished">%1: с этой стороны больше одной соседней скрижали</translation>
+    </message>
+    <message>
+        <source>%1: slate %2&apos;s bottom mod is a core talent and cannot be copied</source>
+        <translation type="unfinished">%1: последний талант скрижали %2 – основной, его нельзя скопировать</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is on %2 slates but applies once (Max Active Divinity 1)</source>
+        <translation type="unfinished">«%1» есть на %2 скрижалях, но действует один раз (лимит действия благодати: 1)</translation>
+    </message>
+    <message>
+        <source>%1 %2 slates on the board; a board holds at most %3</source>
+        <translation type="unfinished">На доске %1 × %2; допускается не больше %3</translation>
+    </message>
+    <message>
+        <source>Board</source>
+        <translation type="unfinished">Доска</translation>
+    </message>
+    <message>
+        <source>Optimize board</source>
+        <translation type="unfinished">Оптимизировать доску</translation>
+    </message>
+    <message>
+        <source>Try every slate in every free spot, turned and flipped, and rearranged with each other slate (copies and the Nether King worked out for each); make the best move, and again until no move raises the DPS. One Undo takes it all back.</source>
+        <translation type="unfinished">Пробует каждую скрижаль на каждом свободном месте, с поворотами и отражениями, а также перестановки с каждой другой скрижалью (копии и Божественная сущность Короля подземного мира пересчитываются каждый раз); делает лучший ход и повторяет, пока DPS растёт. Одна отмена возвращает всё назад.</translation>
+    </message>
+    <message>
+        <source>Drag slates between the inventory and the board; while dragging, R or a right-click turns the slate, F flips it and Esc cancels. Right-click a slate to turn, flip or reshape it; double-click to inscribe its talents. Keys for the selected slate: R turns, F flips, Delete takes it off the board.
+Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</source>
+        <translation type="unfinished">Перетаскивайте скрижали между инвентарём и доской; при перетаскивании R или правая кнопка поворачивает скрижаль, F отражает, Esc отменяет. Правый щелчок по скрижали: повернуть, отразить или сменить форму; двойной щелчок: начертать таланты. Клавиши для выбранной скрижали: R – повернуть, F – отразить, Delete – снять с доски.
+Удерживайте Alt над клеткой-источником Божественной сущности Короля подземного мира, чтобы видеть только талант источника.</translation>
+    </message>
+    <message>
+        <source>Slate inventory</source>
+        <translation type="unfinished">Инвентарь скрижалей</translation>
+    </message>
+    <message>
+        <source>Add Slate</source>
+        <translation type="unfinished">Добавить скрижаль</translation>
+    </message>
+    <message>
+        <source>Craft a new slate into the inventory</source>
+        <translation type="unfinished">Создать новую скрижаль в инвентаре</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">Импорт из игры...</translation>
+    </message>
+    <message>
+        <source>Slates you price-checked in game while the app is open</source>
+        <translation type="unfinished">Скрижали, цену которых вы проверяли в игре при открытом приложении</translation>
+    </message>
+    <message>
+        <source>Search the inventory by name or talent</source>
+        <translation type="unfinished">Поиск в инвентаре по названию или таланту</translation>
+    </message>
+    <message>
+        <source>Hover a slate for its card. Drag it onto the board to place it, or off the board onto the inventory to take it off; right-click for more. Ctrl- or Shift-click slates in the inventory (or Select) to delete several at once.</source>
+        <translation type="unfinished">Наведите курсор на скрижаль, чтобы увидеть её карточку. Перетащите её на доску, чтобы разместить, или с доски в инвентарь, чтобы снять; правый щелчок – другие действия. Щёлкайте скрижали в инвентаре с Ctrl или Shift (или «Выбрать»), чтобы удалить несколько сразу.</translation>
+    </message>
+    <message>
+        <source>Not allowed: </source>
+        <translation type="unfinished">Нельзя: </translation>
+    </message>
+    <message>
+        <source>Two Fixed and up to three Brand talents from its god&apos;s and professions&apos; talents.</source>
+        <translation type="unfinished">Два фиксированных таланта и до трёх талантов клейма из талантов этого бога и его профессий.</translation>
+    </message>
+    <message>
+        <source>Four talents from any god, one or two of them core talents.</source>
+        <translation type="unfinished">Четыре таланта любых богов, из них один или два основных.</translation>
+    </message>
+    <message>
+        <source>Four talents from any god, at most two of them Legendary Medium or Medium.</source>
+        <translation type="unfinished">Четыре таланта любых богов, из них не больше двух средних или средних легендарных.</translation>
+    </message>
+    <message>
+        <source>Up to two Legendary Medium talents from any god.</source>
+        <translation type="unfinished">До двух средних легендарных талантов любых богов.</translation>
+    </message>
+    <message>
+        <source>Copies the bottom talent of the slate on the chosen side.</source>
+        <translation type="unfinished">Копирует последний талант скрижали с выбранной стороны.</translation>
+    </message>
+    <message>
+        <source>Copies the bottom talent of every slate touching it.</source>
+        <translation type="unfinished">Копирует последний талант каждой соседней скрижали.</translation>
+    </message>
+    <message>
+        <source>Copies the Medium, Legendary Medium and Ultimate Nether King talents of the slate on the chosen side.</source>
+        <translation type="unfinished">Копирует средние таланты, легендарные средние таланты и величайшие таланты Короля подземного мира скрижали с выбранной стороны.</translation>
+    </message>
+    <message>
+        <source>Copies the Medium talents of every slate touching it.</source>
+        <translation type="unfinished">Копирует средние таланты каждой соседней скрижали.</translation>
+    </message>
+    <message>
+        <source>Up to two Fixed nodes and three Brands; its Authority acts once all three Brands are inscribed.</source>
+        <translation type="unfinished">До двух фиксированных талантов и трёх клейм; Власть действует, когда начертаны все три клейма.</translation>
+    </message>
+    <message>
+        <source>Any affixes, typed as the game shows them.</source>
+        <translation type="unfinished">Любые аффиксы, введённые так, как их показывает игра.</translation>
+    </message>
+    <message>
+        <source>Slate inventory (%1)</source>
+        <translation type="unfinished">Инвентарь скрижалей (%1)</translation>
+    </message>
+    <message>
+        <source>Slate inventory (%1 of %2)</source>
+        <translation type="unfinished">Инвентарь скрижалей (%1 из %2)</translation>
+    </message>
+    <message>
+        <source>Delete slates</source>
+        <translation type="unfinished">Удалить скрижали</translation>
+    </message>
+    <message>
+        <source>Delete 1 slate from the slate inventory?</source>
+        <translation type="unfinished">Удалить 1 скрижаль из инвентаря?</translation>
+    </message>
+    <message>
+        <source>Delete %1 slates from the slate inventory?</source>
+        <translation type="unfinished">Удалить из инвентаря скрижали (%1)?</translation>
+    </message>
+    <message>
+        <source>Slates on the board are not in the inventory and stay on it. Undo (Ctrl+Z) brings them all back.</source>
+        <translation type="unfinished">Скрижали на доске не входят в инвентарь и останутся. Отмена (Ctrl+Z) вернёт всё.</translation>
+    </message>
+    <message>
+        <source>this slate has no shape to place</source>
+        <translation type="unfinished">у этой скрижали нет формы для размещения</translation>
+    </message>
+    <message>
+        <source>no free spot on the board fits it</source>
+        <translation type="unfinished">на доске нет подходящего свободного места</translation>
+    </message>
+    <message>
+        <source>Inscribe Divinity...</source>
+        <translation type="unfinished">Начертать таланты...</translation>
+    </message>
+    <message>
+        <source>Edit affixes...</source>
+        <translation type="unfinished">Изменить аффиксы...</translation>
+    </message>
+    <message>
+        <source>Edit affixes</source>
+        <translation type="unfinished">Изменить аффиксы</translation>
+    </message>
+    <message>
+        <source>Affixes, one per row, as shown in game</source>
+        <translation type="unfinished">Аффиксы, по одному в строке, как в игре</translation>
+    </message>
+    <message>
+        <source>Rotate 90°</source>
+        <translation type="unfinished">Повернуть на 90°</translation>
+    </message>
+    <message>
+        <source>Flip</source>
+        <translation type="unfinished">Отразить</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation type="unfinished">Форма</translation>
+    </message>
+    <message>
+        <source>Copies from</source>
+        <translation type="unfinished">Откуда копирует</translation>
+    </message>
+    <message>
+        <source>Take off the board</source>
+        <translation type="unfinished">Снять с доски</translation>
+    </message>
+    <message>
+        <source>Place on the board</source>
+        <translation type="unfinished">Поместить на доску</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">Дублировать</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation type="unfinished">Переименовать...</translation>
+    </message>
+    <message>
+        <source>Rename slate</source>
+        <translation type="unfinished">Переименовать скрижаль</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Название</translation>
+    </message>
+    <message>
+        <source>Delete slate</source>
+        <translation type="unfinished">Удалить скрижаль</translation>
+    </message>
+    <message>
+        <source>God slate</source>
+        <translation type="unfinished">Скрижаль бога</translation>
+    </message>
+    <message>
+        <source>God</source>
+        <translation type="unfinished">Бог</translation>
+    </message>
+    <message>
+        <source>Divinity</source>
+        <translation type="unfinished">Благодать</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Отмена</translation>
+    </message>
+    <message>
+        <source>Craft</source>
+        <translation type="unfinished">Создать</translation>
+    </message>
+    <message>
+        <source>DPS could not be worked out</source>
+        <translation type="unfinished">Не удалось рассчитать DPS</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">%1 DPS</translation>
+    </message>
+    <message>
+        <source>%1 DPS (%2)</source>
+        <translation type="unfinished">%1 DPS (%2)</translation>
+    </message>
+    <message>
+        <source>box</source>
+        <translation type="unfinished">квадрат</translation>
+    </message>
+    <message>
+        <source>Where it is now</source>
+        <translation type="unfinished">Текущее место</translation>
+    </message>
+    <message>
+        <source>Move to column %1, row %2</source>
+        <translation type="unfinished">В столбец %1, ряд %2</translation>
+    </message>
+    <message>
+        <source>, turned %1°</source>
+        <translation type="unfinished">, поворот %1°</translation>
+    </message>
+    <message>
+        <source>, flipped</source>
+        <translation type="unfinished">, отражена</translation>
+    </message>
+    <message>
+        <source>, unflipped</source>
+        <translation type="unfinished">, без отражения</translation>
+    </message>
+    <message>
+        <source>, made as </source>
+        <translation type="unfinished">, форма </translation>
+    </message>
+    <message>
+        <source>Rearrange with slate %1 (%2)</source>
+        <translation type="unfinished">Перестановка со скрижалью %1 (%2)</translation>
+    </message>
+    <message>
+        <source>Trade places with slate %1 (%2)</source>
+        <translation type="unfinished">Обмен местами со скрижалью %1 (%2)</translation>
+    </message>
+    <message>
+        <source> (it made as %1)</source>
+        <translation type="unfinished"> (форма той: %1)</translation>
+    </message>
+    <message>
+        <source>Not on the board.</source>
+        <translation type="unfinished">Не на доске.</translation>
+    </message>
+    <message>
+        <source>Without it: </source>
+        <translation type="unfinished">Без неё: </translation>
+    </message>
+    <message>
+        <source>Copies the last Talent on all adjacent slates. Unable to copy Core Talents.</source>
+        <translation type="unfinished">Копирует последние таланты, не являющиеся основными, со всех соседних скрижалей на эту скрижаль</translation>
+    </message>
+    <message>
+        <source>Copies the Medium Talents on the adjacent slate to this slate. Unable to copy Legendary Medium Talents.</source>
+        <translation type="unfinished">Копирует нелегендарные средние таланты с соседних скрижалей на эту скрижаль</translation>
+    </message>
+    <message>
+        <source>Copies the Medium, Legendary Medium and Ultimate Nether King Talents of the slate to its %1.</source>
+        <translation type="unfinished">Копирует средние таланты, легендарные средние таланты и величайшие таланты Короля подземного мира с соседней скрижали %1 на эту скрижаль</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation type="unfinished">слева</translation>
+    </message>
+    <message>
+        <source>right</source>
+        <translation type="unfinished">справа</translation>
+    </message>
+    <message>
+        <source>below it</source>
+        <translation type="unfinished">снизу</translation>
+    </message>
+    <message>
+        <source>to its left</source>
+        <translation type="unfinished">слева</translation>
+    </message>
+    <message>
+        <source>to its right</source>
+        <translation type="unfinished">справа</translation>
+    </message>
+    <message>
+        <source>above it</source>
+        <translation type="unfinished">сверху</translation>
+    </message>
+    <message>
+        <source>Copies the last Talent on the adjacent slate %1. Unable to copy Core Talents.</source>
+        <translation type="unfinished">Копирует последний талант, не являющийся основным, с соседней скрижали %1 на эту скрижаль</translation>
+    </message>
+    <message>
+        <source>%1&apos;s Source</source>
+        <translation type="unfinished">%1: источник</translation>
+    </message>
+    <message>
+        <source>%1&apos;s Offspring</source>
+        <translation type="unfinished">%1: потомок</translation>
+    </message>
+    <message>
+        <source>Divinity Slate (custom lines)</source>
+        <translation type="unfinished">Скрижаль благодати (свои строки)</translation>
+    </message>
+    <message>
+        <source>(inactive: another slate already gives it)</source>
+        <translation type="unfinished">(не действует: уже есть на другой скрижали)</translation>
+    </message>
+    <message>
+        <source>Brand Talent Nodes</source>
+        <translation type="unfinished">Таланты клейма</translation>
+    </message>
+    <message>
+        <source>Effect: (-30%)</source>
+        <translation type="unfinished">Эффект: (-30%)</translation>
+    </message>
+    <message>
+        <source>Both Ends</source>
+        <translation type="unfinished">С обоих концов</translation>
+    </message>
+    <message>
+        <source>Diagonal</source>
+        <translation type="unfinished">По диагонали</translation>
+    </message>
+    <message>
+        <source>Clockwise</source>
+        <translation type="unfinished">По часовой стрелке</translation>
+    </message>
+    <message>
+        <source>Proliferation Direction: </source>
+        <translation type="unfinished">Направление роста: </translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority</source>
+        <translation type="unfinished">Власть Короля подземного мира</translation>
+    </message>
+    <message>
+        <source>Activated</source>
+        <translation type="unfinished">Действует</translation>
+    </message>
+    <message>
+        <source>Not activated (inscribe all 3 Brands)</source>
+        <translation type="unfinished">Не действует (начертайте все 3 клейма)</translation>
+    </message>
+    <message>
+        <source>Fixed Talent Nodes</source>
+        <translation type="unfinished">Фиксированные таланты</translation>
+    </message>
+    <message>
+        <source>Brand Talent Nodes (%1/3)</source>
+        <translation type="unfinished">Таланты клейма (%1/3)</translation>
+    </message>
+    <message>
+        <source>Talents Affected</source>
+        <translation type="unfinished">Затронутые таланты</translation>
+    </message>
+    <message>
+        <source>Nothing: no slate touches it where it copies.</source>
+        <translation type="unfinished">Ничего: там, откуда она копирует, нет соседней скрижали.</translation>
+    </message>
+    <message>
+        <source>(Max Active Divinity Slates: %1)</source>
+        <translation type="unfinished">(Максимум этих скрижалей – %1)</translation>
+    </message>
+    <message>
+        <source>(Max Active Divinity Slate: %1)</source>
+        <translation type="unfinished">(Максимум этих скрижалей – %1)</translation>
+    </message>
+    <message>
+        <source>Not counted: %1. Move it to a free spot.</source>
+        <translation type="unfinished">Не учитывается: %1. Переместите её на свободное место.</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Hold still for the DPS without it.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Задержите курсор, чтобы увидеть DPS без неё.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Working out the DPS of its lines...&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Расчёт DPS её строк...&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Working out the DPS without it...&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Расчёт DPS без неё...&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Adding its lines to the build: %1 DPS</source>
+        <translation type="unfinished">Добавить её строки в сборку: %1 DPS</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;No lines of its own: it copies the slates it touches on the board.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Своих строк нет: она копирует соседние скрижали на доске.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Its own lines only, not what the board would make of them.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Только её собственные строки, без влияния доски.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Taking it off the board: %1 DPS</source>
+        <translation type="unfinished">Снять с доски: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Micro</source>
+        <translation type="unfinished">Малый</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished">Средний</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">Легендарный</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">Величайший</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation type="unfinished">Основной</translation>
+    </message>
+    <message>
+        <source>Med.</source>
+        <translation type="unfinished">Ср.</translation>
+    </message>
+    <message>
+        <source>Leg.</source>
+        <translation type="unfinished">Лег.</translation>
+    </message>
+    <message>
+        <source>Ult.</source>
+        <translation type="unfinished">Вел.</translation>
+    </message>
+    <message>
+        <source>Core Talents</source>
+        <translation type="unfinished">Основные таланты</translation>
+    </message>
+    <message>
+        <source>Already on this slate: a Legendary talent rolls once</source>
+        <translation type="unfinished">Уже есть на этой скрижали: легендарный талант бывает один раз</translation>
+    </message>
+    <message>
+        <source>At most 2 Legendary Medium or Medium talents</source>
+        <translation type="unfinished">Не больше 2 средних или средних легендарных талантов</translation>
+    </message>
+    <message>
+        <source>DPS with this slate</source>
+        <translation type="unfinished">DPS с этой скрижалью</translation>
+    </message>
+    <message>
+        <source>Before these changes</source>
+        <translation type="unfinished">Было</translation>
+    </message>
+    <message>
+        <source>Divinity: %1</source>
+        <translation type="unfinished">Благодать: %1</translation>
+    </message>
+    <message>
+        <source>1 core talent</source>
+        <translation type="unfinished">1 основной талант</translation>
+    </message>
+    <message>
+        <source>2 core talents</source>
+        <translation type="unfinished">2 основных таланта</translation>
+    </message>
+    <message>
+        <source>Pedigree of Gods has %1 talents; remove one before choosing 2 core talents</source>
+        <translation type="unfinished">У «Родословной богов» талантов: %1; уберите один, прежде чем выбирать 2 основных</translation>
+    </message>
+    <message>
+        <source>Remove talent</source>
+        <translation type="unfinished">Убрать талант</translation>
+    </message>
+    <message>
+        <source>Inscribe Divinity</source>
+        <translation type="unfinished">Начертание талантов</translation>
+    </message>
+    <message>
+        <source>Search talents</source>
+        <translation type="unfinished">Поиск талантов</translation>
+    </message>
+    <message>
+        <source>Show only %1 talents (with other filters on: any of them)</source>
+        <translation type="unfinished">Только таланты этого вида: %1 (если включены и другие фильтры – любой из них)</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>Nether King&apos;s Authority: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
+        <translation type="unfinished">Власть Короля подземного мира: %1  ·  &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Not activated</source>
+        <translation type="unfinished">Не действует</translation>
+    </message>
+    <message>
+        <source>Slate crafting: </source>
+        <translation type="unfinished">Создание скрижали: </translation>
+    </message>
+    <message>
+        <source>Empty Talent Node</source>
+        <translation type="unfinished">Пустой талант</translation>
+    </message>
+    <message>
+        <source>Inscribe the Brand before it first</source>
+        <translation type="unfinished">Сначала начертайте предыдущее клеймо</translation>
+    </message>
+    <message>
+        <source>Source  |  </source>
+        <translation type="unfinished">Источник  |  </translation>
+    </message>
+    <message>
+        <source>Offspring  |  </source>
+        <translation type="unfinished">Потомок  |  </translation>
+    </message>
+    <message>
+        <source>Brands are inscribed in order: fill the one before this first.</source>
+        <translation type="unfinished">Клейма начертываются по порядку: сначала заполните предыдущее.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 talents%3. Click one to inscribe it in the selected slot.</source>
+        <translation type="unfinished">Талантов: %1 из %2%3. Щёлкните талант, чтобы начертать его в выбранной ячейке.</translation>
+    </message>
+    <message>
+        <source> (the first 400: search to narrow them)</source>
+        <translation type="unfinished"> (первые 400: сузьте список поиском)</translation>
+    </message>
+    <message>
+        <source>The same core talent cannot be chosen twice</source>
+        <translation type="unfinished">Один и тот же основной талант нельзя выбрать дважды</translation>
+    </message>
+    <message>
+        <source>Inscribed, but the slate is not counted: </source>
+        <translation type="unfinished">Начертано, но скрижаль не учитывается: </translation>
+    </message>
+    <message>
+        <source>Optimizing the slate board...</source>
+        <translation type="unfinished">Оптимизация доски скрижалей...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Остановить</translation>
+    </message>
+    <message>
+        <source>Round %1: trying %2 moves and swaps (DPS %3 so far, %4 moves made)</source>
+        <translation type="unfinished">Круг %1: проверка ходов и обменов: %2 (DPS пока %3, сделано ходов: %4)</translation>
+    </message>
+    <message>
+        <source>1 move made</source>
+        <translation type="unfinished">Сделан 1 ход</translation>
+    </message>
+    <message>
+        <source>%1 moves made</source>
+        <translation type="unfinished">Сделано ходов: %1</translation>
+    </message>
+    <message>
+        <source> Stopped before the end.</source>
+        <translation type="unfinished"> Остановлено до конца.</translation>
+    </message>
+    <message>
+        <source> No further move raises the DPS.</source>
+        <translation type="unfinished"> Других ходов, повышающих DPS, нет.</translation>
+    </message>
+    <message>
+        <source>Stopped: no move made.</source>
+        <translation type="unfinished">Остановлено: ходов не сделано.</translation>
+    </message>
+    <message>
+        <source>No move or swap raises the DPS (%1 tried): the board is at its best for one move at a time.</source>
+        <translation type="unfinished">Ни один ход или обмен не повышает DPS (проверено: %1): для одиночных ходов доска уже оптимальна.</translation>
+    </message>
+    <message>
+        <source>Sort by DPS%</source>
+        <translation type="unfinished">Сортировать по DPS%</translation>
+    </message>
+    <message>
+        <source>Lists the talents by the DPS each would add, best first</source>
+        <translation type="unfinished">Располагает таланты по приросту DPS, лучшие первыми</translation>
     </message>
 </context>
 <context>
@@ -5049,7 +5798,7 @@ gives the shot that consumes it its support.</source>
     </message>
     <message>
         <source>Up</source>
-        <translation type="unfinished">Действует</translation>
+        <translation type="unfinished">Сверху</translation>
     </message>
     <message>
         <source>Off</source>

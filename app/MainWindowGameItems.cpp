@@ -98,7 +98,7 @@ void MainWindow::priceChecked(const gamelog::PriceCheck& check) {
     const PriceCheckedItem& added = gameItems_->back();
     statusBar()->showMessage(added.item.is_null() ? tr("Price check read from the game's log, but the item could not be read")
                                                   : tr("Price-checked in game: %1 (%2 tab, Import from Game)")
-                                                        .arg(lang::name(QString::fromStdString(added.item.value("name", ""))), tr(tabOf(added.kind).toUtf8())),
+                                                        .arg(lang::name(slateShown(QString::fromStdString(added.item.value("name", "")))), tr(tabOf(added.kind).toUtf8())),
                              8000);
     if (gameItemsDialog_) gameItemsDialog_->refresh();
 }
