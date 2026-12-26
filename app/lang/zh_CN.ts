@@ -4334,6 +4334,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">双持</translation>
     </message>
     <message>
+        <source>Holding a shield</source>
+        <translation type="unfinished">持有盾牌</translation>
+    </message>
+    <message>
         <source>Blessings, Divine Grace (%1 Focus, %2 Agility, %3 Tenacity)</source>
         <translation type="unfinished">祝福，神明芳泽（聚能 %1，灵动 %2，坚韧 %3）</translation>
     </message>

@@ -363,11 +363,12 @@ void CalcContext::playerBuffs() {
     }
 }
 
-// Hasten (tlidb "Quickness"): additionally +8% attack and cast speed.
+// Hasten (tlidb "Quickness"): additionally +8% attack and cast speed, and Movement Speed (a player's sheet from the owner,
+// 2026-12-26: Quickness x1.08 in Movement Speed Additional Bonus).
 void CalcContext::hasten() {
     if (flagSet("Hasten") || cfg.flag("hasten")) {   // scaled by "+X% Hasten Effect"
         cfg.flags.try_emplace("hasten", true);         // "... when having Hasten"
-        for (const char* stat : {"CastSpeed", "AttackSpeed"}) {
+        for (const char* stat : {"CastSpeed", "AttackSpeed", "MovementSpeed"}) {
             Mod m = builtin(stat, ModType::Additional, 8.0, "Hasten");
             m.effectStat = "HastenEffect";
             db.add(m);

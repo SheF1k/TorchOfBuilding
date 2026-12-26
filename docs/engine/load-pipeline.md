@@ -95,6 +95,7 @@ outside the steps read and write (`loadWeaponItem`, `loadTroops`, ...) is not al
 - `spellBurstSkillUses` (Skills.cpp): writes b.otherSkillUses; reads mods (every line-adding step before it). after `focusStrikeSkills` (b.main); `realMainSkill` (realMain); `skillSlots` (skills)
 - `recentlyLines` (Config.cpp): writes Config "auras", "moving while attacking"; reads mods (every line-adding step before it). after `situationFlags` (Config standing still while attacking); `auraCount` (aurasSet); `skillSlots` (skills)
 - `dualWielding` (Config.cpp): writes Config "dual wielding"
+- `shielded` (Config.cpp): mods of the built-in +15% Defense and -5% additional Movement Speed while holding a Shield. after `weaponConditions` (Config "holding a shield"); before `lifeAndManaStates` (defences)
 - `lifeAndManaStates` (Config.cpp): writes Config "enemy at full life", "enemy at low life", "enemy at low life or full life", "full energy shield", "full life", "full mana", "low energy shield", "low life", "low mana"; reads mods (every line-adding step before it)
 - `supportSlotEnergy` (Config.cpp): writes Config "energy", "energy spent", "remaining energy"; reads mods (every line-adding step before it). after `focusStrikeSkills` (b.main); `wornGear` (energy); `skillSlots` (skills)
 - `activatedSupports` (Skills.cpp): writes Config "activated magnificent / noble support skill" (Royal Arsenal).

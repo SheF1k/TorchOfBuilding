@@ -905,6 +905,29 @@ TEST_CASE("Worn weapon types set the holding switches; other skills' Numbed and 
     CHECK(calculateMainSkillDps(p).dps == Approx(alone * 1.15));
 }
 
+// A player's sheet (owner, 2026-12-26): Movement Speed Additional Bonus 3%, Shielded x0.95 by Quickness (Hasten) x1.08.
+TEST_CASE("Movement Speed: a Shield held x0.95, Hasten x1.08") {
+    auto sheet = [](bool shield, std::vector<std::string> lines, const char* name) {
+        nlohmann::json build = attackBuild(false, false);
+        if (shield) build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"type", "STR Shield"}});
+        lines.push_back("36% of the increase/decrease on Movement Speed is also applied to additional Attack Damage, up to +54% additional Attack Damage");
+        lines.push_back("+100% Movement Speed");
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        const SkillDpsResult r = calculateMainSkillDps(loadBuild(attackData(), build));
+        const auto* row = sheetRow(r, name);
+        return row ? std::stod(row->value) : 0.0;
+    };
+    auto additional = [&](bool shield, std::vector<std::string> lines) { return sheet(shield, lines, "Movement Speed Additional Bonus"); };
+    CHECK(additional(true, {}) == Approx(-5.0));
+    CHECK(additional(false, {"Has Hasten"}) == Approx(8.0));
+    CHECK(additional(true, {"Has Hasten"}) == Approx(2.6));
+    CHECK(additional(true, {"While holding a Shield, +5% additional Movement Speed"}) == Approx(-0.25));   // Tradeoff, x1.05
+    // The same sheet: the boots' line is a plain +7% (their Hasten is the x1.08).
+    const char* boots = "+7% Attack Speed, Cast Speed, and Movement Speed when having Hasten";
+    CHECK(sheet(false, {boots}, "Movement Speed Bonus") == Approx(100.0));
+    CHECK(sheet(false, {"Has Hasten", boots}, "Movement Speed Bonus") == Approx(107.0));
+}
+
 TEST_CASE("Rumbling Thunder: increased Movement Speed as additional Attack Speed, capped; Focus Speed into Movement Speed") {
     const char* rumbling = "75% of the bonuses for Movement Speed is also applied to the additional Attack Speed of the skill, up to +60% additional Attack Speed";
     const double plain = skillWith("Test Strike", {}).castsPerSecond;

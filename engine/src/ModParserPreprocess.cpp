@@ -406,8 +406,8 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
          "+$2 main skill level for every $1% life sealed when at full mana"},
         // "+1 Mana per 6 Intelligence" (Arcanist, Goddess of Knowledge slate): Max Mana, as "+1 Max Mana per 6 Intelligence".
         {re(R"(^([+-]?[\d.]+) (mana|life) (per|for every) ([\d.]+) (strength|dexterity|intelligence)$)"), "$1 max $2 $3 $4 $5"},
-        // Hasten's "+10% Attack Speed, Cast Speed, and Movement Speed when having Hasten" (Movement Speed does nothing here).
-        {re(R"(^\+?([\d.]+)% attack speed, cast speed,? and movement speed when having hasten$)"), "+$1% attack and cast speed when having hasten"},
+        // Hasten's "+10% Attack Speed, Cast Speed, and Movement Speed when having Hasten": all three (a player's sheet, 2026-12-26).
+        {re(R"(^\+?([\d.]+)% attack speed, cast speed,? and movement speed when having hasten$)"), "+$1% attack/cast/move speed when having hasten"},
         // Third time's a charm (core talent): "When you have Hasten, +7% Attack Speed and Cast Speed for every 3m of
         // movement made recently. Stacks up to 3 time(s)": the condition read as it is elsewhere.
         {re(R"(^when you have hasten, (.+?)\. (stacks up to .+)$)"), "$1 when having hasten. $2"},

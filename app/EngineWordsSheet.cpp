@@ -343,6 +343,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "%1 of yours"),
     QT_TRANSLATE_NOOP("EngineWords", "Command (%1)"),
     QT_TRANSLATE_NOOP("EngineWords", "Dual wielding"),
+    QT_TRANSLATE_NOOP("EngineWords", "Holding a shield"),
     QT_TRANSLATE_NOOP("EngineWords", "Blessings, Divine Grace (%1 Focus, %2 Agility, %3 Tenacity)"),
     QT_TRANSLATE_NOOP("EngineWords", "Blessings, Divine Grace (%1 stacks)"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 stacks"),

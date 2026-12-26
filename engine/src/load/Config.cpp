@@ -177,6 +177,15 @@ void LoadContext::dualWielding() {
     if (b.weapons.size() >= 2) b.config.flags["dual wielding"] = true;
 }
 
+// The game's own bonus for holding a Shield (its "Shielded" buff), as dual wielding has one: +15% Defense, additive with other
+// Armor, Evasion and Energy Shield bonuses, and -5% additional Movement Speed (a player's sheet from the owner, 2026-12-26: 15% in
+// each one's Buff row, x0.95 in Movement Speed's). Tradeoff's "While holding a Shield, -15% Defense, +5% additional Movement
+// Speed" answers both. Its condition drops it while Disarmed (CalcContext::weaponSituation).
+void LoadContext::shielded() {
+    if (!b.config.flag("holding a shield")) return;
+    for (const char* line : {"+15% Defense while holding a Shield", "-5% additional Movement Speed while holding a Shield"}) addLine(b, line, "Holding a shield");
+}
+
 // Life and Mana states (owner, 2026-11-02): from what the seals leave, as Config switches a build can set (some
 // consume Life or Mana to hold one). Sealed Life counts as lost (Config "life lost", %, sets it). Low is under 35%
 // of the max (tlidb Low Life / Low Mana); Full is at least 95% left (owner). Energy Shield is full and never low on

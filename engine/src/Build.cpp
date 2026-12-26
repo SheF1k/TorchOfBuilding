@@ -336,6 +336,7 @@ void load::LoadContext::run() {
     instructions();   // Skills.cpp
     recentlyLines();   // Config.cpp
     dualWielding();   // Config.cpp
+    shielded();   // Config.cpp
     lifeAndManaStates();   // Config.cpp
     supportSlotEnergy();   // Config.cpp
     activatedSupports();   // Skills.cpp

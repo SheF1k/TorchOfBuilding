@@ -128,6 +128,7 @@ struct LoadContext {
     void situationFlags();
     void recentlyLines();
     void dualWielding();
+    void shielded();
     void lifeAndManaStates();
     void supportSlotEnergy();
 

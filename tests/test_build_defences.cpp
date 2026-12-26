@@ -22,6 +22,29 @@ TEST_CASE("Dual wielding's +30% Attack Block reaches the defences, with the line
     CHECK(lined.spellBlock == Approx(two.spellBlock + 10.0));
 }
 
+// A player's sheet (owner, 2026-12-26): Armor 14,712 of 12,793 with a "Shielded" buff of 15%, Evasion and Energy Shield the same.
+TEST_CASE("Holding a Shield gives +15% Defense; Tradeoff takes it away") {
+    auto worn = [](const char* type, std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"type", type}});
+        lines.insert(lines.end(), {"+1000 Armor", "+500 Evasion", "+200 Max Energy Shield"});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(attackData(), build)).defences;
+    };
+    const Defences none = worn("", {});
+    const Defences held = worn("STR Shield", {});
+    REQUIRE(none.armor > 0.0);
+    CHECK(held.armor == Approx(none.armor * 1.15));
+    CHECK(held.evasion == Approx(none.evasion * 1.15));
+    CHECK(held.maxEnergyShield == Approx(none.maxEnergyShield * 1.15));
+    // A legendary Shield is saved without its type: its base line tells it.
+    nlohmann::json legendary = attackBuild(false, false);
+    legendary["items"].push_back({{"slot", "Off Hand"}, {"name", "Glacier Caster Shield"}, {"lines", {"+103 gear Energy Shield"}}});
+    CHECK(calculateDefences(loadBuild(attackData(), legendary)).maxEnergyShield == Approx(103.0 * 1.15));
+    CHECK(worn("STR Shield", {"+10% Armor"}).armor == Approx(none.armor * 1.25));   // additive
+    CHECK(worn("STR Shield", {"While holding a Shield, -15% Defense"}).armor == Approx(none.armor));
+}
+
 TEST_CASE("Lines while Blur is active reach the defences (Stealth Stab, issue #11)") {
     nlohmann::json build = attackBuild(false, false);
     const double plain = calculateMainSkillDps(loadBuild(attackData(), build)).defences.physicalEhp.taken;
@@ -237,7 +260,7 @@ TEST_CASE("Defences: Armor, Evasion, resistances and Block by the tlidb manual's
     nlohmann::json shielded = attackBuild(false, false);
     shielded["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+146 gear Energy Shield"}}});
     CHECK(calculateDefences(loadBuild(attackData(), shielded)).maxEnergyShield ==
-          Approx(calculateDefences(loadBuild(attackData(), attackBuild(false, false))).maxEnergyShield + 146));
+          Approx(calculateDefences(loadBuild(attackData(), attackBuild(false, false))).maxEnergyShield + 146 * 1.15));   // with a Shield held, +15% Defense
     CHECK(run({}).evadeChance == 0.0);   // too little Evasion evades nothing
     // Resistances: Elemental counts for all three; the effective one stops at the max (60% + lines, at most 90%).
     const Defences res = run({"+40% Elemental Resistance", "+30% Fire and Cold Resistance", "+20% Elemental and Erosion Resistance",
@@ -1287,13 +1310,13 @@ TEST_CASE("Defense from all Armor scales the four armor pieces") {
         return calculateDefences(loadBuild(attackData(), build));
     };
     const Defences plain = with("+0% Defense from all Armor");
-    REQUIRE(plain.armor == Approx(900.0));
-    REQUIRE(plain.maxEnergyShield == Approx(250.0));
+    REQUIRE(plain.armor == Approx(900.0 * 1.15));   // a Shield held: +15% Defense
+    REQUIRE(plain.maxEnergyShield == Approx(250.0 * 1.15));
     const Defences boosted = with("+25% Defense from all Armor");
-    CHECK(boosted.armor == Approx(1000.0));
-    CHECK(boosted.evasion == Approx(plain.evasion + 50.0));
-    CHECK(boosted.maxEnergyShield == Approx(275.0));
-    CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0));
+    CHECK(boosted.armor == Approx(1000.0 * 1.15));
+    CHECK(boosted.evasion == Approx(plain.evasion + 50.0 * 1.15));
+    CHECK(boosted.maxEnergyShield == Approx(275.0 * 1.15));
+    CHECK(with("+35% Defense from all Armor").armor == Approx(1040.0 * 1.15));
 }
 
 TEST_CASE("Fixed Fire Resistance replaces the summed resistance") {
@@ -1508,7 +1531,7 @@ TEST_CASE("Pools from Max Mana, additional lines for all three, and pools a line
     // "+25% Defense from Shield": the Off Hand shield's own, as "gained from Shield".
     nlohmann::json build = attackBuild(false, false);
     build["items"].push_back({{"slot", "Off Hand"}, {"name", "Test Shield"}, {"lines", {"+1000 gear Armor", "+25% Defense from Shield"}}});
-    CHECK(calculateDefences(loadBuild(attackData(), build)).armor == Approx(1250));
+    CHECK(calculateDefences(loadBuild(attackData(), build)).armor == Approx(1250 * 1.15));   // with +15% for the Shield held
 }
 
 TEST_CASE("Bulwark: a pool of a share of Armor in front of the others, whole again every 10 s") {

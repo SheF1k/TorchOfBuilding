@@ -1915,7 +1915,7 @@
 {"in":"+8% Armor DMG Mitigation Penetration","mods":[{"stat":"ArmorPenetration","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% Attack Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Attack Speed for this skill for every attack made during Multistrike","mods":[{"stat":"MultistrikeAttackSpeed","type":"Base","value":8.0}],"ok":true,"selfScoped":true}
-{"in":"+8% Attack Speed, Cast Speed, and Movement Speed when having Hasten","mods":[{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"AttackSpeed","type":"Increased","value":8.0},{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"CastSpeed","type":"Increased","value":8.0}],"ok":true}
+{"in":"+8% Attack Speed, Cast Speed, and Movement Speed when having Hasten","mods":[{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"AttackSpeed","type":"Increased","value":8.0},{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"CastSpeed","type":"Increased","value":8.0},{"conditions":[{"atLeast":0.0,"flag":"hasten","negate":false,"var":""}],"stat":"MovementSpeed","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Attack and Cast Speed","mods":[{"stat":"AttackSpeed","type":"Increased","value":8.0},{"stat":"CastSpeed","type":"Increased","value":8.0}],"ok":true}
 {"in":"+8% Attack and Spell Block Chance","mods":[{"stat":"AttackBlock","type":"Base","value":8.0},{"stat":"SpellBlock","type":"Base","value":8.0}],"ok":true}
 {"in":"+8% Cast Speed","mods":[{"stat":"CastSpeed","type":"Increased","value":8.0}],"ok":true}

@@ -4334,6 +4334,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Парное оружие</translation>
     </message>
     <message>
+        <source>Holding a shield</source>
+        <translation type="unfinished">Щит в руке</translation>
+    </message>
+    <message>
         <source>Blessings, Divine Grace (%1 Focus, %2 Agility, %3 Tenacity)</source>
         <translation type="unfinished">Благословения, Божественная благодать (концентрация %1, ловкость %2, упорство %3)</translation>
     </message>

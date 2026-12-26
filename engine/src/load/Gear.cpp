@@ -123,6 +123,16 @@ std::vector<std::vector<std::size_t>> graftLines(const nlohmann::json& item) {
 
 constexpr double kMaxChestEnergy = 122.0;
 
+// An off-hand item saved without its type (a legendary): a Shield has a base line of gear Armor, Evasion or Energy Shield
+// (all ten legendary Shields on tlidb), a weapon never has.
+bool hasShieldBase(const nlohmann::json& item) {
+    static const Re kBase(R"(^\+\d+ gear (?:armor|evasion|energy shield)$)", Re::NoCase);
+    std::smatch m;
+    for (const auto& line : arr(item, "lines"))
+        if (const std::string text = line.is_string() ? line.get<std::string>() : ""; rxMatch(text, m, kBase)) return true;
+    return false;
+}
+
 } // namespace
 
 // "When holding a one-handed weapon / a two-handed weapon / a shield" from the worn weapons' types (a crafted item's
@@ -137,6 +147,7 @@ void LoadContext::weaponConditions() {
         offHandWorn = offHandWorn || slot == "Off Hand";
         std::string type = item.value("type", "");
         if (type.empty() && item.contains("craft") && item["craft"].is_object()) type = item["craft"].value("type", "");
+        if (type.empty() && slot == "Off Hand" && hasShieldBase(item)) type = "Shield";
         if (!type.empty() && !type.ends_with("Shield")) {
             weaponTypes.insert(type);
             handTypes.push_back(type);

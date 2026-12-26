@@ -834,6 +834,11 @@ TOB_NOINLINE void addDebuffAndStatRules(std::vector<Rule>& r) {
                              return true;
                          }});
     }
+    // "+8% Attack Speed, Cast Speed, and Movement Speed (when having Hasten)", reworded in preprocessing.
+    r.push_back(Rule{re(std::string("^") + kNum + "% attack/cast/move speed$"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (const char* stat : {"AttackSpeed", "CastSpeed", "MovementSpeed"}) out.push_back(make(stat, ModType::Increased, std::stod(m[1].str())));
+                         return true;
+                     }});
     r.push_back(qualifiedRule("attack speed", "AttackSpeed", ModType::Additional));
     r.push_back(qualifiedRule("attack speed", "AttackSpeed", ModType::Increased));
     r.push_back(qualifiedRule("cast speed", "CastSpeed", ModType::Additional));
