@@ -1,6 +1,46 @@
 TorchOfBuilding - patch notes
 =============================
 
+0.13.2-alpha
+------------
+Languages
+- The whole app is now in Simplified Chinese and Russian: every tab, menu and window. Choose one under Settings >
+  General > Language; it is applied when the app starts.
+- Still in English: the affixes a Netherrealm map rolls, error texts, the reasons in the Unsupported affixes window, and a
+  few names and lines with no translation to take from the game's own text.
+- Search boxes find names in English and in your language.
+- No native speaker has checked the wording yet. "Suggest a better translation..." in Settings > General is still the way
+  to correct it.
+
+Skills
+- Spell Tangle casts take whole 1/30 s frames, as in game. Clockwork Core's Tangles keep the exact Cast Speed.
+- Lightning Storm places one storm each cooldown with 10 strikes of its own. Skill Duration adds strikes, and Raging Storm
+  puts its storms down together.
+- Manifold Entanglement no longer makes a skill a Tangle on its own. Lightning Storm, Scorching Pulse and Whirlwind Blade
+  are never Tangled.
+- Youga's Fifth Cosmic Velocity counts. It and Surging Inspiration roll for Spell Burst Charge on every cast of a burst.
+- "When using a skill" means cast by hand: casts triggered by an Activation Medium no longer give Spell Burst Charge,
+  Fortitude, Demolisher Charge or Rage, or restore Life and Mana.
+- Newly counted: Serpent Bind, Ring of Ice: Cascade, Charged Pummel's Charge Reduction and Connected, Spider Tank:
+  Steamroll, Vigilant Guard, Barbarian Intimidation, Witch Antelope's Paralysis and Weaken, Ceaseless Tide, the Vorax
+  neck's Terra Charge, and Vigilance effect.
+
+Followers
+- Many follower debuffs and ally buffs now count in your DPS, among them Berserking Blade, Raging Warcry, Fearless Warcry,
+  Star Stalker, Glacial Trajectory, Spell Overflow, Bond of Archery, Momentum Sweep and Spiral Strike.
+- A saved build takes the new lines once you change something on its Follower tab.
+- Lines "against Traumatized enemies" count while the enemy has Trauma.
+
+Fervor
+- Fervor is fully off when a line removes it at Low Life, as Ghost Slaughter's does, so "while having Fervor" lines no
+  longer count then. A note in Config says why its Fervor switch does nothing.
+
+Pactspirits
+- One card adds up everything a Pactspirit gives, with each stat once and where it comes from.
+
+Fixes
+- A prism effect of two lines no longer shows "<br>" in a talent's tooltip.
+
 0.13.1-alpha
 ------------
 Languages
