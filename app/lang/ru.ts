@@ -6297,6 +6297,146 @@
         <source>Ash explosion</source>
         <translation type="unfinished">Взрыв эмбера</translation>
     </message>
+    <message>
+        <source>%1 prefix, %2</source>
+        <translation type="unfinished">%1, префикс, %2</translation>
+    </message>
+    <message>
+        <source>%1 suffix, %2</source>
+        <translation type="unfinished">%1, постфикс, %2</translation>
+    </message>
+    <message>
+        <source>Support of %1</source>
+        <translation type="unfinished">Поддержка навыка «%1»</translation>
+    </message>
+    <message>
+        <source>Supports of %1</source>
+        <translation type="unfinished">Поддержки навыка «%1»</translation>
+    </message>
+    <message>
+        <source>Base Trait memory</source>
+        <translation type="unfinished">Флешбэк основной характеристики</translation>
+    </message>
+    <message>
+        <source>%1 base stat</source>
+        <translation type="unfinished">%1, основной параметр</translation>
+    </message>
+    <message>
+        <source>%1 base stat, %2</source>
+        <translation type="unfinished">%1, основной параметр, %2</translation>
+    </message>
+    <message>
+        <source>%1 fixed affix</source>
+        <translation type="unfinished">%1, постоянный аффикс</translation>
+    </message>
+    <message>
+        <source>%1 fixed affix, %2</source>
+        <translation type="unfinished">%1, постоянный аффикс, %2</translation>
+    </message>
+    <message>
+        <source>%1 random affix</source>
+        <translation type="unfinished">%1, случайный аффикс</translation>
+    </message>
+    <message>
+        <source>%1 random affix, %2</source>
+        <translation type="unfinished">%1, случайный аффикс, %2</translation>
+    </message>
+    <message>
+        <source>Pactspirit, level %1</source>
+        <translation type="unfinished">Дух контракта, уровень %1</translation>
+    </message>
+    <message>
+        <source>%1 micro node %2</source>
+        <translation type="unfinished">%1, малый узел %2</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2</source>
+        <translation type="unfinished">%1, средний узел %2</translation>
+    </message>
+    <message>
+        <source>%1 extra micro slot</source>
+        <translation type="unfinished">%1, доп. малая ячейка</translation>
+    </message>
+    <message>
+        <source>%1 extra medium slot</source>
+        <translation type="unfinished">%1, доп. средняя ячейка</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation type="unfinished">%1 и %2</translation>
+    </message>
+    <message>
+        <source>Core talent of %1</source>
+        <translation type="unfinished">Основной талант: %1</translation>
+    </message>
+    <message>
+        <source>Talent page %1</source>
+        <translation type="unfinished">Страница талантов %1</translation>
+    </message>
+    <message>
+        <source>Talent page %1: %2</source>
+        <translation type="unfinished">Страница талантов %1: %2</translation>
+    </message>
+    <message>
+        <source>Rearranged %1</source>
+        <translation type="unfinished">Переставленные очки: %1</translation>
+    </message>
+    <message>
+        <source>%1 point moved</source>
+        <translation type="unfinished">переставлено очков: %1</translation>
+    </message>
+    <message>
+        <source>%1 points moved</source>
+        <translation type="unfinished">переставлено очков: %1</translation>
+    </message>
+    <message>
+        <source>Core talents</source>
+        <translation type="unfinished">Основные таланты</translation>
+    </message>
+    <message>
+        <source>the current tree</source>
+        <translation type="unfinished">текущее дерево</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation type="unfinished">Предмет</translation>
+    </message>
+    <message>
+        <source>Talent page</source>
+        <translation type="unfinished">Страница талантов</translation>
+    </message>
+    <message>
+        <source>Kismet</source>
+        <translation type="unfinished">Судьба</translation>
+    </message>
+    <message>
+        <source>Dual Kismet</source>
+        <translation type="unfinished">Судьба близнецов</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2 and %3 medium node %4</source>
+        <translation type="unfinished">%1, средний узел %2 и %3, средний узел %4</translation>
+    </message>
+    <message>
+        <source>%1 micro node %2 and %3 micro node %4</source>
+        <translation type="unfinished">%1, малый узел %2 и %3, малый узел %4</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2 and %3 extra medium slot</source>
+        <translation type="unfinished">%1, средний узел %2 и %3, доп. средняя ячейка</translation>
+    </message>
+    <message>
+        <source>%1 extra medium slot and %2 medium node %3</source>
+        <translation type="unfinished">%1, доп. средняя ячейка и %2, средний узел %3</translation>
+    </message>
+    <message>
+        <source>Critical Strike Rating</source>
+        <translation type="unfinished">к показателю крита</translation>
+    </message>
+    <message>
+        <source>Elemental Resistance Penetration</source>
+        <translation type="unfinished">к пробиванию сопротивлений стихиям</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -8073,7 +8213,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>battle Pactspirits and their Fates</source>
-        <translation type="unfinished">боевые духи контракта и их судьбы</translation>
+        <translation type="unfinished">боевые духи контракта и их кармы</translation>
     </message>
     <message>
         <source>skills and supports</source>
@@ -8113,7 +8253,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>%1 battle Pactspirits with their Fates</source>
-        <translation type="unfinished">боевые духи контракта с их судьбами: %1</translation>
+        <translation type="unfinished">боевые духи контракта с их кармами: %1</translation>
     </message>
     <message>
         <source>skills</source>
@@ -12697,6 +12837,663 @@ This opens a public issue on GitHub with what you write below, the app&apos;s ve
     <message>
         <source>Later</source>
         <translation type="unfinished">Позже</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradeCard</name>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished">Применить</translation>
+    </message>
+    <message>
+        <source>The build changed since: find upgrades again</source>
+        <translation type="unfinished">Сборка с тех пор изменилась: найдите улучшения заново</translation>
+    </message>
+    <message>
+        <source>Makes these changes in one Undo step; replaced items stay in the inventory</source>
+        <translation type="unfinished">Вносит эти изменения одним шагом отмены; замененные предметы остаются в инвентаре</translation>
+    </message>
+    <message>
+        <source>Less defence</source>
+        <translation type="unfinished">Меньше защиты</translation>
+    </message>
+    <message>
+        <source>You lose %1</source>
+        <translation type="unfinished">Вы теряете: %1</translation>
+    </message>
+    <message>
+        <source>Materials</source>
+        <translation type="unfinished">Материалы</translation>
+    </message>
+    <message>
+        <source>You lose</source>
+        <translation type="unfinished">Вы теряете</translation>
+    </message>
+    <message>
+        <source>What one try takes, and how many it takes on average</source>
+        <translation type="unfinished">Что тратит одна попытка и сколько их нужно в среднем</translation>
+    </message>
+    <message>
+        <source>For your rules</source>
+        <translation type="unfinished">Для ваших правил</translation>
+    </message>
+    <message>
+        <source>Needs the set</source>
+        <translation type="unfinished">Нужен весь набор</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradeRulesPanel</name>
+    <message>
+        <source>Elemental Resistance</source>
+        <translation type="unfinished">Сопротивление стихиям</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">Макс. жизнь</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">Макс. энергощит</translation>
+    </message>
+    <message>
+        <source>Movement Speed</source>
+        <translation type="unfinished">Скорость движения</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">Физический</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">Огонь</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">Холод</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">Молния</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">Эрозия</translation>
+    </message>
+    <message>
+        <source>Every set must keep</source>
+        <translation type="unfinished">Каждый набор должен сохранять</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Очистить</translation>
+    </message>
+    <message>
+        <source>Takes every rule away</source>
+        <translation type="unfinished">Убирает все правила</translation>
+    </message>
+    <message>
+        <source>Can change</source>
+        <translation type="unfinished">Любое</translation>
+    </message>
+    <message>
+        <source>No lower than now</source>
+        <translation type="unfinished">Не ниже</translation>
+    </message>
+    <message>
+        <source>At the cap</source>
+        <translation type="unfinished">Максимум</translation>
+    </message>
+    <message>
+        <source>At most 5% lower</source>
+        <translation type="unfinished">До -5%</translation>
+    </message>
+    <message>
+        <source>At most 10% lower</source>
+        <translation type="unfinished">До -10%</translation>
+    </message>
+    <message>
+        <source>At most 20% lower</source>
+        <translation type="unfinished">До -20%</translation>
+    </message>
+    <message>
+        <source>Fire, Cold and Lightning, each.
+No lower than now: what you have now, up to its max, never drops.
+At the cap: each one is at its max, also one that is not yet. The max itself may drop with an item that raised it.</source>
+        <translation type="unfinished">Огонь, холод и молния, каждое отдельно.
+Не ниже: текущее значение (в пределах максимума) не уменьшается.
+Максимум: каждое на своем максимуме, даже если сейчас это не так. Сам максимум может снизиться вместе с предметом, который его повышал.</translation>
+    </message>
+    <message>
+        <source>No lower than now: what you have now, up to its max, never drops.
+At the cap: it is at its max, also when it is not yet.</source>
+        <translation type="unfinished">Не ниже: текущее значение (в пределах максимума) не уменьшается.
+Максимум: на своем максимуме, даже если сейчас это не так.</translation>
+    </message>
+    <message>
+        <source>Compared with the build as it is now</source>
+        <translation type="unfinished">По сравнению с текущей сборкой</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation type="unfinished">Любой</translation>
+    </message>
+    <message>
+        <source>The biggest single hit you survive, of every damage type, is at least this: a normal hit, as Max hit under the results shows it</source>
+        <translation type="unfinished">Самый сильный удар каждого вида урона, который вы переживете, не меньше этого: обычный удар, как в строке «Макс. удар» под результатами</translation>
+    </message>
+    <message>
+        <source>Minimum max hit</source>
+        <translation type="unfinished">Мин. макс. удар</translation>
+    </message>
+    <message>
+        <source>What may change</source>
+        <translation type="unfinished">Что можно менять</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">Аффиксы</translation>
+    </message>
+    <message>
+        <source>Crafts new affixes on your worn gear</source>
+        <translation type="unfinished">Создает новые аффиксы на надетом снаряжении</translation>
+    </message>
+    <message>
+        <source>Legendaries</source>
+        <translation type="unfinished">Легендарные предметы</translation>
+    </message>
+    <message>
+        <source>Puts legendaries in place of your worn gear</source>
+        <translation type="unfinished">Ставит легендарные предметы вместо надетого снаряжения</translation>
+    </message>
+    <message>
+        <source>Supports</source>
+        <translation type="unfinished">Поддержки</translation>
+    </message>
+    <message>
+        <source>Swaps supports on the main skill and the Full DPS skills</source>
+        <translation type="unfinished">Меняет поддержки основного навыка и навыков общего DPS</translation>
+    </message>
+    <message>
+        <source>Hero Memories</source>
+        <translation type="unfinished">Флешбэки героя</translation>
+    </message>
+    <message>
+        <source>Rolls other base stats and affixes on your worn memories. Their Memory Revival stays.</source>
+        <translation type="unfinished">Подбирает другие основные параметры и аффиксы на надетых флешбэках. Их Возвращение памяти остается.</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">Духи контракта</translation>
+    </message>
+    <message>
+        <source>Swaps Pactspirits, at the level and with the Fates of the one replaced, and the Fates and Kismets on them</source>
+        <translation type="unfinished">Меняет духов контракта (с уровнем и кармами заменяемого), а также кармы и судьбы на них</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">Таланты</translation>
+    </message>
+    <message>
+        <source>Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer.</source>
+        <translation type="unfinished">Переставляет очки талантов, меняет основные таланты и пробует другие профессии с тем же числом очков на каждой странице. Поиск длится дольше.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t craft over resistance affixes</source>
+        <translation type="unfinished">Не заменять аффиксы сопротивлений</translation>
+    </message>
+    <message>
+        <source>Leaves every affix with a resistance on it alone. A legendary can still replace the whole item.</source>
+        <translation type="unfinished">Не трогает аффиксы с сопротивлениями. Легендарный предмет все равно может заменить вещь целиком.</translation>
+    </message>
+    <message>
+        <source>Now %L1 (%2)</source>
+        <translation type="unfinished">Сейчас %L1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 at the cap</source>
+        <translation type="unfinished">%1: на максимуме</translation>
+    </message>
+    <message>
+        <source>%1 no lower</source>
+        <translation type="unfinished">%1: не ниже</translation>
+    </message>
+    <message>
+        <source>%1 at most %2% lower</source>
+        <translation type="unfinished">%1: ниже не более чем на %2%</translation>
+    </message>
+    <message>
+        <source>Max hit at least %L1</source>
+        <translation type="unfinished">Макс. удар не меньше %L1</translation>
+    </message>
+    <message>
+        <source>No new affixes</source>
+        <translation type="unfinished">Без новых аффиксов</translation>
+    </message>
+    <message>
+        <source>No new legendaries</source>
+        <translation type="unfinished">Без новых легендарных предметов</translation>
+    </message>
+    <message>
+        <source>No other supports</source>
+        <translation type="unfinished">Без других поддержек</translation>
+    </message>
+    <message>
+        <source>memories</source>
+        <translation type="unfinished">флешбэки</translation>
+    </message>
+    <message>
+        <source>talents</source>
+        <translation type="unfinished">таланты</translation>
+    </message>
+    <message>
+        <source>With %1</source>
+        <translation type="unfinished">Включая: %1</translation>
+    </message>
+    <message>
+        <source>Resistance affixes kept</source>
+        <translation type="unfinished">Аффиксы сопротивлений сохраняются</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradesPage</name>
+    <message>
+        <source>TLI Companion has no prices now</source>
+        <translation type="unfinished">на TLI Companion сейчас нет цен</translation>
+    </message>
+    <message>
+        <source>TLI Companion&apos;s reply had no prices</source>
+        <translation type="unfinished">в ответе TLI Companion нет цен</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">Макс. жизнь</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">Макс. энергощит</translation>
+    </message>
+    <message>
+        <source>%1 %2% to %3%%4</source>
+        <translation type="unfinished">%1: с %2% до %3%%4</translation>
+    </message>
+    <message>
+        <source> (still capped)</source>
+        <translation type="unfinished"> (все еще на максимуме)</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">Сопротивление огню</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">Сопротивление холоду</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">Сопротивление молнии</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>Upgrades</source>
+        <translation type="unfinished">Улучшения</translation>
+    </message>
+    <message>
+        <source>Stat weights</source>
+        <translation type="unfinished">Вес параметров</translation>
+    </message>
+    <message>
+        <source>DPS breakdown</source>
+        <translation type="unfinished">Состав DPS</translation>
+    </message>
+    <message>
+        <source>Finds the gear and support changes that raise your DPS most together.</source>
+        <translation type="unfinished">Ищет изменения снаряжения и поддержек, которые вместе сильнее всего повышают DPS.</translation>
+    </message>
+    <message>
+        <source>Find upgrades</source>
+        <translation type="unfinished">Найти улучшения</translation>
+    </message>
+    <message>
+        <source>Tries new affixes (the best tier the item can craft), uncorroded legendaries and other supports, all at the Default roll. It also finds changes that only pay off together.</source>
+        <translation type="unfinished">Пробует новые аффиксы (лучший ранг, доступный предмету), неиспорченные легендарные предметы и другие поддержки, все со значениями по умолчанию. Находит и изменения, выгодные только вместе.</translation>
+    </message>
+    <message>
+        <source>Up to </source>
+        <translation type="unfinished">До </translation>
+    </message>
+    <message>
+        <source> changes</source>
+        <translation type="unfinished"> изменений</translation>
+    </message>
+    <message>
+        <source> change</source>
+        <translation type="unfinished"> изменения</translation>
+    </message>
+    <message>
+        <source>The most changes in one set. More take longer to look for.</source>
+        <translation type="unfinished">Наибольшее число изменений в одном наборе. Чем больше, тем дольше поиск.</translation>
+    </message>
+    <message>
+        <source>What every set must keep, such as capped resistances, and what may change</source>
+        <translation type="unfinished">Что должен сохранять каждый набор, например сопротивления на максимуме, и что можно менять</translation>
+    </message>
+    <message>
+        <source>Keep parts of the build...</source>
+        <translation type="unfinished">Не менять части сборки...</translation>
+    </message>
+    <message>
+        <source>The items and skills to leave as they are</source>
+        <translation type="unfinished">Предметы и навыки, которые останутся как есть</translation>
+    </message>
+    <message>
+        <source>The rules changed. Find upgrades again to follow them.</source>
+        <translation type="unfinished">Правила изменились. Найдите улучшения заново, чтобы их учесть.</translation>
+    </message>
+    <message>
+        <source>Stopping...</source>
+        <translation type="unfinished">Остановка...</translation>
+    </message>
+    <message>
+        <source>Crafting cost</source>
+        <translation type="unfinished">Стоимость создания</translation>
+    </message>
+    <message>
+        <source>Shows what a set&apos;s new affixes cost to craft on average, in Flame Elementium. Gets ember prices from tlicompanion.com; nothing about you or your build is sent.</source>
+        <translation type="unfinished">Показывает среднюю стоимость создания новых аффиксов набора в FE. Цены на эмберы берутся с tlicompanion.com; о вас и вашей сборке ничего не отправляется.</translation>
+    </message>
+    <message>
+        <source>Budget: </source>
+        <translation type="unfinished">Бюджет: </translation>
+    </message>
+    <message>
+        <source> FE</source>
+        <translation type="unfinished"> FE</translation>
+    </message>
+    <message>
+        <source>Any budget</source>
+        <translation type="unfinished">Любой бюджет</translation>
+    </message>
+    <message>
+        <source>The most a set&apos;s affixes may cost to craft. Only crafted affixes have a price; other changes are not counted.</source>
+        <translation type="unfinished">Сколько самое большее может стоить создание аффиксов набора. Цена есть только у создаваемых аффиксов, другие изменения не учитываются.</translation>
+    </message>
+    <message>
+        <source>an ember has no price now</source>
+        <translation type="unfinished">у одного из эмберов сейчас нет цены</translation>
+    </message>
+    <message>
+        <source>Getting prices...</source>
+        <translation type="unfinished">Получение цен...</translation>
+    </message>
+    <message>
+        <source>No prices: %1.</source>
+        <translation type="unfinished">Нет цен: %1.</translation>
+    </message>
+    <message>
+        <source>not fetched yet</source>
+        <translation type="unfinished">еще не получены</translation>
+    </message>
+    <message>
+        <source>Prices: &lt;a style=&apos;color:%1&apos; href=&apos;https://tlicompanion.com&apos;&gt;tlicompanion.com&lt;/a&gt;</source>
+        <translation type="unfinished">Цены: &lt;a style=&apos;color:%1&apos; href=&apos;https://tlicompanion.com&apos;&gt;tlicompanion.com&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation type="unfinished">На %1</translation>
+    </message>
+    <message>
+        <source>d MMM hh:mm</source>
+        <translation type="unfinished">d MMM hh:mm</translation>
+    </message>
+    <message>
+        <source>; newer ones could not be fetched</source>
+        <translation type="unfinished">; более новые получить не удалось</translation>
+    </message>
+    <message>
+        <source>Costs are averages from the odds the game shows, so luck can change them a lot.</source>
+        <translation type="unfinished">Стоимость – среднее по шансам, которые показывает игра, поэтому удача может сильно ее изменить.</translation>
+    </message>
+    <message>
+        <source>%1 &amp;nbsp;× %2 tries</source>
+        <translation type="unfinished">%1 &amp;nbsp;× попыток: %2</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation type="unfinished">Рассчитать</translation>
+    </message>
+    <message>
+        <source>What each affix would add on its own. Write one per row:</source>
+        <translation type="unfinished">Что даст каждый аффикс сам по себе. По одному в строке, как в английской версии игры:</translation>
+    </message>
+    <message>
+        <source>Affix</source>
+        <translation type="unfinished">Аффикс</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation type="unfinished">Изменение</translation>
+    </message>
+    <message>
+        <source>How much DPS each part of the build holds up.</source>
+        <translation type="unfinished">Сколько DPS держится на каждой части сборки.</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation type="unfinished">Часть</translation>
+    </message>
+    <message>
+        <source>Kind</source>
+        <translation type="unfinished">Вид</translation>
+    </message>
+    <message>
+        <source>DPS without</source>
+        <translation type="unfinished">DPS без нее</translation>
+    </message>
+    <message>
+        <source>Worth</source>
+        <translation type="unfinished">Вклад</translation>
+    </message>
+    <message>
+        <source>The build changed. Calculate again.</source>
+        <translation type="unfinished">Сборка изменилась. Рассчитайте заново.</translation>
+    </message>
+    <message>
+        <source>The build changed. Find upgrades again to use these.</source>
+        <translation type="unfinished">Сборка изменилась. Найдите улучшения заново, чтобы их применить.</translation>
+    </message>
+    <message>
+        <source>Keep parts of the build (%1)...</source>
+        <translation type="unfinished">Не менять части сборки (%1)...</translation>
+    </message>
+    <message>
+        <source>1 part kept</source>
+        <translation type="unfinished">не меняется частей: 1</translation>
+    </message>
+    <message>
+        <source>%1 parts kept</source>
+        <translation type="unfinished">не меняется частей: %1</translation>
+    </message>
+    <message>
+        <source>Rules</source>
+        <translation type="unfinished">Правила</translation>
+    </message>
+    <message>
+        <source>Rules (%1)</source>
+        <translation type="unfinished">Правила (%1)</translation>
+    </message>
+    <message>
+        <source>Rules: %1</source>
+        <translation type="unfinished">Правила: %1</translation>
+    </message>
+    <message>
+        <source>Calculation failed: %1</source>
+        <translation type="unfinished">Ошибка расчета: %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Остановить</translation>
+    </message>
+    <message>
+        <source>There is nothing to change: no worn gear and no supports, or your rules leave nothing to change.</source>
+        <translation type="unfinished">Менять нечего: нет надетого снаряжения и поддержек, или правила не оставляют ничего для изменения.</translation>
+    </message>
+    <message>
+        <source>Trying %L1 changes together...</source>
+        <translation type="unfinished">Проверка сочетаний, изменений: %L1...</translation>
+    </message>
+    <message>
+        <source> Talent pages first.</source>
+        <translation type="unfinished"> Сначала страницы талантов.</translation>
+    </message>
+    <message>
+        <source>The build has no DPS to improve.</source>
+        <translation type="unfinished">У сборки нет DPS, который можно повысить.</translation>
+    </message>
+    <message>
+        <source>Nothing that adds DPS keeps your rules. Allow more changes, or loosen a rule.</source>
+        <translation type="unfinished">Ни одно изменение, повышающее DPS, не соблюдает ваши правила. Разрешите больше изменений или смягчите правило.</translation>
+    </message>
+    <message>
+        <source>No change that is allowed adds DPS.</source>
+        <translation type="unfinished">Ни одно разрешенное изменение не повышает DPS.</translation>
+    </message>
+    <message>
+        <source>DPS now: %1</source>
+        <translation type="unfinished">DPS сейчас: %1</translation>
+    </message>
+    <message>
+        <source>Tried %L1 builds in %2 s.</source>
+        <translation type="unfinished">Проверено сборок: %L1 за %2 с.</translation>
+    </message>
+    <message>
+        <source> · Stopped early</source>
+        <translation type="unfinished"> · Остановлено раньше</translation>
+    </message>
+    <message>
+        <source> · Affixes of 1 item left alone</source>
+        <translation type="unfinished"> · Аффиксы не тронуты, предметов: 1</translation>
+    </message>
+    <message>
+        <source> · Affixes of %1 items left alone</source>
+        <translation type="unfinished"> · Аффиксы не тронуты, предметов: %1</translation>
+    </message>
+    <message>
+        <source>Affixes not tried on %1: not made in the Crafter.</source>
+        <translation type="unfinished">Аффиксы не проверялись: %1. Эти предметы сделаны не в окне создания.</translation>
+    </message>
+    <message>
+        <source>Affixes left alone on %1: corroded gear cannot be crafted.</source>
+        <translation type="unfinished">Аффиксы не тронуты: %1. Испорченное снаряжение нельзя изменить созданием.</translation>
+    </message>
+    <message>
+        <source>Not tried, as their affixes are custom lines: %1.</source>
+        <translation type="unfinished">Не проверялись, так как их аффиксы введены вручную: %1.</translation>
+    </message>
+    <message>
+        <source>Calculating...</source>
+        <translation type="unfinished">Расчет...</translation>
+    </message>
+    <message>
+        <source>Not used</source>
+        <translation type="unfinished">Не используется</translation>
+    </message>
+    <message>
+        <source>The calculator does not read this affix (unsupported or no DPS effect).</source>
+        <translation type="unfinished">Калькулятор не учитывает этот аффикс (не поддерживается или не влияет на DPS).</translation>
+    </message>
+    <message>
+        <source>Needed</source>
+        <translation type="unfinished">Нужна</translation>
+    </message>
+    <message>
+        <source>Without it the main skill deals no damage.</source>
+        <translation type="unfinished">Без нее основной навык не наносит урона.</translation>
+    </message>
+    <message>
+        <source>Removing it changes DPS by %1.</source>
+        <translation type="unfinished">Без нее DPS изменится на %1.</translation>
+    </message>
+    <message>
+        <source>Replaces</source>
+        <translation type="unfinished">Заменяет</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Новое</translation>
+    </message>
+    <message>
+        <source>Gone</source>
+        <translation type="unfinished">Пропадает</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">DPS: %1</translation>
+    </message>
+    <message>
+        <source>No price for %1 of the changes.</source>
+        <translation type="unfinished">Нет цены у изменений: %1.</translation>
+    </message>
+    <message>
+        <source>To craft, on average:</source>
+        <translation type="unfinished">На создание в среднем:</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;No price&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Нет цены&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Only affixes crafted on gear have a price.</source>
+        <translation type="unfinished">Цена есть только у аффиксов, создаваемых на снаряжении.</translation>
+    </message>
+    <message>
+        <source>Empty now</source>
+        <translation type="unfinished">Сейчас пусто</translation>
+    </message>
+    <message>
+        <source>Replaces %1</source>
+        <translation type="unfinished">Заменяет: %1</translation>
+    </message>
+    <message>
+        <source>On its own: %1
+The set without it: %2</source>
+        <translation type="unfinished">Само по себе: %1
+Набор без него: %2</translation>
+    </message>
+    <message>
+        <source>Without it the set breaks a rule</source>
+        <translation type="unfinished">Без него набор нарушает правило</translation>
+    </message>
+    <message>
+        <source>No price</source>
+        <translation type="unfinished">Нет цены</translation>
+    </message>
+    <message>
+        <source>Talent page %1</source>
+        <translation type="unfinished">Страница талантов %1</translation>
+    </message>
+    <message>
+        <source>Green: more points</source>
+        <translation type="unfinished">Зеленый: больше очков</translation>
+    </message>
+    <message>
+        <source>Red: fewer points</source>
+        <translation type="unfinished">Красный: меньше очков</translation>
+    </message>
+    <message>
+        <source>Base Trait slot</source>
+        <translation type="unfinished">Ячейка основной характеристики</translation>
     </message>
 </context>
 </TS>

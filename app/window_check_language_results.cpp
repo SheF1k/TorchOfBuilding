@@ -10,20 +10,27 @@
 #include "GearView.h"
 #include "HeroEditor.h"
 #include "PactEditor.h"
+#include "SkillCard.h"
 #include "SlateEditor.h"
 #include "TalentEditor.h"
+#include "UpgradeCard.h"
+#include "UpgradesPage.h"
 
 #include <nlohmann/json.hpp>
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QEnterEvent>
 #include <QLabel>
 #include <QPointer>
+#include <QPushButton>
 #include <QTabWidget>
 #include <QTextEdit>
 #include <QScrollBar>
+#include <QSpinBox>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
@@ -161,6 +168,69 @@ void checkTree(MainWindow& w, const QString& tree, const QString& what, int leas
           QString("%1's %2 rows over %3 skills: %4 in English").arg(what).arg(seen.size()).arg(skill->count()).arg(left.size()));
 }
 
+// The cards of the changes the shown sets make, and what is in English on them.
+void lookAtChanges(UpgradesPage& page, std::set<QString>& left, int& cards, const QString& shots) {
+    for (UpgradeCard* c : page.findChildren<UpgradeCard*>()) {
+        if (!c->isVisible()) continue;
+        for (QWidget* w : c->findChildren<QWidget*>()) {
+            if (!w->property("upgradeChangeIndex").isValid() || !w->isVisible()) continue;
+            const QPointF at(2, 2);
+            QEnterEvent enter(at, at, w->mapToGlobal(at));
+            QApplication::sendEvent(w, &enter);
+            for (QWidget* top : QApplication::topLevelWidgets()) {
+                if (!top->isVisible() || !(top->inherits("ItemCardPopup") || top == SkillCard::instance())) continue;
+                if (++cards % 6 == 1) save(*top, shots, QString("upgrade_card_%1").arg(cards));
+                for (const QString& t : textsIn(*top, true))
+                    if (english(t)) left.insert(t);
+            }
+            QEvent leave(QEvent::Leave);
+            QApplication::sendEvent(w, &leave);
+            SkillCard::hideNow();
+        }
+    }
+}
+
+// Upgrades: its rules, the sets of each kind of change with their cards, the stat weights and the parts.
+void checkUpgrades(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
+    auto* page = w.findChild<UpgradesPage*>();
+    auto* find = page ? page->findChild<QPushButton*>("findUpgrades") : nullptr;
+    auto* rules = page ? page->findChild<QToolButton*>("upgradeRulesButton") : nullptr;
+    check(page && find && rules, "the Upgrades tab is there");
+    if (!page || !find || !rules) return;
+    showResult(w, page);
+    checkPage(*page, "Upgrades before a search", check, false, 40);
+    rules->click();
+    page->findChild<QSpinBox*>("ruleMaxHit")->setValue(1);
+    for (const char* name : {"ruleElemental", "ruleLife"}) page->findChild<QComboBox*>(name)->setCurrentIndex(1);
+    checkPage(*page, "its rules", check, false, 40);
+    save(w, shots, "upgrades_rules");
+    page->findChild<QPushButton*>("clearUpgradeRules")->click();
+    std::set<QString> left;
+    int cards = 0;
+    const std::vector<std::vector<const char*>> kinds = {{"ruleAffixes", "ruleLegendaries", "ruleSupports"}, {"ruleMemories"}, {"rulePacts"}, {"ruleTalents"}};
+    for (std::size_t k = 0; k < kinds.size(); ++k) {   // each kind by itself
+        for (std::size_t o = 0; o < kinds.size(); ++o)
+            for (const char* name : kinds[o]) page->findChild<QCheckBox*>(name)->setChecked(o == k);
+        find->click();
+        page->waitForTest();
+        windowcheck::wait(50);
+        checkPage(*page, QString("the sets of kind %1").arg(k + 1), check, false, 50);
+        save(w, shots, QString("upgrades_%1").arg(k + 1));
+        lookAtChanges(*page, left, cards, shots);
+    }
+    page->findChild<QPushButton*>("clearUpgradeRules")->click();
+    for (const QString& t : left) lines << "     in English: " + t;
+    check(cards > 8 && left.empty(), QString("the %1 cards of changes: %2 texts in English").arg(cards).arg(left.size()));
+    page->calculate();
+    page->waitForTest();
+    checkPage(*page, "the stat weights and the parts", check, false, 60);
+    auto* tabs = page->findChild<QTabWidget*>("upgradeTabs");
+    for (int i : {1, 2, 0}) {
+        tabs->setCurrentIndex(i);
+        if (i > 0) save(w, shots, QString("upgrades_tab%1").arg(i));
+    }
+}
+
 } // namespace
 
 void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList& lines) {
@@ -171,4 +241,5 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     checkNotes(w, check, shots);
     checkTree(w, "sheetTree", "the Sheet", 200, 0, check, lines, shots);
     checkTree(w, "calcsTree", "Calcs", 40, 0, check, lines, shots);
+    checkUpgrades(w, check, lines, shots);
 }

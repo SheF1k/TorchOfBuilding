@@ -90,12 +90,12 @@ QWidget* UpgradeCard::head(const Content& content) {
         cost->setToolTip(content.costTip);
         h->addWidget(cost);
     }
-    auto* apply = new QPushButton("Apply");
+    auto* apply = new QPushButton(tr("Apply"));
     apply->setObjectName("applyUpgrade");
     apply->setEnabled(!content.stale);
     apply->setCursor(Qt::ArrowCursor);
-    apply->setToolTip(content.stale ? "The build changed since: find upgrades again"
-                                    : "Makes these changes in one Undo step; replaced items stay in the inventory");
+    apply->setToolTip(content.stale ? tr("The build changed since: find upgrades again")
+                                    : tr("Makes these changes in one Undo step; replaced items stay in the inventory"));
     connect(apply, &QPushButton::clicked, this, &UpgradeCard::applied);
     h->addWidget(apply);
     return box;
@@ -132,8 +132,8 @@ QWidget* UpgradeCard::summary(const Content& content) {
     h->addSpacing(4);
     h->addWidget(elidedLabel(titles.join("  ·  ")), 1);
     if (!content.losses.isEmpty()) {
-        auto* loss = coloured(new QLabel("Less defence"), theme::current().loss);
-        loss->setToolTip("You lose " + content.losses);
+        auto* loss = coloured(new QLabel(tr("Less defence")), theme::current().loss);
+        loss->setToolTip(tr("You lose %1").arg(content.losses));
         h->addWidget(loss);
     }
     return box;
@@ -166,9 +166,9 @@ QWidget* UpgradeCard::rows(const Content& content) {
     if (!content.materials.isEmpty()) {
         auto* l = new QLabel(content.materials);
         l->setToolTip(content.costTip);
-        add("Materials", l);
+        add(tr("Materials"), l);
     }
-    if (!content.losses.isEmpty()) add("You lose", coloured(new QLabel(content.losses), t.loss));
+    if (!content.losses.isEmpty()) add(tr("You lose"), coloured(new QLabel(content.losses), t.loss));
     v->addLayout(foot);
     return box;
 }
@@ -221,7 +221,7 @@ QWidget* UpgradeCard::row(const Change& change, int index) {
     if (!change.craft.isEmpty()) {
         auto* craft = coloured(new QLabel(change.craft), t.muted);
         craft->setObjectName("upgradeTries");
-        craft->setToolTip("What one try takes, and how many it takes on average");
+        craft->setToolTip(tr("What one try takes, and how many it takes on average"));
         text->addWidget(craft);
     }
     h->addLayout(text, 1);
@@ -229,7 +229,7 @@ QWidget* UpgradeCard::row(const Change& change, int index) {
     numbers->setSpacing(1);
     if (!change.gain.isEmpty()) {
         const QColor colour = change.forRules ? t.muted : change.needsRest ? t.gold : change.alone > 0.0 ? t.gain : t.loss;
-        auto* l = rightText(change.forRules ? "For your rules" : change.needsRest ? "Needs the set" : change.gain, theme::readable(colour, t.panel));
+        auto* l = rightText(change.forRules ? tr("For your rules") : change.needsRest ? tr("Needs the set") : change.gain, theme::readable(colour, t.panel));
         l->setToolTip(change.gainTip);
         numbers->addWidget(l);
     }

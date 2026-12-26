@@ -6297,6 +6297,146 @@
         <source>Ash explosion</source>
         <translation type="unfinished">余烬爆炸</translation>
     </message>
+    <message>
+        <source>%1 prefix, %2</source>
+        <translation type="unfinished">%1前缀，%2</translation>
+    </message>
+    <message>
+        <source>%1 suffix, %2</source>
+        <translation type="unfinished">%1后缀，%2</translation>
+    </message>
+    <message>
+        <source>Support of %1</source>
+        <translation type="unfinished">%1的辅助技能</translation>
+    </message>
+    <message>
+        <source>Supports of %1</source>
+        <translation type="unfinished">%1的辅助技能</translation>
+    </message>
+    <message>
+        <source>Base Trait memory</source>
+        <translation type="unfinished">基础特性追忆</translation>
+    </message>
+    <message>
+        <source>%1 base stat</source>
+        <translation type="unfinished">%1基础属性</translation>
+    </message>
+    <message>
+        <source>%1 base stat, %2</source>
+        <translation type="unfinished">%1基础属性，%2</translation>
+    </message>
+    <message>
+        <source>%1 fixed affix</source>
+        <translation type="unfinished">%1固有词缀</translation>
+    </message>
+    <message>
+        <source>%1 fixed affix, %2</source>
+        <translation type="unfinished">%1固有词缀，%2</translation>
+    </message>
+    <message>
+        <source>%1 random affix</source>
+        <translation type="unfinished">%1随机词缀</translation>
+    </message>
+    <message>
+        <source>%1 random affix, %2</source>
+        <translation type="unfinished">%1随机词缀，%2</translation>
+    </message>
+    <message>
+        <source>Pactspirit, level %1</source>
+        <translation type="unfinished">契灵，等级 %1</translation>
+    </message>
+    <message>
+        <source>%1 micro node %2</source>
+        <translation type="unfinished">%1的小型节点 %2</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2</source>
+        <translation type="unfinished">%1的中型节点 %2</translation>
+    </message>
+    <message>
+        <source>%1 extra micro slot</source>
+        <translation type="unfinished">%1的额外小型槽位</translation>
+    </message>
+    <message>
+        <source>%1 extra medium slot</source>
+        <translation type="unfinished">%1的额外中型槽位</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation type="unfinished">%1和%2</translation>
+    </message>
+    <message>
+        <source>Core talent of %1</source>
+        <translation type="unfinished">%1的核心天赋</translation>
+    </message>
+    <message>
+        <source>Talent page %1</source>
+        <translation type="unfinished">天赋页 %1</translation>
+    </message>
+    <message>
+        <source>Talent page %1: %2</source>
+        <translation type="unfinished">天赋页 %1：%2</translation>
+    </message>
+    <message>
+        <source>Rearranged %1</source>
+        <translation type="unfinished">重新分配的%1</translation>
+    </message>
+    <message>
+        <source>%1 point moved</source>
+        <translation type="unfinished">移动 %1 点</translation>
+    </message>
+    <message>
+        <source>%1 points moved</source>
+        <translation type="unfinished">移动 %1 点</translation>
+    </message>
+    <message>
+        <source>Core talents</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>the current tree</source>
+        <translation type="unfinished">当前天赋树</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Talent page</source>
+        <translation type="unfinished">天赋页</translation>
+    </message>
+    <message>
+        <source>Kismet</source>
+        <translation type="unfinished">天命</translation>
+    </message>
+    <message>
+        <source>Dual Kismet</source>
+        <translation type="unfinished">双生天命</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2 and %3 medium node %4</source>
+        <translation type="unfinished">%1的中型节点 %2 和%3的中型节点 %4</translation>
+    </message>
+    <message>
+        <source>%1 micro node %2 and %3 micro node %4</source>
+        <translation type="unfinished">%1的小型节点 %2 和%3的小型节点 %4</translation>
+    </message>
+    <message>
+        <source>%1 medium node %2 and %3 extra medium slot</source>
+        <translation type="unfinished">%1的中型节点 %2 和%3的额外中型槽位</translation>
+    </message>
+    <message>
+        <source>%1 extra medium slot and %2 medium node %3</source>
+        <translation type="unfinished">%1的额外中型槽位和%2的中型节点 %3</translation>
+    </message>
+    <message>
+        <source>Critical Strike Rating</source>
+        <translation type="unfinished">暴击值</translation>
+    </message>
+    <message>
+        <source>Elemental Resistance Penetration</source>
+        <translation type="unfinished">元素抗性穿透</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -8073,7 +8213,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>battle Pactspirits and their Fates</source>
-        <translation type="unfinished">出战契灵及其命运</translation>
+        <translation type="unfinished">出战契灵及其宿命</translation>
     </message>
     <message>
         <source>skills and supports</source>
@@ -8113,7 +8253,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>%1 battle Pactspirits with their Fates</source>
-        <translation type="unfinished">%1 个出战契灵及其命运</translation>
+        <translation type="unfinished">%1 个出战契灵及其宿命</translation>
     </message>
     <message>
         <source>skills</source>
@@ -12697,6 +12837,663 @@ This opens a public issue on GitHub with what you write below, the app&apos;s ve
     <message>
         <source>Later</source>
         <translation type="unfinished">稍后</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradeCard</name>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished">应用</translation>
+    </message>
+    <message>
+        <source>The build changed since: find upgrades again</source>
+        <translation type="unfinished">此后构筑已更改：请重新寻找提升</translation>
+    </message>
+    <message>
+        <source>Makes these changes in one Undo step; replaced items stay in the inventory</source>
+        <translation type="unfinished">一次性应用这些更改（可一步撤销）；被替换的装备留在背包中</translation>
+    </message>
+    <message>
+        <source>Less defence</source>
+        <translation type="unfinished">防御降低</translation>
+    </message>
+    <message>
+        <source>You lose %1</source>
+        <translation type="unfinished">你会失去：%1</translation>
+    </message>
+    <message>
+        <source>Materials</source>
+        <translation type="unfinished">材料</translation>
+    </message>
+    <message>
+        <source>You lose</source>
+        <translation type="unfinished">你会失去</translation>
+    </message>
+    <message>
+        <source>What one try takes, and how many it takes on average</source>
+        <translation type="unfinished">每次尝试的消耗，以及平均所需次数</translation>
+    </message>
+    <message>
+        <source>For your rules</source>
+        <translation type="unfinished">为满足规则</translation>
+    </message>
+    <message>
+        <source>Needs the set</source>
+        <translation type="unfinished">需要整组</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradeRulesPanel</name>
+    <message>
+        <source>Elemental Resistance</source>
+        <translation type="unfinished">元素抗性</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">腐蚀抗性</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">最大生命</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">最大护盾</translation>
+    </message>
+    <message>
+        <source>Movement Speed</source>
+        <translation type="unfinished">移动速度</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">物理</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">火焰</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">冰冷</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">闪电</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">腐蚀</translation>
+    </message>
+    <message>
+        <source>Every set must keep</source>
+        <translation type="unfinished">每组更改必须保持</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">清除</translation>
+    </message>
+    <message>
+        <source>Takes every rule away</source>
+        <translation type="unfinished">移除所有规则</translation>
+    </message>
+    <message>
+        <source>Can change</source>
+        <translation type="unfinished">可以改变</translation>
+    </message>
+    <message>
+        <source>No lower than now</source>
+        <translation type="unfinished">不低于当前</translation>
+    </message>
+    <message>
+        <source>At the cap</source>
+        <translation type="unfinished">达到上限</translation>
+    </message>
+    <message>
+        <source>At most 5% lower</source>
+        <translation type="unfinished">最多降低 5%</translation>
+    </message>
+    <message>
+        <source>At most 10% lower</source>
+        <translation type="unfinished">最多降低 10%</translation>
+    </message>
+    <message>
+        <source>At most 20% lower</source>
+        <translation type="unfinished">最多降低 20%</translation>
+    </message>
+    <message>
+        <source>Fire, Cold and Lightning, each.
+No lower than now: what you have now, up to its max, never drops.
+At the cap: each one is at its max, also one that is not yet. The max itself may drop with an item that raised it.</source>
+        <translation type="unfinished">火焰、冰冷和闪电抗性，分别计算。
+不低于当前：你当前的抗性（以上限为准）不会降低。
+达到上限：每种抗性都达到上限，包括目前未达到的。若替换了提高上限的装备，上限本身可能降低。</translation>
+    </message>
+    <message>
+        <source>No lower than now: what you have now, up to its max, never drops.
+At the cap: it is at its max, also when it is not yet.</source>
+        <translation type="unfinished">不低于当前：你当前的抗性（以上限为准）不会降低。
+达到上限：达到其上限，即使目前未达到。</translation>
+    </message>
+    <message>
+        <source>Compared with the build as it is now</source>
+        <translation type="unfinished">与当前构筑相比</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation type="unfinished">不限</translation>
+    </message>
+    <message>
+        <source>The biggest single hit you survive, of every damage type, is at least this: a normal hit, as Max hit under the results shows it</source>
+        <translation type="unfinished">你能承受的每种伤害类型的最大单次击中至少为此值：普通击中，与结果下方的“最大承伤”相同</translation>
+    </message>
+    <message>
+        <source>Minimum max hit</source>
+        <translation type="unfinished">最低最大承伤</translation>
+    </message>
+    <message>
+        <source>What may change</source>
+        <translation type="unfinished">哪些可以更改</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">词缀</translation>
+    </message>
+    <message>
+        <source>Crafts new affixes on your worn gear</source>
+        <translation type="unfinished">在你穿戴的装备上打造新词缀</translation>
+    </message>
+    <message>
+        <source>Legendaries</source>
+        <translation type="unfinished">传奇装备</translation>
+    </message>
+    <message>
+        <source>Puts legendaries in place of your worn gear</source>
+        <translation type="unfinished">用传奇装备替换你穿戴的装备</translation>
+    </message>
+    <message>
+        <source>Supports</source>
+        <translation type="unfinished">辅助技能</translation>
+    </message>
+    <message>
+        <source>Swaps supports on the main skill and the Full DPS skills</source>
+        <translation type="unfinished">更换主技能和计入总 DPS 的技能的辅助技能</translation>
+    </message>
+    <message>
+        <source>Hero Memories</source>
+        <translation type="unfinished">英雄追忆</translation>
+    </message>
+    <message>
+        <source>Rolls other base stats and affixes on your worn memories. Their Memory Revival stays.</source>
+        <translation type="unfinished">为你装备的追忆更换基础属性和词缀。追忆复苏保持不变。</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>Swaps Pactspirits, at the level and with the Fates of the one replaced, and the Fates and Kismets on them</source>
+        <translation type="unfinished">更换契灵（沿用被替换契灵的等级和宿命），以及契灵上的宿命和天命</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer.</source>
+        <translation type="unfinished">重新分配天赋点、更换核心天赋并尝试其他职业，每页点数不变。寻找所需时间更长。</translation>
+    </message>
+    <message>
+        <source>Don&apos;t craft over resistance affixes</source>
+        <translation type="unfinished">不覆盖抗性词缀</translation>
+    </message>
+    <message>
+        <source>Leaves every affix with a resistance on it alone. A legendary can still replace the whole item.</source>
+        <translation type="unfinished">不更改任何带抗性的词缀。传奇装备仍可替换整件装备。</translation>
+    </message>
+    <message>
+        <source>Now %L1 (%2)</source>
+        <translation type="unfinished">当前 %L1（%2）</translation>
+    </message>
+    <message>
+        <source>%1 at the cap</source>
+        <translation type="unfinished">%1达到上限</translation>
+    </message>
+    <message>
+        <source>%1 no lower</source>
+        <translation type="unfinished">%1不降低</translation>
+    </message>
+    <message>
+        <source>%1 at most %2% lower</source>
+        <translation type="unfinished">%1最多降低 %2%</translation>
+    </message>
+    <message>
+        <source>Max hit at least %L1</source>
+        <translation type="unfinished">最大承伤至少 %L1</translation>
+    </message>
+    <message>
+        <source>No new affixes</source>
+        <translation type="unfinished">不使用新词缀</translation>
+    </message>
+    <message>
+        <source>No new legendaries</source>
+        <translation type="unfinished">不使用新传奇装备</translation>
+    </message>
+    <message>
+        <source>No other supports</source>
+        <translation type="unfinished">不更换辅助技能</translation>
+    </message>
+    <message>
+        <source>memories</source>
+        <translation type="unfinished">追忆</translation>
+    </message>
+    <message>
+        <source>talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>With %1</source>
+        <translation type="unfinished">包括%1</translation>
+    </message>
+    <message>
+        <source>Resistance affixes kept</source>
+        <translation type="unfinished">保留抗性词缀</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradesPage</name>
+    <message>
+        <source>TLI Companion has no prices now</source>
+        <translation type="unfinished">TLI Companion 目前没有价格</translation>
+    </message>
+    <message>
+        <source>TLI Companion&apos;s reply had no prices</source>
+        <translation type="unfinished">TLI Companion 的回复中没有价格</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">最大生命</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">最大护盾</translation>
+    </message>
+    <message>
+        <source>%1 %2% to %3%%4</source>
+        <translation type="unfinished">%1从 %2% 降至 %3%%4</translation>
+    </message>
+    <message>
+        <source> (still capped)</source>
+        <translation type="unfinished">（仍为上限）</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">火焰抗性</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">冰冷抗性</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">闪电抗性</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">腐蚀抗性</translation>
+    </message>
+    <message>
+        <source>Upgrades</source>
+        <translation type="unfinished">提升</translation>
+    </message>
+    <message>
+        <source>Stat weights</source>
+        <translation type="unfinished">属性权重</translation>
+    </message>
+    <message>
+        <source>DPS breakdown</source>
+        <translation type="unfinished">DPS 构成</translation>
+    </message>
+    <message>
+        <source>Finds the gear and support changes that raise your DPS most together.</source>
+        <translation type="unfinished">寻找组合起来最能提高 DPS 的装备和辅助技能更改。</translation>
+    </message>
+    <message>
+        <source>Find upgrades</source>
+        <translation type="unfinished">寻找提升</translation>
+    </message>
+    <message>
+        <source>Tries new affixes (the best tier the item can craft), uncorroded legendaries and other supports, all at the Default roll. It also finds changes that only pay off together.</source>
+        <translation type="unfinished">尝试新词缀（该装备可打造的最高阶）、未侵蚀的传奇装备和其他辅助技能，均按默认数值计算。也会找出只有组合起来才有收益的更改。</translation>
+    </message>
+    <message>
+        <source>Up to </source>
+        <translation type="unfinished">最多 </translation>
+    </message>
+    <message>
+        <source> changes</source>
+        <translation type="unfinished"> 处更改</translation>
+    </message>
+    <message>
+        <source> change</source>
+        <translation type="unfinished"> 处更改</translation>
+    </message>
+    <message>
+        <source>The most changes in one set. More take longer to look for.</source>
+        <translation type="unfinished">一组中最多的更改数。越多，寻找所需时间越长。</translation>
+    </message>
+    <message>
+        <source>What every set must keep, such as capped resistances, and what may change</source>
+        <translation type="unfinished">每组更改必须保持的条件（如抗性达到上限），以及哪些可以更改</translation>
+    </message>
+    <message>
+        <source>Keep parts of the build...</source>
+        <translation type="unfinished">保留构筑的部分...</translation>
+    </message>
+    <message>
+        <source>The items and skills to leave as they are</source>
+        <translation type="unfinished">保持不变的装备和技能</translation>
+    </message>
+    <message>
+        <source>The rules changed. Find upgrades again to follow them.</source>
+        <translation type="unfinished">规则已更改。请重新寻找提升以遵循新规则。</translation>
+    </message>
+    <message>
+        <source>Stopping...</source>
+        <translation type="unfinished">正在停止...</translation>
+    </message>
+    <message>
+        <source>Crafting cost</source>
+        <translation type="unfinished">打造成本</translation>
+    </message>
+    <message>
+        <source>Shows what a set&apos;s new affixes cost to craft on average, in Flame Elementium. Gets ember prices from tlicompanion.com; nothing about you or your build is sent.</source>
+        <translation type="unfinished">显示一组更改中新词缀的平均打造成本，以 FE（初火源质）计。灰烬价格取自 tlicompanion.com；不会发送任何关于你或你构筑的信息。</translation>
+    </message>
+    <message>
+        <source>Budget: </source>
+        <translation type="unfinished">预算：</translation>
+    </message>
+    <message>
+        <source> FE</source>
+        <translation type="unfinished"> FE</translation>
+    </message>
+    <message>
+        <source>Any budget</source>
+        <translation type="unfinished">预算不限</translation>
+    </message>
+    <message>
+        <source>The most a set&apos;s affixes may cost to craft. Only crafted affixes have a price; other changes are not counted.</source>
+        <translation type="unfinished">一组更改中词缀的最高打造成本。只有打造的词缀有价格，其他更改不计入。</translation>
+    </message>
+    <message>
+        <source>an ember has no price now</source>
+        <translation type="unfinished">某种灰烬目前没有价格</translation>
+    </message>
+    <message>
+        <source>Getting prices...</source>
+        <translation type="unfinished">正在获取价格...</translation>
+    </message>
+    <message>
+        <source>No prices: %1.</source>
+        <translation type="unfinished">没有价格：%1。</translation>
+    </message>
+    <message>
+        <source>not fetched yet</source>
+        <translation type="unfinished">尚未获取</translation>
+    </message>
+    <message>
+        <source>Prices: &lt;a style=&apos;color:%1&apos; href=&apos;https://tlicompanion.com&apos;&gt;tlicompanion.com&lt;/a&gt;</source>
+        <translation type="unfinished">价格来源：&lt;a style=&apos;color:%1&apos; href=&apos;https://tlicompanion.com&apos;&gt;tlicompanion.com&lt;/a&gt;</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation type="unfinished">更新于 %1</translation>
+    </message>
+    <message>
+        <source>d MMM hh:mm</source>
+        <translation type="unfinished">M月d日 hh:mm</translation>
+    </message>
+    <message>
+        <source>; newer ones could not be fetched</source>
+        <translation type="unfinished">；未能获取更新的价格</translation>
+    </message>
+    <message>
+        <source>Costs are averages from the odds the game shows, so luck can change them a lot.</source>
+        <translation type="unfinished">成本是按游戏显示的几率计算的平均值，运气会造成很大差别。</translation>
+    </message>
+    <message>
+        <source>%1 &amp;nbsp;× %2 tries</source>
+        <translation type="unfinished">%1 &amp;nbsp;× %2 次尝试</translation>
+    </message>
+    <message>
+        <source>Calculate</source>
+        <translation type="unfinished">计算</translation>
+    </message>
+    <message>
+        <source>What each affix would add on its own. Write one per row:</source>
+        <translation type="unfinished">每条词缀单独能带来的提升。每行一条，用英文版游戏内的写法：</translation>
+    </message>
+    <message>
+        <source>Affix</source>
+        <translation type="unfinished">词缀</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation type="unfinished">变化</translation>
+    </message>
+    <message>
+        <source>How much DPS each part of the build holds up.</source>
+        <translation type="unfinished">构筑的每个部分支撑了多少 DPS。</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation type="unfinished">部分</translation>
+    </message>
+    <message>
+        <source>Kind</source>
+        <translation type="unfinished">类别</translation>
+    </message>
+    <message>
+        <source>DPS without</source>
+        <translation type="unfinished">去掉后的 DPS</translation>
+    </message>
+    <message>
+        <source>Worth</source>
+        <translation type="unfinished">价值</translation>
+    </message>
+    <message>
+        <source>The build changed. Calculate again.</source>
+        <translation type="unfinished">构筑已更改。请重新计算。</translation>
+    </message>
+    <message>
+        <source>The build changed. Find upgrades again to use these.</source>
+        <translation type="unfinished">构筑已更改。请重新寻找提升后再使用。</translation>
+    </message>
+    <message>
+        <source>Keep parts of the build (%1)...</source>
+        <translation type="unfinished">保留构筑的部分（%1）...</translation>
+    </message>
+    <message>
+        <source>1 part kept</source>
+        <translation type="unfinished">保留 1 个部分</translation>
+    </message>
+    <message>
+        <source>%1 parts kept</source>
+        <translation type="unfinished">保留 %1 个部分</translation>
+    </message>
+    <message>
+        <source>Rules</source>
+        <translation type="unfinished">规则</translation>
+    </message>
+    <message>
+        <source>Rules (%1)</source>
+        <translation type="unfinished">规则（%1）</translation>
+    </message>
+    <message>
+        <source>Rules: %1</source>
+        <translation type="unfinished">规则：%1</translation>
+    </message>
+    <message>
+        <source>Calculation failed: %1</source>
+        <translation type="unfinished">计算失败：%1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">停止</translation>
+    </message>
+    <message>
+        <source>There is nothing to change: no worn gear and no supports, or your rules leave nothing to change.</source>
+        <translation type="unfinished">没有可更改的内容：没有穿戴装备和辅助技能，或规则不允许任何更改。</translation>
+    </message>
+    <message>
+        <source>Trying %L1 changes together...</source>
+        <translation type="unfinished">正在组合尝试 %L1 处更改...</translation>
+    </message>
+    <message>
+        <source> Talent pages first.</source>
+        <translation type="unfinished">先处理天赋页。</translation>
+    </message>
+    <message>
+        <source>The build has no DPS to improve.</source>
+        <translation type="unfinished">该构筑没有可提高的 DPS。</translation>
+    </message>
+    <message>
+        <source>Nothing that adds DPS keeps your rules. Allow more changes, or loosen a rule.</source>
+        <translation type="unfinished">没有既能提高 DPS 又符合规则的更改。请允许更多更改，或放宽规则。</translation>
+    </message>
+    <message>
+        <source>No change that is allowed adds DPS.</source>
+        <translation type="unfinished">允许的更改都不能提高 DPS。</translation>
+    </message>
+    <message>
+        <source>DPS now: %1</source>
+        <translation type="unfinished">当前 DPS：%1</translation>
+    </message>
+    <message>
+        <source>Tried %L1 builds in %2 s.</source>
+        <translation type="unfinished">在 %2 秒内尝试了 %L1 个构筑。</translation>
+    </message>
+    <message>
+        <source> · Stopped early</source>
+        <translation type="unfinished"> · 提前停止</translation>
+    </message>
+    <message>
+        <source> · Affixes of 1 item left alone</source>
+        <translation type="unfinished"> · 1 件装备的词缀未更改</translation>
+    </message>
+    <message>
+        <source> · Affixes of %1 items left alone</source>
+        <translation type="unfinished"> · %1 件装备的词缀未更改</translation>
+    </message>
+    <message>
+        <source>Affixes not tried on %1: not made in the Crafter.</source>
+        <translation type="unfinished">未尝试以下装备的词缀：%1。它们不是在打造窗口中制作的。</translation>
+    </message>
+    <message>
+        <source>Affixes left alone on %1: corroded gear cannot be crafted.</source>
+        <translation type="unfinished">以下装备的词缀未更改：%1。已侵蚀的装备无法打造。</translation>
+    </message>
+    <message>
+        <source>Not tried, as their affixes are custom lines: %1.</source>
+        <translation type="unfinished">以下部分使用自定义词缀，未尝试：%1。</translation>
+    </message>
+    <message>
+        <source>Calculating...</source>
+        <translation type="unfinished">正在计算...</translation>
+    </message>
+    <message>
+        <source>Not used</source>
+        <translation type="unfinished">未使用</translation>
+    </message>
+    <message>
+        <source>The calculator does not read this affix (unsupported or no DPS effect).</source>
+        <translation type="unfinished">计算器无法读取该词缀（不支持或不影响 DPS）。</translation>
+    </message>
+    <message>
+        <source>Needed</source>
+        <translation type="unfinished">必需</translation>
+    </message>
+    <message>
+        <source>Without it the main skill deals no damage.</source>
+        <translation type="unfinished">没有它，主技能不造成伤害。</translation>
+    </message>
+    <message>
+        <source>Removing it changes DPS by %1.</source>
+        <translation type="unfinished">移除它会使 DPS 变化 %1。</translation>
+    </message>
+    <message>
+        <source>Replaces</source>
+        <translation type="unfinished">替换</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">新增</translation>
+    </message>
+    <message>
+        <source>Gone</source>
+        <translation type="unfinished">移除</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">%1 DPS</translation>
+    </message>
+    <message>
+        <source>No price for %1 of the changes.</source>
+        <translation type="unfinished">其中 %1 处更改没有价格。</translation>
+    </message>
+    <message>
+        <source>To craft, on average:</source>
+        <translation type="unfinished">平均打造消耗：</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&apos;color:%1&apos;&gt;No price&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;没有价格&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source>Only affixes crafted on gear have a price.</source>
+        <translation type="unfinished">只有在装备上打造的词缀有价格。</translation>
+    </message>
+    <message>
+        <source>Empty now</source>
+        <translation type="unfinished">当前为空</translation>
+    </message>
+    <message>
+        <source>Replaces %1</source>
+        <translation type="unfinished">替换 %1</translation>
+    </message>
+    <message>
+        <source>On its own: %1
+The set without it: %2</source>
+        <translation type="unfinished">单独使用：%1
+整组去掉它：%2</translation>
+    </message>
+    <message>
+        <source>Without it the set breaks a rule</source>
+        <translation type="unfinished">没有它，该组会违反规则</translation>
+    </message>
+    <message>
+        <source>No price</source>
+        <translation type="unfinished">没有价格</translation>
+    </message>
+    <message>
+        <source>Talent page %1</source>
+        <translation type="unfinished">天赋页 %1</translation>
+    </message>
+    <message>
+        <source>Green: more points</source>
+        <translation type="unfinished">绿色：增加点数</translation>
+    </message>
+    <message>
+        <source>Red: fewer points</source>
+        <translation type="unfinished">红色：减少点数</translation>
+    </message>
+    <message>
+        <source>Base Trait slot</source>
+        <translation type="unfinished">基础特性槽位</translation>
     </message>
 </context>
 </TS>

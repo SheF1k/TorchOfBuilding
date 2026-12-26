@@ -156,6 +156,7 @@ add_library(tob_app_main OBJECT
     EngineWords.cpp
     EngineWordsSheet.cpp
     EngineWordsCalcs.cpp
+    EngineWordsUpgrades.cpp
     TraitWords.h
     TraitWords.cpp
     DummyPage.h
@@ -268,7 +269,8 @@ if(Qt6LinguistTools_FOUND)
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
         HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
-        NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp -ts ${tob_ts}
+        NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp
+        UpgradesPage.cpp UpgradeCard.cpp UpgradeRules.cpp UpgradeMoreCards.cpp -ts ${tob_ts}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
 else()
     message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")

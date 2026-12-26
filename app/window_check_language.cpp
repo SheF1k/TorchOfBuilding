@@ -49,6 +49,7 @@
 #include <QSettings>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QThread>
 #include <QTimer>
@@ -70,7 +71,7 @@ QString withoutKnown(QString text) {
     static const QRegularExpression known(
         "<[^>]*>|&nbsp;|&middot;|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|\\bLv\\d+\\b|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
-        "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|Spell Damage|Helmet|"
+        "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|\\bFE\\b|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
     return text.remove(known);
 }
@@ -99,6 +100,14 @@ QStringList textsIn(const QWidget& page, bool shownOnly) {
         else if (const auto* list = qobject_cast<const QListWidget*>(w))
             for (int i = 0; i < list->count(); ++i) out << list->item(i)->text();
         else if (const auto* group = qobject_cast<const QGroupBox*>(w)) out << group->title();
+        else if (const auto* number = qobject_cast<const QSpinBox*>(w)) out << number->prefix() + number->suffix() << number->specialValueText();
+        else if (const auto* table = qobject_cast<const QTableWidget*>(w)) {
+            for (int c = 0; c < table->columnCount(); ++c)
+                if (const auto* head = table->horizontalHeaderItem(c)) out << head->text() << head->toolTip();
+            for (int r = 0; r < table->rowCount(); ++r)
+                for (int c = 0; c < table->columnCount(); ++c)
+                    if (const auto* cell = table->item(r, c)) out << cell->text() << cell->toolTip();
+        }
     }
     out.removeAll(QString());
     out.removeDuplicates();

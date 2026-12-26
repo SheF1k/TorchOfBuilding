@@ -151,7 +151,7 @@ void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<in
     finish(network().get(request("/api/public/v1/prices")), context,
            [done = std::move(done)](bool ok, const QByteArray& body, const QString& error) {
                std::map<int, double> prices;
-               if (!ok) return done(false, prices, error.contains("[HTTP 404]") ? QString("TLI Companion has no prices now") : error);
+               if (!ok) return done(false, prices, error.contains("[HTTP 404]") ? QCoreApplication::translate("UpgradesPage", "TLI Companion has no prices now") : error);
                const nlohmann::json reply = nlohmann::json::parse(body.toStdString(), nullptr, false);
                if (reply.is_object() && reply.value("currency", nlohmann::json()) == "FE" && reply.contains("items") && reply["items"].is_array())
                    for (const auto& item : reply["items"]) {
@@ -159,7 +159,7 @@ void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<in
                        const auto &id = item["id"], &price = item["price"];
                        if (id.is_number_integer() && price.is_number() && price.get<double>() > 0.0) prices[id.get<int>()] = price.get<double>();
                    }
-               done(!prices.empty(), prices, prices.empty() ? QString("TLI Companion's reply had no prices") : QString());
+               done(!prices.empty(), prices, prices.empty() ? QCoreApplication::translate("UpgradesPage", "TLI Companion's reply had no prices") : QString());
            }, kMaxPriceBytes);
 }
 

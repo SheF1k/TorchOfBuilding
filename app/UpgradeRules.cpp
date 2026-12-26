@@ -20,27 +20,27 @@
 QStringList UpgradeRules::inWords() const {
     QStringList out;
     const auto resistance = [&](const char* name, int rule) {
-        if (rule != AnyResistance) out << QString(name) + (rule == Capped ? " at the cap" : " no lower");
+        if (rule != AnyResistance) out << (rule == Capped ? UpgradeRulesPanel::tr("%1 at the cap") : UpgradeRulesPanel::tr("%1 no lower")).arg(UpgradeRulesPanel::tr(name));
     };
-    resistance("Elemental Resistance", elemental);
-    resistance("Erosion Resistance", erosion);
+    resistance(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Elemental Resistance"), elemental);
+    resistance(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Erosion Resistance"), erosion);
     const auto pool = [&](const char* name, int most) {
-        if (most == 0) out << QString(name) + " no lower";
-        else if (most > 0) out << QString("%1 at most %2% lower").arg(name).arg(most);
+        if (most == 0) out << UpgradeRulesPanel::tr("%1 no lower").arg(UpgradeRulesPanel::tr(name));
+        else if (most > 0) out << UpgradeRulesPanel::tr("%1 at most %2% lower").arg(UpgradeRulesPanel::tr(name)).arg(most);
     };
-    pool("Max Life", life);
-    pool("Max Energy Shield", shield);
-    pool("Movement Speed", speed);
-    if (maxHit > 0) out << QString("Max hit at least %L1").arg(maxHit);
-    if (!affixes) out << "No new affixes";
-    if (!legendaries) out << "No new legendaries";
-    if (!supports) out << "No other supports";
+    pool(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Max Life"), life);
+    pool(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Max Energy Shield"), shield);
+    pool(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Movement Speed"), speed);
+    if (maxHit > 0) out << UpgradeRulesPanel::tr("Max hit at least %L1").arg(maxHit);
+    if (!affixes) out << UpgradeRulesPanel::tr("No new affixes");
+    if (!legendaries) out << UpgradeRulesPanel::tr("No new legendaries");
+    if (!supports) out << UpgradeRulesPanel::tr("No other supports");
     QStringList more;
-    if (memories) more << "memories";
-    if (pacts) more << "Pactspirits";
-    if (talents) more << "talents";
-    if (!more.isEmpty()) out << "With " + more.join(", ");
-    if (affixes && keepResistanceAffixes) out << "Resistance affixes kept";
+    if (memories) more << UpgradeRulesPanel::tr("memories");
+    if (pacts) more << UpgradeRulesPanel::tr("Pactspirits");
+    if (talents) more << UpgradeRulesPanel::tr("talents");
+    if (!more.isEmpty()) out << UpgradeRulesPanel::tr("With %1").arg(more.join(", "));
+    if (affixes && keepResistanceAffixes) out << UpgradeRulesPanel::tr("Resistance affixes kept");
     return out;
 }
 
@@ -64,8 +64,8 @@ std::set<std::string> UpgradeRules::kept() const {
 
 namespace {
 std::vector<std::pair<const char*, double>> hitsOf(const tob::Defences& d) {
-    return {{"Physical", d.physicalEhp.maxHit}, {"Fire", d.fireEhp.maxHit}, {"Cold", d.coldEhp.maxHit},
-            {"Lightning", d.lightningEhp.maxHit}, {"Erosion", d.erosionEhp.maxHit}};
+    return {{QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Physical"), d.physicalEhp.maxHit}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Fire"), d.fireEhp.maxHit}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Cold"), d.coldEhp.maxHit},
+            {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Lightning"), d.lightningEhp.maxHit}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Erosion"), d.erosionEhp.maxHit}};
 }
 }  // namespace
 
@@ -148,17 +148,17 @@ UpgradeRulesPanel::UpgradeRulesPanel(QWidget* keep, QWidget* parent) : QFrame(pa
     v->setContentsMargins(10, 8, 10, 10);
     v->setSpacing(6);
     const auto heading = [&](const char* text) {
-        auto* l = new QLabel(text);
+        auto* l = new QLabel(tr(text));
         QFont f = l->font();
         f.setBold(true);
         l->setFont(f);
         return l;
     };
     auto* top = new QHBoxLayout;
-    top->addWidget(heading("Every set must keep"), 1);
-    auto* clear = new QPushButton("Clear");
+    top->addWidget(heading(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Every set must keep")), 1);
+    auto* clear = new QPushButton(tr("Clear"));
     clear->setObjectName("clearUpgradeRules");
-    clear->setToolTip("Takes every rule away");
+    clear->setToolTip(tr("Takes every rule away"));
     connect(clear, &QPushButton::clicked, this, [this] {
         setRules({});
         rules_.save();
@@ -174,63 +174,63 @@ UpgradeRulesPanel::UpgradeRulesPanel(QWidget* keep, QWidget* parent) : QFrame(pa
     const auto choice = [&](const char* text, const char* name, const Choices& choices, const char* tip) {
         auto* box = new QComboBox;
         box->setObjectName(name);
-        for (const auto& [label, value] : choices) box->addItem(label, value);
-        box->setToolTip(tip);
+        for (const auto& [label, value] : choices) box->addItem(tr(label), value);
+        box->setToolTip(tr(tip));
         connect(box, &QComboBox::currentIndexChanged, this, &UpgradeRulesPanel::read);
         const int r = grid->rowCount();
-        grid->addWidget(new QLabel(text), r, 0);
+        grid->addWidget(new QLabel(tr(text)), r, 0);
         grid->addWidget(box, r, 1);
         return box;
     };
-    const Choices resistances = {{"Can change", UpgradeRules::AnyResistance}, {"No lower than now", UpgradeRules::NotLower}, {"At the cap", UpgradeRules::Capped}};
-    const Choices pools = {{"Can change", UpgradeRules::kAny}, {"No lower than now", 0}, {"At most 5% lower", 5}, {"At most 10% lower", 10}, {"At most 20% lower", 20}};
-    elemental_ = choice("Elemental Resistance", "ruleElemental", resistances,
-                        "Fire, Cold and Lightning, each.\nNo lower than now: what you have now, up to its max, never drops.\nAt the cap: each one is at its max, also one that is not yet. The max itself may drop with an item that raised it.");
-    erosion_ = choice("Erosion Resistance", "ruleErosion", resistances, "No lower than now: what you have now, up to its max, never drops.\nAt the cap: it is at its max, also when it is not yet.");
-    life_ = choice("Max Life", "ruleLife", pools, "Compared with the build as it is now");
-    shield_ = choice("Max Energy Shield", "ruleShield", pools, "Compared with the build as it is now");
-    speed_ = choice("Movement Speed", "ruleSpeed", pools, "Compared with the build as it is now");
+    const Choices resistances = {{QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Can change"), UpgradeRules::AnyResistance}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "No lower than now"), UpgradeRules::NotLower}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "At the cap"), UpgradeRules::Capped}};
+    const Choices pools = {{QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Can change"), UpgradeRules::kAny}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "No lower than now"), 0}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "At most 5% lower"), 5}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "At most 10% lower"), 10}, {QT_TRANSLATE_NOOP("UpgradeRulesPanel", "At most 20% lower"), 20}};
+    elemental_ = choice(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Elemental Resistance"), "ruleElemental", resistances,
+                        QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Fire, Cold and Lightning, each.\nNo lower than now: what you have now, up to its max, never drops.\nAt the cap: each one is at its max, also one that is not yet. The max itself may drop with an item that raised it."));
+    erosion_ = choice(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Erosion Resistance"), "ruleErosion", resistances, QT_TRANSLATE_NOOP("UpgradeRulesPanel", "No lower than now: what you have now, up to its max, never drops.\nAt the cap: it is at its max, also when it is not yet."));
+    life_ = choice(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Max Life"), "ruleLife", pools, QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Compared with the build as it is now"));
+    shield_ = choice(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Max Energy Shield"), "ruleShield", pools, QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Compared with the build as it is now"));
+    speed_ = choice(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Movement Speed"), "ruleSpeed", pools, QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Compared with the build as it is now"));
     maxHit_ = new QSpinBox;
     maxHit_->setObjectName("ruleMaxHit");
     maxHit_->setRange(0, 10'000'000);
     maxHit_->setSingleStep(100);
     maxHit_->setGroupSeparatorShown(true);
-    maxHit_->setSpecialValueText("Any");
+    maxHit_->setSpecialValueText(tr("Any"));
     maxHit_->setKeyboardTracking(false);
-    maxHit_->setToolTip("The biggest single hit you survive, of every damage type, is at least this: a normal hit, as Max hit under the results shows it");
+    maxHit_->setToolTip(tr("The biggest single hit you survive, of every damage type, is at least this: a normal hit, as Max hit under the results shows it"));
     connect(maxHit_, &QSpinBox::valueChanged, this, &UpgradeRulesPanel::read);
     maxHitNow_ = new QLabel;
     maxHitNow_->setObjectName("ruleMaxHitNow");
     const int row = grid->rowCount();
-    grid->addWidget(new QLabel("Minimum max hit"), row, 0);
+    grid->addWidget(new QLabel(tr("Minimum max hit")), row, 0);
     grid->addWidget(maxHit_, row, 1);
     grid->addWidget(maxHitNow_, row, 2);
     v->addLayout(grid);
     v->addSpacing(4);
-    v->addWidget(heading("What may change"));
+    v->addWidget(heading(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "What may change")));
     const auto tick = [&](const char* text, const char* name, const char* tip) {
-        auto* box = new QCheckBox(text);
+        auto* box = new QCheckBox(tr(text));
         box->setObjectName(name);
-        box->setToolTip(tip);
+        box->setToolTip(tr(tip));
         connect(box, &QCheckBox::toggled, this, &UpgradeRulesPanel::read);
         return box;
     };
     auto* kinds = new QHBoxLayout;
     kinds->setSpacing(12);
-    kinds->addWidget(affixes_ = tick("Affixes", "ruleAffixes", "Crafts new affixes on your worn gear"));
-    kinds->addWidget(legendaries_ = tick("Legendaries", "ruleLegendaries", "Puts legendaries in place of your worn gear"));
-    kinds->addWidget(supports_ = tick("Supports", "ruleSupports", "Swaps supports on the main skill and the Full DPS skills"));
+    kinds->addWidget(affixes_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Affixes"), "ruleAffixes", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Crafts new affixes on your worn gear")));
+    kinds->addWidget(legendaries_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Legendaries"), "ruleLegendaries", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Puts legendaries in place of your worn gear")));
+    kinds->addWidget(supports_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Supports"), "ruleSupports", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Swaps supports on the main skill and the Full DPS skills")));
     kinds->addStretch();
     v->addLayout(kinds);
     auto* more = new QHBoxLayout;
     more->setSpacing(12);
-    more->addWidget(memories_ = tick("Hero Memories", "ruleMemories", "Rolls other base stats and affixes on your worn memories. Their Memory Revival stays."));
-    more->addWidget(pacts_ = tick("Pactspirits", "rulePacts", "Swaps Pactspirits, at the level and with the Fates of the one replaced, and the Fates and Kismets on them"));
-    more->addWidget(talents_ = tick("Talents", "ruleTalents", "Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer."));
+    more->addWidget(memories_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Hero Memories"), "ruleMemories", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Rolls other base stats and affixes on your worn memories. Their Memory Revival stays.")));
+    more->addWidget(pacts_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Pactspirits"), "rulePacts", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Swaps Pactspirits, at the level and with the Fates of the one replaced, and the Fates and Kismets on them")));
+    more->addWidget(talents_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Talents"), "ruleTalents", QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer.")));
     more->addStretch();
     v->addLayout(more);
-    v->addWidget(keepResistances_ = tick("Don't craft over resistance affixes", "ruleKeepResistances",
-                                         "Leaves every affix with a resistance on it alone. A legendary can still replace the whole item."));
+    v->addWidget(keepResistances_ = tick(QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Don't craft over resistance affixes"), "ruleKeepResistances",
+                                         QT_TRANSLATE_NOOP("UpgradeRulesPanel", "Leaves every affix with a resistance on it alone. A legendary can still replace the whole item.")));
     auto* last = new QHBoxLayout;
     last->addWidget(keep);
     last->addStretch();
@@ -249,7 +249,7 @@ void UpgradeRulesPanel::restyle() {
 
 void UpgradeRulesPanel::setNow(const tob::Defences& now) {
     const auto [type, hit] = UpgradeRules::weakest(now);
-    maxHitNow_->setText(QString("Now %L1 (%2)").arg(std::floor(hit), 0, 'f', 0).arg(type));
+    maxHitNow_->setText(tr("Now %L1 (%2)").arg(std::floor(hit), 0, 'f', 0).arg(tr(type)));
 }
 
 void UpgradeRulesPanel::showEvent(QShowEvent* e) {

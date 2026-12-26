@@ -59,7 +59,7 @@ void addTexts(Tables& into, enginewords::Texts texts) {
 const Tables& tables() {
     static const Tables built = [] {
         Tables t;
-        for (const auto& tab : {enginewords::sheetTexts(), enginewords::calcsTexts()})
+        for (const auto& tab : {enginewords::sheetTexts(), enginewords::calcsTexts(), enginewords::upgradesTexts()})
             for (const enginewords::Texts& texts : tab) addTexts(t, texts);
         std::stable_sort(t.patterns.begin(), t.patterns.end(), [](const Pattern& a, const Pattern& b) { return a.weight > b.weight; });
         return t;
@@ -146,7 +146,12 @@ QString bySplitting(const QString& text) {
     const bool wide = lang::running().startsWith("zh");   // Chinese has brackets and marks of its own
     const QString opened = wide ? QString::fromUtf8("（") : QString(" ("), closed = wide ? QString::fromUtf8("）") : QString(")");
     const std::pair<QString, QString> marks[] = {{": ", wide ? QString::fromUtf8("：") : QString(": ")},
-                                                 {", ", wide ? QString::fromUtf8("，") : QString(", ")}, {" + ", " + "}};
+                                                 {", ", wide ? QString::fromUtf8("，") : QString(", ")}, {"; ", wide ? QString::fromUtf8("；") : QString("; ")}, {" + ", " + "}};
+    // What stands beside each other: "3 points moved · Core talent: Insight".
+    if (const qsizetype at = text.indexOf(" · "); at > 0) return orSame(text.left(at)) + " · " + orSame(text.mid(at + 3));
+    // "Dual Kismet: Wraith ×2": the name whole.
+    if (const qsizetype at = text.lastIndexOf(" ×"); at > 0)
+        if (const QString name = translate(text.left(at)); !name.isEmpty()) return name + text.mid(at);
     // A value in front: "+50% Support: Overload", or below "+12% Overload".
     static const QRegularExpression kValue(R"(^([-+x]?[\d.]+[%KMBT]?(?: - [\d.]+[KMBT]?)?) (.+)$)");
     const QRegularExpressionMatch value = kValue.match(text);
@@ -162,7 +167,10 @@ QString bySplitting(const QString& text) {
                 return (before.isEmpty() ? text.left(open) : before) + opened + (inside.isEmpty() ? text.mid(open + 2, text.size() - open - 3) : inside) + closed;
         }
     for (const auto& [mark, own] : marks)
-        if (const qsizetype at = text.indexOf(mark); at > 0) {
+        if (qsizetype at = text.indexOf(mark); at > 0) {
+            // Affixes one after the other, which may have commas of their own: up to the last mark that ends one.
+            for (qsizetype end = text.lastIndexOf(mark); end > at; end = text.lastIndexOf(mark, end - 1))
+                if (!gameText(text.left(end)).isEmpty()) at = end;
             const QString before = translate(text.left(at)), after = translate(text.mid(at + mark.size()));
             if (!before.isEmpty() || !after.isEmpty())
                 return (before.isEmpty() ? text.left(at) : before) + own + (after.isEmpty() ? text.mid(at + mark.size()) : after);

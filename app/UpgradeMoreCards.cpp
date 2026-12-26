@@ -1,7 +1,10 @@
 #include "UpgradeMoreCards.h"
 
+#include "EngineWords.h"
 #include "GameImages.h"
+#include "Lang.h"
 #include "Theme.h"
+#include "UpgradesPage.h"
 
 #include "tob/Talents.h"
 
@@ -45,7 +48,7 @@ std::map<std::pair<int, int>, int> pointsOf(const nlohmann::json& panel) {
 void add(ItemCard& card, const std::vector<std::string>& lines, int section) {
     for (const std::string& l : lines) {
         ItemCard::Row row;
-        row.text = qs(l);
+        row.text = lang::line(qs(l));
         row.section = section;
         card.rows.push_back(std::move(row));
     }
@@ -64,14 +67,14 @@ void talentCard(ItemCard& card, const UpgradeOptions& options, const UpgradeChan
     const nlohmann::json now = options.build()["talents"][static_cast<std::size_t>(c.at)];
     const nlohmann::json* board = boardOf(boards, c.entry.value("board", ""));
     if (!board) return;
-    card.name = qs(board->value("name", ""));
-    card.typeLine = QString("Talent page %1").arg(c.at + 1);
+    card.name = lang::name(qs(board->value("name", "")));
+    card.typeLine = UpgradesPage::tr("Talent page %1").arg(c.at + 1);
     const bool same = now.value("board", "") == c.entry.value("board", "");
     for (const auto& core : c.entry.value("core", nlohmann::json::array()))
         for (const auto& option : (*board)["core_talents"])
             if (option.value("name", "") == core.get<std::string>()) {
                 ItemCard::Row name;
-                name.text = qs(core.get<std::string>());
+                name.text = lang::name(qs(core.get<std::string>()));
                 name.textColor = theme::byId("game").gain;
                 name.section = 1;
                 card.rows.push_back(name);
@@ -80,9 +83,10 @@ void talentCard(ItemCard& card, const UpgradeOptions& options, const UpgradeChan
     card.notes << inText(talentTree(c.entry, same ? &now : nullptr, *board, qGuiApp->devicePixelRatio()));
     const theme::Tokens& t = theme::byId("game");
     if (same)
-        card.notes << QString("<span style='color:%1'>Green: more points</span> &nbsp; <span style='color:%2'>Red: fewer points</span>").arg(t.gain.name(), t.loss.name());
+        card.notes << QString("<span style='color:%1'>%3</span> &nbsp; <span style='color:%2'>%4</span>")
+                          .arg(t.gain.name(), t.loss.name(), UpgradesPage::tr("Green: more points"), UpgradesPage::tr("Red: fewer points"));
     else
-        card.notes << line(t.loss, "Replaces", c.from);
+        card.notes << line(t.loss, UpgradesPage::tr("Replaces"), enginewords::shown(c.from));
 }
 
 }  // namespace
@@ -155,8 +159,9 @@ ItemCard upgradeCard(const UpgradeOptions& options, const std::vector<int>& whic
     const theme::Tokens& t = theme::byId("game");
     ItemCard card;
     card.rarity = "crafted";
-    card.name = c.title;
-    card.typeLine = c.place;
+    card.name = enginewords::shown(c.title);
+    card.typeLine = enginewords::shown(c.place);
+    card.translated = true;
     card.picture = upgradePicture(options, c);
     if (c.kind == Kind::Talents) {
         talentCard(card, options, c, boards);
@@ -167,13 +172,13 @@ ItemCard upgradeCard(const UpgradeOptions& options, const std::vector<int>& whic
         const std::size_t slot = static_cast<std::size_t>(c.skill);
         if (!build) return card;
         const nlohmann::json& memory = (*build)["hero_memories"][slot];
-        card.name = qs(memory.value("name", ""));
-        card.typeLine = c.skill == 3 ? QString("Base Trait slot") : QString();
+        card.name = lang::name(qs(memory.value("name", "")));
+        card.typeLine = c.skill == 3 ? UpgradesPage::tr("Base Trait slot") : QString();
         add(card, memory.value("lines", std::vector<std::string>()), 1);
         for (int o : which)
             if (const UpgradeChange& other = change(o); other.kind == Kind::Memory && other.skill == c.skill) {
-                card.notes << line(t.gain, "New", other.title);
-                if (!other.from.isEmpty()) card.notes << line(t.loss, "Gone", other.from);
+                card.notes << line(t.gain, UpgradesPage::tr("New"), enginewords::shown(other.title));
+                if (!other.from.isEmpty()) card.notes << line(t.loss, UpgradesPage::tr("Gone"), enginewords::shown(other.from));
             }
         return card;
     }
@@ -181,6 +186,6 @@ ItemCard upgradeCard(const UpgradeOptions& options, const std::vector<int>& whic
         add(card, summed((*build)["pactspirits"][static_cast<std::size_t>(c.at)].value("lines", std::vector<std::string>())), 1);
     else
         add(card, c.lines, 1);
-    if (!c.from.isEmpty()) card.notes << line(t.loss, "Replaces", c.from);
+    if (!c.from.isEmpty()) card.notes << line(t.loss, UpgradesPage::tr("Replaces"), enginewords::shown(c.from));
     return card;
 }

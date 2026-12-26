@@ -2,7 +2,9 @@
 #include "GameImages.h"
 #include "PassThread.h"
 #include "Editors.h"
+#include "EngineWords.h"
 #include "GearView.h"
+#include "Lang.h"
 #include "SkillBoard.h"
 #include "SkillCard.h"
 #include "Theme.h"
@@ -20,6 +22,7 @@
 #include <QFrame>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLocale>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -101,18 +104,18 @@ std::optional<tob::Defences> defencesOf(const tob::GameData& data, const nlohman
 QString lossesOf(const tob::Defences& was, const tob::Defences& now) {
     QStringList out;
     const auto pool = [&](const char* name, double a, double b) {
-        if (a > 0.0 && b < a * 0.98) out << QString("%1 %2%").arg(name).arg(std::round((b / a - 1.0) * 100.0));
+        if (a > 0.0 && b < a * 0.98) out << QString("%1 %2%").arg(UpgradesPage::tr(name)).arg(std::round((b / a - 1.0) * 100.0));
     };
-    pool("Max Life", was.maxLife, now.maxLife);
-    pool("Max Energy Shield", was.maxEnergyShield, now.maxEnergyShield);
+    pool(QT_TRANSLATE_NOOP("UpgradesPage", "Max Life"), was.maxLife, now.maxLife);
+    pool(QT_TRANSLATE_NOOP("UpgradesPage", "Max Energy Shield"), was.maxEnergyShield, now.maxEnergyShield);
     const auto resistance = [&](const char* name, const tob::Defences::Resistance& a, const tob::Defences::Resistance& b) {
-        if (b.effective < a.effective - 0.5) out << QString("%1 Resistance %2% to %3%%4").arg(name).arg(std::round(a.effective)).arg(std::round(b.effective))
-                                                             .arg(b.total >= b.max - 0.05 ? " (still capped)" : "");
+        if (b.effective < a.effective - 0.5) out << UpgradesPage::tr("%1 %2% to %3%%4").arg(UpgradesPage::tr(name)).arg(std::round(a.effective)).arg(std::round(b.effective))
+                                                             .arg(b.total >= b.max - 0.05 ? UpgradesPage::tr(" (still capped)") : QString());
     };
-    resistance("Fire", was.fire, now.fire);
-    resistance("Cold", was.cold, now.cold);
-    resistance("Lightning", was.lightning, now.lightning);
-    resistance("Erosion", was.erosion, now.erosion);
+    resistance(QT_TRANSLATE_NOOP("UpgradesPage", "Fire Resistance"), was.fire, now.fire);
+    resistance(QT_TRANSLATE_NOOP("UpgradesPage", "Cold Resistance"), was.cold, now.cold);
+    resistance(QT_TRANSLATE_NOOP("UpgradesPage", "Lightning Resistance"), was.lightning, now.lightning);
+    resistance(QT_TRANSLATE_NOOP("UpgradesPage", "Erosion Resistance"), was.erosion, now.erosion);
     return out.join(", ");
 }
 
@@ -128,9 +131,9 @@ UpgradesPage::UpgradesPage(const tob::GameData& data, const CraftData& craftData
     auto* layout = new QVBoxLayout(this);
     auto* tabs = new QTabWidget;
     tabs->setObjectName("upgradeTabs");
-    tabs->addTab(upgradesTab(), "Upgrades");
-    tabs->addTab(weightsTab(), "Stat weights");
-    tabs->addTab(partsTab(), "DPS breakdown");
+    tabs->addTab(upgradesTab(), tr("Upgrades"));
+    tabs->addTab(weightsTab(), tr("Stat weights"));
+    tabs->addTab(partsTab(), tr("DPS breakdown"));
     layout->addWidget(tabs);
     restyle();
     theme::onChange(this, [this] {
@@ -143,7 +146,7 @@ UpgradesPage::~UpgradesPage() { stopRun(); }
 
 namespace {
 constexpr int kListWidth = 760;   // wider, a row's numbers are too far from its text
-const char* kHello = "Finds the gear and support changes that raise your DPS most together.";
+const char* kHello = QT_TRANSLATE_NOOP("UpgradesPage", "Finds the gear and support changes that raise your DPS most together.");
 }
 
 QWidget* UpgradesPage::upgradesTab() {
@@ -152,29 +155,29 @@ QWidget* UpgradesPage::upgradesTab() {
     v->setSpacing(8);
     auto* row = new QHBoxLayout;
     row->setSpacing(8);
-    find_ = new QPushButton("Find upgrades");
+    find_ = new QPushButton(tr("Find upgrades"));
     find_->setObjectName("findUpgrades");
-    find_->setToolTip("Tries new affixes (the best tier the item can craft), uncorroded legendaries and other supports, all at the Default roll. "
-                      "It also finds changes that only pay off together.");
+    find_->setToolTip(tr("Tries new affixes (the best tier the item can craft), uncorroded legendaries and other supports, all at the Default roll. "
+                      "It also finds changes that only pay off together."));
     row->addWidget(find_);
     most_ = new QSpinBox;
     most_->setObjectName("upgradeMost");
     most_->setRange(1, 5);
-    most_->setPrefix("Up to ");
-    most_->setSuffix(" changes");
-    connect(most_, &QSpinBox::valueChanged, this, [this](int n) { most_->setSuffix(n == 1 ? " change" : " changes"); });
+    most_->setPrefix(tr("Up to "));
+    most_->setSuffix(tr(" changes"));
+    connect(most_, &QSpinBox::valueChanged, this, [this](int n) { most_->setSuffix(n == 1 ? tr(" change") : tr(" changes")); });
     most_->setValue(3);
-    most_->setToolTip("The most changes in one set. More take longer to look for.");
+    most_->setToolTip(tr("The most changes in one set. More take longer to look for."));
     row->addWidget(most_);
     rulesButton_ = new QToolButton;
     rulesButton_->setObjectName("upgradeRulesButton");
     rulesButton_->setCheckable(true);
-    rulesButton_->setToolTip("What every set must keep, such as capped resistances, and what may change");
+    rulesButton_->setToolTip(tr("What every set must keep, such as capped resistances, and what may change"));
     row->addWidget(rulesButton_);
     keep_ = new QToolButton;
     keep_->setObjectName("upgradeKeep");
-    keep_->setText("Keep parts of the build...");
-    keep_->setToolTip("The items and skills to leave as they are");
+    keep_->setText(tr("Keep parts of the build..."));
+    keep_->setToolTip(tr("The items and skills to leave as they are"));
     keep_->setPopupMode(QToolButton::InstantPopup);
     keep_->setStyleSheet("QToolButton::menu-indicator { image: none; }");   // it covers the text
     keepMenu_ = new QMenu(keep_);
@@ -198,7 +201,7 @@ QWidget* UpgradesPage::upgradesTab() {
     connect(rules_, &UpgradeRulesPanel::shown, this, &UpgradesPage::showRulesNow);
     connect(rules_, &UpgradeRulesPanel::changed, this, [this] {
         showRules();
-        if (!sets_.empty() && !stale_) setStatus("The rules changed. Find upgrades again to follow them.");
+        if (!sets_.empty() && !stale_) setStatus(tr("The rules changed. Find upgrades again to follow them."));
     });
     showRules();
     v->addWidget(costRow_ = costRow());
@@ -207,7 +210,7 @@ QWidget* UpgradesPage::upgradesTab() {
     progress_->setMaximumHeight(6);
     progress_->hide();
     v->addWidget(progress_);
-    status_ = note(kHello);
+    status_ = note(tr(kHello));
     status_->setObjectName("upgradeStatus");
     v->addWidget(status_);
     auto* scroll = new QScrollArea;
@@ -226,7 +229,7 @@ QWidget* UpgradesPage::upgradesTab() {
         if (running_) {
             *cancel_ = true;
             find_->setEnabled(false);
-            find_->setText("Stopping...");
+            find_->setText(tr("Stopping..."));
         } else {
             rulesButton_->setChecked(false);   // the sets get the room
             findUpgrades();
@@ -263,20 +266,20 @@ QWidget* UpgradesPage::costRow() {
     auto* v = new QVBoxLayout(box);
     v->setContentsMargins(0, 0, 0, 0);
     auto* row = new QHBoxLayout;
-    cost_ = new QCheckBox("Crafting cost");
+    cost_ = new QCheckBox(tr("Crafting cost"));
     cost_->setObjectName("upgradeCost");
-    cost_->setToolTip("Shows what a set's new affixes cost to craft on average, in Flame Elementium. Gets ember prices from tlicompanion.com; "
-                      "nothing about you or your build is sent.");
+    cost_->setToolTip(tr("Shows what a set's new affixes cost to craft on average, in Flame Elementium. Gets ember prices from tlicompanion.com; "
+                      "nothing about you or your build is sent."));
     row->addWidget(cost_);
     budget_ = new QSpinBox;
     budget_->setObjectName("upgradeBudget");
     budget_->setRange(0, 10'000'000);
     budget_->setSingleStep(500);
     budget_->setGroupSeparatorShown(true);
-    budget_->setPrefix("Budget: ");
-    budget_->setSuffix(" FE");
-    budget_->setSpecialValueText("Any budget");
-    budget_->setToolTip("The most a set's affixes may cost to craft. Only crafted affixes have a price; other changes are not counted.");
+    budget_->setPrefix(tr("Budget: "));
+    budget_->setSuffix(tr(" FE"));
+    budget_->setSpecialValueText(tr("Any budget"));
+    budget_->setToolTip(tr("The most a set's affixes may cost to craft. Only crafted affixes have a price; other changes are not counted."));
     row->addWidget(budget_);
     row->addStretch();
     v->addLayout(row);
@@ -334,7 +337,7 @@ void UpgradesPage::setPrices(const std::map<int, double>& prices, const QString&
                 settings.remove(key);
             }
         }
-        if (!prices_.complete()) priceError_ = "an ember has no price now";
+        if (!prices_.complete()) priceError_ = tr("an ember has no price now");
     }
     showPriceNote();
     showSets();
@@ -347,17 +350,19 @@ void UpgradesPage::showPriceNote() {
     budget_->setVisible(costs());
     budget_->setEnabled(costs() && !running_);
     QString text, more;
-    if (asking_) text = "Getting prices...";
-    else if (!prices_.complete()) text = "No prices: " + (priceError_.isEmpty() ? QString("not fetched yet") : priceError_) + ".";
+    if (asking_) text = tr("Getting prices...");
+    else if (!prices_.complete()) text = tr("No prices: %1.").arg(priceError_.isEmpty() ? tr("not fetched yet") : priceError_);
     else {
-        text = QString("Prices: <a style='color:%1' href='https://tlicompanion.com'>tlicompanion.com</a>").arg(theme::current().link.name());
+        text = tr("Prices: <a style='color:%1' href='https://tlicompanion.com'>tlicompanion.com</a>").arg(theme::current().link.name());
         QStringList each;
         for (const int id : {200028, 200029, 200030}) {
             text += QString(" &nbsp; %1&nbsp;%2").arg(icon(id)).arg(prices_.fe.at(id), 0, 'g', 3);
-            each << QString("%1: %2 FE").arg(craftMaterialName(id)).arg(prices_.fe.at(id), 0, 'g', 3);
+            each << QString("%1: %2 FE").arg(lang::name(craftMaterialName(id))).arg(prices_.fe.at(id), 0, 'g', 3);
         }
-        more = each.join('\n') + "\nFrom " + prices_.asOf.toString("d MMM hh:mm") + (priceError_.isEmpty() ? "" : "; newer ones could not be fetched") +
-               "\n\nCosts are averages from the odds the game shows, so luck can change them a lot.";
+        const QLocale dates = lang::english() ? QLocale::c() : QLocale(lang::running());
+        more = each.join('\n') + "\n" + tr("From %1").arg(dates.toString(prices_.asOf, tr("d MMM hh:mm"))) +
+               (priceError_.isEmpty() ? QString() : tr("; newer ones could not be fetched")) + "\n\n" +
+               tr("Costs are averages from the odds the game shows, so luck can change them a lot.");
     }
     priceNote_->setText(text);
     priceNote_->setToolTip(more);
@@ -392,7 +397,7 @@ QString UpgradesPage::icon(int id) const {
     const auto [it, isNew] = made.try_emplace({id, size, ratio});
     if (!isNew) return it->second;
     const QPixmap picture = currencyImage(id);
-    if (picture.isNull()) return it->second = craftMaterialName(id);
+    if (picture.isNull()) return it->second = lang::name(craftMaterialName(id));
     // Scaled here: a label draws a large picture made small roughly.
     QByteArray png;
     QBuffer buffer(&png);
@@ -407,12 +412,12 @@ QString UpgradesPage::icon(int id) const {
 QString UpgradesPage::tryText(const CraftEstimate& cost) const {
     QStringList uses;
     for (const CraftUse& use : cost.uses) uses << icon(use.id) + "&nbsp;" + QString::number(use.count);
-    return QString("%1 &nbsp;× %2 tries").arg(uses.join(" &nbsp;"), aboutText(cost.tries()));
+    return tr("%1 &nbsp;× %2 tries").arg(uses.join(" &nbsp;"), aboutText(cost.tries()));
 }
 
 QLayout* UpgradesPage::calculateRow(int tab) {
     auto* row = new QHBoxLayout;
-    row->addWidget(calculate_[tab] = new QPushButton("Calculate"));
+    row->addWidget(calculate_[tab] = new QPushButton(tr("Calculate")));
     row->addWidget(tableStatus_[tab] = note({}), 1);
     return row;
 }
@@ -420,7 +425,7 @@ QLayout* UpgradesPage::calculateRow(int tab) {
 QWidget* UpgradesPage::weightsTab() {
     auto* page = new QWidget;
     auto* v = new QVBoxLayout(page);
-    v->addWidget(note("What each affix would add on its own. Write one per row:"));
+    v->addWidget(note(tr("What each affix would add on its own. Write one per row:")));
     lines_ = new QPlainTextEdit;
     QStringList defaults;
     for (const std::string& l : tob::defaultUpgradeLines()) defaults << QString::fromStdString(l);
@@ -428,7 +433,7 @@ QWidget* UpgradesPage::weightsTab() {
     lines_->setMaximumHeight(110);
     v->addWidget(lines_);
     v->addLayout(calculateRow(0));
-    weights_ = table({"Affix", "DPS", "Change"});
+    weights_ = table({tr("Affix"), tr("DPS"), tr("Change")});
     v->addWidget(weights_, 1);
     connect(calculate_[0], &QPushButton::clicked, this, &UpgradesPage::calculate);
     return page;
@@ -437,9 +442,9 @@ QWidget* UpgradesPage::weightsTab() {
 QWidget* UpgradesPage::partsTab() {
     auto* page = new QWidget;
     auto* v = new QVBoxLayout(page);
-    v->addWidget(note("How much DPS each part of the build holds up."));
+    v->addWidget(note(tr("How much DPS each part of the build holds up.")));
     v->addLayout(calculateRow(1));
-    parts_ = table({"Part", "Kind", "DPS without", "Worth"});
+    parts_ = table({tr("Part"), tr("Kind"), tr("DPS without"), tr("Worth")});
     v->addWidget(parts_, 1);
     connect(calculate_[1], &QPushButton::clicked, this, &UpgradesPage::calculate);
     return page;
@@ -459,10 +464,10 @@ void UpgradesPage::buildChanged() {
     if (running_) changedInRun_ = true;
     if (rules_->isVisible()) showRulesNow();
     if (weights_->rowCount() > 0)
-        for (QLabel* l : tableStatus_) l->setText("The build changed. Calculate again.");
+        for (QLabel* l : tableStatus_) l->setText(tr("The build changed. Calculate again."));
     if (sets_.empty() || stale_) return;
     stale_ = true;
-    setStatus("The build changed. Find upgrades again to use these.");
+    setStatus(tr("The build changed. Find upgrades again to use these."));
     showSets();
 }
 
@@ -470,13 +475,13 @@ void UpgradesPage::fillKeepMenu() {
     keepMenu_->clear();
     if (!build_) return;
     for (const auto& [part, name] : UpgradeOptions::parts(*build_, rules_->rules().kept())) {
-        QAction* a = keepMenu_->addAction(name);
+        QAction* a = keepMenu_->addAction(enginewords::shown(name));
         a->setCheckable(true);
         a->setChecked(kept_.contains(part));
         connect(a, &QAction::toggled, this, [this, part = part](bool on) {
             if (on) kept_.insert(part);
             else kept_.erase(part);
-            keep_->setText(kept_.empty() ? QString("Keep parts of the build...") : QString("Keep parts of the build (%1)...").arg(kept_.size()));
+            keep_->setText(kept_.empty() ? tr("Keep parts of the build...") : tr("Keep parts of the build (%1)...").arg(kept_.size()));
             showRules();
         });
     }
@@ -484,9 +489,9 @@ void UpgradesPage::fillKeepMenu() {
 
 void UpgradesPage::showRules() {
     QStringList words = rules_->rules().inWords();
-    if (!kept_.empty()) words << QString("%1 part%2 kept").arg(kept_.size()).arg(kept_.size() == 1 ? "" : "s");
-    rulesButton_->setText(words.isEmpty() ? QString("Rules") : QString("Rules (%1)").arg(words.size()));
-    rulesNote_->setText("Rules: " + words.join(" · "));
+    if (!kept_.empty()) words << (kept_.size() == 1 ? tr("1 part kept") : tr("%1 parts kept").arg(kept_.size()));
+    rulesButton_->setText(words.isEmpty() ? tr("Rules") : tr("Rules (%1)").arg(words.size()));
+    rulesNote_->setText(tr("Rules: %1").arg(words.join(" · ")));
     rulesNote_->setVisible(!words.isEmpty() && !rulesButton_->isChecked());
 }
 
@@ -510,8 +515,8 @@ void UpgradesPage::start(std::function<std::function<void()>(const std::atomic<b
             show = work(*cancel);
         } catch (const std::exception& e) {
             show = [this, what = QString(e.what())] {
-                setStatus("Calculation failed: " + what);
-                for (QLabel* l : tableStatus_) l->setText("Calculation failed: " + what);
+                setStatus(tr("Calculation failed: %1").arg(what));
+                for (QLabel* l : tableStatus_) l->setText(tr("Calculation failed: %1").arg(what));
             };
         }
         QMetaObject::invokeMethod(this, [this, run, show] { finish(run, show); }, Qt::QueuedConnection);
@@ -534,7 +539,7 @@ void UpgradesPage::stopRun() {
 void UpgradesPage::setRunning(bool on) {
     running_ = on;
     find_->setEnabled(true);
-    find_->setText(on ? "Stop" : "Find upgrades");
+    find_->setText(on ? tr("Stop") : tr("Find upgrades"));
     progress_->setVisible(on);
     progress_->setRange(0, 0);
     for (QPushButton* b : calculate_) b->setEnabled(!on);
@@ -564,10 +569,10 @@ void UpgradesPage::findUpgrades() {
         return kept;
     }());
     if (options->changes().empty() && !options->hasPages()) {
-        setStatus("There is nothing to change: no worn gear and no supports, or your rules leave nothing to change.");
+        setStatus(tr("There is nothing to change: no worn gear and no supports, or your rules leave nothing to change."));
         return;
     }
-    setStatus(QString("Trying %L1 changes together...").arg(options->changes().size()) + (options->hasPages() ? " Talent pages first." : ""));
+    setStatus(tr("Trying %L1 changes together...").arg(options->changes().size()) + (options->hasPages() ? tr(" Talent pages first.") : QString()));
     const double budget = costs() ? budget_->value() : 0.0;
     std::vector<double> prices;   // of each change, 0 when it has none; those found later have none
     if (budget > 0.0)
@@ -629,18 +634,23 @@ void UpgradesPage::findUpgrades() {
             sets_ = shown;
             base_ = found.base;
             stale_ = changedInRun_;
-            QString text = !(found.base > 0.0)     ? QString("The build has no DPS to improve.")
-                           : sets_.empty() && ruled ? QString("Nothing that adds DPS keeps your rules. Allow more changes, or loosen a rule.")
-                           : sets_.empty() ? QString("No change that is allowed adds DPS.")
-                                           : QString("DPS now: %1").arg(shortNumber(found.base));
-            QStringList more = {QString("Tried %L1 builds in %2 s.").arg(found.runs).arg(seconds, 0, 'f', 1)};
-            if (found.stopped) text += " · Stopped early";
+            QString text = !(found.base > 0.0)     ? tr("The build has no DPS to improve.")
+                           : sets_.empty() && ruled ? tr("Nothing that adds DPS keeps your rules. Allow more changes, or loosen a rule.")
+                           : sets_.empty() ? tr("No change that is allowed adds DPS.")
+                                           : tr("DPS now: %1").arg(shortNumber(found.base));
+            const auto names = [](const QStringList& of) {
+                QStringList out;
+                for (const QString& one : of) out << enginewords::shown(one);
+                return out.join(", ");
+            };
+            QStringList more = {tr("Tried %L1 builds in %2 s.").arg(found.runs).arg(seconds, 0, 'f', 1)};
+            if (found.stopped) text += tr(" · Stopped early");
             if (const auto left = options->unread().size() + options->corroded().size(); left > 0)
-                text += QString(" · Affixes of %1 item%2 left alone").arg(left).arg(left == 1 ? "" : "s");
-            if (!options->unread().isEmpty()) more << "Affixes not tried on " + options->unread().join(", ") + ": not made in the Crafter.";
-            if (!options->corroded().isEmpty()) more << "Affixes left alone on " + options->corroded().join(", ") + ": corroded gear cannot be crafted.";
-            if (!options->custom().isEmpty()) more << "Not tried, as their affixes are custom lines: " + options->custom().join(", ") + ".";
-            if (stale_) text = "The build changed. Find upgrades again to use these.";
+                text += left == 1 ? tr(" · Affixes of 1 item left alone") : tr(" · Affixes of %1 items left alone").arg(left);
+            if (!options->unread().isEmpty()) more << tr("Affixes not tried on %1: not made in the Crafter.").arg(names(options->unread()));
+            if (!options->corroded().isEmpty()) more << tr("Affixes left alone on %1: corroded gear cannot be crafted.").arg(names(options->corroded()));
+            if (!options->custom().isEmpty()) more << tr("Not tried, as their affixes are custom lines: %1.").arg(names(options->custom()));
+            if (stale_) text = tr("The build changed. Find upgrades again to use these.");
             setStatus(text, more.join('\n'));
             open_ = 0;
             showSets();
@@ -653,7 +663,7 @@ void UpgradesPage::calculate() {
     std::vector<std::string> lines;
     for (const QString& l : lines_->toPlainText().split('\n'))
         if (!l.trimmed().isEmpty()) lines.push_back(l.trimmed().toStdString());
-    for (QLabel* l : tableStatus_) l->setText("Calculating...");
+    for (QLabel* l : tableStatus_) l->setText(tr("Calculating..."));
     start([this, build = *build_, lines](const std::atomic<bool>& cancel) -> std::function<void()> {
         const double base = tob::buildDps(data_, build);
         const auto weights = tob::statWeights(data_, build, lines, &cancel);
@@ -663,12 +673,12 @@ void UpgradesPage::calculate() {
             for (const tob::StatWeight& w : weights) {
                 const int r = weights_->rowCount();
                 weights_->insertRow(r);
-                weights_->setItem(r, 0, cell(QString::fromStdString(w.line)));
+                weights_->setItem(r, 0, cell(enginewords::shown(QString::fromStdString(w.line))));
                 weights_->setItem(r, 1, cell(shortNumber(w.dps), true));
-                auto* change = cell(w.used ? percent(w.gain) : "Not used", true);
+                auto* change = cell(w.used ? percent(w.gain) : tr("Not used"), true);
                 if (!w.used) {
                     change->setForeground(theme::current().error);
-                    change->setToolTip("The calculator does not read this affix (unsupported or no DPS effect).");
+                    change->setToolTip(tr("The calculator does not read this affix (unsupported or no DPS effect)."));
                 }
                 weights_->setItem(r, 2, change);
             }
@@ -676,16 +686,16 @@ void UpgradesPage::calculate() {
             for (const tob::Contribution& c : parts) {
                 const int r = parts_->rowCount();
                 parts_->insertRow(r);
-                parts_->setItem(r, 0, cell(QString::fromStdString(c.name).replace('_', ' ')));
-                parts_->setItem(r, 1, cell(QString::fromStdString(c.group)));
+                parts_->setItem(r, 0, cell(enginewords::shown(QString::fromStdString(c.name).replace('_', ' '))));
+                parts_->setItem(r, 1, cell(enginewords::shown(QString::fromStdString(c.group))));
                 parts_->setItem(r, 2, cell(shortNumber(c.dpsWithout), true));
-                auto* w = cell(c.worth == 0.0 ? "Needed" : "x" + QString::number(c.worth, 'f', 3), true);
-                w->setToolTip(c.worth == 0.0 ? "Without it the main skill deals no damage."
-                                             : QString("Removing it changes DPS by %1.").arg(percent(1.0 / c.worth - 1.0)));
+                auto* w = cell(c.worth == 0.0 ? tr("Needed") : "x" + QString::number(c.worth, 'f', 3), true);
+                w->setToolTip(c.worth == 0.0 ? tr("Without it the main skill deals no damage.")
+                                             : tr("Removing it changes DPS by %1.").arg(percent(1.0 / c.worth - 1.0)));
                 parts_->setItem(r, 3, w);
             }
-            const QString text = changedInRun_ ? QString("The build changed. Calculate again.")
-                                               : "DPS now: " + shortNumber(base);
+            const QString text = changedInRun_ ? tr("The build changed. Calculate again.")
+                                               : tr("DPS now: %1").arg(shortNumber(base));
             for (QLabel* l : tableStatus_) l->setText(text);
         };
     });
@@ -741,8 +751,8 @@ void UpgradesPage::showChangeCard(std::size_t i, int k, const QRect& anchor) {
         const std::string name = c.entry.value("name", "");
         const SkillCard::Roll roll = supportRollOf(data_.skills, c.entry);
         const bool rolled = roll.stars > 0 || !roll.rolled.empty();
-        SkillCard::showFor(data_.skill(name), c.title, rolled ? 0 : c.entry.value("level", 20), line(t.loss, "Replaces", c.from), anchor,
-                           rolled ? &roll : nullptr, screen());
+        SkillCard::showFor(data_.skill(name), c.title, rolled ? 0 : c.entry.value("level", 20), line(t.loss, tr("Replaces"), lang::skill(c.from)), anchor,
+                           rolled ? &roll : nullptr, screen(), true);
         return;
     }
     if (c.kind != UpgradeChange::Kind::Affix && c.kind != UpgradeChange::Kind::Legendary) {
@@ -756,14 +766,14 @@ void UpgradesPage::showChangeCard(std::size_t i, int k, const QRect& anchor) {
     if (!build) return;
     for (const auto& item : build->value("items", nlohmann::json::array())) {
         if (item.value("slot", "") != c.slot) continue;
-        ItemCard card = itemCard_(item);
+        ItemCard card = inLanguage(itemCard_(item));
         if (c.kind == UpgradeChange::Kind::Legendary) {
-            if (!c.from.isEmpty()) card.notes << line(t.loss, "Replaces", c.from);
+            if (!c.from.isEmpty()) card.notes << line(t.loss, tr("Replaces"), enginewords::shown(c.from));
         } else {
             for (const int o : which)
                 if (const UpgradeChange& other = change(o); other.kind == UpgradeChange::Kind::Affix && other.slot == c.slot) {
-                    card.notes << line(t.gain, "New", other.title);
-                    if (!other.from.isEmpty()) card.notes << line(t.loss, "Gone", other.from);
+                    card.notes << line(t.gain, tr("New"), enginewords::shown(other.title));
+                    if (!other.from.isEmpty()) card.notes << line(t.loss, tr("Gone"), enginewords::shown(other.from));
                 }
         }
         if (!popup_) popup_ = new ItemCardPopup(this);
@@ -783,45 +793,45 @@ UpgradeCard* UpgradesPage::card(std::size_t i) {
     const std::size_t n = s.set.options.size();
     UpgradeCard::Content out;
     out.gain = percent(s.set.dps / base_ - 1.0, 1);
-    out.dps = shortNumber(s.set.dps) + " DPS";
+    out.dps = tr("%1 DPS").arg(shortNumber(s.set.dps));
     out.losses = s.losses;
     out.stale = stale_;
     const std::optional<Cost> cost = costs() ? std::optional(costOf(*options_, s.set.options)) : std::nullopt;
     if (cost) {
-        const QString unpriced = cost->unpriced > 0 ? QString("No price for %1 of the changes.").arg(cost->unpriced) : QString();
+        const QString unpriced = cost->unpriced > 0 ? tr("No price for %1 of the changes.").arg(cost->unpriced) : QString();
         if (cost->fe > 0.0) {
-            QStringList uses, tip = {"To craft, on average:"};
+            QStringList uses, tip = {tr("To craft, on average:")};
             for (const CraftUse& use : cost->uses) {
                 uses << icon(use.id) + "&nbsp;" + aboutText(use.count);
-                tip << QString("%1 %2: %3").arg(aboutText(use.count), craftMaterialName(use.id), feText(use.fe));
+                tip << QString("%1 %2: %3").arg(aboutText(use.count), lang::name(craftMaterialName(use.id)), feText(use.fe));
             }
             if (!unpriced.isEmpty()) tip << unpriced;
             out.cost = icon(100300) + "&nbsp;" + aboutText(cost->fe) + (unpriced.isEmpty() ? "" : "+");
             out.costTip = tip.join('\n');
             out.materials = uses.join(" &nbsp; ");
         } else {
-            out.cost = QString("<span style='color:%1'>No price</span>").arg(theme::current().muted.name());
-            out.costTip = "Only affixes crafted on gear have a price.";
+            out.cost = tr("<span style='color:%1'>No price</span>").arg(theme::current().muted.name());
+            out.costTip = tr("Only affixes crafted on gear have a price.");
         }
     }
     for (std::size_t k = 0; k < n; ++k) {
         const UpgradeChange& c = options_->changes()[static_cast<std::size_t>(s.set.options[k])];
         UpgradeCard::Change row;
         row.picture = pictureOf(c);
-        row.title = c.title;
-        row.detail = c.detail;
-        row.under = c.place + " · " + (c.from.isEmpty() ? QString("Empty now") : "Replaces " + c.from);
+        row.title = enginewords::shown(c.title);
+        row.detail = enginewords::shown(c.detail);
+        row.under = enginewords::shown(c.place) + " · " + (c.from.isEmpty() ? tr("Empty now") : tr("Replaces %1").arg(enginewords::shown(c.from)));
         if (n > 1) {
             row.alone = s.set.alone[k] / base_ - 1.0;
             row.forRules = s.set.forRules[k] && !(s.set.without[k] < s.set.dps * 0.999);
             row.needsRest = row.alone < 5e-5;
             row.gain = percent(row.alone, 1);
-            row.gainTip = QString("On its own: %1\nThe set without it: %2").arg(row.gain, percent(s.set.without[k] / s.set.dps - 1.0, 1));
-            if (s.set.forRules[k]) row.gainTip += "\nWithout it the set breaks a rule";
+            row.gainTip = tr("On its own: %1\nThe set without it: %2").arg(row.gain, percent(s.set.without[k] / s.set.dps - 1.0, 1));
+            if (s.set.forRules[k]) row.gainTip += "\n" + tr("Without it the set breaks a rule");
         }
         if (cost) {
             if (cost->each[k]) row.craft = tryText(*cost->each[k]);
-            row.cost = cost->each[k] ? feText(cost->each[k]->total()) : QString("No price");
+            row.cost = cost->each[k] ? feText(cost->each[k]->total()) : tr("No price");
         }
         out.changes.push_back(std::move(row));
     }
