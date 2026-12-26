@@ -664,6 +664,277 @@
     </message>
 </context>
 <context>
+    <name>FollowerEditor</name>
+    <message>
+        <source>%1 is not a %2 skill</source>
+        <translation type="unfinished">%1: не навык этого типа (%2)</translation>
+    </message>
+    <message>
+        <source>%1 skills equipped, the letter has %2 Active Skill Slot(s)</source>
+        <translation type="unfinished">Навыков: %1, а слотов активных навыков в письме: %2</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">Величайший</translation>
+    </message>
+    <message>
+        <source>no Skill Slot</source>
+        <translation type="unfinished">без слотов навыков</translation>
+    </message>
+    <message>
+        <source>1 Skill Slot</source>
+        <translation type="unfinished">1 слот навыка</translation>
+    </message>
+    <message>
+        <source>%1 Skill Slots</source>
+        <translation type="unfinished">слотов навыков: %1</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">Обычный</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">Магический</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">Редкий</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">Легендарный</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">Все</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation type="unfinished">Изначальный</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">Поджог</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">Ранение</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">Увядание</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">Оцепенение</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">Обморожение</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">Заморозка</translation>
+    </message>
+    <message>
+        <source>Gains %1 stack(s) of Deflection every %2 s</source>
+        <translation type="unfinished">Каждые %2 сек. дает отклонение: %1</translation>
+    </message>
+    <message>
+        <source>Enemies take +%1% additional damage</source>
+        <translation type="unfinished">Враги получают дополнительно +%1% урона</translation>
+    </message>
+    <message>
+        <source>%1 (tempered)</source>
+        <translation type="unfinished">%1 (тренировка)</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">Импорт из игры...</translation>
+    </message>
+    <message>
+        <source>Equip a Tartarus skill you price-checked in game while the app is open, with its supports</source>
+        <translation type="unfinished">Надеть навык Талоса, цену которого вы проверили в игре при открытой программе, вместе с его поддержками</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Закрыть</translation>
+    </message>
+    <message>
+        <source>Search Tartarus skills by name, tag or affix</source>
+        <translation type="unfinished">Поиск навыков Талоса по имени, тегу или аффиксу</translation>
+    </message>
+    <message>
+        <source>Max 1 Origin Tartarus Skill</source>
+        <translation type="unfinished">Не более 1 изначального навыка Талоса</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Убрать</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification stacks</source>
+        <translation type="unfinished">Слои баффа снаряда</translation>
+    </message>
+    <message>
+        <source>Change Follower</source>
+        <translation type="unfinished">Сменить последователя</translation>
+    </message>
+    <message>
+        <source>A follower (or Tartarus skill) you price-checked in game while the app is open</source>
+        <translation type="unfinished">Последователь (или навык Талоса), цену которого вы проверили в игре при открытой программе</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">Последователь</translation>
+    </message>
+    <message>
+        <source>Initial Skill</source>
+        <translation type="unfinished">Начальный навык</translation>
+    </message>
+    <message>
+        <source>Skill Slot</source>
+        <translation type="unfinished">Слоты навыков</translation>
+    </message>
+    <message>
+        <source>Affixes that reach you</source>
+        <translation type="unfinished">Аффиксы, действующие на вас</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Affixes that reach you&lt;/b&gt; (ticked: mentions allies or debuffs enemies)</source>
+        <translation type="unfinished">&lt;b&gt;Аффиксы, действующие на вас&lt;/b&gt; (отмечены те, где речь о союзниках или об ослаблении врагов)</translation>
+    </message>
+    <message>
+        <source>Extra affixes on you, one per row, as shown in game</source>
+        <translation type="unfinished">Дополнительные аффиксы на вас, по одному в строке, как в английской версии игры</translation>
+    </message>
+    <message>
+        <source>No follower</source>
+        <translation type="unfinished">Нет последователя</translation>
+    </message>
+    <message>
+        <source>Custom affixes only: see Affixes that reach you</source>
+        <translation type="unfinished">Только свои аффиксы: см. «Аффиксы, действующие на вас»</translation>
+    </message>
+    <message>
+        <source>(up %1% of the time)</source>
+        <translation type="unfinished">(действует %1% времени)</translation>
+    </message>
+    <message>
+        <source>Affixes that reach you (%1 of %2 ticked%3)...</source>
+        <translation type="unfinished">Аффиксы, действующие на вас (отмечено %1 из %2%3)...</translation>
+    </message>
+    <message>
+        <source>, %1 extra</source>
+        <translation type="unfinished">, дополнительно: %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks: %2</source>
+        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;, слоев: %1: %2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
+        <translation type="unfinished">&lt;b&gt;%1&lt;/b&gt;: как сохранено</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks, as saved</source>
+        <translation type="unfinished">&lt;b&gt;Бафф снаряда&lt;/b&gt;, слоев: %1, как сохранено</translation>
+    </message>
+    <message>
+        <source>On enemies and allies</source>
+        <translation type="unfinished">На врагов и союзников</translation>
+    </message>
+    <message>
+        <source>No ailments or Projectile Amplification.</source>
+        <translation type="unfinished">Нет недугов и баффа снаряда.</translation>
+    </message>
+    <message>
+        <source>Not a %1 skill</source>
+        <translation type="unfinished">Навык не для этого типа (%1)</translation>
+    </message>
+    <message>
+        <source>Already equipped</source>
+        <translation type="unfinished">Уже надет</translation>
+    </message>
+    <message>
+        <source>Initial Skill: %1</source>
+        <translation type="unfinished">Начальный навык: %1</translation>
+    </message>
+    <message>
+        <source>Tartarus</source>
+        <translation type="unfinished">Талос</translation>
+    </message>
+    <message>
+        <source>Support %1</source>
+        <translation type="unfinished">Поддержка %1</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">Тренировка</translation>
+    </message>
+    <message>
+        <source>(Not tempered)</source>
+        <translation type="unfinished">(Без тренировки)</translation>
+    </message>
+    <message>
+        <source>(No support)</source>
+        <translation type="unfinished">(Без поддержки)</translation>
+    </message>
+    <message>
+        <source>Already on this skill</source>
+        <translation type="unfinished">Уже есть на этом навыке</translation>
+    </message>
+    <message>
+        <source>All types</source>
+        <translation type="unfinished">Все типы</translation>
+    </message>
+    <message>
+        <source>Search followers</source>
+        <translation type="unfinished">Поиск последователей</translation>
+    </message>
+    <message>
+        <source>No follower (custom affixes)</source>
+        <translation type="unfinished">Без последователя (свои аффиксы)</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Initial Skill&lt;/b&gt; of %1 (%2, %3): it stays once chosen</source>
+        <translation type="unfinished">&lt;b&gt;Начальный навык&lt;/b&gt;: %1 (%2, %3). После выбора он остается</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Initial Skill&lt;/b&gt;: choose a follower first</source>
+        <translation type="unfinished">&lt;b&gt;Начальный навык&lt;/b&gt;: сначала выберите последователя</translation>
+    </message>
+    <message>
+        <source>%1 is not a follower the app knows</source>
+        <translation type="unfinished">Программа не знает последователя «%1»</translation>
+    </message>
+    <message>
+        <source>Open a skill slot first</source>
+        <translation type="unfinished">Сначала откройте слот навыка</translation>
+    </message>
+    <message>
+        <source>The Initial Skill is %1, not %2</source>
+        <translation type="unfinished">Начальный навык – «%1», а не «%2»</translation>
+    </message>
+    <message>
+        <source>%1 is not a Tartarus skill the app knows</source>
+        <translation type="unfinished">Программа не знает навыка Талоса «%1»</translation>
+    </message>
+    <message>
+        <source>%1 (%2), Initial Skill:</source>
+        <translation type="unfinished">%1 (%2), начальный навык:</translation>
+    </message>
+    <message>
+        <source>Check: %1</source>
+        <translation type="unfinished">Проверьте: %1</translation>
+    </message>
+    <message>
+        <source>Skill Details</source>
+        <translation type="unfinished">Описание навыка</translation>
+    </message>
+</context>
+<context>
     <name>GameItemsDialog</name>
     <message>
         <source>Import from game</source>
@@ -997,7 +1268,7 @@
     <name>HeroEditor</name>
     <message>
         <source>Origin</source>
-        <translation type="unfinished">Источник</translation>
+        <translation type="unfinished">Изначальный</translation>
     </message>
     <message>
         <source>Discipline</source>
@@ -1556,7 +1827,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Tempered</source>
-        <translation type="unfinished">До блеска</translation>
+        <translation type="unfinished">Тренировка</translation>
     </message>
     <message>
         <source>%1%2%  (-100 to %3)</source>
@@ -3659,7 +3930,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;b&gt;Карма в этом слоте:&lt;/b&gt; &lt;span style="color: %1"&gt;%2&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;b&gt;Карма в этом слоте:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</translation>
     </message>
     <message>
         <source> - major node</source>
@@ -4345,8 +4616,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Follower, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Последователь», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>

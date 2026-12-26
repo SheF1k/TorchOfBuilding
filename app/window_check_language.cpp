@@ -1,5 +1,5 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills, Hero, Talents, Slates and Pactspirits tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills, Hero, Talents, Slates, Pactspirits and Follower tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
@@ -8,6 +8,7 @@
 #include "DpsStrip.h"
 #include "Editors.h"
 #include "FeedbackCheck.h"
+#include "FollowerEditor.h"
 #include "GearView.h"
 #include "HeroEditor.h"
 #include "Lang.h"
@@ -26,8 +27,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEvent>
 #include <QFile>
 #include <QFontDatabase>
 #include <QGroupBox>
@@ -50,6 +53,7 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 
 namespace {
@@ -59,7 +63,7 @@ using windowcheck::Check;
 // Names that stay as they are: files, programs, what is typed in English, and units.
 QString withoutKnown(QString text) {
     static const QRegularExpression known(
-        "<[^>]*>|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
+        "<[^>]*>|&nbsp;|https?://\\S+|torchofbuilding://|Open in TorchOfBuilding|TorchOfBuilding|Torchlight Infinite|TLI Companion|UE_game\\.log|Saved\\\\Logs|"
         "GitHub|Windows|\\bOK\\b|\\bI{2,3}\\b|OLED|DPS|Ctrl|Shift|Delete|\\bEsc\\b|\\bAlt\\b|F5|\\b\\d+x\\b|\\b\\d+(\\.\\d+)?\\s?[KMBTs]\\b|\\b[LRMO]\\b|English|"
         "Language|draft|issue|\\bID\\b|Custom modifiers|Crafter|TOB1:|tlicompanion\\.com|API|XD Inc|Discord|json|Tab\\b|tlidb|\\b[A-Z]{2}\\d\\b|Spell Damage|Helmet|"
         "\\b[A-Z]:\\\\\\S*(?: \\S+)*");
@@ -1250,7 +1254,171 @@ void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, 
     page.hide();
 }
 
+// Every letter, Tartarus skill, support and tempered mod.
+void checkFollowerText(const nlohmann::json& followers, const nlohmann::json& skills, const Check& check, QStringList& lines) {
+    std::set<QString> left;
+    int texts = 0;
+    const auto look = [&](const std::string& source, QString (*shown)(const QString&)) {
+        ++texts;
+        if (english(shown(QString::fromStdString(source)))) left.insert(QString::fromStdString(source));
+    };
+    for (const auto& letter : followers["letters"]) {
+        look(letter["title"], lang::name);
+        look(letter["type"], lang::skill);
+        for (const auto& l : letter["lines"]) look(l, lang::text);
+    }
+    for (const auto& [skill, pools] : followers["mods"].items()) {
+        look(skill, lang::skill);
+        for (const auto& block : skills[skill]["description"])
+            for (const auto& l : block) look(l, lang::text);
+        for (const char* pool : {"drop", "temper"})
+            for (const auto& mod : pools[pool]) {
+                look(mod["name"], lang::name);
+                for (const auto& l : mod["lines"]) look(l, lang::text);
+            }
+    }
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(texts > 2000 && left.empty(), QString("followers: %1 of %2 texts are translated").arg(texts - static_cast<int>(left.size())).arg(texts));
+}
+
+// The Follower tab: every follower, every Tartarus skill with its supports, the windows and the warnings.
+void checkFollower(MainWindow& w, const nlohmann::json& build, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "follower");
+    auto* tab = w.findChild<FollowerEditor*>();
+    check(tab != nullptr, "the Follower tab is there");
+    if (!tab) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);   // the skill before
+        QApplication::processEvents();
+        QApplication::processEvents();
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    checkPage(*tab, "the Follower tab", check, true);
+    save(w, "follower");
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Follower tab changes nothing in the build");
+    const nlohmann::json& data = tab->followerData();
+    const nlohmann::json& skills = tab->skillData();
+    checkFollowerText(data, skills, check, lines);
+
+    QElapsedTimer time;
+    time.start();
+    std::set<QString> wrong;
+    const auto look = [&](const QStringList& texts, const QString& what) {
+        for (const QString& t : texts)
+            if (english(t)) wrong.insert(what + ": " + t);
+    };
+    const auto report = [&](bool good, const QString& what) {
+        check(good && wrong.empty(), what + " " + QStringList(wrong.begin(), wrong.end()).join(", "));
+        wrong.clear();
+    };
+    nlohmann::json copy = build;
+    copy["follower"] = nlohmann::json::object();
+    FollowerEditor page(data, skills);
+    page.resize(1300, 950);
+    page.setBuild(&copy);
+    page.show();
+    look(textsIn(page, true), "no follower");
+    save(page, "follower_none");
+    const auto& letters = data["letters"];
+    int followers = 0, equipped = 0, mods = 0;
+    std::set<std::string> done;
+    for (std::size_t i = 0; i < letters.size(); ++i, ++followers) {
+        const auto& pool = letters[i]["skills"];
+        page.chooseFollower(static_cast<int>(i), pool.empty() ? QString() : QString::fromStdString(pool[i % pool.size()]));
+        look(textsIn(page, false), "follower");   // the affixes' window too
+        if (letters[i].value("slots", 0) < 1 || !done.insert(letters[i]["type"]).second) continue;
+        // One follower of each type tries every skill that fits it.
+        page.openSlot(1);
+        for (const FollowerEditor::Choice& c : page.tartarusChoices()) {
+            look({c.why}, "why not");
+            if (!c.why.isEmpty() || !c.name.endsWith(" III")) continue;   // every line is looked at above
+            page.equip(c.name);
+            const auto& pools = data["mods"][c.name.toStdString()];
+            for (const auto& [which, list] : {std::pair{0, "drop"}, std::pair{2, "temper"}})
+                if (!pools[list].empty()) page.pickMod(which, QString::fromStdString(pools[list][0]["name"])), ++mods;
+            page.showSkillCard(1);
+            look(textsIn(page, false), "skill");
+            if (equipped++ == 3) {
+                save(page, "follower_skills");
+                save(*page.skillCard(), "follower_card");
+            }
+            page.hideSkillCard();
+            QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);   // the rows and hexes of the skill before
+        }
+        if (letters[i].value("slots", 0) > 1) {
+            page.openSlot(2);
+            for (const FollowerEditor::Choice& c : page.tartarusChoices()) look({c.why}, "why not");
+        }
+    }
+    report(followers == 32 && equipped > 50 && mods > 100, QString("%1 followers, %2 skills and %3 mods, none in English").arg(followers).arg(equipped).arg(mods));
+
+    // Change Follower, the affixes that reach you, the messages.
+    std::unique_ptr<QDialog> change(page.changeFollowerDialog());
+    change->show();
+    for (const QLineEdit* box : change->findChildren<QLineEdit*>()) look({box->placeholderText()}, "Change Follower");
+    look(textsIn(*change, true), "Change Follower");
+    save(*change, "follower_change");
+    change.reset();
+    for (auto* dialog : page.findChildren<QDialog*>())
+        if (dialog->findChild<QPlainTextEdit*>()) {
+            dialog->show();
+            look({dialog->windowTitle()}, "affixes");
+            look(textsIn(*dialog, true), "affixes");
+            save(*dialog, "follower_affixes");
+            dialog->hide();
+        }
+    page.openSlot(-1);
+    look({page.importSkill({{"name", "Tartarus: Blink I"}})}, "import");
+    page.openSlot(0);
+    look({page.importSkill({{"name", "Tartarus: Blink I"}})}, "import");
+    copy["follower"]["skills"] = {{{"name", "Tartarus: Black Hole I"}}, {{"name", "Tartarus: Leap Attack I"}}, {{"name", "Tartarus: Blink I"}}};
+    const QStringList warnings = FollowerEditor::problems(copy, data, skills);
+    look(warnings, "warning");
+    // The Tartarus skills are searched in either language.
+    page.openSlot(1);
+    const QString word = QString::fromUtf8(lang::running() == "ru" ? "черная дыра" : "黑洞");
+    page.searchTartarus(word);
+    const auto other = page.tartarusChoices().size();
+    page.searchTartarus("black hole");
+    const auto en = page.tartarusChoices().size();
+    page.searchTartarus({});
+    report(warnings.size() >= 2 && en > 0 && other >= en, QString("Change Follower, the affixes and %1 warnings, none in English; %2 skills found by the translated word, %3 by the English one")
+                                                              .arg(warnings.size()).arg(other).arg(en));
+    check(!translatedText(copy), "the build the Follower tab edited is in English");
+    lines << QString("     the followers took %1 ms").arg(time.elapsed());
+    page.hide();
+}
+
+// The offscreen platform knows no fonts: for pictures, the ones the real window has (lang::start).
+void useRealFonts(MainWindow& w) {
+    const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
+    for (const char* file : {"segoeui.ttf", "msyh.ttc", "msyhbd.ttc"}) QFontDatabase::addApplicationFont(fonts.filePath(file));
+    QFont font("Segoe UI", 9);
+    font.setFamilies({"Segoe UI", "Microsoft YaHei"});
+    QApplication::setFont(font);
+    for (QWidget* widget : w.findChildren<QWidget*>()) {   // those that took a font of their own before
+        QFont own = widget->font();
+        own.setFamilies(font.families());
+        widget->setFont(own);
+    }
+    QApplication::processEvents();
+}
+
 } // namespace
+
+// The run's second half (TOB_UITEST_LANGUAGE=tabs): the tabs with a build of their own to go through.
+void windowcheck::languageTabs(MainWindow& w, const Check& check, QStringList& lines) {
+    check(lang::running() == qEnvironmentVariable("TOB_LANG") && !lang::english(), "the app runs in the language asked for: " + lang::running());
+    const QString dir = qEnvironmentVariable("TOB_LANGUAGE_SHOT");   // as in language()
+    const nlohmann::json build = openedBuild();
+    if (!dir.isEmpty()) useRealFonts(w);
+    checkHero(w, build, check, lines, dir);
+    checkTalents(w, build, check, lines, dir);
+    checkSlates(w, build, check, lines, dir);
+    checkPacts(w, build, check, lines, dir);
+    checkFollower(w, build, check, lines, dir);
+}
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
     const auto& offered = lang::all();
@@ -1333,25 +1501,10 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     if (dir.isEmpty()) {
         checkCrafting(*gear, build, check, {});
         checkSkills(w, check, lines, {});
-        checkHero(w, build, check, lines, {});
-        checkTalents(w, build, check, lines, {});
-        checkSlates(w, build, check, lines, {});
-        checkPacts(w, build, check, lines, {});
         checkMain(w, check, {});
         return;
     }
-    // The offscreen platform knows no fonts: the ones the real window has (lang::start).
-    const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
-    for (const char* file : {"segoeui.ttf", "msyh.ttc", "msyhbd.ttc"}) QFontDatabase::addApplicationFont(fonts.filePath(file));
-    QFont font("Segoe UI", 9);
-    font.setFamilies({"Segoe UI", "Microsoft YaHei"});
-    QApplication::setFont(font);
-    for (QWidget* widget : w.findChildren<QWidget*>()) {   // those that took a font of their own before
-        QFont own = widget->font();
-        own.setFamilies(font.families());
-        widget->setFont(own);
-    }
-    QApplication::processEvents();
+    useRealFonts(w);
     w.grab().save(QDir(dir).filePath("gear.png"));
     if (auto* popup = gear->findChild<ItemCardPopup*>()) {
         int shot = 0;
@@ -1378,9 +1531,5 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     dialog->close();
     checkCrafting(*gear, build, check, dir);
     checkSkills(w, check, lines, dir);
-    checkHero(w, build, check, lines, dir);
-    checkTalents(w, build, check, lines, dir);
-    checkSlates(w, build, check, lines, dir);
-    checkPacts(w, build, check, lines, dir);
     checkMain(w, check, dir);
 }

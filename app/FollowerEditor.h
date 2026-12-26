@@ -108,6 +108,7 @@ public:
     struct Choice {
         QString name;
         QString why;   // empty: it can be equipped
+        bool fits = true;   // of the follower's type
     };
     std::vector<Choice> tartarusChoices() const;   // the open slot's grid, in order (the category picked)
     void setCategory(const QString& category);
@@ -131,6 +132,8 @@ public:
     void fillTile(ItemTile* tile, long long id, const nlohmann::json& entry) const;
     void showSkillCardFor(const nlohmann::json& entry, const QStringList& checks, const QRect& anchor);
     int openSlotIndex() const { return slot_; }
+    const nlohmann::json& followerData() const { return followers_; }   // for the window check
+    const nlohmann::json& skillData() const { return skills_; }
 
 signals:
     void changed();
@@ -146,6 +149,7 @@ private:
     nlohmann::json& follower();
     nlohmann::json skillAt(int slot) const;
     void setSkillAt(int slot, const nlohmann::json& entry);
+    bool ofType(const nlohmann::json& card) const;
     QString whyNot(int slot, const nlohmann::json& card) const;
     void refresh();
     void refreshPanel();

@@ -664,6 +664,277 @@
     </message>
 </context>
 <context>
+    <name>FollowerEditor</name>
+    <message>
+        <source>%1 is not a %2 skill</source>
+        <translation type="unfinished">%1不是%2的技能</translation>
+    </message>
+    <message>
+        <source>%1 skills equipped, the letter has %2 Active Skill Slot(s)</source>
+        <translation type="unfinished">已装备 %1 个技能，但引荐信只有 %2 个主动技能栏位</translation>
+    </message>
+    <message>
+        <source>Ultimate</source>
+        <translation type="unfinished">至臻</translation>
+    </message>
+    <message>
+        <source>no Skill Slot</source>
+        <translation type="unfinished">无技能栏位</translation>
+    </message>
+    <message>
+        <source>1 Skill Slot</source>
+        <translation type="unfinished">1 个技能栏位</translation>
+    </message>
+    <message>
+        <source>%1 Skill Slots</source>
+        <translation type="unfinished">%1 个技能栏位</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">普通</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">魔法</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">全部</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation type="unfinished">始源</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">点燃</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">创伤</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">凋零</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">麻痹</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">冰结</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">冰封</translation>
+    </message>
+    <message>
+        <source>Gains %1 stack(s) of Deflection every %2 s</source>
+        <translation type="unfinished">每 %2 秒获得 %1 层偏斜</translation>
+    </message>
+    <message>
+        <source>Enemies take +%1% additional damage</source>
+        <translation type="unfinished">敌人额外受到 +%1% 伤害</translation>
+    </message>
+    <message>
+        <source>%1 (tempered)</source>
+        <translation type="unfinished">%1（历练）</translation>
+    </message>
+    <message>
+        <source>Import from game...</source>
+        <translation type="unfinished">从游戏导入...</translation>
+    </message>
+    <message>
+        <source>Equip a Tartarus skill you price-checked in game while the app is open, with its supports</source>
+        <translation type="unfinished">装备你在本程序运行时于游戏内查过价的塔罗斯技能及其辅助</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>Search Tartarus skills by name, tag or affix</source>
+        <translation type="unfinished">按名称、标签或词缀搜索塔罗斯技能</translation>
+    </message>
+    <message>
+        <source>Max 1 Origin Tartarus Skill</source>
+        <translation type="unfinished">最多装备 1 个始源塔罗斯技能</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">移除</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification stacks</source>
+        <translation type="unfinished">投射物增效层数</translation>
+    </message>
+    <message>
+        <source>Change Follower</source>
+        <translation type="unfinished">更换追随者</translation>
+    </message>
+    <message>
+        <source>A follower (or Tartarus skill) you price-checked in game while the app is open</source>
+        <translation type="unfinished">你在本程序运行时于游戏内查过价的追随者（或塔罗斯技能）</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>Initial Skill</source>
+        <translation type="unfinished">初始技能</translation>
+    </message>
+    <message>
+        <source>Skill Slot</source>
+        <translation type="unfinished">技能栏位</translation>
+    </message>
+    <message>
+        <source>Affixes that reach you</source>
+        <translation type="unfinished">对你生效的词缀</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Affixes that reach you&lt;/b&gt; (ticked: mentions allies or debuffs enemies)</source>
+        <translation type="unfinished">&lt;b&gt;对你生效的词缀&lt;/b&gt;（已勾选：提到友军，或使敌人获得减益）</translation>
+    </message>
+    <message>
+        <source>Extra affixes on you, one per row, as shown in game</source>
+        <translation type="unfinished">对你生效的额外词缀，每行一条，用英文版游戏内的写法</translation>
+    </message>
+    <message>
+        <source>No follower</source>
+        <translation type="unfinished">无追随者</translation>
+    </message>
+    <message>
+        <source>Custom affixes only: see Affixes that reach you</source>
+        <translation type="unfinished">仅自定义词缀：见“对你生效的词缀”</translation>
+    </message>
+    <message>
+        <source>(up %1% of the time)</source>
+        <translation type="unfinished">（覆盖率 %1%）</translation>
+    </message>
+    <message>
+        <source>Affixes that reach you (%1 of %2 ticked%3)...</source>
+        <translation type="unfinished">对你生效的词缀（已勾选 %1/%2%3）...</translation>
+    </message>
+    <message>
+        <source>, %1 extra</source>
+        <translation type="unfinished">，另有 %1 条</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks: %2</source>
+        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1 层：%2</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt;: as saved</source>
+        <translation type="unfinished">&lt;b&gt;%1&lt;/b&gt;：按存档</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Projectile Amplification&lt;/b&gt;: %1 stacks, as saved</source>
+        <translation type="unfinished">&lt;b&gt;投射物增效&lt;/b&gt;：%1 层，按存档</translation>
+    </message>
+    <message>
+        <source>On enemies and allies</source>
+        <translation type="unfinished">对敌人和友军</translation>
+    </message>
+    <message>
+        <source>No ailments or Projectile Amplification.</source>
+        <translation type="unfinished">没有异常状态或投射物增效。</translation>
+    </message>
+    <message>
+        <source>Not a %1 skill</source>
+        <translation type="unfinished">不是%1的技能</translation>
+    </message>
+    <message>
+        <source>Already equipped</source>
+        <translation type="unfinished">已装备</translation>
+    </message>
+    <message>
+        <source>Initial Skill: %1</source>
+        <translation type="unfinished">初始技能：%1</translation>
+    </message>
+    <message>
+        <source>Tartarus</source>
+        <translation type="unfinished">塔罗斯</translation>
+    </message>
+    <message>
+        <source>Support %1</source>
+        <translation type="unfinished">辅助 %1</translation>
+    </message>
+    <message>
+        <source>Tempered</source>
+        <translation type="unfinished">已历练</translation>
+    </message>
+    <message>
+        <source>(Not tempered)</source>
+        <translation type="unfinished">（未历练）</translation>
+    </message>
+    <message>
+        <source>(No support)</source>
+        <translation type="unfinished">（无辅助）</translation>
+    </message>
+    <message>
+        <source>Already on this skill</source>
+        <translation type="unfinished">该技能已有此辅助</translation>
+    </message>
+    <message>
+        <source>All types</source>
+        <translation type="unfinished">全部类型</translation>
+    </message>
+    <message>
+        <source>Search followers</source>
+        <translation type="unfinished">搜索追随者</translation>
+    </message>
+    <message>
+        <source>No follower (custom affixes)</source>
+        <translation type="unfinished">无追随者（自定义词缀）</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Initial Skill&lt;/b&gt; of %1 (%2, %3): it stays once chosen</source>
+        <translation type="unfinished">%1（%2，%3）的&lt;b&gt;初始技能&lt;/b&gt;：选定后不再更改</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Initial Skill&lt;/b&gt;: choose a follower first</source>
+        <translation type="unfinished">&lt;b&gt;初始技能&lt;/b&gt;：请先选择追随者</translation>
+    </message>
+    <message>
+        <source>%1 is not a follower the app knows</source>
+        <translation type="unfinished">程序不认识追随者“%1”</translation>
+    </message>
+    <message>
+        <source>Open a skill slot first</source>
+        <translation type="unfinished">请先打开一个技能栏位</translation>
+    </message>
+    <message>
+        <source>The Initial Skill is %1, not %2</source>
+        <translation type="unfinished">初始技能是“%1”，不是“%2”</translation>
+    </message>
+    <message>
+        <source>%1 is not a Tartarus skill the app knows</source>
+        <translation type="unfinished">程序不认识塔罗斯技能“%1”</translation>
+    </message>
+    <message>
+        <source>%1 (%2), Initial Skill:</source>
+        <translation type="unfinished">%1（%2），初始技能：</translation>
+    </message>
+    <message>
+        <source>Check: %1</source>
+        <translation type="unfinished">请检查：%1</translation>
+    </message>
+    <message>
+        <source>Skill Details</source>
+        <translation type="unfinished">技能详情</translation>
+    </message>
+</context>
+<context>
     <name>GameItemsDialog</name>
     <message>
         <source>Import from game</source>
@@ -723,7 +994,7 @@
     </message>
     <message>
         <source>Check: %1</source>
-        <translation type="unfinished">请核对：%1</translation>
+        <translation type="unfinished">请检查：%1</translation>
     </message>
     <message>
         <source>Add %1 to inventory</source>
@@ -997,7 +1268,7 @@
     <name>HeroEditor</name>
     <message>
         <source>Origin</source>
-        <translation type="unfinished">本源</translation>
+        <translation type="unfinished">始源</translation>
     </message>
     <message>
         <source>Discipline</source>
@@ -1556,7 +1827,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Tempered</source>
-        <translation type="unfinished">淬亮</translation>
+        <translation type="unfinished">已历练</translation>
     </message>
     <message>
         <source>%1%2%  (-100 to %3)</source>
@@ -3659,7 +3930,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;b&gt;此槽位的宿命：&lt;/b&gt;&lt;span style="color: %1"&gt;%2&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;b&gt;此槽位的宿命：&lt;/b&gt;&lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</translation>
     </message>
     <message>
         <source> - major node</source>
@@ -4345,8 +4616,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“石板”、“契灵”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Follower, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“石板”、“契灵”、“追随者”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>

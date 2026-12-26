@@ -14,13 +14,13 @@ tlidb serves every page in each of the game's languages under the same slug, and
 
 Skills carry no modifier ids, so theirs are matched by place: the same block, level and line of the same page, against the
 English text in skills.json. So are hero traits (by the trait's id, then level and line), talent boards (by a node's place),
-Pactspirits (by level and node) and the Divinity Slates' talents (by their row on the Craft page). Synthetic Troop Module
-affixes are matched by their hover card's id.
+Pactspirits (by level and node), followers' letters (by their place on the page) and the Divinity Slates' talents (by their row on the Craft page). Synthetic Troop Module
+affixes are matched by their hover card's id, the Tartarus skills' supports by their modifier ids.
 
 A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
-Crafter, the New item window, the Skills, Hero, Talents, Slates and Pactspirits tabs so far: gear types, Vorax limbs,
-legendaries, the Craft page, skills, hero traits and memories, talent boards, Ethereal Prisms, Divinity Slates, Pactspirits
-and Fates.
+Crafter, the New item window, the Skills, Hero, Talents, Slates, Pactspirits and Follower tabs so far: gear types, Vorax limbs,
+legendaries, the Craft page, skills, hero traits and memories, talent boards, Ethereal Prisms, Divinity Slates, Pactspirits,
+Fates and followers.
 """
 from __future__ import annotations
 
@@ -425,6 +425,51 @@ def slate_pairs(fetcher: tlidb.Fetcher, en_raw: Path) -> Pairs:
     return named, lines, left
 
 
+def follower_pairs(fetcher: tlidb.Fetcher) -> Pairs:
+    """The followers' Recommendation Letters (by their place on the letter's page) and the supports and tempered mods of
+    the Tartarus skills (by their modifier ids)."""
+    named, lines, left = [], [], []
+    text = lambda html: " ".join(BeautifulSoup(html, "html.parser").get_text().split()).rstrip("；;")
+    letters: dict[str, list[dict]] = {}
+    for letter in json.loads((tlidb.JSON_DIR / "followers.json").read_text(encoding="utf-8")):
+        letters.setdefault(letter["letter"].replace(" ", "_"), []).append(letter)
+    for slug, ours in letters.items():
+        cards = []
+        for card in BeautifulSoup(fetcher.get(slug), "html.parser").select("div.card.ui_item"):
+            header, body = card.select_one("div.card-header"), card.select_one("div.card-body")
+            if not header or not body or len(body.select("span.tag")) < 2:
+                continue
+            own = body.select_one("div.mt-2")
+            texts = [re.sub(r"^\[\s*[^\]]*\]\s*", "", text(part)) for part in (own.decode_contents().split("<br/>") if own else [])]
+            cards.append((" ".join(header.get_text().split()), body.select("span.tag")[1].get_text(strip=True), [t for t in texts if t]))
+        if len(cards) != len(ours):
+            left.append(f"{slug}: letters")
+            continue
+        for letter, (title, kind, texts) in zip(ours, cards):
+            named += [(letter["title"], title), (letter["type"], kind)]
+            if len(texts) == len(letter["lines"]):
+                lines += zip(letter["lines"], texts)
+            else:
+                left.append(f"{slug}: lines")
+    skills = json.loads((tlidb.JSON_DIR / "skills.json").read_text(encoding="utf-8"))
+    pools = json.loads((tlidb.JSON_DIR / "follower_mods.json").read_text(encoding="utf-8"))
+    for skill, pool in pools.items():
+        theirs = {}
+        # One mod: '<span data-modifier-id="...">its name</span>: line<br/>line</div>', and the page leaves tags open.
+        for mod, body in re.findall(r'<div><span data-modifier-id="(\d+)">(.*?)</div>', fetcher.get(skills[skill]["slug"]), re.S):
+            parts = [text(part) for part in re.split(r"<br\s*/?>", body)]
+            name, _, first = parts[0].partition(":") if ":" in parts[0] else parts[0].partition("：")
+            theirs[int(mod)] = (name.strip(), [t for t in (first.strip(), *parts[1:]) if t])
+        for mod in [*pool.get("drop", []), *pool.get("temper", [])]:
+            name, texts = theirs.get(mod.get("id"), ("", []))
+            if len(texts) != len(mod["lines"]):
+                left.append(f"{skill}: {mod['name']}")
+                continue
+            named.append((mod["name"], name))
+            lines += zip(mod["lines"], texts)
+    return list(dict.fromkeys(named)), list(dict.fromkeys(lines)), list(dict.fromkeys(left))
+
+
 def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
     """The pages of a json file's entries (hero traits, talent boards, Pactspirits), each read beside its English entry."""
     entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
@@ -502,6 +547,7 @@ def main() -> int:
         tree_pairs(fetcher)
         core_pairs(fetcher)
         slate_pairs(fetcher, args.en_raw)
+        follower_pairs(fetcher)
         for file in ("hero_traits.json", "talent_boards.json", "pactspirits.json"):
             page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
@@ -513,7 +559,7 @@ def main() -> int:
         with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
-        trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw)]
+        trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw), follower_pairs(fetcher)]
         for file, read_page in (("hero_traits.json", trait_pairs), ("talent_boards.json", board_pairs), ("pactspirits.json", pact_pairs)):
             trees += page_pairs(fetcher, file, read_page)
         skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]

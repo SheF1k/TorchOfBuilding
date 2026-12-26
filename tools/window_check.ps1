@@ -4,7 +4,9 @@
 #   tools\window_check.ps1 -List           their names
 # Runs: fresh (the plain start), recover (after a crash), reopen (the last build), restart (Settings' Restart now: the app it
 # starts writes the report), exit (closing while the Config tab's passes run, issue #3), language
-# (the menus and their windows, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the New item window and the Crafter in Simplified Chinese), language_ru (the same in Russian) and
+# (Simplified Chinese: the menus and their windows, Settings, the Main panel, the Gear and Skills tabs, the New item window
+# and the Crafter), language_tabs (the Hero, Talents, Slates, Pactspirits and Follower tabs), language_ru and
+# language_ru_tabs (the same in Russian) and
 # themeswitch (every theme and App style, ~20 s; only when named, after a change to a theme).
 # It uses tob_app_linkcheck.exe (the app's code), so the app itself may stay open, and never the owner's settings; the
 # feedback Worker and TLI Companion are stand-ins on this PC. Each run's report stays in build\window_check\<name>.txt.
@@ -19,7 +21,7 @@ $timeoutSecs = 120
 # The areas, from the app's own list (kAreas).
 $source = [IO.File]::ReadAllText((Join-Path $root "app\window_check.cpp"))
 $areas = @([regex]::Matches($source.Substring($source.IndexOf("kAreas[]")), '(?m)^    \{"(\w+)", ') | ForEach-Object { $_.Groups[1].Value })
-$starts = @("fresh", "recover", "reopen", "restart", "exit", "language", "language_ru", "themeswitch")
+$starts = @("fresh", "recover", "reopen", "restart", "exit", "language", "language_tabs", "language_ru", "language_ru_tabs", "themeswitch")
 if ($List) { Write-Host "areas: $($areas -join ' ')"; Write-Host "runs:  $($starts -join ' ')"; exit 0 }
 $Names = @($Names | ForEach-Object { $_ -split "[,\s]+" } | Where-Object { $_ })
 foreach ($n in $Names) {
@@ -49,14 +51,18 @@ else {
     foreach ($g in $groups) { $runs += @{ name = $g -join ", "; env = @{ TOB_UITEST_AREAS = $g -join "," } } }
     $named = @($groups | ForEach-Object { $_ })
     $runs += @{ name = "the other areas"; env = @{ TOB_UITEST_AREAS = ($named | ForEach-Object { "-$_" }) -join "," } }
-    $Names = @("fresh", "recover", "reopen", "restart", "exit", "language", "language_ru")
+    $Names = @("fresh", "recover", "reopen", "restart", "exit", "language", "language_tabs", "language_ru", "language_ru_tabs")
 }
 if ($Names -contains "fresh") { $runs += @{ name = "fresh"; env = @{ TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "recover") { $runs += @{ name = "recover"; env = @{ TOB_UITEST_RECOVER = "1" } } }
 if ($Names -contains "reopen") { $runs += @{ name = "reopen"; env = @{ TOB_UITEST_REOPEN = "1"; TOB_UITEST_FRESH = "1" } } }
 if ($Names -contains "restart") { $runs += @{ name = "restart"; env = @{ TOB_UITEST_RESTART = "1"; TOB_UITEST_FRESH = "1" } } }
-if ($Names -contains "language") { $runs += @{ name = "language"; env = @{ TOB_UITEST_LANGUAGE = "1"; TOB_LANG = "zh_CN"; TOB_LANGUAGE_SHOT = $env:TOB_LANGUAGE_SHOT } } }
-if ($Names -contains "language_ru") { $runs += @{ name = "language_ru"; env = @{ TOB_UITEST_LANGUAGE = "1"; TOB_LANG = "ru"; TOB_LANGUAGE_SHOT = $env:TOB_LANGUAGE_SHOT } } }
+foreach ($l in @("language", "zh_CN"), @("language_ru", "ru")) {   # each in two halves, side by side
+    foreach ($half in @("", "1"), @("_tabs", "tabs")) {
+        $n = $l[0] + $half[0]
+        if ($Names -contains $n) { $runs += @{ name = $n; env = @{ TOB_UITEST_LANGUAGE = $half[1]; TOB_LANG = $l[1]; TOB_LANGUAGE_SHOT = $env:TOB_LANGUAGE_SHOT } } }
+    }
+}
 if ($Names -contains "themeswitch") { $runs += @{ name = "themeswitch"; env = @{ TOB_UITEST_THEMES = "all" } } }
 if ($Names -contains "exit") {
     # A Mobility build with long passes, which is not in git: from this checkout or the main one, else a build that is.

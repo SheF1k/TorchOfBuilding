@@ -1,6 +1,6 @@
 # The app in other languages
 
-So far (2026-12-26): the menus and the windows they open, the names of all tabs, the Settings window, the Main panel, the Build Loadouts bar, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window in Simplified
+So far (2026-12-26): the menus and the windows they open, the names of all tabs, the Settings window, the Main panel, the Build Loadouts bar, the Hero, Talents, Slates, Pactspirits, Follower, Gear and Skills tabs, the Crafter and the New item window in Simplified
 Chinese (`zh_CN`) and Russian (`ru`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
 other tabs use too (the inventory picker, the skill picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 
@@ -40,7 +40,7 @@ Add its source files to `tob_lupdate` in `app/CMakeLists.txt`, mark its words, s
 names through `lang::name`, and add its pages to `pages()` in `languages.py`. The editing tabs are found by their English key (`tabData`: "hero", "gear"), never by the text shown; what the engine names on the Main panel is
 translated by `engineWord` (`app/MainWindow.cpp`), a hero trait's figures ("Berserk uptime") by `app/TraitWords.cpp`: a new `traitStat` name goes in its list.
 A Memory Revival's first line is in the game's text with its "[Name]" before it (`revivalShown` in `app/HeroEditor.cpp`). So is the first line of the core talents only prisms bring: `languages.py` keeps the part after the "[Name]" as a line of its own (`named_tail`), and reads Effortless Command's from its own page, as every prism page has a bare id there (`core_pairs`; the app puts that affix together in `prismLine`). The notes the board leaves on a slate are saved in English: `noteShown` in `app/SlateEditor.cpp` finds the one it is in `kNotes`, so a new note goes in that list. Texts that are compared or saved (slots, combo entries read with `currentText`) need a key of their own first: the Crafter's lists show the translation and hold
-the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` runs (`language`: Chinese, `language_ru`: Russian) of
+the English text as their data, and its rows keep `text()` in English beside what they paint (`setShown`). Then add it to the `language` runs (`language` and `language_tabs`: Chinese, `language_ru` and `language_ru_tabs`: Russian) of
 `tools\window_check.ps1` (`app/window_check_language.cpp`), which fails on English left on a translated page.
 
 ## Adding a language
@@ -51,4 +51,4 @@ pages are then kept in `data/raw/`), and `tob_lupdate`. Give it a run in
 that do not fit: Russian is a third longer than English. `lang::start` names the font for Chinese; another script may need its own.
 
 `TOB_LANG=<code>` starts the app in a language without changing the setting; `TOB_LANGUAGE_SHOT=<folder>` makes the
-`language` run save pictures.
+`language` runs save pictures (one language and one folder at a time).

@@ -19,6 +19,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QVBoxLayout>
 
@@ -252,8 +253,18 @@ void ItemTile::paintEvent(QPaintEvent*) {
             p.drawPixmap(QPointF(art.center().x() - shown.width() / 2.0, art.center().y() - shown.height() / 2.0), scaled);
         } else {
             // No picture (custom items, or the game art not downloaded): the name instead.
+            // A word wider than the tile (Russian has them) makes the letters smaller.
             p.setPen(kText);
-            p.drawText(r.adjusted(6, 6, -6, -22), Qt::AlignCenter | Qt::TextWordWrap, title_);
+            const auto room = r.adjusted(6, 6, -6, -22);
+            QFont f = font();
+            const auto widest = [&] {
+                double w = 0.0;
+                for (const QString& word : title_.split(QRegularExpression("[ -]"))) w = std::max(w, QFontMetricsF(f).horizontalAdvance(word));
+                return w;
+            };
+            while (f.pointSizeF() > 6.0 && widest() > room.width()) f.setPointSizeF(f.pointSizeF() - 0.5);
+            p.setFont(f);
+            p.drawText(room, Qt::AlignCenter | Qt::TextWordWrap, title_);
         }
         p.setPen(QPen(QColor(picked_ ? "#e8c050" : selected_ ? "#f2d070" : hover_ ? "#e6dccb" : "#0e141b"),
                       picked_ || selected_ || hover_ ? 2 : 1.5));
