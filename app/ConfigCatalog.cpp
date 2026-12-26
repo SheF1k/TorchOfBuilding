@@ -172,6 +172,7 @@ const Row kRows[] = {
     {"tenacity blessing on enemy", QT_TRANSLATE_NOOP("ConfigPage", "Tenacity Blessing on the enemy"), G::Debuffs, K::Count},
     {"infiltration effects", QT_TRANSLATE_NOOP("ConfigPage", "Infiltration effects on the enemy"), G::Debuffs, K::Count},
     {"ill will stacks", QT_TRANSLATE_NOOP("ConfigPage", "Ill Will stacks"), G::Debuffs, K::Count},
+    {"synergy shift stacks", QT_TRANSLATE_NOOP("ConfigPage", "Synergy Shift stacks"), G::Debuffs, K::Count},
     {"crowd control types", QT_TRANSLATE_NOOP("ConfigPage", "Crowd Control types on the enemy"), G::Debuffs, K::Count, true},
 
     // Skills and heroes
@@ -226,6 +227,9 @@ const Row kRows[] = {
     {"follower sweep slashes recently", QT_TRANSLATE_NOOP("ConfigPage", "Follower Sweep Slashes recently"), G::Skills, K::Count},
     {"squidnova", QT_TRANSLATE_NOOP("ConfigPage", "Squidnova"), G::Skills, K::Flag},
     {"mystic spread stacks", QT_TRANSLATE_NOOP("ConfigPage", "Mystic Spread stacks"), G::Skills, K::Count},
+    {"follower fearless warcry stacks", QT_TRANSLATE_NOOP("ConfigPage", "Follower's Fearless Warcry stacks"), G::Skills, K::Count},
+    {"stealth stacks", QT_TRANSLATE_NOOP("ConfigPage", "Stealth stacks"), G::Skills, K::Count},
+    {"traumatized", QT_TRANSLATE_NOOP("ConfigPage", "Enemy has Trauma"), G::Debuffs, K::Flag},
     {"remaining forks", QT_TRANSLATE_NOOP("ConfigPage", "Forks left on hit"), G::Skills, K::Count},
     {"cold pulse hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Cold Pulse hits recently"), G::Skills, K::Count},
     {"double damage hits recently", QT_TRANSLATE_NOOP("ConfigPage", "Double-damage hits recently"), G::Skills, K::Count},

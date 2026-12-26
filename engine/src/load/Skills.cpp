@@ -3,6 +3,7 @@
 // Steps of LoadContext::run (Build.cpp), in its order; LoadContext.h holds what they share.
 
 #include "LoadContext.h"
+#include "SkillUse.h"
 #include "Restoration.h"
 #include "FullDps.h"
 
@@ -25,6 +26,12 @@ std::string mediumOf(const nlohmann::json& supports) {
     for (const auto& sup : supports)
         if (sup.is_object() && sup.value("name", "").starts_with("Activation Medium:")) return sup.value("name", "");
     return {};
+}
+
+// Whether you use a slotted skill yourself (SkillUse.h).
+bool slotUsed(const nlohmann::json& slot) {
+    const std::string medium = mediumOf(arr(slot, "supports"));
+    return mediumUses(medium) || (slot.value("hand_cast", true) && !mediumTriggers(medium));
 }
 
 // What casts a Restoration Skill (owner, 2026-12-25: a trigger casts it on its own condition, not at Low Life): its Activation
@@ -638,11 +645,11 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         const EvalContext skillCtx{b.main.tags, 0, &b.config, skill, nullptr};
         const bool nonMainRestricted = !(b.main.tags & bit(SkillTag::Main)) && b.mods.flag("NonMainNoTangleOrBurst", skillCtx);
         const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false)) && !nonMainRestricted;
-        // Manifold Entanglement: "Creates Tangles equal to Max Tangle Quantity when you use the supported skill", as Spell
-        // Tangle does (owner, 2026-12-06).
         // Activation Medium: Tangle also casts the supported skill as a Spell Tangle. Its tier lines omit that effect.
-        if ((name == "Spell Tangle" || name == "Manifold Entanglement" || name == "Activation Medium: Tangle") &&
-            skill == b.main.name && canTangle) {
+        // Only these two make a spell a Tangle (owner, 2026-12-26). Manifold Entanglement ("Creates Tangles equal to Max
+        // Tangle Quantity when you use the supported skill") makes none on its own: on a Tangled skill it places them all
+        // at once, and a settled fight has them all already.
+        if ((name == "Spell Tangle" || name == "Activation Medium: Tangle") && skill == b.main.name && canTangle) {
             b.main.spellTangle = true;
             b.main.tags |= bit(SkillTag::Tangle);
         }
@@ -2183,7 +2190,7 @@ void LoadContext::otherUsedTags() {
     for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("enabled", true)) continue;
         const std::string name = slot.value("name", "");
-        if (name.empty() || name == b.main.name || !(slot.value("full_dps", false) || name == realMain)) continue;
+        if (name.empty() || name == b.main.name || !(slot.value("full_dps", false) || name == realMain) || !slotUsed(slot)) continue;
         if (const nlohmann::json* card = data.skill(name); card && !(cardTags(*card) & bit(SkillTag::Summon)))
             b.otherUsedTags |= cardTags(*card);
     }
@@ -2304,7 +2311,11 @@ void LoadContext::otherSentries() {
                std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "sentries near the enemy"; });
     });
     if (!reads) return;
-    double casts = 0.0;
+    double casts = 0.0, uses = 0.0;   // uses: without the triggered ones, which bring no Demolisher Charge (owner, 2026-12-26)
+    auto add = [&](const nlohmann::json& slot, double rate) {
+        casts += rate;
+        if (slotUsed(slot)) uses += rate;
+    };
     for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("enabled", true)) continue;
         const std::string name = slot.value("name", "");
@@ -2313,7 +2324,7 @@ void LoadContext::otherSentries() {
         // An Empower skill's Sentry (Archery Bond): a cast every cycle of its buff (empowerUptime), however it is cast.
         if (cardTags(*card) & bit(SkillTag::Empower)) {
             const auto up = std::ranges::find_if(b.buffUptimes, [&](const auto& u) { return u.name == name; });
-            if (up != b.buffUptimes.end() && up->uptime > 0.0 && up->cooldown > 0.0) casts += 1.0 / up->cooldown;
+            if (up != b.buffUptimes.end() && up->uptime > 0.0 && up->cooldown > 0.0) add(slot, 1.0 / up->cooldown);
             continue;
         }
         const nlohmann::json& supports = arr(slot, "supports");
@@ -2326,9 +2337,12 @@ void LoadContext::otherSentries() {
         other["skills"]["real_main"] = realMain.empty() ? b.main.name : realMain;
         // Your casts that place the Sentry are the uses of a Sentry Skill, not the Sentry's attacks (owner, 2026-12-05:
         // Motionless casts Flame Core all the time, at your Cast Speed).
-        casts += calculateMainSkillDps(loadBuild(data, other)).sentryPlacementsPerSecond;
+        add(slot, calculateMainSkillDps(loadBuild(data, other)).sentryPlacementsPerSecond);
     }
-    if (casts > 0.0) b.config.vars["other sentry casts per second"] = casts;
+    if (casts > 0.0) {
+        b.config.vars["other sentry casts per second"] = casts;
+        b.config.vars["other sentry uses per second"] = uses;
+    }
 }
 
 // The main skill's "Cast by hand" box off with a Mobility skill cast by hand (owner, 2026-12-04): you cast only that, all the

@@ -284,7 +284,7 @@
 {"in":"+100% Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Increased","value":100.0}],"ok":true}
 {"in":"+100% Terra Charge Recovery Speed","mods":[{"stat":"TerraChargeSpeed","type":"Increased","value":100.0}],"ok":true}
 {"in":"+100% Trauma chance","mods":[{"group":"trauma","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
-{"in":"+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s","inert":true,"ok":true}
+{"in":"+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"taken damage recently","negate":false,"var":""}],"stat":"VigilanceEffect","type":"Increased","value":100.0}],"ok":true,"supportScoped":true}
 {"in":"+100% Wilt chance","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% additional Attack Speed for Combo Starters","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo starter","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":100.0}],"ok":true}
 {"in":"+100% additional Attack Speed for this skill","mods":[{"stat":"AttackSpeed","type":"Additional","value":100.0}],"ok":true,"selfScoped":true}
@@ -1712,8 +1712,8 @@
 {"in":"+50% chance to gain 1 stack(s) of Eternal Shadow on defeat. Stacks up to 194 time(s)","inert":true,"ok":true}
 {"in":"+50% chance to gain 1 stack(s) of Tenacity Blessing when hitting an enemy","mods":[{"group":"hit|0|1","stat":"TenacityBlessingSource","type":"Flag","value":0.5}],"ok":true}
 {"in":"+50% chance to gain Blur when Reaping","mods":[{"stat":"BlurSourceReaping","type":"Flag","value":0.5}],"ok":true}
-{"in":"+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill","mods":[{"stat":"SpellBurstChargeOnCast","type":"Base","value":0.5}],"ok":true}
-{"in":"+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill. Interval: 0.03s","interval":0.03,"mods":[{"stat":"SpellBurstChargeOnCast","type":"Base","value":0.5}],"ok":true}
+{"in":"+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill","mods":[{"group":"1","stat":"SpellBurstChargeOnCast","type":"Base","value":0.5}],"ok":true}
+{"in":"+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill. Interval: 0.03s","interval":0.03,"mods":[{"group":"1","stat":"SpellBurstChargeOnCast","type":"Base","value":0.5}],"ok":true}
 {"in":"+50% effect for Spell Aggression applied by the Follower","mods":[{"stat":"SpellAggressionEffect","type":"Increased","value":50.0}],"ok":true}
 {"in":"+500 Armor","mods":[{"stat":"Armor","type":"Base","value":500.0}],"ok":true}
 {"in":"+500 Attack and Spell Critical Strike Rating","mods":[{"anyTags":3,"stat":"CritRating","type":"Base","value":500.0}],"ok":true}

@@ -153,6 +153,7 @@ void candidateNames(const BuildState& base, std::set<std::string>& flags, std::s
         if (const auto f = kByStat.find(m.stat); f != kByStat.end()) flags.insert(f->second.begin(), f->second.end());
         if (const auto v = kVarsByStat.find(m.stat); v != kVarsByStat.end()) vars.insert(v->second.begin(), v->second.end());
     }
+    if (flags.erase("loud song state") > 0) flags.insert("loud song");   // the engine works it out from this one (Tides.cpp)
     flags.insert({"damage cap", "damage cap per window", "not nearby the enemy", "not in proximity of the enemy"});
     if (base.mobility) flags.insert("used mobility skill recently");
 }
@@ -220,6 +221,7 @@ QLabel#configBoxTitle { color: @strong; font-weight: 600; padding: 6px 10px; bor
 QFrame#configRow { border: none; border-top: 1px solid @border; background: transparent; }
 QFrame#configRow[highlight="true"] { background: @gold34; }
 QLabel#configLabel { color: @text; background: transparent; }
+QLabel#configNote { color: @check; background: transparent; }
 QPushButton#segment { color: @muted; background: @alternate; border: 1px solid @border; border-radius: 0px;
     padding: 2px 0; min-height: 18px; }
 QPushButton#segment:hover { color: @strong; border-color: @gold150; }
@@ -261,7 +263,7 @@ QLabel#parsedDps { background: transparent; font-weight: 600; }
         {"@gold0", theme::css(t.gold, 0)},             {"@border", theme::css(t.border)},
         {"@strong", theme::css(t.textStrong)},         {"@window", theme::css(t.window)},
         {"@muted", theme::css(t.muted)},               {"@error", theme::css(t.error)},
-        {"@text", theme::css(t.text)},                 {"@base", theme::css(t.base)},
+        {"@check", theme::css(t.check)}, {"@text", theme::css(t.text)}, {"@base", theme::css(t.base)},
         {"@gold", theme::css(t.gold)},                 {"@rspx", QString("%1px").arg(theme::radiusSmall())},
         {"@rpx", QString("%1px").arg(theme::radius())}};
     for (const auto& [name, value] : tokens) s.replace(name, value);
@@ -285,7 +287,16 @@ ConfigRow::ConfigRow(std::string name, ConfigEntry entry, QWidget* parent)
     label_->setObjectName("configLabel");
     label_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     label_->setWordWrap(true);
-    layout->addWidget(label_, 1);
+    note_ = new QLabel;
+    note_->setObjectName("configNote");
+    note_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    note_->setWordWrap(true);
+    note_->hide();
+    auto* words = new QVBoxLayout;
+    words->setSpacing(0);
+    words->addWidget(label_);
+    words->addWidget(note_);
+    layout->addLayout(words, 1);
     auto* control = new QWidget;
     control->setFixedWidth(110);
     auto* controlLayout = new QHBoxLayout(control);
@@ -396,6 +407,13 @@ void ConfigRow::setHighlighted(bool on) {
     setProperty("highlight", on);
     repolish(this);
 }
+
+void ConfigRow::setNote(const QString& text) {
+    note_->setText(text);
+    note_->setVisible(!text.isEmpty());
+}
+
+QString ConfigRow::note() const { return note_->text(); }
 
 void ConfigRow::enterEvent(QEnterEvent* event) {
     QFrame::enterEvent(event);
@@ -553,7 +571,10 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     connect(search_, &QLineEdit::textChanged, this, &ConfigPage::applyFilter);
     connect(showAllButton_, &QPushButton::toggled, this, [this](bool on) {
         showAll_ = on;
-        if (state_) rebuildRows(shownOptions(options(*state_, reads_, used_)));
+        if (state_) {
+            rebuildRows(shownOptions(options(*state_, reads_, used_)));
+            showNotes();
+        }
     });
     hoverTimer_ = new QTimer(this);
     hoverTimer_->setSingleShot(true);
@@ -643,13 +664,30 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
 std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all) const {
     std::erase_if(all, [](const Option& o) { return o.name == kPositionVar; });
     if (showAll_) return all;
-    std::erase_if(all, [this](const Option& o) {
+    const bool lost = fervorLost();
+    std::erase_if(all, [this, lost](const Option& o) {
         if (o.entry.advanced) return true;
+        if (lost && (o.name == "fervor" || o.name == "low life")) return false;   // the note and the switch it names
         if (o.overridden || enemySetting(o.name)) return false;
         const auto tested = matters_.find(o.name);
         return tested != matters_.end() && !tested->second;
     });
     return all;
+}
+
+bool ConfigPage::fervorLost() const {
+    if (!state_) return false;
+    const tob::EvalContext character{0, 0, &state_->config, "", nullptr};
+    return state_->mods.flag("LosesFervor", character) &&
+           std::ranges::none_of(state_->mods.mods(), [&](const Mod& m) {
+               return m.stat == "FixedFervorRating" && state_->mods.applies(m, character);
+           });
+}
+
+void ConfigPage::showNotes() {
+    const bool lost = fervorLost();
+    for (ConfigRow* row : rows_)
+        if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
 }
 
 void ConfigPage::showPosition() {
@@ -676,6 +714,7 @@ void ConfigPage::showOptions(const std::vector<Option>& list) {
     } else {
         for (std::size_t i = 0; i < list.size(); ++i) rows_[i]->setValue(list[i].value, list[i].overridden);
     }
+    showNotes();
 }
 
 void ConfigPage::showStaleRows() {

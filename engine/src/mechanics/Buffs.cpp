@@ -115,6 +115,9 @@ void CalcContext::fervor() {
         m.effectStat = "FervorBaseEffect";
         db.add(m);
     } else {
+        // Lost with the Config's Fervor on too: "while having Fervor" lines go with it (report 59). The switch is read
+        // first, so the Config tab can list it with why it does nothing.
+        if (cfg.flag("fervor") || flagSet("LosesFervor")) cfg.flags["fervor"] = false;
         cfg.vars["fervor rating"] = 0.0;
     }
 
@@ -371,6 +374,21 @@ void CalcContext::hasten() {
     }
 }
 
+// Stealth (tlidb hover): "+4% Movement Speed and +4% Mobility Skill Cooldown Recovery Speed per stack for 6s. Stacks up to 10
+// times", from a follower's Spiral Strike as it inflicts Wilt. ASSUMED: at max while the follower has Wilt to inflict, none
+// without; Config "stealth stacks" sets it.
+void CalcContext::stealth() {
+    const bool wilts = std::ranges::find(build.externalAilments, "Wilt") != build.externalAilments.end();
+    const double most = 10.0 + base("MaxStealth"), stacks = std::clamp(cfg.varOr("stealth stacks", wilts ? most : 0.0), 0.0, most);
+    cfg.vars.try_emplace("stealth stacks", stacks);
+    if (stacks <= 0.0) return;
+    const std::string source = std::format("Stealth ({:g} stacks)", stacks);
+    db.add(builtin("MovementSpeed", ModType::Increased, 4.0 * stacks, source));
+    Mod recovery = builtin("CooldownRecoverySpeed", ModType::Increased, 4.0 * stacks, source);
+    recovery.requiredTags = bit(SkillTag::Mobility);
+    db.add(std::move(recovery));
+}
+
 // Repentance and Profane (tlidb hovers), buffs on the player.
 // Repentance: "+4% additional Erosion Damage (multiplies) for each stack of Repentance. Stacks up to 4 time(s). Lasts
 // 8s"; Portrait of a Fallen Saintess gives a stack whenever a Blessing is gained, and "+N Max Repentance Stacks" raises
@@ -559,7 +577,7 @@ void CalcContext::auraBuffStacks() {
 void CalcContext::mysticSpread() {
     if (flagSet("MysticSpread")) {
         const double stacks = std::clamp(
-            cfg.varOr("mystic spread stacks", 1.0 + cfg.var("follower max spell burst").value_or(0.0)), 0.0, 4.0);
+            cfg.varOr("mystic spread stacks", 1.0 + cfg.var("follower max spell burst").value_or(0.0)), 0.0, 4.0 + base("MaxMysticSpread"));
         Mod m = builtin("Damage", ModType::Additional, (std::pow(1.14, stacks) - 1.0) * 100.0,
                         std::format("Mystic Spread ({:.2f} stacks, multiplying)", stacks));
         m.requiredTags = bit(SkillTag::Spell);

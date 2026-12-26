@@ -3,111 +3,46 @@ TorchOfBuilding - patch notes
 
 0.13.1-alpha
 ------------
-Netherrealm
-- Follow my game no longer misses the map or mixes up its affixes, which it did on some launches of the game.
-- 81 more affixes, among them Deep Space's constant effects: 173 in all.
-- Curses, constant Blind, Weaken, Paralysis and Slow, and stronger crowd control on you count. So do lost Blessings, Fervor
-  and Blur, by how fast your build gains them back.
-- Rare monsters that heal or gain Energy Shield take longer to kill, at the same DPS.
-- Vengeful Spirit counts at 10 stacks: +50% additional damage taken.
-- Barrier, Energy Shield Charge and Mana Regeneration are listed when a map changes them.
-- Every affix, Compass and Probe line that is not counted says why.
-
-Calculation
-- Barrier counts in max hit on every tab, for a build that has a source of it.
-- "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" counts while
-  you have that Origin, and grows with Origin of Spirit Magus Effect. The Fire, Ice, Rock and Erosion lines do too.
-- Sage's Ingredient with a chance to Reap 2 times counts, and grows with Elixir Skill Effect.
-- Howling Gale's card lines no longer show as unread. Its DPS is the same.
+Languages
+- Simplified Chinese and Russian: Settings > General > Language, applied when the app starts. Settings, the Gear tab, the
+  Crafter, New item and the Skills tab are translated so far. The rest of the app will be translated in future patches.
+- Both are drafts no native speaker has checked yet. "Suggest a better translation..." in Settings > General sends a
+  better wording, as a public GitHub issue.
+- Builds, share codes and DPS are the same in every language.
 
 Defences and recovery
-- Tenacity Blessing and Fortitude lower the damage you take, from the stacks your build holds. So your max hits can go up;
-  DPS is the same.
-- Bulwark and Stoneskin count in max hit and have their own rows on the Main tab.
-- The Main tab shows Energy Shield Charge, and the Life, Energy Shield and Mana you recover a second.
-- Hits over time play out the Energy Shield Charge, what starts it or keeps it from being interrupted, and what restores
-  Life and Energy Shield when you are hit, Block or are at Low Life.
-- Life Regain counts sealed Life as missing, in Rehan's damage too.
-- Chance to avoid Spell Damage, Blocked damage and Elemental Ailments, the Evade upper limit, Deflection on Evade and what
-  you are immune to are read and shown.
-- Buffs a cast gives for a few seconds count for the time they are up: Inspiring Warcry, All In, Resurgence, Resilient,
-  Safeguard Ring, Full Load and more.
-- Less damage taken from Cursed enemies, damage transferred to a Minion, Resurrection Warcry, Over-Shield Module, and lines
-  that need a Barrier or an active Elixir Skill count.
-- Stasis Vault's delayed damage has its own max hits. Hits over time play what saves you from Fatal Damage: Ajax and
-  Spacetime Inversion. The Main tab lists these, and Determined's chance.
-- Resilient Moss lowers the damage you take with a Minion out, 60% at most after Elixir Skill Effect. This can more than
-  double a Sage's max hit.
-- Life Tonic, Compound Tonic and Resurrection Warcry's heal are listed on the Main tab with their charges, and hits over time
-  use them: at Low Life by hand, else when their Activation Medium's own condition is met. Restoration Effect and Duration,
-  their supports and Enamor's restore count. Emergency Aid charges them on a Severe Injury.
-- Blur's own effect counts: 0.25% chance to avoid damage for each point of Blur Rating.
-- Castling, Gargoyle Horn's Block Chance, Reactive Rainbow, Origin Tartarus: Frost Shield, Revealed Truth's Blur and
-  Magister's Dirge's Max Energy Shield stacks count.
-- Defences that also change DPS count: Witch's Cauldron, Elixir of Immortality's damage, Preparation's Max Energy Shield, Ice
-  Pulse's Life cost, Obscure's Blur Rating, Blur from the Energy Shield Charge, and Ghost Slaughter's Fervor for Life.
-- What you recover while Spell Burst charges, on a Snow Shell Terra, from Mind Control, from throwing Bombs and from gaining
-  Torment counts, and so does the damage Thornfield deals to you.
-- Immunities with a condition show when your build meets it: Focus Blessing at max, Fervor, two or three Origins, excess
-  channeled stacks.
-- Enamor's Elemental Resistance for a Defensive Skill's slot, Webbed Arcane Headscarf's Barrier, Piece for the Crown's Lucky
-  Evading, Ancestral Hate, Divine Ember and Iris's less damage taken in Vigilant count.
-- The follower's Breakthrough: Adaptive Armor counts, for each of its other skills' damage types.
-- Whirlwind: Wind Barrier, Emergency Avoidance, Vajra Handguards' Regain, Ice-Fire Radiance's Life Regeneration, and Alloy
-  Covenant's and United Stand's share of your troops' Regain count. So does the damage Arcane Shield and Red Shoes of
-  Cruelty deal to you.
-- Red Shoes of Cruelty's additional damage taken by enemies counts in DPS.
-- The follower's Frost Shield and Life Tonic reach you without ticking their lines.
-- With "seconds between enemy hits" set in Config, Deflection counts from Reaping, moving and being hit too, and so does what
-  keeps hits from using it up, like Falling Stars and Into the Night.
-- Thrill Barrier and Hardened Barrier add their +20% additional damage: Guild Guard Boots, and Illusory Chimera while you have
-  a Barrier.
-- Damage lines "while Barrier is active" and Tenacity Blessing gained with a Barrier count on a build with a source of one, so
-  its DPS can go up. Barrier active in Config switches it off.
-- Precise: Harmony's and Precise: Purify's immunities are listed.
-- The Brave's Dirge's damage after entering Low Life counts for as often as your own costs and recovery take your Life there.
-- The Main tab shows what your Synthetic Troops and Spirit Magi survive: their Life, Energy Shield, recovery and biggest hit
-  of each type, with Command, Bond, their supports, your auras and the lines that name Minions.
-- Damage transferred to a Minion: the Main tab shows the hit on you that would kill the one taking it. Protection Field and
-  Nature's Party's Rock Magus count. Damage over time is no longer transferred, and 90% of a hit is the most.
-- Peril of Synthetic Troops, Synthetic Troop: Force Field and Stone Refinement's damage for a Rock Magus' Armor count.
-- Interlocking Soul's Life for each Minion attack counts in what you spend.
-- What you restore, spend or gain a Barrier from on defeat counts once "Enemies you defeat a second" is set in Config.
-- The Main tab shows the Ignite, Trauma or Wilt Damage you survive when a line of yours changes it.
-- Ignite, Numbed, Paralysis, Slow and Weaken Effect received make each weaker on you, on a Netherrealm map too (Ignite's
-  counts for Scorch); at -100% you are immune. Effects of Control Effects received adds to
-  each crowd control effect on you, and so does the slate's -50% to Paralysis, Weaken and Slow at 50% Block Chance.
-- An item's own "+X% gear Evasion" and "+X% Gear Armor" count; they did nothing before.
-- Elixir Skills and Tonics gain Charging Progress from the enemies you defeat a second (Config).
-- Restores on an enemy under 3 Crowd Control effects, Crossing the Divine Threshold's immunities, and Restoration Protocol's
-  Life Regeneration for you count.
-- Speed "when Energy Shield is not full" has a Config switch. Minion Damage "when Life or Energy Shield is 50% or higher" counts.
-- Minions: Block Protocol's Block Chance, Regain (Restoration Protocol, and Nurturing Breeze's share of yours for a Merged
-  Magus) and Self-Reconstruct's Life Regeneration with Overload count.
-- Elixir of Immortality's Temporary Mana counts, in its additional damage too.
-- Over many hits, a Barrier gained by itself comes back once it is gone, and Webbed Arcane Headscarf's breaks after its hits.
-- The follower's Emergency Evasion and the Evasion for each stack of Deflection count.
-- Minions show the Life they lose a second to Friend Nemesis and Mind Control: Enthrall. Enthrall's additional damage for each
-  Minion it links to counts in DPS.
-- Mana recovery counts what your own skill uses and hits restore.
-- Life and Energy Shield your own skills and gear take count in the hits over time, and the Main tab shows them a second.
-- With Magister's Dirge, max hit counts the 60% of Energy Shield that is always there. Strange Snow's Life likewise.
-- Temporary Life counts in the pool: Siegfried's Warcry and Elixir of Immortality. Hits over time play Indomitable and The
-  Brave's Dirge, and Ancestral Hate's extra damage taken lowers your max hit.
-- Two new Config switches, a Boss Nearby and common enemies Nearby, for the lines that need them.
-- Resistances from Tenacity stacks or Fire Resistance, Energy Shield from Max Mana, and pools fixed at a value count.
-- These lines count now: Fire Resistance fixed at a value, Defense from all Armor, resistances at a minimum Armor, Block
-  Ratio below a share of Life, Regain with only 1 Ring equipped, and Resurgence's Life and Energy Shield Regain.
-- The Sheet shows Mana Regeneration from every source: flat from gear, while Focus Blessing is active, and for Mana
-  consumed recently. It also shows Mana restored by hits and casts, within each line's interval.
-- The Sheet also shows Energy Shield Charge Speed and Interval, Life and Energy Shield restored on Block, and what a
-  skill takes from both when cast.
+- Many more defence lines count, from gear, skills, supports, hero traits, slates and your follower.
+- Tenacity Blessing, Fortitude, Barrier, Bulwark, Stoneskin, Temporary Life and short buffs count in max hit.
+- New on the Main tab: Life, Energy Shield and Mana you recover and spend a second, Energy Shield Charge, Tonics, what
+  saves you from Fatal Damage, what you are immune to, and the Ignite, Trauma or Wilt Damage you survive.
+- It also shows what your Synthetic Troops and Spirit Magi survive, and the hit on you that would kill a Minion taking
+  damage for you.
+- Hits over time play out the Energy Shield Charge, Tonics, Barriers, and what you restore when hit, on Block or at Low
+  Life.
+- The Sheet shows Mana Regeneration from every source, and Energy Shield Charge Speed and Interval.
+- New in Config: Enemies you defeat a second, a Boss Nearby, common enemies Nearby, and Energy Shield not full.
+
+DPS that can change
+- "Origin of Thunder gains an additional effect" and the Fire, Ice, Rock and Erosion lines like it.
+- Sage's Ingredient with a chance to Reap 2 times.
+- Damage lines "while Barrier is active", Thrill Barrier and Hardened Barrier, on a build with a source of Barrier.
+- The Brave's Dirge, Red Shoes of Cruelty, Witch's Cauldron, Elixir of Immortality, Ghost Slaughter, Ice Pulse, Obscure,
+  Preparation, Stone Refinement and Mind Control: Enthrall.
+- Rehan's Life Regain counts sealed Life as missing.
+
+Netherrealm
+- Follow my game no longer misses the map or mixes up its affixes, which it did on some launches of the game.
+- 81 more affixes, 173 in all, among them Deep Space's constant effects.
+- Curses, crowd control on you, and lost Blessings, Fervor and Blur count. Rare monsters that heal or gain Energy Shield
+  take longer to kill.
+- Every affix, Compass and Probe line that is not counted says why.
 
 Upgrades
-- "Max hit at least" and the other rules use the same defences as the Main tab, with Tenacity Blessing, Fortitude and buffs.
+- Its defence rules use the same numbers as the Main tab.
 
 Crafting
 - 94 lower affix tiers with bigger numbers than a better tier are gone, such as +43 to +50 Cold Skill Level on boots.
+- Three-line affixes no longer lose their first and last line in the Crafter right after a change of tab or tier.
 - Haze prisms you craft or import have their own name and picture.
 
 0.13.0-alpha

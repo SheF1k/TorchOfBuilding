@@ -102,10 +102,15 @@ bool reachesPlayer(const QString& line) {
     if (l.contains("allies") || l.contains("ally") || you.match(l).hasMatch()) return true;
     // A debuff on enemies, an Infiltration the follower inflicts (Blazing Meteor), or a buff it gives ("Spell Aggression
     // applied by the Follower").
+    if (l.startsWith("gains a type of elemental resonance")) return false;   // the follower's own (resonatesFully)
     if (l.contains("infiltration") && l.contains("inflict")) return true;
     if (l.contains("applied by the follower")) return true;
     // The follower's own reaps (Reaping Agony) deal damage to the dummy (owner, 2026-12-05, issue #11).
     if (l.startsWith("reaps ") && l.contains("damage over time")) return true;
+    // Armor cuts on "the target", and what a buff you have gains: Glacial Trajectory, Spell Overflow, more Stealth.
+    if (l.contains("synergy shift") || l.contains("armor to the target") || l.contains("projectile amplification gains") || l.contains("max mystic spread") ||
+        l.contains("max stealth stacks"))
+        return true;
     // "taken by the target" (Pain Amplification, owner 2026-12-05) is a debuff on the enemy too.
     return (l.contains("enem") || l.contains("the target")) && (l.contains("taken") || l.contains("inflict") || l.contains("take "));
 }
@@ -253,6 +258,9 @@ QString stackedDebuff(const QString& line, double cooldown) {
     static const QRegularExpression deflection(R"(^Allies gain (\d+) stack\(s\) of Deflection when you cast this skill$)", QRegularExpression::CaseInsensitiveOption);
     if (const auto d = deflection.match(line.trimmed()); d.hasMatch() && cooldown > 0.0)   // Emergency Evasion: "you" is the follower
         return QString("Gains %1 stack(s) of Deflection every %2 s").arg(d.captured(1), QString::number(cooldown, 'g', 6));
+    // Raging Warcry's debuff goes to the next 5 Attack hits of each cast, so the engine needs the time between casts.
+    if (cooldown > 0.0 && line.trimmed().endsWith("Loses 1 stack of debuff when hit by an attack"))
+        return QString("%1 every %2 s").arg(line.trimmed(), QString::number(cooldown, 'g', 6));
     const auto m = debuff.match(line.trimmed());
     if (!m.hasMatch()) return line;
     const double perCast = m.captured(1).toDouble(), value = m.captured(2).toDouble(), lasts = m.captured(3).toDouble();
@@ -278,6 +286,22 @@ std::vector<FollowerEditor::Candidate> mergeSameLines(const std::vector<Follower
 }
 
 } // namespace
+
+// Origin Split Firebolt's Elemental Infiltration needs all three Resonances: an Ignite, a Lightning Critical Strike and Cold
+// Infiltration. It counts only when the follower's own skills have them all (owner, 2026-12-26). ASSUMED: any Lightning skill
+// of its crits often enough.
+static bool resonatesFully(const std::vector<FollowerEditor::Candidate>& lines, const nlohmann::json& skills) {
+    static const QRegularExpression ignites(R"(\+100% Ignite Chance|(?<!when )\binflicts? (?:\d+ stack\(s\) of )?Ignite\b)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression chills(R"(\binflicts Cold Infiltration\b)", QRegularExpression::CaseInsensitiveOption);
+    bool ignite = false, cold = false, lightning = false;
+    for (const FollowerEditor::Candidate& c : lines) {
+        ignite = ignite || ignites.match(c.text).hasMatch();
+        cold = cold || chills.match(c.text).hasMatch();
+        const nlohmann::json* own = card(skills, c.source.section(" / ", 0, 0).toStdString());
+        lightning = lightning || (own && hasTag(*own, "Lightning"));
+    }
+    return ignite && cold && lightning;
+}
 
 std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann::json& f, const nlohmann::json& followers,
                                                                   const nlohmann::json& skills) {
@@ -324,6 +348,8 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
             if (const QString held = stackedDebuff(out[i].text, cooldown); held != out[i].text)
                 out[i] = {out[i].source, held, reachesPlayer(held) || reachesPlayer(out[i].text)};
             if (out[i].text.startsWith("Gains ") && out[i].text.contains(" of Deflection every ")) continue;   // its uses are in the rate
+            if (out[i].text.contains("Loses 1 stack of debuff when hit by an attack every ")) continue;   // the same
+            if (out[i].text.contains("Synergy Shift")) continue;   // its stacks outlast the skill's cooldown (synergyShift)
             // ASSUMED: Adaptive Armor's bonuses always hold; unlike Potent Resistance, its text does not say "while this skill lasts".
             if (out[i].text.startsWith("For each ") && out[i].text.contains(" Skill, grants ")) continue;
             if (out[i].text.contains("if you are at Low Life. Interval")) continue;   // Life Tonic's heal, at once
@@ -331,11 +357,14 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
             if (uptime < 1.0) out[i].duration = timing.duration, out[i].cooldown = timing.cooldown;
         }
     }
+    if (const bool full = resonatesFully(out, skills); !full)
+        for (Candidate& c : out)
+            if (c.text.contains("inflicts Elemental Infiltration")) c.preset = false;
     // A buff "for N s when this skill launches a Steep Strike" is up while one came in the last N s:
     // 1 - (1 - chance)^(uses in N s), each use its own chance.
     const auto bySkill = linesBySkill(out);
     const auto rates = useRates(bySkill, skills);
-    static const QRegularExpression onSteep(R"(for (\d+(?:\.\d+)?) ?s when this skill launches a Steep Strike$)",
+    static const QRegularExpression onSteep(R"(for (\d+(?:\.\d+)?) ?s when (?:this skill launches a Steep Strike|a Steep Strike from this skill hits an enemy)$)",
                                             QRegularExpression::CaseInsensitiveOption);
     for (Candidate& cand : out) {
         const auto m = onSteep.match(cand.text);
@@ -347,6 +376,31 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         cand.duration = cand.cooldown = 0.0;   // by chance: averaged, not on a cycle
     }
     return out;
+}
+
+// Origin Black Hole's Synergy Shift comes from the follower's damage (owner, 2026-12-26): each stack lowers the Resistance of
+// the element that put it on, so the stacks are shared out by element, by how often each of its skills is used. ASSUMED: a
+// use counts the same whatever its hits; Physical damage puts on none. Empty when the follower deals no element.
+static QString synergyShift(const std::vector<FollowerEditor::Candidate>& lines, const nlohmann::json& skills) {
+    static const QRegularExpression deals(R"(\d+-\d+ (?:Attack|Spell|Hit|Persistent)? ?(Fire|Cold|Lightning|Erosion) Damage)",
+                                          QRegularExpression::CaseInsensitiveOption);
+    const auto bySkill = linesBySkill(lines);
+    const auto rates = useRates(bySkill, skills);
+    std::map<QString, double> uses;
+    double all = 0.0;
+    for (const auto& [skill, own] : bySkill) {
+        if (!rates.contains(skill)) continue;
+        for (const QString& l : own)
+            if (const auto m = deals.match(l); m.hasMatch()) {
+                uses[m.captured(1)] += rates.at(skill);
+                all += rates.at(skill);
+                break;
+            }
+    }
+    QStringList shares;
+    for (const auto& [element, rate] : uses)
+        if (all > 0.0 && rate > 0.0) shares << QString("%1% %2").arg(QString::number(rate / all * 100.0, 'g', 6), element);
+    return shares.isEmpty() ? QString() : "Synergy Shift from the follower's damage: " + shares.join(", ");
 }
 
 FollowerEditor::SlashCounts FollowerEditor::slashCounts(const nlohmann::json& f, const nlohmann::json& followers,
@@ -370,9 +424,9 @@ FollowerEditor::SlashCounts FollowerEditor::slashCounts(const nlohmann::json& f,
 // Amplification stacks. Each with the sources that give it.
 FollowerEditor::Effects FollowerEditor::effects(const nlohmann::json& f, const nlohmann::json& followers,
                                                 const nlohmann::json& skills) {
-    Effects out;
+    Effects out;   // not "when inflicting Wilt", which asks for the ailment
     static const QRegularExpression chance("\\+100% (Ignite|Trauma|Wilt) Chance", QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression inflicts("\\binflict(?:s|ing)? (?:\\d+ stack\\(s\\) of )?(Ignite|Trauma|Wilt|Numbed|Frostbite|Freeze)\\b",
+    static const QRegularExpression inflicts("(?<!when )\\binflict(?:s|ing)? (?:\\d+ stack\\(s\\) of )?(Ignite|Trauma|Wilt|Numbed|Frostbite|Freeze)\\b",
                                              QRegularExpression::CaseInsensitiveOption);
     for (const Candidate& c : candidates(f, followers, skills)) {
         for (const QRegularExpression* re : {&chance, &inflicts}) {
@@ -424,10 +478,14 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
     nlohmann::json lines = nlohmann::json::array();
     const auto choices = f.value("line_choices", nlohmann::json::object());
     std::vector<Candidate> chosen;
-    for (const Candidate& c : candidates(f, followers, skills)) {
+    const std::vector<Candidate> every = candidates(f, followers, skills);
+    for (const Candidate& c : every) {
         const std::string key = (c.source + "|" + c.text).toStdString();
         if (choices.contains(key) ? choices[key].get<bool>() : c.preset) chosen.push_back(c);
     }
+    for (Candidate& c : chosen)
+        if (c.text.contains("gains Synergy Shift", Qt::CaseInsensitive))
+            if (const QString shift = synergyShift(every, skills); !shift.isEmpty()) c.text = shift;
     for (const Candidate& c : mergeSameLines(chosen)) {
         // A follower's reap is its own, not the player's: written "Follower reaps ..." for the engine.
         const std::string text = c.text.startsWith("Reaps ") ? "Follower reaps " + c.text.mid(6).toStdString() : c.text.toStdString();
@@ -504,11 +562,13 @@ QStringList linesShown(QStringList lines) {
     return lines;
 }
 
-// A candidate's line; two of them are the app's own words (stackedDebuff).
+// A candidate's line; three of them are the app's own words (stackedDebuff).
 QString candidateShown(const QString& line) {
     static const QRegularExpression deflection(R"(^Gains (\d+) stack\(s\) of Deflection every (\S+) s$)"), taken(R"(^Enemies take \+(\S+)% additional damage$)");
     if (const auto m = deflection.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Deflection every %2 s").arg(m.captured(1), m.captured(2));
     if (const auto m = taken.match(line); m.hasMatch()) return FollowerEditor::tr("Enemies take +%1% additional damage").arg(m.captured(1));
+    static const QRegularExpression timed(R"(^(.*Loses 1 stack of debuff when hit by an attack) every (\S+) s$)", QRegularExpression::DotMatchesEverythingOption);
+    if (const auto m = timed.match(line); m.hasMatch()) return FollowerEditor::tr("%1 (every %2 s)").arg(lang::text(m.captured(1)), m.captured(2));
     return lang::text(line);
 }
 

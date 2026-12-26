@@ -134,6 +134,8 @@ bool isModelledStat(std::string_view stat) {
         "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
+        "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -181,6 +183,7 @@ SkillDpsResult calc::CalcContext::run() {
     recentRamps(out);   // Context.cpp
     heldTraitStats(out);   // HeroTraits.cpp
     ammoBonuses(out);   // Speed.cpp
+    out.usedShare = usedShare(out.castsPerSecond);   // Speed.cpp
     out.defences.troopOverload = overloadShare;
     if (!out.sheet.empty()) manaRecoverySheet(out);   // Sheet.cpp
     return out;
@@ -233,6 +236,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     stackBuffs();   // Buffs.cpp
     leapBuff();   // Buffs.cpp
     valkyriesHymn();   // Buffs.cpp
+    if (flagSet("StealthSource")) stealth();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -269,6 +273,8 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentsOnEnemy();   // Ailments.cpp
     if (ailments.contains("Numbed")) numbed();   // Ailments.cpp
     ailmentTypeCounts();   // Ailments.cpp
+    followerDebuffs();   // EnemyDebuffs.cpp
+    synergyShift();   // EnemyDebuffs.cpp
     thrillBarrier();   // DefenceUses.cpp
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
@@ -289,6 +295,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     spellSentries();   // Sentries.cpp
     if (isMain && flagSet("SpacetimeIllusion") && (s.tags & bit(SkillTag::Spell)) && !(s.tags & bit(SkillTag::Channeled)) && !sentry) spacetimeIllusion();   // SpacetimeIllusion.cpp
     triggeredCasts();   // Speed.cpp
+    if (s.is("Lightning Storm")) stormCooldown();   // Speed.cpp
     skillCosts();   // Context.cpp
     projectileCount();   // Projectiles.cpp
     projectileHits();   // Projectiles.cpp
@@ -298,7 +305,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
         projectiles *= batters();
     }
     bladeStay();   // Projectiles.cpp
-    stormAge();   // Projectiles.cpp
+    if (s.is("Lightning Storm")) stormStrikes();   // Projectiles.cpp
     sparkleHits();   // Projectiles.cpp
     if (s.projectiles.forkRollMax > 0.0) moonblades();   // Projectiles.cpp
     if (s.biteThreshold > 0.0 && s.spellParts.size() >= 2) houndsFangs();   // Projectiles.cpp
@@ -991,7 +998,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
                      (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||
-                     m.stat == "StabInTheBack" ||
+                     m.stat == "StabInTheBack" || m.stat == "AttackHitsTaken" ||
                      m.stat == "BlurSourceReaping" ||   // Blur gained at the first pass's reaps a second   // its share of casts with Blur needs casts per second
                      m.stat == "AuraBuffGain" ||   // Cruelty's stacks come from uses a second
                      (m.per && m.per->var == "double damage hits recently") ||
@@ -1701,7 +1708,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     bool ranged = rangedRage > 0.0 && (build.main.tags & bit(SkillTag::Ranged));   // the skill the Rage comes from
     auto rageFrom = [&](const BuildState& s, const SkillDpsResult& res) {
         // Starfall Wasteland: "Generates 15 Rage when using a Ranged Skill".
-        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond;
+        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond * res.usedShare;
         if (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack))) return 0.0;
         double perUse = db.sum(ModType::Base, {"RagePerMeleeUse"}, character);
         if (s.main.tags & bit(SkillTag::Channeled))
@@ -1913,7 +1920,10 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
                        : uptime <= 0.0 ? buildingPass
                                        : mixResults({{uptime, 1.0, &playerBerserk}, {1.0 - uptime, 1.0, &buildingPass}});
     for (Defences::Loss& l : r.defences.losses)   // your own uses over the build-up and Berserk
-        if (l.need == "Cast") l.every = r.castsPerSecond > 0.0 ? 1.0 / r.castsPerSecond : 0.0;
+        if (l.need == "Cast" || l.need == "Use") {
+            const double uses = r.castsPerSecond * (l.need == "Use" ? r.usedShare : 1.0);
+            l.every = uses > 0.0 ? 1.0 / uses : 0.0;
+        }
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
         r.burstCritCooldown = inBerserk.burstCritCooldown;
@@ -2053,6 +2063,19 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build);
 // consumes them all, x(1 + Combo Finisher Amplification x points). Twin Blaze's Fire Snake recasts the Finisher (a
 // repeat, as Soaring's) and Barrage's extra beams hit the dummy in full, the Snake's recast firing them too (owner).
 // ASSUMED: each stage hits the dummy once (Starter 2's refractions and Serpent Bind's spread need other enemies).
+// Serpent Bind (tlidb hover, "+30% additional damage taken from this skill for 2s"), from Starter 1: on every stage that lands
+// within its 2 s. ASSUMED: Starter 1's own hit has the last combo's, and each stage lands as its cast ends.
+static std::vector<double> serpentBind(const std::vector<double>& times, double cycle) {
+    constexpr double kTaken = 1.30, kSeconds = 2.0;
+    std::vector<double> out(times.size(), 1.0);
+    double since = 0.0;   // s from Starter 1's hit to this stage's
+    for (std::size_t i = 0; i < times.size(); ++i) {
+        since += i > 0 ? times[i] : 0.0;
+        if ((i == 0 ? cycle : since) <= kSeconds + 1e-9) out[i] = kTaken;
+    }
+    return out;
+}
+
 static bool isSpellCombo(const BuildState& build) {
     const MainSkill& s = build.main;
     if (!(s.tags & bit(SkillTag::Combo)) || !(s.tags & bit(SkillTag::Spell)) || !s.attackComponents.empty()) return false;
@@ -2146,6 +2169,10 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     if (burstingFinisher) {
         bursts = finisherBursts(*burstingFinisher, total, times[finisherAt], starters);
         factors[finisherAt] *= bursts.multiplier;
+    }
+    if (build.mods.flag("SerpentBind", ctx)) {
+        const std::vector<double> bound = serpentBind(times, bursts.cycle);
+        for (std::size_t i = 0; i < factors.size(); ++i) factors[i] *= bound[i];
     }
     std::vector<MixPart> parts;
     for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({times[i] / bursts.cycle, factors[i], &results[i]});

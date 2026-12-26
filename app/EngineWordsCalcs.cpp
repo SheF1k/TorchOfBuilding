@@ -445,8 +445,27 @@ const char* const kDPSAndBerserk[] = {   // DPS and Berserk
     QT_TRANSLATE_NOOP("EngineWords", "Ash explosion"),
 };
 
+const char* const kFromMainFollowersTanglesStorms[] = {   // from main: followers, tangles, storms
+    QT_TRANSLATE_NOOP("EngineWords", "Raging Warcry: %1 of the Attack hits take %2"),
+    QT_TRANSLATE_NOOP("EngineWords", "Synergy Shift, %1 stacks: enemy Resistance %2"),
+    QT_TRANSLATE_NOOP("EngineWords", "Paralysis and Weaken in turn every %1 s: each up %2 of the time"),
+    QT_TRANSLATE_NOOP("EngineWords", "A storm strikes every %1 s for %2 s: %3 hits a cast, %4 storms at once"),
+    QT_TRANSLATE_NOOP("EngineWords", "%1: %2 on average over a storm's strikes"),
+    QT_TRANSLATE_NOOP("EngineWords", "Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed"),
+    QT_TRANSLATE_NOOP("EngineWords", "Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4"),
+    QT_TRANSLATE_NOOP("EngineWords", "Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start"),
+    QT_TRANSLATE_NOOP("EngineWords", "Cascade: %1 of rings make another where they hit: %2 rings a second"),
+    QT_TRANSLATE_NOOP("EngineWords", "Steamroll: every 13th hit sets off a Pulse of %1 of it: %2"),
+    QT_TRANSLATE_NOOP("EngineWords", "Synergy Shift"),
+    QT_TRANSLATE_NOOP("EngineWords", "Armor Break"),
+    QT_TRANSLATE_NOOP("EngineWords", "Elemental Infiltration"),
+    QT_TRANSLATE_NOOP("EngineWords", "Barbarian Intimidation"),
+    QT_TRANSLATE_NOOP("EngineWords", "Stealth (%1 stacks)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Follower's Raging Warcry"),
+};
+
 const enginewords::Texts kAll[] = {kHitAndDamage, kAilments, kAttacksAndSpeed, kProjectiles, kChannelling, kBuffs,
-    kMagazine, kRealmOfMercury, kSpellBurstEscapist, kTerra, kTroops, kDPSAndBerserk};
+    kMagazine, kRealmOfMercury, kSpellBurstEscapist, kTerra, kTroops, kDPSAndBerserk, kFromMainFollowersTanglesStorms};
 
 } // namespace
 

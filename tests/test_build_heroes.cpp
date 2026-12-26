@@ -2145,7 +2145,7 @@ TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst"
     REQUIRE(withoutTrait.parts.size() == 2);
     CHECK(withoutTrait.parts[1].result.spellBurstsPerSecond > 0.0);
 
-    for (const char* support : {"Spell Tangle", "Manifold Entanglement", "Clockwork Core"}) {
+    for (const char* support : {"Spell Tangle", "Activation Medium: Tangle", "Clockwork Core"}) {
         CAPTURE(support);
         build["skills"]["active"][1]["supports"] = {{{"name", support}}};
         const auto allowed = calculateFullDps(gameData(), build);
@@ -2488,6 +2488,9 @@ TEST_CASE("Tides: always on by default, Tide Effect, Wave Aria, Idyll of the Tid
     // Loud Song's +80% additional, Murmurs' +100% additional in Bard.
     CHECK(hit({base, loud, murmurs}, {"loud song"}) == Approx(none * 1.27));
     CHECK(hit({base, loud, murmurs}, {}) == Approx(none * 1.30));
+    // [Ceaseless Tide]: Loud Song's effects in Bard as well, with Bard's own.
+    CHECK(hit({base, loud, murmurs, "[Ceaseless Tide] Deemed to be in the Loud Song state while in the Bard state"}, {}) ==
+          Approx(none * (1.0 + 0.15 * 1.8 * 2.0)));
     // Wave Aria needs the dummy on the Tide too; Idyll of the Tide at its 15 stacks.
     CHECK(hit({base, wave, loud}, {"loud song"}) == Approx(none * 1.27 * (1.0 + 0.22 * 1.8)));
     CHECK(hit({base, wave, loud}, {"loud song"}, {"enemy on the tide"}) == Approx(none * 1.27));
@@ -2945,11 +2948,12 @@ TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage
 TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile Skills, which give Rage") {
     GameData data = seethingSilhouetteData();
     data.skills["Test Strike"]["tags"] = {"Attack", "Ranged", "Projectile", "Physical"};
-    auto rehan = [&](std::vector<std::string> lines, bool always) {
+    auto rehan = [&](std::vector<std::string> lines, bool always, const char* medium = nullptr) {
         nlohmann::json build = attackBuild(false, false);
         build["traits"] = {{"tree", "Seething_Silhouette"},
                            {"nodes", {{{"name", "Seething Silhouette"}, {"level", 1}}, {{"name", "Fury's Onslaught"}, {"level", 1}}}}};
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (medium) build["skills"]["active"][0]["supports"] = {{{"name", medium}}};
         if (always) build["config"]["flags"] = {"always berserk"};
         return calculateMainSkillDps(loadBuild(data, build));
     };
@@ -2978,4 +2982,7 @@ TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile
     // Without Rage from Ranged uses there is no Berserk.
     CHECK(rehan({uses}, false).seethingSpiritDps == Approx(0.0));
     CHECK(rehan({uses, rage}, false).seethingSpiritDps > 0.0);
+    // A triggered skill is not used (owner, 2026-12-26).
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Rhythm").seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Motionless").seethingSpiritDps > 0.0);
 }

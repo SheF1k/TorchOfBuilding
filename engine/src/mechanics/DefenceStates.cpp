@@ -2,6 +2,7 @@
 // A step of CalcContext::run (SkillDps.cpp) after the Blessings; CalcContext.h holds what the steps share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,12 +19,13 @@ constexpr double kFortitudePerStack = 5.0, kBaseMaxFortitude = 3.0;   // tlidb F
 // Fortitude (tlidb): each stack 5% less Hit Damage taken for 10 s, 3 stacks at most plus "+N Max Fortitude Stacks". The
 // stacks add up to one reduction (owner, 2026-12-25: a single source, and its text has no "multiplies"). A Melee Skill
 // (or a Projectile Skill, Impending Doom) gives one each use, so they are held at max when the main skill or another one
-// ticked for Full DPS is one (owner, 2026-12-25). ASSUMED: a gain refreshes them all, and "Owns 1 additional stack" is on
+// ticked for Full DPS is one (owner, 2026-12-25) and is used, not triggered (owner, 2026-12-26). ASSUMED: a gain refreshes them all, and "Owns 1 additional stack" is on
 // top of the max, both as for the Blessings. Config "fortitude stacks" sets the count.
 void CalcContext::fortitude() {
+    const TagMask used = (skillUsed(s) ? s.tags : TagMask{0}) | build.otherUsedTags;
     const bool source = std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return m.stat == "FortitudeSource" && db.applies(m, ctx) &&
-               ((s.tags | build.otherUsedTags) & bit(m.group == "Melee" ? SkillTag::Melee : SkillTag::Projectile));
+               (used & bit(m.group == "Melee" ? SkillTag::Melee : SkillTag::Projectile));
     });
     const double held = (source ? kBaseMaxFortitude + base("MaxFortitude") : 0.0) + base("AdditionalFortitude");
     const double stacks = std::max(0.0, cfg.varOr("fortitude stacks", held));
@@ -155,6 +157,7 @@ void chargeStartRates(SkillDpsResult& r, const BuildState& build) {
     setFightRates(r.defences, [&](std::string_view need) {
         if (need == "Hit") return hits;
         if (need == "Cast") return r.castsPerSecond;
+        if (need == "Use") return r.castsPerSecond * r.usedShare;
         if (need == "MinionAttack") return r.minionAttacksPerSecond;
         if (need == "Summon") return r.summonUsesPerSecond;
         if (need == "Whimsy") return r.whimsyExplosionsPerSecond;

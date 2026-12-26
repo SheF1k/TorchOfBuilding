@@ -1757,7 +1757,6 @@ TEST_CASE("Lines the dummy rules settle have no DPS effect") {
           "+100% chance to gain Blur when evading",
           "+10% chance to be Traumatized when hit by a Cursed enemy",
           "+10% chance to Wilt when you are hit by a Cursed enemy",
-          "+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s",
           "Gains 1 stack(s) of buff for every 20% of Max Life lost to damage",
           "Inflicts Trauma that deals 100 Damage on yourself on Critical Strike",
           "+180% Warcry Area",

@@ -2301,6 +2301,26 @@
         <source>hit</source>
         <translation type="unfinished">попадание</translation>
     </message>
+    <message>
+        <source>Synergy Shift stacks</source>
+        <translation type="unfinished">Слои смещения сродства</translation>
+    </message>
+    <message>
+        <source>Follower&apos;s Fearless Warcry stacks</source>
+        <translation type="unfinished">Слои «Клича бесстрашия» последователя</translation>
+    </message>
+    <message>
+        <source>Stealth stacks</source>
+        <translation type="unfinished">Слои скрытности</translation>
+    </message>
+    <message>
+        <source>Enemy has Trauma</source>
+        <translation type="unfinished">На враге есть ранение</translation>
+    </message>
+    <message>
+        <source>Lost: this build &quot;%1&quot;</source>
+        <translation type="unfinished">Потеряно: у сборки есть «%1»</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7113,6 +7133,70 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Only in its own part of the map</source>
         <translation type="unfinished">Только в своей части карты</translation>
     </message>
+    <message>
+        <source>Raging Warcry: %1 of the Attack hits take %2</source>
+        <translation type="unfinished">Клич свирепости: %1 ударов атак получают %2</translation>
+    </message>
+    <message>
+        <source>Synergy Shift, %1 stacks: enemy Resistance %2</source>
+        <translation type="unfinished">Смещение сродства, слоев %1: сопротивление врага %2</translation>
+    </message>
+    <message>
+        <source>Paralysis and Weaken in turn every %1 s: each up %2 of the time</source>
+        <translation type="unfinished">Паралич и ослабление по очереди каждые %1 с: каждый действует %2 времени</translation>
+    </message>
+    <message>
+        <source>A storm strikes every %1 s for %2 s: %3 hits a cast, %4 storms at once</source>
+        <translation type="unfinished">Буря бьет каждые %1 с в течение %2 с: ударов за применение %3, бурь одновременно %4</translation>
+    </message>
+    <message>
+        <source>%1: %2 on average over a storm&apos;s strikes</source>
+        <translation type="unfinished">%1: в среднем по ударам бури %2</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
+        <translation type="unfinished">Сплетения применяют навык каждые %1 целых кадров (1/30 с): %2 применений в секунду при скорости применения %3; следующий порог %4</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
+        <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости восстановления): %3 применений в секунду, еще %4 в начале боя «с нуля»</translation>
+    </message>
+    <message>
+        <source>Cascade: %1 of rings make another where they hit: %2 rings a second</source>
+        <translation type="unfinished">Каскад: %1 колец создают еще одно в месте попадания: %2 колец в секунду</translation>
+    </message>
+    <message>
+        <source>Steamroll: every 13th hit sets off a Pulse of %1 of it: %2</source>
+        <translation type="unfinished">Разгром: каждый 13-й удар вызывает импульс в %1 от него: %2</translation>
+    </message>
+    <message>
+        <source>Synergy Shift</source>
+        <translation type="unfinished">Смещение сродства</translation>
+    </message>
+    <message>
+        <source>Armor Break</source>
+        <translation type="unfinished">Пробитие брони</translation>
+    </message>
+    <message>
+        <source>Elemental Infiltration</source>
+        <translation type="unfinished">Проникновение стихий</translation>
+    </message>
+    <message>
+        <source>Barbarian Intimidation</source>
+        <translation type="unfinished">Устрашение владыки</translation>
+    </message>
+    <message>
+        <source>Stealth (%1 stacks)</source>
+        <translation type="unfinished">Скрытность (слоев %1)</translation>
+    </message>
+    <message>
+        <source>Follower&apos;s Raging Warcry</source>
+        <translation type="unfinished">«Клич свирепости» последователя</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7474,6 +7558,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Skill Details</source>
         <translation type="unfinished">Описание навыка</translation>
+    </message>
+    <message>
+        <source>%1 (every %2 s)</source>
+        <translation type="unfinished">%1 (каждые %2 с)</translation>
     </message>
 </context>
 <context>
@@ -10891,10 +10979,6 @@ Their Life itself is not known, so there are no seconds.</source>
         <translation type="unfinished">Не фиксированная карма: %1</translation>
     </message>
     <message>
-        <source>An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
-        <translation type="unfinished">Не фиксированная карма открывает дополнительные слоты, показанные рядом с ней. Они не входят в лимит 9 малых и 4 средних карм.</translation>
-    </message>
-    <message>
         <source>Fate inventory</source>
         <translation type="unfinished">Инвентарь карм</translation>
     </message>
@@ -10919,32 +11003,12 @@ Their Life itself is not known, so there are no seconds.</source>
         <translation type="unfinished">Выберите из инвентаря ниже</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Major node&lt;/b&gt;&lt;br&gt;</source>
-        <translation type="unfinished">&lt;b&gt;Главный узел&lt;/b&gt;&lt;br&gt;</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
         <translation type="unfinished">&lt;b&gt;Карма в этом слоте:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</translation>
     </message>
     <message>
-        <source> - major node</source>
-        <translation type="unfinished"> – главный узел</translation>
-    </message>
-    <message>
-        <source> - Medium node %1</source>
-        <translation type="unfinished"> – средний узел %1</translation>
-    </message>
-    <message>
-        <source> - Micro node %1</source>
-        <translation type="unfinished"> – малый узел %1</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;Original node:&lt;/b&gt; </source>
         <translation type="unfinished">&lt;b&gt;Исходный узел:&lt;/b&gt; </translation>
-    </message>
-    <message>
-        <source>&lt;br&gt;&lt;i&gt;Pick a %1 below to replace it.&lt;/i&gt;</source>
-        <translation type="unfinished">&lt;br&gt;&lt;i&gt;Выберите ниже замену: %1.&lt;/i&gt;</translation>
     </message>
     <message>
         <source>Medium Fate, Kismet or Dual Kismet</source>
@@ -10953,14 +11017,6 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Restore original node</source>
         <translation type="unfinished">Вернуть исходный узел</translation>
-    </message>
-    <message>
-        <source> - Undetermined slot</source>
-        <translation type="unfinished"> – слот не фиксированной кармы</translation>
-    </message>
-    <message>
-        <source> - extra %1 Fate slot</source>
-        <translation type="unfinished"> – дополнительный слот (%1)</translation>
     </message>
     <message>
         <source>&lt;i&gt;Empty. Pick a %1 below to put it here.&lt;/i&gt;</source>
@@ -11033,6 +11089,46 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Click to set it</source>
         <translation type="unfinished">Щёлкните, чтобы установить</translation>
+    </message>
+    <message>
+        <source>Opens extra Fate slots on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
+        <translation type="unfinished">Открывает на поле дополнительные слоты кармы. Они не входят в лимит 9 малых и 4 средних карм.</translation>
+    </message>
+    <message>
+        <source>Medium node %1</source>
+        <translation type="unfinished">Средний узел %1</translation>
+    </message>
+    <message>
+        <source>Micro node %1</source>
+        <translation type="unfinished">Малый узел %1</translation>
+    </message>
+    <message>
+        <source>Extra Medium Fate slot</source>
+        <translation type="unfinished">Дополнительный слот средней кармы</translation>
+    </message>
+    <message>
+        <source>Extra Micro Fate slot</source>
+        <translation type="unfinished">Дополнительный слот малой кармы</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">Аффиксы</translation>
+    </message>
+    <message>
+        <source>Total from nodes and Fates</source>
+        <translation type="unfinished">Всего от узлов и карм</translation>
+    </message>
+    <message>
+        <source>%1 of %2 nodes active</source>
+        <translation type="unfinished">Активно узлов: %1 из %2</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1: %2</translation>
+    </message>
+    <message>
+        <source>Major node (deactivated)</source>
+        <translation type="unfinished">Главный узел (отключен)</translation>
     </message>
 </context>
 <context>

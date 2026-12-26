@@ -848,6 +848,11 @@ TEST_CASE("Fortitude: each stack 5% less Hit Damage taken, the stacks adding up 
     CHECK(stacksOf(build) == 0.0);
     build["skills"]["active"][0]["full_dps"] = true;
     CHECK(stacksOf(build) == 5.0);
+    // Triggered by a Medium, it is not used (owner, 2026-12-26); Still Attack uses it.
+    build["skills"]["active"][0]["supports"] = {{{"name", "Activation Medium: Rhythm"}}};
+    CHECK(stacksOf(build) == 0.0);
+    build["skills"]["active"][0]["supports"] = {{{"name", "Activation Medium: Still Attack"}}};
+    CHECK(stacksOf(build) == 5.0);
     build["skills"]["active"][0]["enabled"] = false;
     CHECK(stacksOf(build) == 0.0);
     // The melee main skill, while another part is worked out in its place.

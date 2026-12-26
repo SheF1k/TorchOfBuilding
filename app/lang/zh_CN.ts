@@ -2301,6 +2301,26 @@
         <source>hit</source>
         <translation type="unfinished">击中</translation>
     </message>
+    <message>
+        <source>Synergy Shift stacks</source>
+        <translation type="unfinished">相性偏移层数</translation>
+    </message>
+    <message>
+        <source>Follower&apos;s Fearless Warcry stacks</source>
+        <translation type="unfinished">追随者的狂猛战吼层数</translation>
+    </message>
+    <message>
+        <source>Stealth stacks</source>
+        <translation type="unfinished">潜行层数</translation>
+    </message>
+    <message>
+        <source>Enemy has Trauma</source>
+        <translation type="unfinished">敌人拥有创伤</translation>
+    </message>
+    <message>
+        <source>Lost: this build &quot;%1&quot;</source>
+        <translation type="unfinished">已失去：此构筑带有“%1”</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7113,6 +7133,70 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Only in its own part of the map</source>
         <translation type="unfinished">仅在地图的对应区域</translation>
     </message>
+    <message>
+        <source>Raging Warcry: %1 of the Attack hits take %2</source>
+        <translation type="unfinished">暴怒战吼：%1 的攻击击中受到 %2</translation>
+    </message>
+    <message>
+        <source>Synergy Shift, %1 stacks: enemy Resistance %2</source>
+        <translation type="unfinished">相性偏移，%1 层：敌人抗性 %2</translation>
+    </message>
+    <message>
+        <source>Paralysis and Weaken in turn every %1 s: each up %2 of the time</source>
+        <translation type="unfinished">瘫痪与虚弱每 %1 秒轮流施加：各自覆盖率 %2</translation>
+    </message>
+    <message>
+        <source>A storm strikes every %1 s for %2 s: %3 hits a cast, %4 storms at once</source>
+        <translation type="unfinished">风暴每 %1 秒雷击一次，持续 %2 秒：每次施放击中 %3 次，同时存在 %4 个风暴</translation>
+    </message>
+    <message>
+        <source>%1: %2 on average over a storm&apos;s strikes</source>
+        <translation type="unfinished">%1：按风暴的各次雷击平均为 %2</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed</source>
+        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次</translation>
+    </message>
+    <message>
+        <source>Spell Tangles cast every %1 whole frames (1/30 s): %2 casts a second at %3 Cast Speed; next breakpoint %4</source>
+        <translation type="unfinished">法术纠缠每 %1 整帧（1/30 秒）施放一次：%3 施法速度下每秒施放 %2 次；下一档位 %4</translation>
+    </message>
+    <message>
+        <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
+        <translation type="unfinished">冷却 %1 秒（计入冷却回复速度后 %2 秒）：每秒施放 %3 次，冷启动开始时另有 %4 次</translation>
+    </message>
+    <message>
+        <source>Cascade: %1 of rings make another where they hit: %2 rings a second</source>
+        <translation type="unfinished">连锁：%1 的冰环在击中处再产生一个：每秒 %2 个冰环</translation>
+    </message>
+    <message>
+        <source>Steamroll: every 13th hit sets off a Pulse of %1 of it: %2</source>
+        <translation type="unfinished">碾压：每第 13 次击中触发一次相当于其 %1 的脉冲：%2</translation>
+    </message>
+    <message>
+        <source>Synergy Shift</source>
+        <translation type="unfinished">相性偏移</translation>
+    </message>
+    <message>
+        <source>Armor Break</source>
+        <translation type="unfinished">破甲</translation>
+    </message>
+    <message>
+        <source>Elemental Infiltration</source>
+        <translation type="unfinished">元素渗透</translation>
+    </message>
+    <message>
+        <source>Barbarian Intimidation</source>
+        <translation type="unfinished">蛮王威慑</translation>
+    </message>
+    <message>
+        <source>Stealth (%1 stacks)</source>
+        <translation type="unfinished">潜行（%1 层）</translation>
+    </message>
+    <message>
+        <source>Follower&apos;s Raging Warcry</source>
+        <translation type="unfinished">追随者的暴怒战吼</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7474,6 +7558,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Skill Details</source>
         <translation type="unfinished">技能详情</translation>
+    </message>
+    <message>
+        <source>%1 (every %2 s)</source>
+        <translation type="unfinished">%1（每 %2 秒）</translation>
     </message>
 </context>
 <context>
@@ -10891,10 +10979,6 @@ Their Life itself is not known, so there are no seconds.</source>
         <translation type="unfinished">未定宿命：%1</translation>
     </message>
     <message>
-        <source>An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
-        <translation type="unfinished">未定宿命会开启额外的宿命槽位，显示在它旁边。它们不计入 9 个小型和 4 个中型宿命的上限。</translation>
-    </message>
-    <message>
         <source>Fate inventory</source>
         <translation type="unfinished">宿命库存</translation>
     </message>
@@ -10919,32 +11003,12 @@ Their Life itself is not known, so there are no seconds.</source>
         <translation type="unfinished">从下方库存中选择</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Major node&lt;/b&gt;&lt;br&gt;</source>
-        <translation type="unfinished">&lt;b&gt;主节点&lt;/b&gt;&lt;br&gt;</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
         <translation type="unfinished">&lt;b&gt;此槽位的宿命：&lt;/b&gt;&lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</translation>
     </message>
     <message>
-        <source> - major node</source>
-        <translation type="unfinished"> - 主节点</translation>
-    </message>
-    <message>
-        <source> - Medium node %1</source>
-        <translation type="unfinished"> - 中型节点 %1</translation>
-    </message>
-    <message>
-        <source> - Micro node %1</source>
-        <translation type="unfinished"> - 小型节点 %1</translation>
-    </message>
-    <message>
         <source>&lt;b&gt;Original node:&lt;/b&gt; </source>
         <translation type="unfinished">&lt;b&gt;原节点：&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;br&gt;&lt;i&gt;Pick a %1 below to replace it.&lt;/i&gt;</source>
-        <translation type="unfinished">&lt;br&gt;&lt;i&gt;从下方选择%1来替换它。&lt;/i&gt;</translation>
     </message>
     <message>
         <source>Medium Fate, Kismet or Dual Kismet</source>
@@ -10953,14 +11017,6 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Restore original node</source>
         <translation type="unfinished">恢复原节点</translation>
-    </message>
-    <message>
-        <source> - Undetermined slot</source>
-        <translation type="unfinished"> - 未定宿命槽位</translation>
-    </message>
-    <message>
-        <source> - extra %1 Fate slot</source>
-        <translation type="unfinished"> - 额外的%1宿命槽位</translation>
     </message>
     <message>
         <source>&lt;i&gt;Empty. Pick a %1 below to put it here.&lt;/i&gt;</source>
@@ -11033,6 +11089,46 @@ Their Life itself is not known, so there are no seconds.</source>
     <message>
         <source>Click to set it</source>
         <translation type="unfinished">点击设置</translation>
+    </message>
+    <message>
+        <source>Opens extra Fate slots on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
+        <translation type="unfinished">在盘面上开启额外的宿命槽位。它们不计入 9 个小型和 4 个中型宿命的上限。</translation>
+    </message>
+    <message>
+        <source>Medium node %1</source>
+        <translation type="unfinished">中型节点 %1</translation>
+    </message>
+    <message>
+        <source>Micro node %1</source>
+        <translation type="unfinished">小型节点 %1</translation>
+    </message>
+    <message>
+        <source>Extra Medium Fate slot</source>
+        <translation type="unfinished">额外的中型宿命槽位</translation>
+    </message>
+    <message>
+        <source>Extra Micro Fate slot</source>
+        <translation type="unfinished">额外的小型宿命槽位</translation>
+    </message>
+    <message>
+        <source>Affixes</source>
+        <translation type="unfinished">词缀</translation>
+    </message>
+    <message>
+        <source>Total from nodes and Fates</source>
+        <translation type="unfinished">节点和宿命合计</translation>
+    </message>
+    <message>
+        <source>%1 of %2 nodes active</source>
+        <translation type="unfinished">%2 个节点中已激活 %1 个</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1：%2</translation>
+    </message>
+    <message>
+        <source>Major node (deactivated)</source>
+        <translation type="unfinished">主节点（未激活）</translation>
     </message>
 </context>
 <context>

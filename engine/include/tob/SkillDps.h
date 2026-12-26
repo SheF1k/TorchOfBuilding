@@ -219,6 +219,7 @@ struct SkillDpsResult {
     double uncappedDps = 0.0;       // dps before the game's damage cap (equal unless Config "damage cap" lowers dps)
     double averageHit = 0.0;        // one projectile, after every factor
     double castsPerSecond = 0.0;
+    double usedShare = 1.0;   // of those, the casts you use yourself, not triggered ones ("when using a skill")
     double atMaxPartHitsPerSecond = 0.0;   // a Beam's at-max part (Fire Explosion, Icy Blade): its hits a second
     double shadowHitsPerSecond = 0.0;   // Shadows' hits a second (Thunder Spike: Numb's chance rolls on them)
     double magusEnhancedPerSecond = 0.0;   // a Spirit Magus' Enhanced Skill uses a second (each Magus)
@@ -301,6 +302,9 @@ struct SkillDpsResult {
         std::vector<std::pair<double, double>> chances;
     };
     BarrageWaves barrageWaves;
+    // Charges held in town (Lightning Storm's "+1 Max Charges"): a Cold Start's casts beside the first, `openingGap` s apart.
+    int openingCasts = 0;
+    double openingGap = 0.0;
     double unfiredBolts = 0.0;
     double multistrikeAttacks = 1.0;     // expected attacks per Multistrike chain (1 = no Multistrike)
     double demolisherEvery = 0.0;        // seconds between Demolisher Charges gained (0: none)

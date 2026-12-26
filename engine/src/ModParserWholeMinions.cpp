@@ -1321,7 +1321,7 @@ TOB_NOINLINE void addQuickSupportRules2(std::vector<Rule>& r) {
                          return true;
                      }});
     // Lightning Storm: Surging Thunder: +X% additional damage per S s of a storm's age, at most N steps
-    // (CalcContext::stormAge).
+    // (CalcContext::stormStrikes).
     r.push_back(Rule{re(R"(^storm age damage ([\d.]+)% per ([\d.]+) s, at most (\d+)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("StormAgeDamage", ModType::Base, std::stod(m[1].str()));
@@ -1812,7 +1812,141 @@ static void addCoverageRules10(std::vector<Rule>& r) {
                      }});
 }
 
+// Follower skills' debuffs and ally buffs (coverage pass, 2026-12-26, second); their step is EnemyDebuffs.cpp followerDebuffs.
+static void addFollowerDebuffRules(std::vector<Rule>& r) {
+    auto onTarget = [&](const char* pattern, const char* stat, ModType type, double sign, DamageTypeMask types) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, type, sign * std::stod(m[1].str()));
+                             mod.damageTypes = types;
+                             if (m.size() > 2 && m[2].matched) mod.conditions.push_back({m[2].str() == "trauma" ? "traumatized" : "paralyzed"});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    onTarget(R"(^follower target physical taken ([\d.]+) with (trauma|paralysis)$)", "DamageTaken", ModType::Additional, 1.0, bit(DamageType::Physical));
+    onTarget(R"(^follower target armor cut ([\d.]+)(?: with (trauma|paralysis))?$)", "EnemyArmor", ModType::Increased, -1.0, 0);
+    // Wound Ravager's Armor Break: "for every 10% Armor lost".
+    onTarget(R"(^inflicts armor break on enemies when this skill hits: \+?([\d.]+)% additional physical damage taken for [\d.]+ ?s for every 10% armor lost$)",
+             "ArmorBreak", ModType::Base, 1.0, 0);
+    // Raging Warcry: the next 5 Attack hits after each cast; the group is how many hits a second that covers (its card's
+    // 4 s cooldown, or the editor's "every N s").
+    r.push_back(Rule{re(R"(^casts this skill to unleash a warcry: .*inflicts (\d+) stacks?(?:\(s\))? of debuff: \+?([\d.]+)% additional attack hit damage taken for [\d.]+ ?s while the debuff effect exists\. loses 1 stack of debuff when hit by an attack(?: every ([\d.]+) ?s)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double every = m[3].matched ? std::stod(m[3].str()) : 4.0;
+                         if (every <= 0.0) return false;
+                         Mod mod = make("AttackHitsTaken", ModType::Base, std::stod(m[2].str()));
+                         mod.group = std::format("{:g}", std::stod(m[1].str()) / every);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Fearless Warcry: "+6% additional Attack Damage and Ailment Damage dealt by attacks for allies for each Warcry Skill cast".
+    r.push_back(Rule{re(R"(^follower fearless warcry ([\d.]+) at most (\d+)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Attack);
+                         mod.per = PerStat{.var = "follower fearless warcry stacks", .maxSteps = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Glacial Trajectory. ASSUMED: the stacks' bonuses add up, its text has no "(multiplies)" as the stacks' own bonus does.
+    r.push_back(Rule{re(R"(^projectile amplification gains an additional base effect: \+?([\d.]+)% additional (fire|cold|lightning|erosion|physical) damage per stack$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         for (DamageType t : kAllDamageTypeList)
+                             if (normalizeText(std::string(toString(t))) == m[2].str()) mod.damageTypes = bit(t);
+                         mod.per = PerStat{.var = "projectile amplification"};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Momentum Sweep: at its most stacks, the follower keeps hitting.
+    r.push_back(Rule{re(R"(^grants 1 stack of buff to this unit and allies when this skill hits, \+?([\d.]+)% skill area per stack\. stacks up to (\d+) times?(?:\(s\))?\. lasts [\d.]+ ?s$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SkillArea", ModType::Increased, std::stod(m[1].str()) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    // Split Firebolt: the Follower tab writes it only when the follower has all three Resonances.
+    r.push_back(Rule{re(R"(^(?:while having 3 types of elemental resonance, )?inflicts elemental infiltration(?: when this skill hits)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod("ElementalInfiltration", out); }});
+    // Synergy Shift, as the Follower tab writes it: the share of its stacks each element puts on.
+    r.push_back(Rule{re(R"(^synergy shift from the follower's damage: (.+)$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         static const Re kShare = re(R"(([\d.]+)% (fire|cold|lightning|erosion))");
+                         std::string rest = m[1].str();
+                         for (std::smatch s; rxSearch(rest, s, kShare); rest = s.suffix().str()) {
+                             Mod mod = make("SynergyShift", ModType::Base, std::stod(s[1].str()));
+                             for (DamageType t : kAllDamageTypeList)
+                                 if (normalizeText(std::string(toString(t))) == s[2].str()) mod.damageTypes = bit(t);
+                             out.push_back(std::move(mod));
+                         }
+                         return !out.empty();
+                     }});
+    onTarget(R"(^\+?([\d.]+)% synergy shift effect$)", "SynergyShiftEffect", ModType::Increased, 1.0, 0);
+    // Spell Overflow, and Spiral Strike's Stealth (Buffs.cpp mysticSpread, stealth).
+    for (const auto& [pattern, stat] : {std::pair{R"(^\+?(\d+) max mystic spread$)", "MaxMysticSpread"}, {R"(^\+?(\d+) max stealth stacks$)", "MaxStealth"}})
+        onTarget(pattern, stat, ModType::Base, 1.0, 0);
+    r.push_back(Rule{re(R"(^(?:the caster and you gain|gains) 1 stack of stealth when inflicting wilt(?: while in ashen shroud state)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod("StealthSource", out); }});
+}
+
 // The owner's rulings of 2026-12-23 on the fourth set, from clips.
+// Coverage pass, 2026-12-26.
+static void addCoverageRules12(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat, TagMask tags = 0) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, ModType::Base, std::stod(m[1].str()));
+                             mod.requiredTags = tags;
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    auto flag = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod(stat, out); }});
+    };
+    // The Wild Barbarian King, the Witch Antelope (EnemyDebuffs.cpp barbarianIntimidation, controlInTurn).
+    flag(R"(^inflicts barbarian intimidation on enemies when steep strike hits an enemy$)", "BarbarianIntimidation");
+    value(R"(^inflicts paralysis or weaken on enemies within [\d.]+ ?m in turn\. cooldown: ([\d.]+) ?s$)", "ControlInTurn");
+    // Serpent Beam (SkillDps.cpp spellCombo).
+    flag(R"(^inflicts serpent bind on hit$)", "SerpentBind");
+    // Vigilant Guard (tlidb's Vigilance hover): "+1.5% additional damage for the supported skill for every 10% Attack Block Chance
+    // or Spell Block Chance, up to +15%". The two add up, as for Crosser (owner, 2026-11-01).
+    r.push_back(Rule{re(R"(^vigilance with a shield held$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, 1.5);
+                         mod.per = PerStat{.var = "attack or spell block chance", .per = 10.0, .limit = 15.0, .exact = true};
+                         mod.conditions.push_back({"holding a shield"});
+                         mod.effectStat = "VigilanceEffect";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Its "+100% Vigilance Effect": by Config "taken damage recently" (owner, 2026-12-26), off on the dummy, which never hits you.
+    // ASSUMED: it doubles what the Block Chance gives, the 15% cap included.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% vigilance effect gained by the supported skill if damage was taken in the last [\d.]+ ?s$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("VigilanceEffect", ModType::Increased, std::stod(m[1].str()));
+                         mod.conditions.push_back({"taken damage recently"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Charged Pummel: Connected (Channelling.cpp) and Charge Reduction (Attacks.cpp attackParts).
+    flag(R"(^the bonus to the max channeled stacks is also applied to the min channeled stacks, but the skill's min channeled stacks will not be affected by other bonuses$)",
+         "MaxChannelBonusToMin");
+    flag(R"(^gains a buff when the supported skill is at max channeled stacks: demolisher charge is instantly restored the next \d+ times? the skill consumes it$)",
+         "DemolisherAtMaxChannel");
+    // Summon Spider Tank: Steamroll (Troops.cpp).
+    value(R"(^pulse damage is ([\d.]+)% of projectile damage$)", "SteamrollPulse");
+    // A Vorax neck: Terra Charges on using any Terra Skill, as Swift Action gives its own (Terra.cpp).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to gain (\d+) charge stacks? when using a terra skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TerraChargeOnCast", ModType::Base, std::min(100.0, std::stod(m[1].str())) / 100.0 * std::stod(m[2].str()));
+                         mod.requiredTags = bit(SkillTag::Terra);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Selena's [Ceaseless Tide] (Speed.cpp loudSongState).
+    flag(R"(^the loud song state also counts in bard$)", "LoudSongInBard");
+    // Ring of Ice: Cascade (Speed.cpp triggeredCasts).
+    value(R"(^when the supported skill hits an enemy, there is a chance to generate an icy ring at up to 1 location where enemies are hit\. this chance is equal to ([\d.]+)% of the chance of triggering an icy ring on defeat\..*$)",
+          "IcyRingOnHit");
+}
+
 static void addCoverageRules11(std::vector<Rule>& r) {
     auto value = [&](const char* pattern, const char* stat, ModType type = ModType::Base) {
         r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -1948,6 +2082,8 @@ static void addCoverageRules9(std::vector<Rule>& r) {
 }
 
 void addMinionLineRules(std::vector<Rule>& r) {
+    addFollowerDebuffRules(r);
+    addCoverageRules12(r);
     addCoverageRules11(r);
     addCoverageRules10(r);
     addCoverageRules9(r);

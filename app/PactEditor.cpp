@@ -1,6 +1,7 @@
 #include "PactEditor.h"
 #include "Lang.h"
 #include "Keywords.h"
+#include "PactGives.h"
 #include "Searchable.h"
 #include "Theme.h"
 
@@ -405,6 +406,10 @@ QString searchText(const QString& name, const QStringList& lines) {
 }
 
 } // namespace
+
+QStringList PactEditor::shown(const QStringList& lines) { return linesShown(lines); }
+
+QString PactEditor::groupShown(const QString& group) { return wordShown(group.toStdString()); }
 
 QStringList PactEditor::problems(const nlohmann::json& build, const nlohmann::json& fates) {
     QStringList out;
@@ -1350,21 +1355,14 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
 
     auto* side = new QVBoxLayout;
     side->setContentsMargins(12, 10, 12, 10);
-    title_ = new QLabel;
-    title_->setStyleSheet("font-weight: bold; font-size: 14px");
-    title_->setWordWrap(true);
-    side->addWidget(title_);
     auto head = [](const QString& text) {
         auto* l = new QLabel(text);
         l->setStyleSheet("font-weight: bold");
         return l;
     };
 
-    // The chosen Pactspirit: its portrait, name in its rarity's colour, level buttons and major node; below, the
-    // Pactspirit inventory.
-    pactPage_ = new QWidget;
-    auto* pactLayout = new QVBoxLayout(pactPage_);
-    pactLayout->setContentsMargins(0, 0, 0, 0);
+    // Always on top, whatever place is picked: the Pactspirit (portrait, name, level buttons) and what it gives. Below
+    // them the picked slot, then the inventory it takes from.
     auto* pactHead = new QHBoxLayout;
     pactPicture_ = new QLabel;
     pactPicture_->setFixedSize(64, 64);
@@ -1379,7 +1377,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     pactNames->addWidget(pactInfo_);
     pactNames->addStretch(1);
     pactHead->addLayout(pactNames, 1);
-    pactLayout->addLayout(pactHead);
+    side->addLayout(pactHead);
     levelRow_ = new QWidget;
     theme::onChange(levelRow_, [row = levelRow_] { row->setStyleSheet(levelStyle()); });
     auto* levelLayout = new QHBoxLayout(levelRow_);
@@ -1402,11 +1400,18 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
         levelLayout->addWidget(b);
     }
     levelLayout->addStretch(1);
-    pactLayout->addWidget(levelRow_);
-    major_ = new keywords::Label;
-    major_->setWordWrap(true);
-    major_->setTextFormat(Qt::RichText);
-    pactLayout->addWidget(major_);
+    side->addWidget(levelRow_);
+    gives_ = new PactGives;
+    side->addWidget(gives_);
+    title_ = new QLabel;
+    title_->setObjectName("slotTitle");
+    title_->setStyleSheet("font-weight: bold; font-size: 14px; margin-top: 6px");
+    title_->setWordWrap(true);
+    side->addWidget(title_);
+
+    pactPage_ = new QWidget;
+    auto* pactLayout = new QVBoxLayout(pactPage_);
+    pactLayout->setContentsMargins(0, 0, 0, 0);
 
     auto* pactInvHead = new QHBoxLayout;
     pactInvHead->setContentsMargins(0, 6, 0, 0);
@@ -1438,7 +1443,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     pactList_->setItemDelegate(new FateTileDelegate(pactList_));
     pactList_->setMouseTracking(true);
     pactList_->viewport()->setAttribute(Qt::WA_Hover);
-    pactList_->setMinimumHeight(300);
+    pactList_->setMinimumHeight(180);   // the panel still fits a small window
     // Every battle Pactspirit (Drop ones go elsewhere), Legendary first as the game sorts them, then by name.
     std::vector<std::pair<std::string, const nlohmann::json*>> battle;
     for (auto it = pacts_.begin(); it != pacts_.end(); ++it)
@@ -1500,8 +1505,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     undetermined_->setObjectName("undetermined");
     undetermined_->addItem(tr("(None: %1)").arg(linesShown(defaultUndetermined()).join(", ")), QString());
     for (const Variant& var : kVariants) undetermined_->addItem(tr("Undetermined Fate: %1").arg(wordShown(var.name)), var.name);
-    auto* undHint = new QLabel(tr("An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not "
-                               "count toward the 9 Micro and 4 Medium Fates."));
+    auto* undHint = new QLabel(tr("Opens extra Fate slots on the board. They do not count toward the 9 Micro and 4 Medium Fates."));
     undHint->setWordWrap(true);
     undLayout->addWidget(undetermined_);
     undLayout->addWidget(undHint);
@@ -1562,7 +1566,7 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
     fateList_->setItemDelegate(new FateTileDelegate(fateList_));
     fateList_->setMouseTracking(true);
     fateList_->viewport()->setAttribute(Qt::WA_Hover);
-    fateList_->setMinimumHeight(300);
+    fateList_->setMinimumHeight(180);   // the panel still fits a small window
     invLayout->addWidget(fateList_, 1);
     auto* fateCards = new TileCards(fateList_, [this](const QModelIndex& item) {
         const QString shown = item.data(Qt::UserRole).toString();
@@ -1602,10 +1606,6 @@ PactEditor::PactEditor(const nlohmann::json& pacts, const nlohmann::json& fates,
         detailsEdited(fateList_);
     });
 
-    lines_ = new QLabel;
-    lines_->setWordWrap(true);
-    lines_->setTextFormat(Qt::RichText);
-    side->addWidget(lines_);
     warnings_ = new QLabel;
     warnings_->setWordWrap(true);
     theme::onChange(warnings_, [w = warnings_] { w->setStyleSheet("color: " + theme::current().error.name()); });
@@ -1698,7 +1698,7 @@ void PactEditor::showDetails() {
     nodePage_->setVisible(pick_.part == Part::Node);
     undPage_->setVisible(pick_.part == Part::Undetermined);
     extraPage_->setVisible(pick_.part == Part::Extra);
-    QString where = tr("Pactspirit %1").arg(pick_.pact + 1) + (name.empty() ? QString() : ": " + lang::name(qs(name)));
+    QString where;   // the picked slot; the Pactspirit's own name is in the head
 
     // The chosen Pactspirit's head, level buttons and major node, and its tile marked in the inventory.
     const int lv = std::clamp(p.value("level", 6), 1, 6);
@@ -1719,12 +1719,6 @@ void PactEditor::showDetails() {
     levelRow_->setEnabled(chosen);
     if (QAbstractButton* b = levels_->button(lv)) b->setChecked(true);
     const QColor ink = theme::current().text;
-    major_->setText(chosen ? tr("<b>Major node</b><br>") +
-                                 keywords::html(linesShown(jsonLines(pacts_[name]["levels"].value(std::to_string(lv), nlohmann::json::array())))
-                                                    .join("\n"), ink)
-                                     .replace("\n", "<br>")
-                           : QString());
-    major_->setVisible(chosen);
     pactRemove_->setEnabled(chosen || custom);
     pactList_->clearSelection();
     for (int i = 0; i < pactList_->count(); ++i)
@@ -1748,12 +1742,11 @@ void PactEditor::showDetails() {
     };
     const bool fateSlot = (chosen && pick_.part == Part::Node) || pick_.part == Part::Extra;
     inventory_->setVisible(fateSlot);
-    if (pick_.part == Part::Major) where += tr(" - major node");
     if (chosen && pick_.part == Part::Node) {
         const auto nodes = branchNodes(pacts_[name]);
         const int n = pick_.index;
         const bool medium = n >= 6;
-        where += medium ? tr(" - Medium node %1").arg(n - 5) : tr(" - Micro node %1").arg(n + 1);
+        where = medium ? tr("Medium node %1").arg(n - 5) : tr("Micro node %1").arg(n + 1);
         const auto fates = p.value("fates", nlohmann::json::object());
         const std::string key = std::to_string(n);
         const nlohmann::json saved = fates.contains(key) ? fates[key] : nlohmann::json();
@@ -1762,9 +1755,7 @@ void PactEditor::showDetails() {
         nodeText_->setText(!fate.isEmpty()
                                ? fate
                                : tr("<b>Original node:</b> ") + lang::name(qs(nodes[n]->value("name", ""))).toHtmlEscaped() + "<br>" +
-                                     keywords::html(linesShown(jsonLines((*nodes[n])["lines"])).join("\n"), ink).replace("\n", "<br>") +
-                                     tr("<br><i>Pick a %1 below to replace it.</i>")
-                                         .arg(medium ? tr("Medium Fate, Kismet or Dual Kismet") : tr("Micro Fate")));
+                                     keywords::html(linesShown(jsonLines((*nodes[n])["lines"])).join("\n"), ink).replace("\n", "<br>"));
         fateRemove_->setText(tr("Restore original node"));
         fateRemove_->setEnabled(!fate.isEmpty());
         showInventory(medium ? "medium" : "micro", saved.is_object() ? qs(saved.value("name", "")) : QString());
@@ -1772,13 +1763,13 @@ void PactEditor::showDetails() {
     const nlohmann::json und = p.value("undetermined", nlohmann::json::object());
     const Variant* var = variantNamed(und.value("variant", ""));
     if (pick_.part == Part::Undetermined) {
-        where += tr(" - Undetermined slot");
+        where = wordShown("Undetermined slot");
         undetermined_->setCurrentIndex(var ? std::max(0, undetermined_->findData(qs(var->name))) : 0);
     }
     if (var && pick_.part == Part::Extra) {
         const int e = pick_.index;
         const bool medium = e < var->medium;
-        where += tr(" - extra %1 Fate slot").arg(medium ? tr("Medium") : tr("Micro"));
+        where = medium ? tr("Extra Medium Fate slot") : tr("Extra Micro Fate slot");
         const auto openSlots = und.value("slots", nlohmann::json::array());
         const nlohmann::json saved = e < static_cast<int>(openSlots.size()) ? openSlots[e] : nlohmann::json();
         const QString fate = showFate(extraRoll_, saved);
@@ -1789,28 +1780,33 @@ void PactEditor::showDetails() {
         fateRemove_->setEnabled(!fate.isEmpty());
         showInventory(medium ? "medium" : "micro", saved.is_object() ? qs(saved.value("name", "")) : QString());
     }
-    if (chosen && (pick_.part == Part::Major || pick_.part == Part::Node) &&
-        (pick_.part == Part::Major ? kMajorStep : chainStep(pick_.index)) >= activeSteps(p))
+    if (chosen && pick_.part == Part::Node && chainStep(pick_.index) >= activeSteps(p))
         where += tr(" (deactivated)");
     if (chosen && ((pick_.part == Part::Extra && !undeterminedActive(p, pick_.index)) ||
                    (pick_.part == Part::Undetermined && !variantNamed(p.value("undetermined", nlohmann::json::object()).value("variant", "")) &&
                     !undeterminedActive(p, -1))))
         where += tr(" (deactivated)");
     title_->setText(where);
-    // The Pactspirit's lines by node kind, matching lines summed in each.
-    QString text;
-    auto section = [&](const QString& head, const QStringList& lines) {
-        if (lines.isEmpty()) return;
-        text += (text.isEmpty() ? "" : "<br>") + QString("<b>%1</b><br>").arg(head.toHtmlEscaped()) +
-                linesShown(consolidated(lines)).join("\n").toHtmlEscaped().replace("\n", "<br>");
-    };
-    if (pick_.pact < static_cast<int>(groups_.size()) && !groups_[pick_.pact].empty()) {
-        for (const auto& [head, lines] : groups_[pick_.pact]) section(wordShown(head.toStdString()), lines);
-    } else {
-        section(tr("Affixes from this Pactspirit"), jsonLines(p.value("lines", nlohmann::json::array())));
-    }
-    lines_->setText(text);
+    title_->setVisible(!where.isEmpty());
+    showGives(p, chosen);
     updating_ = wasUpdating;
+}
+
+// The card of what the Pactspirit gives: its major node, and its nodes' and Fates' lines added up.
+void PactEditor::showGives(const nlohmann::json& p, bool chosen) {
+    if (!chosen || pick_.pact >= static_cast<int>(groups_.size()) || groups_[pick_.pact].empty()) {
+        gives_->show({}, false, tr("Affixes from this Pactspirit"), {},
+                     {{tr("Affixes"), jsonLines(p.value("lines", nlohmann::json::array()))}});
+        return;
+    }
+    const std::string level = std::to_string(std::clamp(p.value("level", 6), 1, 6));
+    QStringList major;
+    addLines(major, pacts_[p.value("name", "")]["levels"].value(level, nlohmann::json::array()));
+    const Groups& groups = groups_[pick_.pact];
+    const int active = activeSteps(p);
+    gives_->show(major, !majorActive(p), tr("Total from nodes and Fates"),
+                 active < kChainSteps ? tr("%1 of %2 nodes active").arg(active).arg(kChainSteps) : QString(),
+                 Groups(groups.begin() + 1, groups.end()));   // the first group is the major node
 }
 
 // Fills the inventory with the Fates a slot takes (only when the slot kind changes, so the search stays) and marks

@@ -83,6 +83,7 @@ add_library(tob_app_ui STATIC
     GameItemsDialog.cpp
     PactEditor.h
     PactEditor.cpp
+    PactGives.cpp
     FollowerEditor.h
     FollowerEditor.cpp
     Searchable.h
@@ -270,7 +271,7 @@ if(Qt6LinguistTools_FOUND)
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
-        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
         NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp
         NetherrealmPage.cpp NetherrealmPanel.cpp EngineWordsNetherrealm.cpp
         DummyPage.cpp UpgradesPage.cpp UpgradeCard.cpp UpgradeRules.cpp UpgradeMoreCards.cpp -ts ${tob_ts}
