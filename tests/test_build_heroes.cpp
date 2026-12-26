@@ -640,12 +640,13 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
     // hits alone and only while Berserk (owner's sheet recording, 2026-11-09); no natural drain, and each of your uses
     // and the Spirit's casts costs 5 (half of 10). The Spirit comes 0.9 s into each Berserk (owner's recordings,
     // 2026-11-09, the Rage number frame by frame; a fixed animation): until then only your uses drain Rage, and it attacks
-    // in the rest of Berserk.
+    // in the rest of Berserk. Its hits are yours / (1.10 + 68%), not / 1.68 (owner's clips, 2026-12-26: 1.500 at +40%,
+    // 1.570 at +47%, 1.571 at +47% with Berserk's own bonus at +21%).
     {
         const SkillDpsResult r = rehan({"Seething Silhouette", "Fury's Onslaught"});
         const double alone = 5.0 * 2.52, both = alone * 1.7;
         const double lasts = 0.9 + (100.0 - 0.9 * alone) / both, up = lasts / (lasts + buildUp);
-        const double spirit = 2.52 * 0.7 * hit * 1.34 * 1.4 * (lasts - 0.9) / lasts;
+        const double spirit = 2.52 * 0.7 * hit * 1.34 * 1.4 * (1.68 / 1.78) * (lasts - 0.9) / lasts;
         CHECK(r.berserkDuration == Approx(lasts));
         CHECK(r.seethingSpiritDps == Approx(up * spirit));
         CHECK(r.dps == Approx((1.0 - up) * building + up * (berserk * 1.68 + spirit)));

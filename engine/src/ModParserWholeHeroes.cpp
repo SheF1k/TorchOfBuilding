@@ -523,6 +523,15 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
                  mod.conditions.push_back({"seething spirit", true});
                  mod.conditions.push_back({"berserk", false});
                  out.push_back(std::move(mod));
+                 // The Spirit's hits are smaller for it: yours over its measured 1.10 + this bonus, not 1 + it (owner's clips,
+                 // 2026-12-26: 1.500 at +40%, 1.570 at +47%, 1.571 at +47% with Berserk's own bonus at +21% instead of +10%;
+                 // with Ritual of Offering its hits need no such cut). No text says so. ASSUMED at Fury's levels 3 to 5.
+                 constexpr double kSpiritExtra = 0.10;
+                 const double bonus = std::stod(m[1].str()) / 100.0;
+                 Mod cut = make("Damage", ModType::Additional, ((1.0 + bonus) / (1.0 + kSpiritExtra + bonus) - 1.0) * 100.0);
+                 cut.conditions.push_back({"seething spirit"});
+                 cut.conditions.push_back({"berserk"});
+                 out.push_back(std::move(cut));
              });
     // Spell Burst (owner, 2026-10-30). The game's Chinese text: "when activating Spell Burst, if at least 4 stacks of
     // Spell Burst Charge are consumed, damage is Lucky", so Lucky for casts by Spell Burst at that Max Spell Burst.

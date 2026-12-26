@@ -3355,7 +3355,7 @@
 {"in":"Projectiles from this skill cannot return","inert":true,"ok":true}
 {"in":"Projectiles of this skill cannot Penetrate, Jump, Return, or Recall","inert":true,"ok":true}
 {"in":"Pummel:","inert":true,"ok":true}
-{"in":"Rage will no longer be naturally consumed while Berserk is active. The Rage consumed by Melee Attack Skills will be halved. +47% additional damage dealt by the player","mods":[{"stat":"BerserkNoDrain","type":"Flag","value":1.0},{"stat":"BerserkRagePerUse","type":"Additional","value":-50.0},{"conditions":[{"atLeast":0.0,"flag":"seething spirit","negate":true,"var":""},{"atLeast":0.0,"flag":"berserk","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":47.0}],"ok":true}
+{"in":"Rage will no longer be naturally consumed while Berserk is active. The Rage consumed by Melee Attack Skills will be halved. +47% additional damage dealt by the player","mods":[{"stat":"BerserkNoDrain","type":"Flag","value":1.0},{"stat":"BerserkRagePerUse","type":"Additional","value":-50.0},{"conditions":[{"atLeast":0.0,"flag":"seething spirit","negate":true,"var":""},{"atLeast":0.0,"flag":"berserk","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":47.0},{"conditions":[{"atLeast":0.0,"flag":"seething spirit","negate":false,"var":""},{"atLeast":0.0,"flag":"berserk","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":-6.369426751592366}],"ok":true}
 {"in":"Rains down a wave of Comets every 0.8s. This interval is affected by Cast Speed","inert":true,"ok":true}
 {"in":"Randomly triggers one of the following effects every 4 s for 2 s","inert":true,"ok":true}
 {"in":"Randomly triggers one of the following effects every 5 s for 5 s","inert":true,"ok":true}
