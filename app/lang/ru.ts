@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru" sourcelanguage="en">
 <context>
+    <name>AffixRow</name>
+    <message>
+        <source>Take it off the map</source>
+        <translation type="unfinished">Убрать с карты</translation>
+    </message>
+</context>
+<context>
     <name>BuildLinks</name>
     <message>
         <source>There is no build at that link (removed by its author, or a wrong id)</source>
@@ -6714,6 +6721,398 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Mountain of Sins</source>
         <translation type="unfinished">Гора грехов</translation>
     </message>
+    <message>
+        <source>Blinded</source>
+        <translation type="unfinished">Ослепление</translation>
+    </message>
+    <message>
+        <source>Paralysed</source>
+        <translation type="unfinished">Паралич</translation>
+    </message>
+    <message>
+        <source>Weakened</source>
+        <translation type="unfinished">Ослабление</translation>
+    </message>
+    <message>
+        <source>Slowed</source>
+        <translation type="unfinished">Замедление</translation>
+    </message>
+    <message>
+        <source>Scorched</source>
+        <translation type="unfinished">Обжиг</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation type="unfinished">Обморожение</translation>
+    </message>
+    <message>
+        <source>Cursed</source>
+        <translation type="unfinished">Проклятье</translation>
+    </message>
+    <message>
+        <source>Cursed by %1</source>
+        <translation type="unfinished">Проклятье «%1»</translation>
+    </message>
+    <message>
+        <source>Low Mana</source>
+        <translation type="unfinished">низкая мана</translation>
+    </message>
+    <message>
+        <source>Low Energy Shield</source>
+        <translation type="unfinished">низкий энергощит</translation>
+    </message>
+    <message>
+        <source>Low Life</source>
+        <translation type="unfinished">низкая жизнь</translation>
+    </message>
+    <message>
+        <source>Full Life</source>
+        <translation type="unfinished">полная жизнь</translation>
+    </message>
+    <message>
+        <source>Full Mana</source>
+        <translation type="unfinished">полная мана</translation>
+    </message>
+    <message>
+        <source>Full Energy Shield</source>
+        <translation type="unfinished">полный энергощит</translation>
+    </message>
+    <message>
+        <source>%1 additional Hit Damage</source>
+        <translation type="unfinished">%1 доп. урона от попаданий</translation>
+    </message>
+    <message>
+        <source>%1 additional Damage Over Time</source>
+        <translation type="unfinished">%1 доп. постепенного урона</translation>
+    </message>
+    <message>
+        <source>%1 additional Physical Damage</source>
+        <translation type="unfinished">%1 доп. физического урона</translation>
+    </message>
+    <message>
+        <source>%1 additional Fire Damage</source>
+        <translation type="unfinished">%1 доп. урона огнём</translation>
+    </message>
+    <message>
+        <source>%1 additional Cold Damage</source>
+        <translation type="unfinished">%1 доп. урона холодом</translation>
+    </message>
+    <message>
+        <source>%1 additional Lightning Damage</source>
+        <translation type="unfinished">%1 доп. урона молнией</translation>
+    </message>
+    <message>
+        <source>%1 additional Erosion Damage</source>
+        <translation type="unfinished">%1 доп. урона эрозией</translation>
+    </message>
+    <message>
+        <source>%1 additional Elemental Damage</source>
+        <translation type="unfinished">%1 доп. урона стихиями</translation>
+    </message>
+    <message>
+        <source>After you fall to Low Energy Shield</source>
+        <translation type="unfinished">После того как энергощит станет низким</translation>
+    </message>
+    <message>
+        <source>After you block</source>
+        <translation type="unfinished">После вашего блока</translation>
+    </message>
+    <message>
+        <source>Triggered %1 times</source>
+        <translation type="unfinished">Сработало раз: %1</translation>
+    </message>
+    <message>
+        <source>At %1 stacks</source>
+        <translation type="unfinished">При %1 сл.</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, near Magic or Rare monsters</source>
+        <translation type="unfinished">При %1 сл., рядом с волшебными или редкими монстрами</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, near Rare monsters</source>
+        <translation type="unfinished">При %1 сл., рядом с редкими монстрами</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, while monsters are hitting you</source>
+        <translation type="unfinished">При %1 сл., пока монстры бьют вас</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, after that many Elites defeated</source>
+        <translation type="unfinished">При %1 сл., после стольких же побед над элитными врагами</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, only on a build that is at %2 by itself, from what it seals</source>
+        <translation type="unfinished">При %1 сл.; только для сборки, у которой из-за запечатывания сама собой держится %2</translation>
+    </message>
+    <message>
+        <source>Only on a build that is at %1 by itself, from what it seals</source>
+        <translation type="unfinished">Только для сборки, у которой из-за запечатывания сама собой держится %1</translation>
+    </message>
+    <message>
+        <source>Only on a build that is never at %1, from what it seals</source>
+        <translation type="unfinished">Только для сборки, у которой из-за запечатывания никогда не бывает: %1</translation>
+    </message>
+    <message>
+        <source>While monsters are hitting you</source>
+        <translation type="unfinished">Пока монстры бьют вас</translation>
+    </message>
+    <message>
+        <source>Near Rare monsters</source>
+        <translation type="unfinished">Рядом с редкими монстрами</translation>
+    </message>
+    <message>
+        <source>Near Magic monsters</source>
+        <translation type="unfinished">Рядом с волшебными монстрами</translation>
+    </message>
+    <message>
+        <source>Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted</source>
+        <translation type="unfinished">Постоянное обморожение: скорость атаки, применения и движения ниже на 20%. Заморозка не учтена</translation>
+    </message>
+    <message>
+        <source>Always Numbed at 10 stacks: %1 additional Lightning Damage taken</source>
+        <translation type="unfinished">Постоянное оцепенение, 10 слоев: %1 доп. к получаемому урону молнией</translation>
+    </message>
+    <message>
+        <source>Always Weakened: %1% less damage</source>
+        <translation type="unfinished">Постоянное ослабление: урон ниже на %1%</translation>
+    </message>
+    <message>
+        <source>Always Blinded: 20% of your damage misses</source>
+        <translation type="unfinished">Постоянное ослепление: 20% вашего урона проходит мимо</translation>
+    </message>
+    <message>
+        <source>Always Blinded and Paralysed: 20% of your damage misses, and you take 15% more</source>
+        <translation type="unfinished">Постоянные ослепление и паралич: 20% вашего урона проходит мимо, а получаемый урон выше на 15%</translation>
+    </message>
+    <message>
+        <source>Always Paralysed: you take %1% more damage</source>
+        <translation type="unfinished">Постоянный паралич: получаемый урон выше на %1%</translation>
+    </message>
+    <message>
+        <source>Always Paralysed: you take %1% more damage, and %2</source>
+        <translation type="unfinished">Постоянный паралич: получаемый урон выше на %1%, а также %2</translation>
+    </message>
+    <message>
+        <source>Always Scorched: 20% off all your resistances, 30% in Deep Space. Its burning is not counted</source>
+        <translation type="unfinished">Постоянный обжиг: все сопротивления ниже на 20%, в Дальнем космосе на 30%. Его горение не учтено</translation>
+    </message>
+    <message>
+        <source>Always Slowed at %1 stacks: %2 Attack, Cast and Movement Speed</source>
+        <translation type="unfinished">Постоянное замедление, слоев %1: %2 к скорости атаки, применения и движения</translation>
+    </message>
+    <message>
+        <source>Always Slowed at %1 stacks: %2 Attack, Cast and Movement Speed, and %3 Movement Speed</source>
+        <translation type="unfinished">Постоянное замедление, слоев %1: %2 к скорости атаки, применения и движения и еще %3 к скорости движения</translation>
+    </message>
+    <message>
+        <source>Always Cursed: %1 and %2 taken</source>
+        <translation type="unfinished">Постоянное проклятье, вы получаете: %1 и %2</translation>
+    </message>
+    <message>
+        <source>Always Cursed: %1 and %2 taken, and %3 for each</source>
+        <translation type="unfinished">Постоянное проклятье, вы получаете: %1 и %2; за каждое проклятье %3</translation>
+    </message>
+    <message>
+        <source>%1. Your own lines make it %2 times as strong</source>
+        <translation type="unfinished">%1. Ваши собственные свойства меняют его силу в %2 раза</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here makes it %2 times as strong</source>
+        <translation type="unfinished">%1. Другой аффикс карты меняет его силу в %2 раза</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here already keeps you %2</source>
+        <translation type="unfinished">%1. Другой аффикс карты уже накладывает: %2</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here already keeps you %2 and %3</source>
+        <translation type="unfinished">%1. Другой аффикс карты уже накладывает: %2 и %3</translation>
+    </message>
+    <message>
+        <source>%1. This build is immune to one of the two</source>
+        <translation type="unfinished">%1. К одному из двух сборка невосприимчива</translation>
+    </message>
+    <message>
+        <source>This build is immune to it</source>
+        <translation type="unfinished">Сборка к этому невосприимчива</translation>
+    </message>
+    <message>
+        <source>Another affix keeps you %1</source>
+        <translation type="unfinished">Другой аффикс накладывает: %1</translation>
+    </message>
+    <message>
+        <source>Another affix keeps you Cursed, by %1 Curses</source>
+        <translation type="unfinished">Другой аффикс накладывает проклятья: %1</translation>
+    </message>
+    <message>
+        <source>Only while %1, and no affix here keeps this build so</source>
+        <translation type="unfinished">Только при состоянии «%1», а ни один аффикс карты его не накладывает</translation>
+    </message>
+    <message>
+        <source>While you keep hitting them</source>
+        <translation type="unfinished">Пока вы продолжаете их бить</translation>
+    </message>
+    <message>
+        <source>Longer kills, the same DPS</source>
+        <translation type="unfinished">Убивать дольше, DPS тот же</translation>
+    </message>
+    <message>
+        <source>Against Rare monsters</source>
+        <translation type="unfinished">Против редких монстров</translation>
+    </message>
+    <message>
+        <source>Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)</source>
+        <translation type="unfinished">Только для сборки, накладывающей на врагов эффекты контроля (замедление, ослабление, обморожение и т. д.)</translation>
+    </message>
+    <message>
+        <source>Only where your damage depends on how long it lasts, as stacks that are not full</source>
+        <translation type="unfinished">Только если ваш урон зависит от длительности, например когда слои набраны не полностью</translation>
+    </message>
+    <message>
+        <source>While monsters are hitting you: your evasion is rolled twice, the worse one kept</source>
+        <translation type="unfinished">Пока монстры бьют вас: уклонение проверяется дважды, берется худший результат</translation>
+    </message>
+    <message>
+        <source>Only on a build that Curses enemies</source>
+        <translation type="unfinished">Только для сборки, накладывающей проклятья на врагов</translation>
+    </message>
+    <message>
+        <source>On top of the monsters&apos; own 5% chance, or your Config&apos;s</source>
+        <translation type="unfinished">Сверх собственного шанса монстров 5% или заданного в конфигурации</translation>
+    </message>
+    <message>
+        <source>Only for attacks, with the Config&apos;s distance to the enemy over %1 m</source>
+        <translation type="unfinished">Только для атак, если расстояние до врага в конфигурации больше %1 м</translation>
+    </message>
+    <message>
+        <source>At 100 Affliction, near Rare monsters</source>
+        <translation type="unfinished">При 100 ед. бедствия, рядом с редкими монстрами</translation>
+    </message>
+    <message>
+        <source>By how fast this build gains them back</source>
+        <translation type="unfinished">Зависит от того, как быстро сборка набирает их снова</translation>
+    </message>
+    <message>
+        <source>Lost as they are gained: only on a build that uses them up or loses them</source>
+        <translation type="unfinished">Теряются при получении: только для сборки, которая их расходует или теряет</translation>
+    </message>
+    <message>
+        <source>Only on a build whose gains come further apart than they last</source>
+        <translation type="unfinished">Только для сборки, которая получает их реже, чем они длятся</translation>
+    </message>
+    <message>
+        <source>You keep gaining Fervor Rating while you fight</source>
+        <translation type="unfinished">В бою вы постоянно получаете показатель рвения</translation>
+    </message>
+    <message>
+        <source>Only on a build whose Fervor is consumed</source>
+        <translation type="unfinished">Только для сборки, расходующей рвение</translation>
+    </message>
+    <message>
+        <source>On top of the 10 it loses by itself</source>
+        <translation type="unfinished">Сверх 10, которые теряются сами</translation>
+    </message>
+    <message>
+        <source>Only on a build whose main skill deals %1 Damage</source>
+        <translation type="unfinished">Только для сборки, основной навык которой наносит урон типа «%1»</translation>
+    </message>
+    <message>
+        <source>Only Normal and Magic monsters</source>
+        <translation type="unfinished">Только обычные и волшебные монстры</translation>
+    </message>
+    <message>
+        <source>Only while you stand outside the dome</source>
+        <translation type="unfinished">Только пока вы стоите вне купола</translation>
+    </message>
+    <message>
+        <source>Up only some of the time</source>
+        <translation type="unfinished">Действует лишь часть времени</translation>
+    </message>
+    <message>
+        <source>Only until your first hit</source>
+        <translation type="unfinished">Только до вашего первого попадания</translation>
+    </message>
+    <message>
+        <source>It puts your hits off for 4 s, it does not lower them</source>
+        <translation type="unfinished">Откладывает урон от ваших попаданий на 4 с, но не снижает его</translation>
+    </message>
+    <message>
+        <source>They hit more often, not harder</source>
+        <translation type="unfinished">Они бьют чаще, но не сильнее</translation>
+    </message>
+    <message>
+        <source>Only for builds that deal Damage Over Time</source>
+        <translation type="unfinished">Только для сборок с постепенным уроном</translation>
+    </message>
+    <message>
+        <source>Only when a monster hits you</source>
+        <translation type="unfinished">Только когда монстр попадает по вам</translation>
+    </message>
+    <message>
+        <source>Physical Damage Over Time, more while you move; how much is not known</source>
+        <translation type="unfinished">Постепенный физический урон, больше при движении; насколько, неизвестно</translation>
+    </message>
+    <message>
+        <source>Erosion Damage Over Time that bypasses Energy Shield; how much is not known</source>
+        <translation type="unfinished">Постепенный урон эрозией в обход энергощита; сколько, неизвестно</translation>
+    </message>
+    <message>
+        <source>Depends on the monster</source>
+        <translation type="unfinished">Зависит от монстра</translation>
+    </message>
+    <message>
+        <source>The calculation does not read this wording</source>
+        <translation type="unfinished">Расчет не распознает эту формулировку</translation>
+    </message>
+    <message>
+        <source>The calculation does not have this effect</source>
+        <translation type="unfinished">В расчете нет этого эффекта</translation>
+    </message>
+    <message>
+        <source>Only during this activity</source>
+        <translation type="unfinished">Только во время этого события</translation>
+    </message>
+    <message>
+        <source>Only some of the Rare monsters</source>
+        <translation type="unfinished">Только некоторые редкие монстры</translation>
+    </message>
+    <message>
+        <source>It builds up during the map</source>
+        <translation type="unfinished">Накапливается по ходу карты</translation>
+    </message>
+    <message>
+        <source>Only during Trial of the Gods</source>
+        <translation type="unfinished">Только во время Испытания богов</translation>
+    </message>
+    <message>
+        <source>Only against bosses</source>
+        <translation type="unfinished">Только против боссов</translation>
+    </message>
+    <message>
+        <source>How much damage it deals is not known</source>
+        <translation type="unfinished">Сколько урона это наносит, неизвестно</translation>
+    </message>
+    <message>
+        <source>They reach further, they do not hit harder</source>
+        <translation type="unfinished">Они достают дальше, но бьют не сильнее</translation>
+    </message>
+    <message>
+        <source>Only for builds that inflict Affliction</source>
+        <translation type="unfinished">Только для сборок, накладывающих бедствие</translation>
+    </message>
+    <message>
+        <source>The game&apos;s log has no text for it</source>
+        <translation type="unfinished">В журнале игры нет его текста</translation>
+    </message>
+    <message>
+        <source>Only the game&apos;s English text is read</source>
+        <translation type="unfinished">Распознается только английский текст игры</translation>
+    </message>
+    <message>
+        <source>Only in its own part of the map</source>
+        <translation type="unfinished">Только в своей части карты</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -9595,6 +9994,379 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>NetherrealmPage</name>
+    <message>
+        <source>An affix the app cannot read</source>
+        <translation type="unfinished">Аффикс, который приложение не распознает</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation type="unfinished">Без предела</translation>
+    </message>
+    <message>
+        <source>%1 damage</source>
+        <translation type="unfinished">%1 к урону</translation>
+    </message>
+    <message>
+        <source>%1 toughness</source>
+        <translation type="unfinished">%1 к живучести</translation>
+    </message>
+    <message>
+        <source>%1 monster Life</source>
+        <translation type="unfinished">%1 к жизни монстров</translation>
+    </message>
+    <message>
+        <source>The monsters&apos; level: it sets how much your Armor and Evasion do</source>
+        <translation type="unfinished">Уровень монстров: от него зависит, насколько полезны ваши броня и уклонение</translation>
+    </message>
+    <message>
+        <source>Follow my game</source>
+        <translation type="unfinished">Следовать за игрой</translation>
+    </message>
+    <message>
+        <source>Take the map from the game&apos;s log each time you enter one.
+Changing the map here by hand turns it off.</source>
+        <translation type="unfinished">Брать карту из журнала игры при каждом входе на нее.
+Если изменить карту здесь вручную, это отключится.</translation>
+    </message>
+    <message>
+        <source>What changes</source>
+        <translation type="unfinished">Что меняется</translation>
+    </message>
+    <message>
+        <source>In town</source>
+        <translation type="unfinished">В городе</translation>
+    </message>
+    <message>
+        <source>On the map</source>
+        <translation type="unfinished">На карте</translation>
+    </message>
+    <message>
+        <source>Any map</source>
+        <translation type="unfinished">Любая карта</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1: %2</translation>
+    </message>
+    <message>
+        <source>Base Affix</source>
+        <translation type="unfinished">Базовые аффиксы</translation>
+    </message>
+    <message>
+        <source>No affixes on this map</source>
+        <translation type="unfinished">На этой карте нет аффиксов</translation>
+    </message>
+    <message>
+        <source>Add affix</source>
+        <translation type="unfinished">Добавить аффикс</translation>
+    </message>
+    <message>
+        <source>Clear map</source>
+        <translation type="unfinished">Очистить карту</translation>
+    </message>
+    <message>
+        <source>Take every affix, Compass and Probe off</source>
+        <translation type="unfinished">Убрать все аффиксы, компасы и зонды</translation>
+    </message>
+    <message>
+        <source>Probe</source>
+        <translation type="unfinished">Зонд</translation>
+    </message>
+    <message>
+        <source>Season Compass</source>
+        <translation type="unfinished">Компас сезона</translation>
+    </message>
+    <message>
+        <source>Compass</source>
+        <translation type="unfinished">Компас</translation>
+    </message>
+    <message>
+        <source>The season&apos;s Compass: locked this season</source>
+        <translation type="unfinished">Компас сезона: в этом сезоне закрыт</translation>
+    </message>
+    <message>
+        <source>Search Probes</source>
+        <translation type="unfinished">Поиск зондов</translation>
+    </message>
+    <message>
+        <source>Search Compasses</source>
+        <translation type="unfinished">Поиск компасов</translation>
+    </message>
+    <message>
+        <source>Search or type an affix</source>
+        <translation type="unfinished">Найдите или введите аффикс</translation>
+    </message>
+    <message>
+        <source>Probes only go into Profound and Deep Space maps</source>
+        <translation type="unfinished">Зонды вставляются только в карты далекой метки времени и Дальнего космоса</translation>
+    </message>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">Ур. %1</translation>
+    </message>
+    <message>
+        <source>Set by hand</source>
+        <translation type="unfinished">Задано вручную</translation>
+    </message>
+    <message>
+        <source>Waiting for you to enter a map</source>
+        <translation type="unfinished">Ожидание входа на карту</translation>
+    </message>
+    <message>
+        <source>Netherrealm</source>
+        <translation type="unfinished">Преисподняя</translation>
+    </message>
+    <message>
+        <source>On the map: %1</source>
+        <translation type="unfinished">На карте: %1</translation>
+    </message>
+    <message>
+        <source>Your last map: %1</source>
+        <translation type="unfinished">Последняя карта: %1</translation>
+    </message>
+    <message>
+        <source>Not counted</source>
+        <translation type="unfinished">Не учтен</translation>
+    </message>
+    <message>
+        <source>Immune</source>
+        <translation type="unfinished">Иммунитет</translation>
+    </message>
+    <message>
+        <source>Changes below</source>
+        <translation type="unfinished">Изменения ниже</translation>
+    </message>
+    <message>
+        <source>No change</source>
+        <translation type="unfinished">Без изменений</translation>
+    </message>
+    <message>
+        <source>Against Elites</source>
+        <translation type="unfinished">Против элиты</translation>
+    </message>
+    <message>
+        <source>Life %1</source>
+        <translation type="unfinished">ОЗ %1</translation>
+    </message>
+    <message>
+        <source>Calculation failed: %1</source>
+        <translation type="unfinished">Ошибка расчета: %1</translation>
+    </message>
+    <message>
+        <source>DPS without the damage cap</source>
+        <translation type="unfinished">DPS без предела урона</translation>
+    </message>
+    <message>
+        <source>Time at the damage cap</source>
+        <translation type="unfinished">Время на пределе урона</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">физ. урон</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">огонь</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">холод</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">молния</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">эрозия</translation>
+    </message>
+    <message>
+        <source>The same for every damage type. Shown: %1, your weakest.</source>
+        <translation type="unfinished">Одинаково для всех типов урона. Показано самое слабое место: %1.</translation>
+    </message>
+    <message>
+        <source>Max hit</source>
+        <translation type="unfinished">Макс. удар</translation>
+    </message>
+    <message>
+        <source>Max %1 hit</source>
+        <translation type="unfinished">Макс. удар (%1)</translation>
+    </message>
+    <message>
+        <source>Average hit with crits</source>
+        <translation type="unfinished">Средний удар с критами</translation>
+    </message>
+    <message>
+        <source>Average %1 hit with crits</source>
+        <translation type="unfinished">Средний удар с критами (%1)</translation>
+    </message>
+    <message>
+        <source>Monsters&apos; Critical Strike Chance</source>
+        <translation type="unfinished">Шанс крита монстров</translation>
+    </message>
+    <message>
+        <source>Damage of their Critical Strikes</source>
+        <translation type="unfinished">Урон от крита монстров</translation>
+    </message>
+    <message>
+        <source>Damage over time survived</source>
+        <translation type="unfinished">Выдерживаемый пост. урон</translation>
+    </message>
+    <message>
+        <source>%1 damage over time survived</source>
+        <translation type="unfinished">Выдерживаемый пост. урон (%1)</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">Максимум жизни</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">Максимум энергощита</translation>
+    </message>
+    <message>
+        <source>Barrier Shield</source>
+        <translation type="unfinished">Прочность Барьера</translation>
+    </message>
+    <message>
+        <source>Barrier Absorption Rate</source>
+        <translation type="unfinished">Коэффициент поглощения Барьером</translation>
+    </message>
+    <message>
+        <source>Armor damage reduction</source>
+        <translation type="unfinished">Снижение урона броней</translation>
+    </message>
+    <message>
+        <source>Evade chance (attacks)</source>
+        <translation type="unfinished">Шанс уклонения (атаки)</translation>
+    </message>
+    <message>
+        <source>Evade chance (spells)</source>
+        <translation type="unfinished">Шанс уклонения (заклинания)</translation>
+    </message>
+    <message>
+        <source>Attack Block Chance</source>
+        <translation type="unfinished">Шанс блокировать атаку</translation>
+    </message>
+    <message>
+        <source>Spell Block Chance</source>
+        <translation type="unfinished">Шанс блокировать заклинание</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">Сопротивление огню</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">Сопротивление холоду</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">Сопротивление молнии</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation type="unfinished">Восстановление жизни</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain</source>
+        <translation type="unfinished">Восстановление энергощита</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 с</translation>
+    </message>
+    <message>
+        <source>Life Regain Interval</source>
+        <translation type="unfinished">Интервал восстановления жизни</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain Interval</source>
+        <translation type="unfinished">Интервал восстановления энергощита</translation>
+    </message>
+    <message>
+        <source>Life Regeneration per second</source>
+        <translation type="unfinished">Регенерация жизни в секунду</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration Speed</source>
+        <translation type="unfinished">Скорость регенерации маны</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Speed</source>
+        <translation type="unfinished">Скорость зарядки энергощита</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Interval</source>
+        <translation type="unfinished">Интервал зарядки энергощита</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>No main skill</source>
+        <translation type="unfinished">Нет основного навыка</translation>
+    </message>
+    <message>
+        <source>Full DPS on the map, with the game&apos;s damage cap: 3T for all your skills together in every 6 frames (15T a second),
+damage landing once a frame and at most 30 uses a second.</source>
+        <translation type="unfinished">Общий DPS на карте с учетом предела урона игры: 3T на все навыки вместе за каждые 6 кадров (15T в секунду),
+урон наносится раз в кадр, не более 30 применений в секунду.</translation>
+    </message>
+    <message>
+        <source>In town: %1</source>
+        <translation type="unfinished">В городе: %1</translation>
+    </message>
+    <message>
+        <source>Kill time</source>
+        <translation type="unfinished">Время убийства</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation type="unfinished">Никогда</translation>
+    </message>
+    <message>
+        <source>How many times as long the same monster takes to kill, from your DPS and the monsters&apos; extra Life.
+Their Life itself is not known, so there are no seconds.</source>
+        <translation type="unfinished">Во сколько раз дольше убивать того же монстра, исходя из вашего DPS и дополнительной жизни монстров.
+Сама их жизнь неизвестна, поэтому секунд здесь нет.</translation>
+    </message>
+    <message>
+        <source>Toughness</source>
+        <translation type="unfinished">Живучесть</translation>
+    </message>
+    <message>
+        <source>No loss</source>
+        <translation type="unfinished">Без потерь</translation>
+    </message>
+    <message>
+        <source>The biggest drop in the hit or the damage over time you survive</source>
+        <translation type="unfinished">Наибольшее снижение удара или постепенного урона, который вы переживете</translation>
+    </message>
+    <message>
+        <source>%1 of %2 affixes not counted</source>
+        <translation type="unfinished">Не учтено аффиксов: %1 из %2</translation>
+    </message>
+    <message>
+        <source>Nothing else changes on this map</source>
+        <translation type="unfinished">Больше на этой карте ничего не меняется</translation>
+    </message>
+    <message>
+        <source>Show only changes</source>
+        <translation type="unfinished">Только изменения</translation>
+    </message>
+    <message>
+        <source>Show all stats</source>
+        <translation type="unfinished">Все показатели</translation>
+    </message>
+</context>
+<context>
     <name>NewItemWizard</name>
     <message>
         <source>%1  ·  Armor</source>
@@ -12069,6 +12841,29 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">Располагает таланты по приросту DPS, лучшие первыми</translation>
+    </message>
+</context>
+<context>
+    <name>SlotTile</name>
+    <message>
+        <source>%1 slot: %2</source>
+        <translation type="unfinished">Ячейка (%1): %2</translation>
+    </message>
+    <message>
+        <source>Click to change it, right-click to empty the slot</source>
+        <translation type="unfinished">Щелкните, чтобы заменить; правой кнопкой, чтобы освободить ячейку</translation>
+    </message>
+    <message>
+        <source>Empty %1 slot</source>
+        <translation type="unfinished">Пустая ячейка (%1)</translation>
+    </message>
+    <message>
+        <source>Add a %1</source>
+        <translation type="unfinished">Добавить: %1</translation>
+    </message>
+    <message>
+        <source>%1 slot, locked</source>
+        <translation type="unfinished">Ячейка (%1), закрыта</translation>
     </message>
 </context>
 <context>

@@ -1,8 +1,11 @@
 // The window check's language run, third part (TOB_UITEST_LANGUAGE=results): the Summary tab and the results beside the build.
 #include "window_check_language.h"
 
+#include "EngineWords.h"
 #include "Lang.h"
 #include "MainWindow.h"
+#include "NetherrealmPage.h"
+#include "NetherrealmPanel.h"
 #include "NotesPage.h"
 #include "SummaryPage.h"
 #include "DummyPage.h"
@@ -16,6 +19,8 @@
 #include "TalentEditor.h"
 #include "UpgradeCard.h"
 #include "UpgradesPage.h"
+
+#include "tob/Netherrealm.h"
 
 #include <nlohmann/json.hpp>
 
@@ -35,6 +40,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <algorithm>
 #include <set>
 
 namespace {
@@ -265,6 +271,76 @@ void checkDummy(MainWindow& w, const Check& check, const QString& shots) {
     advanced->window()->close();
 }
 
+// The Netherrealm with every Compass and Probe in turn and every affix kept by hand: tlidb has no page of a map's affixes, so
+// those stay in English and only what stands beside them is read.
+void checkNetherrealm(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
+    auto* page = w.findChild<NetherrealmPage*>("netherrealmPage");
+    check(page != nullptr, "the Netherrealm tab is there");
+    if (!page) return;
+    showResult(w, page);
+    page->findChild<QCheckBox*>("netherrealmFollow")->setChecked(false);
+    auto* mark = page->findChild<QComboBox*>("netherrealmTimemark");
+    auto* clear = page->findChild<QPushButton*>("netherrealmClear");
+    clear->click();
+    page->calculate();
+    checkPage(*page, "the Netherrealm without affixes", check, false, 20);
+    page->findChild<QPushButton*>("netherrealmAll")->click();   // every stat
+    std::set<QString> left, affixes;
+    const auto look = [&] {
+        page->calculate();
+        for (const QString& t : textsIn(*page, false))
+            if (!affixes.contains(t) && english(t)) left.insert(t);
+    };
+    int items = 0;
+    for (const nlohmann::json& i : page->maps()["items"]) {
+        const QString name = QString::fromStdString(i["name"]);
+        const bool probe = i["kind"] == "Probe";
+        if (i["kind"] == "Season Compass") continue;
+        mark->setCurrentIndex(mark->findData(probe && name.contains("Deep Space") ? "Deep Space" : "Profound TM8"));
+        page->setSlot(probe ? NetherrealmPage::kProbe : NetherrealmPage::kFirstCompass, name);
+        if (page->slotNames().contains(name)) ++items;
+        for (const SlotTile* tile : page->findChildren<SlotTile*>())
+            for (const QString& t : {tile->text(), tile->toolTip(), tile->accessibleName()})
+                if (english(t)) left.insert(t);
+    }
+    look();
+    check(items > 90 && left.empty(), QString("its %1 Compasses and Probes: %2 texts in English %3").arg(items).arg(left.size()).arg(QStringList(left.begin(), left.end()).join(" | ").left(600)));
+    save(w, shots, "netherrealm_items");
+    left.clear();
+    const QStringList kept = page->knownAffixes();
+    qsizetype at = 0;
+    for (int part = 0; at < kept.size(); ++part) {   // some at a time, as a map has them
+        clear->click();
+        for (; at < kept.size() && page->affixes().size() < 12; ++at) {
+            const QString& affix = kept[at];
+            affixes.insert(affix);
+            affixes.insert(affix.left(1).toUpper() + affix.mid(1));
+            page->addAffix(affix);
+        }
+        look();
+        if (part == 1) save(w, shots, "netherrealm");
+    }
+    // The tooltip of what is not counted lists affixes.
+    std::erase_if(left, [&](const QString& t) { return std::ranges::all_of(t.split('\n'), [&](const QString& l) { return affixes.contains(l) || !english(l); }); });
+    check(left.empty(), QString("beside its %1 affixes: %2 texts in English %3").arg(kept.size()).arg(left.size()).arg(QStringList(left.begin(), left.end()).join(" | ").left(3000)));
+    // The check's build is immune to many, which then say no more than that: what each says by itself.
+    left.clear();
+    for (const QString& affix : kept)
+        if (const QString note = enginewords::shown(QString::fromStdString(tob::readMapLine(affix.toStdString()).note)); english(note)) left.insert(note);
+    check(left.empty(), QString("the notes of each affix by itself: %1 in English %2").arg(left.size()).arg(QStringList(left.begin(), left.end()).join(" | ").left(3000)));
+    // The list behind a slot.
+    clear->click();
+    page->findChildren<SlotTile*>()[NetherrealmPage::kFirstCompass]->click();
+    QApplication::processEvents();
+    for (PickPopup* popup : page->findChildren<PickPopup*>()) {
+        if (!popup->isVisible()) continue;
+        checkPage(*popup, "its list of Compasses", check, false, 30);
+        save(*popup, shots, "netherrealm_compasses");
+        popup->close();
+    }
+    lines << QString("     the Netherrealm's affixes, English on purpose: %1").arg(affixes.size());
+}
+
 } // namespace
 
 void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList& lines) {
@@ -277,4 +353,5 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     checkTree(w, "calcsTree", "Calcs", 40, 0, check, lines, shots);
     checkUpgrades(w, check, lines, shots);
     checkDummy(w, check, shots);
+    checkNetherrealm(w, check, lines, shots);
 }

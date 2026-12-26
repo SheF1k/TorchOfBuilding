@@ -80,6 +80,7 @@ public:
         QString name, detail;
         QIcon icon;
         bool blocked = false;   // it cannot be picked now: greyed
+        QString key;            // what is taken, when it is shown in another language (empty: the name)
     };
     // `typed`: text that is no entry may be taken too (a map affix not seen yet).
     PickPopup(const QString& hint, const std::vector<Entry>& entries, bool typed, std::function<void(const QString&)> picked,

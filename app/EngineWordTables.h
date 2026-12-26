@@ -9,5 +9,6 @@ std::span<const Texts> sheetTexts();   // EngineWordsSheet.cpp
 std::span<const Texts> calcsTexts();   // EngineWordsCalcs.cpp
 std::span<const Texts> upgradesTexts();   // EngineWordsUpgrades.cpp
 std::span<const Texts> dummyTexts();   // EngineWordsDummy.cpp
+std::span<const Texts> netherrealmTexts();   // EngineWordsNetherrealm.cpp
 
 } // namespace enginewords

@@ -14,13 +14,14 @@ tlidb serves every page in each of the game's languages under the same slug, and
 
 Skills carry no modifier ids, so theirs are matched by place: the same block, level and line of the same page, against the
 English text in skills.json. So are hero traits (by the trait's id, then level and line), talent boards (by a node's place),
-Pactspirits (by level and node), followers' letters (by their place on the page) and the Divinity Slates' talents (by their row on the Craft page). Synthetic Troop Module
+Pactspirits (by level and node), followers' letters (by their place on the page) and the Divinity Slates' talents (by their row on the Craft page),
+and the Netherrealm's Timemarks, Compasses and Probes (by their place on the page). Synthetic Troop Module
 affixes are matched by their hover card's id, the Tartarus skills' supports by their modifier ids.
 
 A line whose rolls cannot be told apart is left out and listed: the app shows it in English. Covers the Gear tab, the
-Crafter, the New item window, the Skills, Hero, Talents, Slates, Pactspirits and Follower tabs so far: gear types, Vorax limbs,
+Crafter, the New item window, the Skills, Hero, Talents, Slates, Pactspirits, Follower and Netherrealm tabs: gear types, Vorax limbs,
 legendaries, the Craft page, skills, hero traits and memories, talent boards, Ethereal Prisms, Divinity Slates, Pactspirits,
-Fates and followers.
+Fates, followers, and the Netherrealm's maps, Compasses and Probes (not the affixes a map rolls: tlidb has no page of them).
 """
 from __future__ import annotations
 
@@ -470,6 +471,57 @@ def follower_pairs(fetcher: tlidb.Fetcher) -> Pairs:
     return list(dict.fromkeys(named)), list(dict.fromkeys(lines)), list(dict.fromkeys(left))
 
 
+def map_pairs(fetcher: tlidb.Fetcher, en_raw: Path) -> Pairs:
+    """The Netherrealm's planes and maps (by their links) and its Compasses and Probes (by their place on their page).
+    The affixes a map rolls are on no page of tlidb's: they stay in English."""
+    named, lines, left = [], [], []
+    data = json.loads((tlidb.JSON_DIR / "netherrealm.json").read_text(encoding="utf-8"))
+    maps = {m["name"] for plane in data["planes"] for m in plane["maps"]}
+    items = {i["name"] for i in data["items"]}
+    # A plane's own name: the Area table of the Netherrealm page, in the planes' order.
+    areas = [t for t in BeautifulSoup(fetcher.get("Netherrealm"), "html.parser").select("table")
+             if [h.get_text(strip=True) for h in t.select("th")] == ["require_flame1", "name"]]
+    rows = [r.select("td")[1].get_text(" ", strip=True) for r in areas[0].select("tr") if r.select("td")] if areas else []
+    if len(rows) == len(data["planes"]):
+        named += zip((p["name"] for p in data["planes"]), rows)
+    else:
+        left.append("Netherrealm: planes")
+    # The Timemarks ("Timemark 8-1"): the first column of a plane's bosses.
+    marks = [[r.select("td")[0].get_text(" ", strip=True) for r in BeautifulSoup(html, "html.parser").select_one("table").select("tr") if r.select("td")]
+             for html in ((en_raw / "Glacial_Abyss.html").read_text(encoding="utf-8"), fetcher.get("Glacial_Abyss"))]
+    if len(marks[0]) == len(marks[1]):
+        named += zip(*marks)
+    else:
+        left.append("Glacial_Abyss: Timemarks")
+    for slug, _ in tlidb.NETHERREALM_PLANES:
+        theirs = names(BeautifulSoup(fetcher.get(slug), "html.parser"))
+        for href, texts in names(BeautifulSoup((en_raw / f"{slug}.html").read_text(encoding="utf-8"), "html.parser")).items():
+            named += [(text, theirs[href].most_common(1)[0][0]) for text in texts if text in maps and href in theirs]
+    left += sorted(maps - {name for name, _ in named})
+
+    def cards(html: str) -> list[tuple[str, list[str]]]:
+        out = []
+        for mod in BeautifulSoup(html, "html.parser").select('[data-src="map_modifier"]'):
+            texts = [line for div in mod.find_all("div", recursive=False) for line in tlidb.text_lines(div)]
+            out.append((mod.find_parent(class_="flex-grow-1").find("a").get_text(" ", strip=True), texts or tlidb.text_lines(mod)))
+        return out
+
+    for slug in ("Compass", "Season_Compass", "Probe"):
+        ours, theirs = cards((en_raw / f"{slug}.html").read_text(encoding="utf-8")), cards(fetcher.get(slug))
+        if len(ours) != len(theirs):
+            left.append(f"{slug}: cards")
+            continue
+        for (name, texts), (name2, texts2) in zip(ours, theirs):
+            if name not in items:
+                continue
+            named.append((name, name2))
+            if len(texts) == len(texts2):
+                lines += zip(texts, texts2)
+            else:
+                left.append(f"{name}: lines")
+    return list(dict.fromkeys(named)), list(dict.fromkeys(lines)), list(dict.fromkeys(left))
+
+
 def page_pairs(fetcher: tlidb.Fetcher, file: str, read) -> list[Pairs]:
     """The pages of a json file's entries (hero traits, talent boards, Pactspirits), each read beside its English entry."""
     entries = json.loads((tlidb.JSON_DIR / file).read_text(encoding="utf-8"))
@@ -548,6 +600,7 @@ def main() -> int:
         core_pairs(fetcher)
         slate_pairs(fetcher, args.en_raw)
         follower_pairs(fetcher)
+        map_pairs(fetcher, args.en_raw)
         for file in ("hero_traits.json", "talent_boards.json", "pactspirits.json"):
             page_pairs(fetcher, file, lambda entry, html: ([], [], []))
     changed = []
@@ -559,7 +612,8 @@ def main() -> int:
         with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
             read = list(pool.map(read_skill, jobs, chunksize=20))
         split: list[tuple[str, str]] = []
-        trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw), follower_pairs(fetcher)]
+        trees = [tree_pairs(fetcher), core_pairs(fetcher), slate_pairs(fetcher, args.en_raw), follower_pairs(fetcher),
+                 map_pairs(fetcher, args.en_raw)]
         for file, read_page in (("hero_traits.json", trait_pairs), ("talent_boards.json", board_pairs), ("pactspirits.json", pact_pairs)):
             trees += page_pairs(fetcher, file, read_page)
         skill_pages = [*read, module_pairs(fetcher), kept_pairs(fetcher)]

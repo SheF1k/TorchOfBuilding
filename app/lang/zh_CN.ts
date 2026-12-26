@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
+    <name>AffixRow</name>
+    <message>
+        <source>Take it off the map</source>
+        <translation type="unfinished">从地图中移除</translation>
+    </message>
+</context>
+<context>
     <name>BuildLinks</name>
     <message>
         <source>There is no build at that link (removed by its author, or a wrong id)</source>
@@ -6714,6 +6721,398 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Mountain of Sins</source>
         <translation type="unfinished">如山罪愆</translation>
     </message>
+    <message>
+        <source>Blinded</source>
+        <translation type="unfinished">致盲</translation>
+    </message>
+    <message>
+        <source>Paralysed</source>
+        <translation type="unfinished">瘫痪</translation>
+    </message>
+    <message>
+        <source>Weakened</source>
+        <translation type="unfinished">虚弱</translation>
+    </message>
+    <message>
+        <source>Slowed</source>
+        <translation type="unfinished">减速</translation>
+    </message>
+    <message>
+        <source>Scorched</source>
+        <translation type="unfinished">烧灼</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation type="unfinished">冰结</translation>
+    </message>
+    <message>
+        <source>Cursed</source>
+        <translation type="unfinished">诅咒</translation>
+    </message>
+    <message>
+        <source>Cursed by %1</source>
+        <translation type="unfinished">诅咒“%1”</translation>
+    </message>
+    <message>
+        <source>Low Mana</source>
+        <translation type="unfinished">低魔</translation>
+    </message>
+    <message>
+        <source>Low Energy Shield</source>
+        <translation type="unfinished">低护盾</translation>
+    </message>
+    <message>
+        <source>Low Life</source>
+        <translation type="unfinished">生命濒危</translation>
+    </message>
+    <message>
+        <source>Full Life</source>
+        <translation type="unfinished">生命健康</translation>
+    </message>
+    <message>
+        <source>Full Mana</source>
+        <translation type="unfinished">满魔</translation>
+    </message>
+    <message>
+        <source>Full Energy Shield</source>
+        <translation type="unfinished">满护盾</translation>
+    </message>
+    <message>
+        <source>%1 additional Hit Damage</source>
+        <translation type="unfinished">额外 %1 击中伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Damage Over Time</source>
+        <translation type="unfinished">额外 %1 持续伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Physical Damage</source>
+        <translation type="unfinished">额外 %1 物理伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Fire Damage</source>
+        <translation type="unfinished">额外 %1 火焰伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Cold Damage</source>
+        <translation type="unfinished">额外 %1 冰冷伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Lightning Damage</source>
+        <translation type="unfinished">额外 %1 闪电伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Erosion Damage</source>
+        <translation type="unfinished">额外 %1 腐蚀伤害</translation>
+    </message>
+    <message>
+        <source>%1 additional Elemental Damage</source>
+        <translation type="unfinished">额外 %1 元素伤害</translation>
+    </message>
+    <message>
+        <source>After you fall to Low Energy Shield</source>
+        <translation type="unfinished">你进入低护盾状态之后</translation>
+    </message>
+    <message>
+        <source>After you block</source>
+        <translation type="unfinished">你格挡之后</translation>
+    </message>
+    <message>
+        <source>Triggered %1 times</source>
+        <translation type="unfinished">已触发 %1 次</translation>
+    </message>
+    <message>
+        <source>At %1 stacks</source>
+        <translation type="unfinished">%1 层时</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, near Magic or Rare monsters</source>
+        <translation type="unfinished">%1 层时，身处魔法或稀有怪物附近</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, near Rare monsters</source>
+        <translation type="unfinished">%1 层时，身处稀有怪物附近</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, while monsters are hitting you</source>
+        <translation type="unfinished">%1 层时，怪物持续击中你期间</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, after that many Elites defeated</source>
+        <translation type="unfinished">%1 层时，即击败同样数量的劲敌之后</translation>
+    </message>
+    <message>
+        <source>At %1 stacks, only on a build that is at %2 by itself, from what it seals</source>
+        <translation type="unfinished">%1 层时，仅适用于因自身封印而处于“%2”的构筑</translation>
+    </message>
+    <message>
+        <source>Only on a build that is at %1 by itself, from what it seals</source>
+        <translation type="unfinished">仅适用于因自身封印而处于“%1”的构筑</translation>
+    </message>
+    <message>
+        <source>Only on a build that is never at %1, from what it seals</source>
+        <translation type="unfinished">仅适用于因自身封印而永远不处于“%1”的构筑</translation>
+    </message>
+    <message>
+        <source>While monsters are hitting you</source>
+        <translation type="unfinished">怪物持续击中你期间</translation>
+    </message>
+    <message>
+        <source>Near Rare monsters</source>
+        <translation type="unfinished">身处稀有怪物附近</translation>
+    </message>
+    <message>
+        <source>Near Magic monsters</source>
+        <translation type="unfinished">身处魔法怪物附近</translation>
+    </message>
+    <message>
+        <source>Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted</source>
+        <translation type="unfinished">始终冰结：攻击、施法和移动速度降低 20%。未计入冰封</translation>
+    </message>
+    <message>
+        <source>Always Numbed at 10 stacks: %1 additional Lightning Damage taken</source>
+        <translation type="unfinished">始终有 10 层麻痹：额外 %1 受到的闪电伤害</translation>
+    </message>
+    <message>
+        <source>Always Weakened: %1% less damage</source>
+        <translation type="unfinished">始终虚弱：伤害降低 %1%</translation>
+    </message>
+    <message>
+        <source>Always Blinded: 20% of your damage misses</source>
+        <translation type="unfinished">始终致盲：你有 20% 的伤害未命中</translation>
+    </message>
+    <message>
+        <source>Always Blinded and Paralysed: 20% of your damage misses, and you take 15% more</source>
+        <translation type="unfinished">始终致盲和瘫痪：你有 20% 的伤害未命中，且受到的伤害提高 15%</translation>
+    </message>
+    <message>
+        <source>Always Paralysed: you take %1% more damage</source>
+        <translation type="unfinished">始终瘫痪：受到的伤害提高 %1%</translation>
+    </message>
+    <message>
+        <source>Always Paralysed: you take %1% more damage, and %2</source>
+        <translation type="unfinished">始终瘫痪：受到的伤害提高 %1%，且受到%2</translation>
+    </message>
+    <message>
+        <source>Always Scorched: 20% off all your resistances, 30% in Deep Space. Its burning is not counted</source>
+        <translation type="unfinished">始终烧灼：所有抗性降低 20%，深空中为 30%。未计入其燃烧伤害</translation>
+    </message>
+    <message>
+        <source>Always Slowed at %1 stacks: %2 Attack, Cast and Movement Speed</source>
+        <translation type="unfinished">始终有 %1 层减速：%2 攻击、施法和移动速度</translation>
+    </message>
+    <message>
+        <source>Always Slowed at %1 stacks: %2 Attack, Cast and Movement Speed, and %3 Movement Speed</source>
+        <translation type="unfinished">始终有 %1 层减速：%2 攻击、施法和移动速度，另有 %3 移动速度</translation>
+    </message>
+    <message>
+        <source>Always Cursed: %1 and %2 taken</source>
+        <translation type="unfinished">始终受到诅咒：受到%1、%2</translation>
+    </message>
+    <message>
+        <source>Always Cursed: %1 and %2 taken, and %3 for each</source>
+        <translation type="unfinished">始终受到诅咒：受到%1、%2，且每个诅咒 %3</translation>
+    </message>
+    <message>
+        <source>%1. Your own lines make it %2 times as strong</source>
+        <translation type="unfinished">%1。你自身的词缀使其强度变为 %2 倍</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here makes it %2 times as strong</source>
+        <translation type="unfinished">%1。此处另一词缀使其强度变为 %2 倍</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here already keeps you %2</source>
+        <translation type="unfinished">%1。此处另一词缀已使你始终处于：%2</translation>
+    </message>
+    <message>
+        <source>%1. Another affix here already keeps you %2 and %3</source>
+        <translation type="unfinished">%1。此处另一词缀已使你始终处于：%2、%3</translation>
+    </message>
+    <message>
+        <source>%1. This build is immune to one of the two</source>
+        <translation type="unfinished">%1。此构筑免疫其中一种</translation>
+    </message>
+    <message>
+        <source>This build is immune to it</source>
+        <translation type="unfinished">此构筑对其免疫</translation>
+    </message>
+    <message>
+        <source>Another affix keeps you %1</source>
+        <translation type="unfinished">另一词缀使你始终处于：%1</translation>
+    </message>
+    <message>
+        <source>Another affix keeps you Cursed, by %1 Curses</source>
+        <translation type="unfinished">另一词缀使你始终受到 %1 个诅咒</translation>
+    </message>
+    <message>
+        <source>Only while %1, and no affix here keeps this build so</source>
+        <translation type="unfinished">仅在处于“%1”时生效，而此处没有词缀使该构筑保持此状态</translation>
+    </message>
+    <message>
+        <source>While you keep hitting them</source>
+        <translation type="unfinished">你持续击中它们期间</translation>
+    </message>
+    <message>
+        <source>Longer kills, the same DPS</source>
+        <translation type="unfinished">击杀更久，DPS 不变</translation>
+    </message>
+    <message>
+        <source>Against Rare monsters</source>
+        <translation type="unfinished">对稀有怪物</translation>
+    </message>
+    <message>
+        <source>Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)</source>
+        <translation type="unfinished">仅适用于会对敌人施加控制效果（减速、虚弱、冰结等）的构筑</translation>
+    </message>
+    <message>
+        <source>Only where your damage depends on how long it lasts, as stacks that are not full</source>
+        <translation type="unfinished">仅在你的伤害取决于其持续时间时生效，例如层数未叠满时</translation>
+    </message>
+    <message>
+        <source>While monsters are hitting you: your evasion is rolled twice, the worse one kept</source>
+        <translation type="unfinished">怪物持续击中你期间：闪避判定两次，取较差的一次</translation>
+    </message>
+    <message>
+        <source>Only on a build that Curses enemies</source>
+        <translation type="unfinished">仅适用于会诅咒敌人的构筑</translation>
+    </message>
+    <message>
+        <source>On top of the monsters&apos; own 5% chance, or your Config&apos;s</source>
+        <translation type="unfinished">在怪物自身 5% 暴击率（或你在配置中设定的值）之上叠加</translation>
+    </message>
+    <message>
+        <source>Only for attacks, with the Config&apos;s distance to the enemy over %1 m</source>
+        <translation type="unfinished">仅对攻击生效，且配置中与敌人的距离超过 %1 米</translation>
+    </message>
+    <message>
+        <source>At 100 Affliction, near Rare monsters</source>
+        <translation type="unfinished">加剧值为 100 时，身处稀有怪物附近</translation>
+    </message>
+    <message>
+        <source>By how fast this build gains them back</source>
+        <translation type="unfinished">取决于此构筑重新获得它们的速度</translation>
+    </message>
+    <message>
+        <source>Lost as they are gained: only on a build that uses them up or loses them</source>
+        <translation type="unfinished">获得时即会失去：仅适用于会消耗或失去它们的构筑</translation>
+    </message>
+    <message>
+        <source>Only on a build whose gains come further apart than they last</source>
+        <translation type="unfinished">仅适用于获得间隔长于其持续时间的构筑</translation>
+    </message>
+    <message>
+        <source>You keep gaining Fervor Rating while you fight</source>
+        <translation type="unfinished">你在战斗中会持续获得战意值</translation>
+    </message>
+    <message>
+        <source>Only on a build whose Fervor is consumed</source>
+        <translation type="unfinished">仅适用于会消耗战意的构筑</translation>
+    </message>
+    <message>
+        <source>On top of the 10 it loses by itself</source>
+        <translation type="unfinished">在其自身每秒失去的 10 点之上叠加</translation>
+    </message>
+    <message>
+        <source>Only on a build whose main skill deals %1 Damage</source>
+        <translation type="unfinished">仅适用于主技能造成%1伤害的构筑</translation>
+    </message>
+    <message>
+        <source>Only Normal and Magic monsters</source>
+        <translation type="unfinished">仅针对普通和魔法怪物</translation>
+    </message>
+    <message>
+        <source>Only while you stand outside the dome</source>
+        <translation type="unfinished">仅当你站在护罩外时</translation>
+    </message>
+    <message>
+        <source>Up only some of the time</source>
+        <translation type="unfinished">仅部分时间生效</translation>
+    </message>
+    <message>
+        <source>Only until your first hit</source>
+        <translation type="unfinished">仅在你第一次击中之前</translation>
+    </message>
+    <message>
+        <source>It puts your hits off for 4 s, it does not lower them</source>
+        <translation type="unfinished">它将你的击中伤害延后 4 秒，而不是降低</translation>
+    </message>
+    <message>
+        <source>They hit more often, not harder</source>
+        <translation type="unfinished">它们击中得更频繁，但伤害不会更高</translation>
+    </message>
+    <message>
+        <source>Only for builds that deal Damage Over Time</source>
+        <translation type="unfinished">仅适用于造成持续伤害的构筑</translation>
+    </message>
+    <message>
+        <source>Only when a monster hits you</source>
+        <translation type="unfinished">仅当怪物击中你时</translation>
+    </message>
+    <message>
+        <source>Physical Damage Over Time, more while you move; how much is not known</source>
+        <translation type="unfinished">物理持续伤害，移动时更高；具体数值未知</translation>
+    </message>
+    <message>
+        <source>Erosion Damage Over Time that bypasses Energy Shield; how much is not known</source>
+        <translation type="unfinished">无视护盾的腐蚀持续伤害；具体数值未知</translation>
+    </message>
+    <message>
+        <source>Depends on the monster</source>
+        <translation type="unfinished">取决于怪物</translation>
+    </message>
+    <message>
+        <source>The calculation does not read this wording</source>
+        <translation type="unfinished">计算无法读取此描述</translation>
+    </message>
+    <message>
+        <source>The calculation does not have this effect</source>
+        <translation type="unfinished">计算中没有此效果</translation>
+    </message>
+    <message>
+        <source>Only during this activity</source>
+        <translation type="unfinished">仅在此活动期间</translation>
+    </message>
+    <message>
+        <source>Only some of the Rare monsters</source>
+        <translation type="unfinished">仅部分稀有怪物</translation>
+    </message>
+    <message>
+        <source>It builds up during the map</source>
+        <translation type="unfinished">在地图中逐渐累积</translation>
+    </message>
+    <message>
+        <source>Only during Trial of the Gods</source>
+        <translation type="unfinished">仅在众神试炼期间</translation>
+    </message>
+    <message>
+        <source>Only against bosses</source>
+        <translation type="unfinished">仅对首领</translation>
+    </message>
+    <message>
+        <source>How much damage it deals is not known</source>
+        <translation type="unfinished">其造成的伤害数值未知</translation>
+    </message>
+    <message>
+        <source>They reach further, they do not hit harder</source>
+        <translation type="unfinished">它们的攻击范围更大，但伤害不会更高</translation>
+    </message>
+    <message>
+        <source>Only for builds that inflict Affliction</source>
+        <translation type="unfinished">仅适用于会施加加剧的构筑</translation>
+    </message>
+    <message>
+        <source>The game&apos;s log has no text for it</source>
+        <translation type="unfinished">游戏日志中没有它的文本</translation>
+    </message>
+    <message>
+        <source>Only the game&apos;s English text is read</source>
+        <translation type="unfinished">仅能读取游戏的英文文本</translation>
+    </message>
+    <message>
+        <source>Only in its own part of the map</source>
+        <translation type="unfinished">仅在地图的对应区域</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -9595,6 +9994,379 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>NetherrealmPage</name>
+    <message>
+        <source>An affix the app cannot read</source>
+        <translation type="unfinished">应用无法读取的词缀</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation type="unfinished">无上限</translation>
+    </message>
+    <message>
+        <source>%1 damage</source>
+        <translation type="unfinished">%1 伤害</translation>
+    </message>
+    <message>
+        <source>%1 toughness</source>
+        <translation type="unfinished">%1 生存能力</translation>
+    </message>
+    <message>
+        <source>%1 monster Life</source>
+        <translation type="unfinished">%1 怪物生命</translation>
+    </message>
+    <message>
+        <source>The monsters&apos; level: it sets how much your Armor and Evasion do</source>
+        <translation type="unfinished">怪物等级：决定你的护甲和闪避的实际效果</translation>
+    </message>
+    <message>
+        <source>Follow my game</source>
+        <translation type="unfinished">跟随我的游戏</translation>
+    </message>
+    <message>
+        <source>Take the map from the game&apos;s log each time you enter one.
+Changing the map here by hand turns it off.</source>
+        <translation type="unfinished">每次进入地图时，从游戏日志中读取该地图。
+在此手动更改地图会关闭此选项。</translation>
+    </message>
+    <message>
+        <source>What changes</source>
+        <translation type="unfinished">变化项</translation>
+    </message>
+    <message>
+        <source>In town</source>
+        <translation type="unfinished">城镇中</translation>
+    </message>
+    <message>
+        <source>On the map</source>
+        <translation type="unfinished">地图中</translation>
+    </message>
+    <message>
+        <source>Any map</source>
+        <translation type="unfinished">任意地图</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1：%2</translation>
+    </message>
+    <message>
+        <source>Base Affix</source>
+        <translation type="unfinished">基础词缀</translation>
+    </message>
+    <message>
+        <source>No affixes on this map</source>
+        <translation type="unfinished">此地图没有词缀</translation>
+    </message>
+    <message>
+        <source>Add affix</source>
+        <translation type="unfinished">添加词缀</translation>
+    </message>
+    <message>
+        <source>Clear map</source>
+        <translation type="unfinished">清空地图</translation>
+    </message>
+    <message>
+        <source>Take every affix, Compass and Probe off</source>
+        <translation type="unfinished">移除所有词缀、罗盘和探针</translation>
+    </message>
+    <message>
+        <source>Probe</source>
+        <translation type="unfinished">探针</translation>
+    </message>
+    <message>
+        <source>Season Compass</source>
+        <translation type="unfinished">赛季罗盘</translation>
+    </message>
+    <message>
+        <source>Compass</source>
+        <translation type="unfinished">罗盘</translation>
+    </message>
+    <message>
+        <source>The season&apos;s Compass: locked this season</source>
+        <translation type="unfinished">赛季罗盘：本赛季已锁定</translation>
+    </message>
+    <message>
+        <source>Search Probes</source>
+        <translation type="unfinished">搜索探针</translation>
+    </message>
+    <message>
+        <source>Search Compasses</source>
+        <translation type="unfinished">搜索罗盘</translation>
+    </message>
+    <message>
+        <source>Search or type an affix</source>
+        <translation type="unfinished">搜索或输入词缀</translation>
+    </message>
+    <message>
+        <source>Probes only go into Profound and Deep Space maps</source>
+        <translation type="unfinished">探针只能放入幽邃时刻和深空地图</translation>
+    </message>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Set by hand</source>
+        <translation type="unfinished">手动设置</translation>
+    </message>
+    <message>
+        <source>Waiting for you to enter a map</source>
+        <translation type="unfinished">等待你进入地图</translation>
+    </message>
+    <message>
+        <source>Netherrealm</source>
+        <translation type="unfinished">异界</translation>
+    </message>
+    <message>
+        <source>On the map: %1</source>
+        <translation type="unfinished">当前地图：%1</translation>
+    </message>
+    <message>
+        <source>Your last map: %1</source>
+        <translation type="unfinished">上一张地图：%1</translation>
+    </message>
+    <message>
+        <source>Not counted</source>
+        <translation type="unfinished">未计入</translation>
+    </message>
+    <message>
+        <source>Immune</source>
+        <translation type="unfinished">免疫</translation>
+    </message>
+    <message>
+        <source>Changes below</source>
+        <translation type="unfinished">见下方变化</translation>
+    </message>
+    <message>
+        <source>No change</source>
+        <translation type="unfinished">无变化</translation>
+    </message>
+    <message>
+        <source>Against Elites</source>
+        <translation type="unfinished">对劲敌</translation>
+    </message>
+    <message>
+        <source>Life %1</source>
+        <translation type="unfinished">生命 %1</translation>
+    </message>
+    <message>
+        <source>Calculation failed: %1</source>
+        <translation type="unfinished">计算失败：%1</translation>
+    </message>
+    <message>
+        <source>DPS without the damage cap</source>
+        <translation type="unfinished">不计伤害上限的 DPS</translation>
+    </message>
+    <message>
+        <source>Time at the damage cap</source>
+        <translation type="unfinished">达到伤害上限的时间</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">物理</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">火焰</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">冰冷</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">闪电</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">腐蚀</translation>
+    </message>
+    <message>
+        <source>The same for every damage type. Shown: %1, your weakest.</source>
+        <translation type="unfinished">所有伤害类型变化相同。显示的是你最弱的一项：%1。</translation>
+    </message>
+    <message>
+        <source>Max hit</source>
+        <translation type="unfinished">最大承伤</translation>
+    </message>
+    <message>
+        <source>Max %1 hit</source>
+        <translation type="unfinished">最大%1承伤</translation>
+    </message>
+    <message>
+        <source>Average hit with crits</source>
+        <translation type="unfinished">计入暴击的平均承伤</translation>
+    </message>
+    <message>
+        <source>Average %1 hit with crits</source>
+        <translation type="unfinished">计入暴击的平均%1承伤</translation>
+    </message>
+    <message>
+        <source>Monsters&apos; Critical Strike Chance</source>
+        <translation type="unfinished">怪物暴击率</translation>
+    </message>
+    <message>
+        <source>Damage of their Critical Strikes</source>
+        <translation type="unfinished">怪物暴击伤害</translation>
+    </message>
+    <message>
+        <source>Damage over time survived</source>
+        <translation type="unfinished">可承受的持续伤害</translation>
+    </message>
+    <message>
+        <source>%1 damage over time survived</source>
+        <translation type="unfinished">可承受的%1持续伤害</translation>
+    </message>
+    <message>
+        <source>Max Life</source>
+        <translation type="unfinished">最大生命</translation>
+    </message>
+    <message>
+        <source>Max Energy Shield</source>
+        <translation type="unfinished">最大护盾</translation>
+    </message>
+    <message>
+        <source>Barrier Shield</source>
+        <translation type="unfinished">屏障吸收量</translation>
+    </message>
+    <message>
+        <source>Barrier Absorption Rate</source>
+        <translation type="unfinished">屏障吸收比例</translation>
+    </message>
+    <message>
+        <source>Armor damage reduction</source>
+        <translation type="unfinished">护甲减伤</translation>
+    </message>
+    <message>
+        <source>Evade chance (attacks)</source>
+        <translation type="unfinished">闪避率（攻击）</translation>
+    </message>
+    <message>
+        <source>Evade chance (spells)</source>
+        <translation type="unfinished">闪避率（法术）</translation>
+    </message>
+    <message>
+        <source>Attack Block Chance</source>
+        <translation type="unfinished">攻击格挡率</translation>
+    </message>
+    <message>
+        <source>Spell Block Chance</source>
+        <translation type="unfinished">法术格挡率</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">火焰抗性</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">冰冷抗性</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">闪电抗性</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">腐蚀抗性</translation>
+    </message>
+    <message>
+        <source>Life Regain</source>
+        <translation type="unfinished">生命返还</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain</source>
+        <translation type="unfinished">护盾返还</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 秒</translation>
+    </message>
+    <message>
+        <source>Life Regain Interval</source>
+        <translation type="unfinished">生命返还间隔</translation>
+    </message>
+    <message>
+        <source>Energy Shield Regain Interval</source>
+        <translation type="unfinished">护盾返还间隔</translation>
+    </message>
+    <message>
+        <source>Life Regeneration per second</source>
+        <translation type="unfinished">每秒生命自然回复</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration Speed</source>
+        <translation type="unfinished">魔力自然回复速度</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Speed</source>
+        <translation type="unfinished">护盾充能速度</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Interval</source>
+        <translation type="unfinished">护盾充能间隔</translation>
+    </message>
+    <message>
+        <source>DPS</source>
+        <translation type="unfinished">DPS</translation>
+    </message>
+    <message>
+        <source>No main skill</source>
+        <translation type="unfinished">没有主技能</translation>
+    </message>
+    <message>
+        <source>Full DPS on the map, with the game&apos;s damage cap: 3T for all your skills together in every 6 frames (15T a second),
+damage landing once a frame and at most 30 uses a second.</source>
+        <translation type="unfinished">地图中的总 DPS，已计入游戏的伤害上限：所有技能合计每 6 帧 3T（每秒 15T），
+伤害每帧结算一次，每秒最多使用 30 次。</translation>
+    </message>
+    <message>
+        <source>In town: %1</source>
+        <translation type="unfinished">城镇中：%1</translation>
+    </message>
+    <message>
+        <source>Kill time</source>
+        <translation type="unfinished">击杀时间</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation type="unfinished">无法击杀</translation>
+    </message>
+    <message>
+        <source>How many times as long the same monster takes to kill, from your DPS and the monsters&apos; extra Life.
+Their Life itself is not known, so there are no seconds.</source>
+        <translation type="unfinished">击杀同一怪物所需时间的倍数，根据你的 DPS 和怪物的额外生命计算。
+怪物的实际生命值未知，因此不显示秒数。</translation>
+    </message>
+    <message>
+        <source>Toughness</source>
+        <translation type="unfinished">生存能力</translation>
+    </message>
+    <message>
+        <source>No loss</source>
+        <translation type="unfinished">无损失</translation>
+    </message>
+    <message>
+        <source>The biggest drop in the hit or the damage over time you survive</source>
+        <translation type="unfinished">你可承受的击中或持续伤害中，下降最多的一项</translation>
+    </message>
+    <message>
+        <source>%1 of %2 affixes not counted</source>
+        <translation type="unfinished">%2 条词缀中有 %1 条未计入</translation>
+    </message>
+    <message>
+        <source>Nothing else changes on this map</source>
+        <translation type="unfinished">此地图没有其他变化</translation>
+    </message>
+    <message>
+        <source>Show only changes</source>
+        <translation type="unfinished">仅显示变化</translation>
+    </message>
+    <message>
+        <source>Show all stats</source>
+        <translation type="unfinished">显示所有属性</translation>
+    </message>
+</context>
+<context>
     <name>NewItemWizard</name>
     <message>
         <source>%1  ·  Armor</source>
@@ -12069,6 +12841,29 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">按各天赋能增加的 DPS 排列，最好的在前</translation>
+    </message>
+</context>
+<context>
+    <name>SlotTile</name>
+    <message>
+        <source>%1 slot: %2</source>
+        <translation type="unfinished">%1槽位：%2</translation>
+    </message>
+    <message>
+        <source>Click to change it, right-click to empty the slot</source>
+        <translation type="unfinished">点击更换，右键清空槽位</translation>
+    </message>
+    <message>
+        <source>Empty %1 slot</source>
+        <translation type="unfinished">空的%1槽位</translation>
+    </message>
+    <message>
+        <source>Add a %1</source>
+        <translation type="unfinished">添加%1</translation>
+    </message>
+    <message>
+        <source>%1 slot, locked</source>
+        <translation type="unfinished">%1槽位，已锁定</translation>
     </message>
 </context>
 <context>

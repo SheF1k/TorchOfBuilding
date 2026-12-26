@@ -47,6 +47,8 @@ public:
 
     // For the window check.
     const tob::MapReport& report() const { return report_; }
+    const nlohmann::json& maps() const { return maps_; }   // netherrealm.json
+    QStringList knownAffixes() const;   // what Add affix offers, in English
     QStringList affixes() const;         // "text | effect", a "!" before an amber one, "!!" before a red one
     QStringList slotNames() const;       // the filled ones
     QStringList rows(bool all) const;    // the comparison, "name | town | map | change"; all: the unchanged ones too

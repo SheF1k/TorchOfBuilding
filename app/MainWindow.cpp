@@ -918,6 +918,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             }
             showSkillDetails();
         });
+    lang::loadGameText(dataDir_);   // before the Netherrealm tab lists its maps
     addAnalysisTabs(resultTabs);
     // The Sheet and Calcs are slow to fill, so each is filled only while it is open.
     connect(resultTabs, &QTabWidget::currentChanged, this, &MainWindow::showOpenResults);
@@ -946,7 +947,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         setSkillIconDir(QDir(dataDir_).filePath("icons"));
         loadGameImages(dataDir_);
         keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
-        lang::loadGameText(dataDir_);
     } catch (const std::exception& e) {
         output_->setHtml("<h2>" + tr("Could not load game data") + "</h2><p>" + html(e.what()) + "</p>");
         return;

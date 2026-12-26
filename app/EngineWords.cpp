@@ -60,7 +60,7 @@ const Tables& tables() {
     static const Tables built = [] {
         Tables t;
         for (const auto& tab : {enginewords::sheetTexts(), enginewords::calcsTexts(), enginewords::upgradesTexts(),
-                                enginewords::dummyTexts()})
+                                enginewords::dummyTexts(), enginewords::netherrealmTexts()})
             for (const enginewords::Texts& texts : tab) addTexts(t, texts);
         std::stable_sort(t.patterns.begin(), t.patterns.end(), [](const Pattern& a, const Pattern& b) { return a.weight > b.weight; });
         return t;

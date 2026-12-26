@@ -43,7 +43,7 @@ AffixRow::AffixRow(const QString& text, int danger, QWidget* parent) : QWidget(p
     auto* cross = new QToolButton;
     cross->setText(QString(QChar(0x00D7)));
     cross->setAutoRaise(true);
-    cross->setToolTip("Take it off the map");
+    cross->setToolTip(tr("Take it off the map"));
     cross->setFixedSize(20, 20);
     remove_ = cross;
     // Its room is kept, so the text does not wrap anew as the mouse passes.
@@ -101,8 +101,8 @@ void SlotTile::setItem(const QString& name, const QPixmap& picture, const QStrin
     picture_ = picture;
     effect_ = effect;
     setText(name);
-    setAccessibleName(kind_ + " slot: " + name);
-    setToolTip(tip + "\n\nClick to change it, right-click to empty the slot");
+    setAccessibleName(tr("%1 slot: %2").arg(kind_, name));
+    setToolTip(tip + "\n\n" + tr("Click to change it, right-click to empty the slot"));
     update();
 }
 
@@ -111,8 +111,8 @@ void SlotTile::setEmpty() {
     effect_.clear();
     picture_ = {};
     setText({});
-    setAccessibleName("Empty " + kind_ + " slot");
-    setToolTip("Add a " + kind_);
+    setAccessibleName(tr("Empty %1 slot").arg(kind_));
+    setToolTip(tr("Add a %1").arg(kind_));
     update();
 }
 
@@ -122,7 +122,7 @@ void SlotTile::setLocked(const QString& why) {
     setEnabled(!locked_);
     setCursor(locked_ ? Qt::ArrowCursor : Qt::PointingHandCursor);
     if (!locked_) return;
-    setAccessibleName(kind_ + " slot, locked");
+    setAccessibleName(tr("%1 slot, locked").arg(kind_));
     setToolTip(why);
 }
 
@@ -198,7 +198,7 @@ PickPopup::PickPopup(const QString& hint, const std::vector<Entry>& entries, boo
             item->setFlags(Qt::NoItemFlags);
             item->setForeground(theme::current().muted);
         }
-        item->setData(kNameRole, e.name);
+        item->setData(kNameRole, e.key.isEmpty() ? e.name : e.key);
         list_->addItem(item);
     }
     filter({});
