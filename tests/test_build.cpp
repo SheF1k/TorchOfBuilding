@@ -3,6 +3,8 @@
 #include "build_fixtures.h"
 #include "tob/Defence.h"
 
+#include "../engine/src/FullDps.h"
+
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
@@ -296,6 +298,40 @@ TEST_CASE("Full DPS skills worked out side by side read and give the same as one
         CHECK(values.size() == valuesAlone.size());
     }
     CHECK(several >= 1);
+}
+
+// The Numbed passes the parts share (FullDps.h): a part that finds one done by another logs what it read all the same, so the
+// log does not hang on which part came first (it did on Girth_Rosa, now and then).
+TEST_CASE("Shared Numbed passes: a part that finds them done reads the same as one that works them out") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Girth_Rosa.json");
+    REQUIRE(in);
+    const nlohmann::json build = nlohmann::json::parse(in);
+    const FullDpsResult full = calculateFullDps(gameData(), build);
+    REQUIRE(full.parts.size() > 1);
+    auto part = [&](std::size_t i) {
+        nlohmann::json one = build;
+        one["skills"]["main"] = full.parts[i].skill;
+        if (!full.parts[i].main) one["skills"]["real_main"] = build["skills"]["main"];
+        ConfigReadLog::Reads reads;
+        const ConfigReadLog log(reads);
+        loadBuild(gameData(), one);
+        return reads;
+    };
+    for (std::size_t i = 0; i < full.parts.size(); ++i) {
+        CAPTURE(full.parts[i].skill);
+        const ConfigReadLog::Reads alone = part(i);
+        NumbedPasses passes;
+        tNumbedPasses = &passes;
+        for (std::size_t other = 0; other < full.parts.size(); ++other)
+            if (other != i) part(other);
+        const std::size_t known = passes.known.size();
+        const ConfigReadLog::Reads shared = part(i);
+        tNumbedPasses = nullptr;
+        REQUIRE(known > 0);
+        CHECK(shared.names == alone.names);
+        CHECK(shared.values == alone.values);
+        CHECK(shared.flags == alone.flags);
+    }
 }
 
 // A build that cannot be loaded fails the whole as before: the errors of the skills on other threads come back here.

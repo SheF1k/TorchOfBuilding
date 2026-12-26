@@ -2318,11 +2318,15 @@ void LoadContext::fullDpsNumbed() {
         if (passes) {
             const std::lock_guard lock(passes->mutex);
             if (const auto it = passes->known.find(name + slots); it != passes->known.end()) {
-                if (it->second) b.fullDpsNumbed.push_back(*it->second);
+                if (it->second.found) b.fullDpsNumbed.push_back(*it->second.found);
+                ConfigReadLog::add(it->second.reads);
                 continue;
             }
         }
-        std::optional<BuildState::PublishedNumbed> found;
+        NumbedPasses::Pass pass;
+        std::optional<BuildState::PublishedNumbed>& found = pass.found;
+        std::optional<ConfigReadLog> log;   // its reads apart, added to this part's log below
+        if (passes && ConfigReadLog::isOpen()) log.emplace(pass.reads);
         nlohmann::json other = build;
         other["skills"] = skills;
         other["skills"]["main"] = name;
@@ -2334,8 +2338,10 @@ void LoadContext::fullDpsNumbed() {
                 found = {name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbCycle};
         if (found) b.fullDpsNumbed.push_back(*found);
         if (!passes) continue;
+        log.reset();
+        ConfigReadLog::add(pass.reads);
         const std::lock_guard lock(passes->mutex);
-        passes->known.emplace(name + slots, std::move(found));
+        passes->known.emplace(name + slots, std::move(pass));
     }
 }
 
