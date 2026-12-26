@@ -979,13 +979,34 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
 
 namespace calc {   // shared with the family files (CalcContext.h)
 
+static bool readsRegained(const ModDB& db) {
+    return std::ranges::any_of(db.mods(), [](const Mod& m) {
+        return (m.per && m.per->var == "time you have regained in the last 8s") ||
+               std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "regained in the last 8s"; });
+    });
+}
+
+// Whether the pass's own costs and lines took Life or Energy Shield (Defences::losses at the pass's rates). Damage you take goes to both.
+static void primeLosses(Config& cfg, SkillDpsResult pass, const BuildState& build) {
+    using Pool = Defences::Loss::Pool;
+    chargeStartRates(pass, build);
+    auto lost = [&](Pool pool) {
+        return std::ranges::any_of(pass.defences.losses, [&](const Defences::Loss& l) {
+            return (l.pool == pool || l.pool == Pool::Damage) && l.every > 0.0 && l.amount > 0.0;
+        });
+    };
+    cfg.flags[kFirstPassLifeLost] = lost(Pool::Life);
+    cfg.flags[kFirstPassShieldLost] = lost(Pool::Shield);
+}
+
 static SkillDpsResult firingPasses(const BuildState& build) {
     SkillDpsResult r = calculateOnce(build);
     // Buffs gained on Critical Strike, and Numbing on crit, need the skill's crit chance and hit rate. Neither
     // depends on them, so a first pass finds both and a second uses them. ASSUMED: Keep It Up's -25% Critical Strike
     // Rating a stack does; the first pass has its max stacks, so its crit chance is the lowest the stacks allow.
     std::set<double> critBuffs;
-    bool numbOnCrit = false;
+    const bool regained = readsRegained(build.mods);
+    bool numbOnCrit = regained;
     for (const Mod& m : build.mods.mods()) {
         if (m.critBuffSeconds > 0.0) critBuffs.insert(m.critBuffSeconds);
         numbOnCrit = numbOnCrit || m.castBuffSeconds > 0.0;   // a buff gained when casting needs casts per second
@@ -1025,6 +1046,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
         BuildState again = build;
         for (const AilmentDps& a : prev.ailments)
             if (!build.config.var(a.name + " stacks")) again.config.vars[a.name + " stacks"] = a.stacks;
+        if (regained) primeLosses(again.config, prev, build);
         const double hits = prev.castsPerSecond * prev.hitsPerCast;
         again.config.vars["crit chance"] = prev.critChance;
         again.config.vars["hits per second"] = hits;
@@ -1410,8 +1432,10 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life);
 // that one lasts no longer than "recently". The Config's own setting wins.
 static void lostLifeRecently(Config& cfg, const Config& own, const LifeSwing& part, const LifeSwing& other, double partSeconds) {
     constexpr const char* kFlag = "lost life recently";
-    if (own.flags.contains(kFlag)) return;
     auto loses = [](const LifeSwing& l) { return l.selfDamagePerSecond + l.consumedPerSecond > 0.0; };
+    constexpr double kRegainedSeconds = 8.0;   // "Regained in the last 8s": the other part's losses count within them
+    cfg.flags[calc::kSwingLosesLife] = loses(part) || (loses(other) && partSeconds > 0.0 && partSeconds <= kRegainedSeconds);
+    if (own.flags.contains(kFlag)) return;
     cfg.flags[kFlag] = loses(part) || (loses(other) && partSeconds > 0.0 && partSeconds <= constants::kRecentlySeconds);
 }
 

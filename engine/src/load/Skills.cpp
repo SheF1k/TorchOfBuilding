@@ -1244,6 +1244,8 @@ void LoadContext::activeSkillCards() {
                                                         : skillLevel(b, tags, s.value("level", kBaseSkillLevel));
         b.skillLevels[name] = level;
         b.skillLevelMakeup[name] = {s.value("level", kBaseSkillLevel), tags, false};
+        constexpr TagMask kAttackMobility = bit(SkillTag::Attack) | bit(SkillTag::Mobility);
+        b.attackMobility = b.attackMobility || (tags & kAttackMobility) == kAttackMobility;
         // The slot's "Cast by hand" box (owner, 2026-12-04): off, you never cast the skill yourself; an Activation Medium,
         // Preparation or a trigger still does. Its buff, curse and debuffs then come only from those.
         const bool byHand = s.value("hand_cast", true);

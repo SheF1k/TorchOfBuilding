@@ -74,7 +74,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `situationDefaults` (Context.cpp): writes Config "currents targets", "enemies in proximity", "enemies nearby", "enemy count", "life lost", "not in proximity of the enemy", "not nearby the enemy", "remnant stacks", "slow stacks", "types of elemental resistance with identical values", "types of resistance with identical values"; r.defences. after `applyElixirs` (elixirs)
 - `escapistBombs` (Escapist.cpp): writes Config "throws bombs"; bombCritChance, throwsBombs
 - `varResolver` (Context.cpp): writes ctx, resolver. after `situationDefaults` (r.defences); `escapistBombs` (bombCritChance, throwsBombs)
-- `regainedRecently` (Context.cpp): writes Config "regained in the last 8s", "time you have regained in the last 8s". after `situationDefaults` (r.defences); `varResolver` (ctx)
+- `regainedRecently` (Context.cpp): writes Config "regained in the last 8s", "time you have regained in the last 8s"; off while no Life or Energy Shield is missing (the first pass's losses, `firingPasses`; the Life swing's). after `situationDefaults` (r.defences); `varResolver` (ctx)
 - `enemySide` (Hit.cpp): writes mainStatPerPoint, physicalTakenAsLightning
 - `sentryCounts` (Sentries.cpp): writes Config "max sentry quantity", "max sentry quantity bonus", "sentries", "sentries per cast", "sentries with follower"; sentries, sentry
 - `movementAndStacks` (Context.cpp): writes Config "jumps", "non-sentry main skill", "stalker stacks", "twisted spacetime lasts"; built-in mods; jumps, movementSpeed, stalker, stalkerStacks
@@ -98,7 +98,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `galeSeconds` (Channelling.cpp, Howling Gale): Config gale seconds, a Cold Start ramp. after `channelling`
 - `tides` (Tides.cpp): writes Config "channeled stack bonuses", "loud song state" (Loud Song, or Bard with [Ceaseless Tide]); built-in mods
 - `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
-- `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
+- `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; publishes the Dummy's "buff turn" (Kaleidoscope); built-in mods
 - `leapBuff` (Buffs.cpp): built-in mods (Leap Attack's buff, whole on the leap that consumes a Demolisher Charge). reads the first pass's casts a second.
 - `valkyriesHymn` (Buffs.cpp): built-in mods (Valkyrie's Hymn); Config valkyrie's hymn stacks. before the damage it scales.
 - `stealth` (Buffs.cpp, if): writes Config "stealth stacks"; built-in mods. before every step that reads Movement Speed

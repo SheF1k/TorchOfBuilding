@@ -92,6 +92,10 @@ struct Mod {
     // (Cooldown Recovery Speed does not shorten it): Burning Heart, Excruciating Thunder (owner).
     double timedSeconds = 0.0;
     double timedCooldown = 0.0;
+    // "Gains the following buffs by turns. Each buff lasts for 8 s" (Kaleidoscope): the `turn`-th (from 1) of `turns` buffs,
+    // each up `turnSeconds`; its value is its share of the time. Every such item is on the same turn (ModDB::more).
+    int turn = 0, turns = 0;
+    double turnSeconds = 0.0;
 
     std::string source;                 // human readable origin, e.g. "Talent: Elimination"
 };

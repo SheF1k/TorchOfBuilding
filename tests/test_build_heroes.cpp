@@ -1574,10 +1574,16 @@ TEST_CASE("Rosa's build (owner, 2026-10-31): Spell Damage for attacks, Feline St
     CHECK(skillWith("Test Strike", {feline, "+8% additional Attack Damage when having Feline Stimulant"},
                     {{"feline stimulant stacks", 0}}).dps == Approx(plain));
     CHECK(skillWith("Test Strike", {feline}, {{"feline stimulant stacks", 2}}).dps == Approx(plain * std::pow(1.05, 2)));
-    // Pure Heart: 5 stacks.
-    CHECK(skillWith("Test Strike", {"Gains 1 stack of Pure Heart when using an Attack Mobility Skill"}).dps ==
-          Approx(plain * std::pow(1.05, 5)));
-    // Config "pure heart stacks" sets them (owner, 2026-12-04), up to the max; unset is the max.
+    // Pure Heart: 5 stacks with an Attack Mobility skill equipped, none without one (owner, 2026-12-26).
+    CHECK(skillWith("Test Strike", {"Gains 1 stack of Pure Heart when using an Attack Mobility Skill"}).dps == Approx(plain));
+    auto leaping = [](std::vector<std::string> lines) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["active"].push_back({{"name", "Test Leap"}, {"level", 20}});
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        return calculateMainSkillDps(loadBuild(attackData(), build)).averageHit;
+    };
+    CHECK(leaping({"Gains 1 stack of Pure Heart when using an Attack Mobility Skill"}) == Approx(leaping({}) * std::pow(1.05, 5)));
+    // Config "pure heart stacks" sets them (owner, 2026-12-04), up to the max.
     const char* pure = "Gains 1 stack of Pure Heart when using an Attack Mobility Skill";
     CHECK(skillWith("Test Strike", {pure}, {{"pure heart stacks", 2}}).dps == Approx(plain * std::pow(1.05, 2)));
     CHECK(skillWith("Test Strike", {pure}, {{"pure heart stacks", 0}}).dps == Approx(plain));

@@ -124,12 +124,28 @@ void CalcContext::laterDefences() {
 // whenever Regain fires). Regain fires on a hit, at most once a Regain Interval (owner, 2026-11-10, as the Blessings'
 // "upon Regaining"), or every interval with no hit ("Life Regain no longer requires a hit to activate", Split Form).
 // ASSUMED: it needs some Life or Shield Regain; your own hits count, so a minion skill's regains only with Split Form;
-// it fires at full Life too. The hits are the first pass's ("hits per second"), every interval before them. The
+// it needs something missing (poolsMissing). The hits are the first pass's ("hits per second"), every interval before them. The
 // Config's own settings win.
+//
+// At full Life nothing is regained (owner's clip, 2026-12-26: a Berserking Blade run with Life full throughout hit as with
+// the Druid's "+36% damage if you have Regained in the last 8s" off). Whether Life and Energy Shield are missing something: sealed
+// Life counts as missing (owner, 2026-12-25), an enemy hits you, the Config or the Life swing says so, or your own costs and
+// lines took some in the first pass (SkillDps.cpp firingPasses). The first pass takes them as missing.
+static std::pair<bool, bool> poolsMissing(const BuildState& build, const Config& cfg, const Defences& d) {
+    auto on = [&](const char* flag) { const auto it = cfg.flags.find(flag); return it != cfg.flags.end() && it->second; };
+    auto over0 = [&](const char* var) { const auto it = cfg.vars.find(var); return it != cfg.vars.end() && it->second > 0.0; };
+    const bool first = !cfg.flags.contains(kFirstPassLifeLost), hit = d.enemyHitEvery > 0.0;
+    const bool life = first || hit || on(kFirstPassLifeLost) || on(kSwingLosesLife) || d.sealedLifePercent > 0.0 || on("low life") ||
+                      (build.fullLifeSet && !on("full life")) || over0("missing life") || over0("life lost");
+    return {life, first || hit || on(kFirstPassShieldLost) || on("low energy shield")};
+}
+
 void CalcContext::regainedRecently() {
     constexpr double kWindow = 8.0;
     const Defences& d = r.defences;
-    const bool life = d.lifeRegain + d.lifeRegainAsRestoration > 0.0, shield = d.shieldRegain + d.shieldRegainAsRestoration > 0.0;
+    const auto [lifeMissing, shieldMissing] = poolsMissing(build, cfg, d);
+    const bool life = d.lifeRegain + d.lifeRegainAsRestoration > 0.0 && (lifeMissing || (d.lifeRegainFromShield && shieldMissing));
+    const bool shield = d.shieldRegain + d.shieldRegainAsRestoration > 0.0 && (shieldMissing || (d.shieldRegainFromLife && lifeMissing));
     double interval = 0.0;
     if (life) interval = std::max(0.01, d.lifeRegainInterval);
     if (shield) interval = interval > 0.0 ? std::min(interval, std::max(0.01, d.shieldRegainInterval)) : std::max(0.01, d.shieldRegainInterval);

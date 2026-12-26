@@ -266,11 +266,35 @@ double ModDB::sum(ModType type, std::initializer_list<std::string_view> stats, c
     return total;
 }
 
+// Buffs by turns: each item's sum on each turn, the items multiplied, then the average over the turns; the Dummy's Config
+// value "buff turn" (1, 2, ...) holds one turn. Items with another number of turns take theirs on their own (ASSUMED).
+using TurnSums = std::map<int, std::vector<std::map<std::string, double>>>;   // by number of turns: each turn's items
+static double turnsFactor(const TurnSums& byTurns, const Config* cfg) {
+    double product = 1.0;
+    for (const auto& [turns, sums] : byTurns) {
+        std::size_t first = 0, last = sums.size();
+        if (cfg)
+            if (const auto held = cfg->vars.find("buff turn"); held != cfg->vars.end() && held->second >= 1.0) {
+                first = static_cast<std::size_t>(held->second - 1.0) % sums.size();
+                last = first + 1;
+            }
+        double total = 0.0;
+        for (std::size_t t = first; t < last; ++t) {
+            double k = 1.0;
+            for (const auto& [_, v] : sums[t]) k *= 1.0 + v * turns / 100.0;
+            total += k;
+        }
+        product *= total / static_cast<double>(last - first);
+    }
+    return product;
+}
+
 double ModDB::more(std::initializer_list<std::string_view> stats, const EvalContext& ctx,
                    const std::function<bool(const Mod&)>& only) const {
     double product = 1.0;
     std::map<std::string, double> additionalGroups;
     std::map<std::string, double> buckets;
+    TurnSums byTurns;
 
     for (const Mod& m : mods_) {
         if ((m.type != ModType::Additional && m.type != ModType::Bucket) || !statMatches(m, stats) ||
@@ -285,6 +309,10 @@ double ModDB::more(std::initializer_list<std::string_view> stats, const EvalCont
         double v = effectiveValue(m, ctx);
         if (m.type == ModType::Bucket) {
             buckets[m.group] += v;
+        } else if (m.turns > 0) {
+            auto& sums = byTurns[m.turns];
+            sums.resize(static_cast<std::size_t>(m.turns));
+            sums[static_cast<std::size_t>(m.turn - 1)][m.group] += v;
         } else if (!m.group.empty()) {
             additionalGroups[m.group] += v;
         } else {
@@ -293,7 +321,7 @@ double ModDB::more(std::initializer_list<std::string_view> stats, const EvalCont
     }
     for (const auto& [_, v] : additionalGroups) product *= 1.0 + v / 100.0;
     for (const auto& [_, v] : buckets) product *= 1.0 + v / 100.0;
-    return product;
+    return byTurns.empty() ? product : product * turnsFactor(byTurns, ctx.config);
 }
 
 bool ModDB::flag(std::string_view stat, const EvalContext& ctx) const {

@@ -57,6 +57,12 @@ double dpsAt(const std::vector<double>& values, const std::vector<std::vector<do
 }
 double dpsAt(const DummyChance& d, std::size_t skill, double v) { return dpsAt(d.at, d.dps, skill, v); }
 
+double turnAverage(const DummyChance& d, std::size_t skill) {
+    double sum = 0.0;
+    for (const double turn : d.at) sum += dpsAt(d, skill, turn);
+    return d.at.empty() ? 0.0 : sum / static_cast<double>(d.at.size());
+}
+
 // Successes of events at `eventsPerSecond` from `from` to `to` (s from the first hit), each rolling the chance. Events
 // come on a grid moved back by `shift` s (a Pre-buffed run's point in the cycles, ChanceRun's constructor).
 std::vector<double> rollProcs(const ChanceState& c, double from, double to, std::mt19937_64& rng, double shift) {
@@ -366,6 +372,15 @@ ChanceRun::ChanceRun(const DummyPlan& plan, std::size_t frames, std::mt19937_64&
             live_.push_back(std::move(s));
             continue;
         }
+        if (c.event == "turns") {   // Kaleidoscope's buffs, one after the other; they turn in town too, so any run starts anywhere
+            const double into = roll_(rng_) * c.max * c.seconds;
+            s.base.clear();   // the app's DPS: the average over the turns
+            for (std::size_t k = 0; k < skills; ++k) s.base.push_back(turnAverage(d, k));
+            for (std::size_t f = 0; f < frames; ++f)
+                s.series.push_back(1.0 + std::fmod(std::floor((into + static_cast<double>(f) / kFps) / c.seconds + 1e-9), c.max));
+            live_.push_back(std::move(s));
+            continue;
+        }
         if (c.event == "frostfire") {
             s.series = radianceSeries(1.0 / c.eventsPerSecond, c.seconds, c.interval, frames, shift, plan.coldStart);
             live_.push_back(std::move(s));
@@ -581,6 +596,9 @@ void addChanceStates(DummyPlan& plan, const GameData& data, const nlohmann::json
         } else if (c.event == "numbed") {
             values.clear();
             for (const auto& [stacks, share] : calc::numbedShares(numbed)) values.insert(values.begin(), stacks);
+        } else if (c.event == "turns") {
+            values.clear();
+            for (int turn = 1; turn <= static_cast<int>(c.max); ++turn) values.push_back(turn);
         } else if (c.event == "mercury") {
             values = {0.0, c.max};
         } else if (c.event == "frostfire") {
@@ -612,7 +630,7 @@ void addChanceStates(DummyPlan& plan, const GameData& data, const nlohmann::json
             config["vars"][c.var] = v;
             std::vector<double> dps;
             // The run caps its own windows: the hits' sizes before the cap (Numbed's dips are shorter than most windows).
-            for (const SkillDpsResult& r : dummy::calculate(data, at, last.size())) dps.push_back(c.event == "numbed" && windowCap ? r.uncappedDps : r.dps);
+            for (const SkillDpsResult& r : dummy::calculate(data, at, last.size())) dps.push_back((c.event == "numbed" || c.event == "turns") && windowCap ? r.uncappedDps : r.dps);
             d.at.push_back(v);
             d.dps.push_back(std::move(dps));
         }

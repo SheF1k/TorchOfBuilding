@@ -491,7 +491,20 @@ void CalcContext::valkyriesHymn() {
     r.breakdown.add("Buffs", std::format("Valkyrie's Hymn: {:g} of {:g} stacks", held, most));
 }
 
+// Buffs by turns (Kaleidoscope) for the Dummy, which steps through them; the calculation averages them (ModDB::more).
+static void buffTurns(CalcContext& c) {
+    if (c.cfg.vars.contains("buff turn")) return;
+    for (const Mod& m : c.db.mods())
+        if (m.turns > 1 && m.turnSeconds > 0.0) {
+            const auto name = m.source.rfind(": ");
+            c.addChanceState({"buff turn", name == std::string::npos ? m.source : m.source.substr(name + 2), "Buffs", "", 0.0,
+                              static_cast<double>(m.turns), 1.0 / m.turnSeconds, 1.0, 1.0, m.turnSeconds, 0.0, false, "turns"});
+            return;
+        }
+}
+
 void CalcContext::stackBuffs() {
+    buffTurns(*this);
     struct StackBuff {
         const char* source;
         const char* maxStat;
@@ -503,7 +516,9 @@ void CalcContext::stackBuffs() {
                                   StackBuff{"PureHeartSource", "MaxPureHeart", 5.0, "Pure Heart", "pure heart stacks"}}) {
         if (!flagSet(buff.source)) continue;
         const double max = buff.baseMax + base(buff.maxStat);
-        const double stacks = *buff.configVar ? std::clamp(cfg.varOr(buff.configVar, max), 0.0, max) : max;
+        // Pure Heart comes from Attack Mobility skills: none by default with none equipped (owner, 2026-12-26).
+        const double usual = buff.source == std::string_view("PureHeartSource") && !build.attackMobility ? 0.0 : max;
+        const double stacks = *buff.configVar ? std::clamp(cfg.varOr(buff.configVar, usual), 0.0, max) : max;
         if (stacks <= 0.0) continue;
         const std::string name = buff.name;
         if (name == "Feline Stimulant") {

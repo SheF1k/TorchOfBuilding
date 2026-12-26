@@ -306,8 +306,8 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
                          return true;
                      }});
     // Kitty Express: "Gains 1 stack of Feline Stimulant when triggering a Main Skill"; Azure Gunslinger: "Gains 1 stack of
-    // Pure Heart when using an Attack Mobility Skill". Both at max on the dummy (owner, 2026-10-31); the buffs are in
-    // SkillDps. Their max stacks: "+2 to Max Feline Stimulant stacks", "+1 Max Pure Heart Stacks".
+    // Pure Heart when using an Attack Mobility Skill". Both at max on the dummy (owner, 2026-10-31), Pure Heart only
+    // with an Attack Mobility skill equipped (2026-12-26); the buffs are in mechanics/Buffs.cpp. Their max stacks: "+2 to Max Feline Stimulant stacks", "+1 Max Pure Heart Stacks".
     r.push_back(Rule{re(R"(^gains 1 stack of (feline stimulant|pure heart) when (?:triggering a main skill|using an attack mobility skill)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make(m[1].str() == "pure heart" ? "PureHeartSource" : "FelineStimulantSource", ModType::Flag, 1.0));

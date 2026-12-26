@@ -463,6 +463,7 @@ struct BuildState {
     // The Config's own Low Life / Full Life (its switches, or "life lost"): SkillDps then leaves them as they are instead
     // of setting them from the Berserk cycle's Life swing.
     bool lowLifeSet = false, fullLifeSet = false;
+    bool attackMobility = false;   // an Attack Mobility skill sits in an active slot, the main skill or another
     // Seething Silhouette (owner, 2026-11-09): the build with the skill the Seething Spirit casts worked out as the main
     // skill, "seething spirit" and "berserk" on ("disarmed" too with Ritual of Offering); SkillDps adds it while Berserk.
     std::shared_ptr<const BuildState> seethingSpirit;

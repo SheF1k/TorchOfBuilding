@@ -385,6 +385,32 @@ TEST_CASE("Dummy Cold Start: a skill's buff stacks build up at the card's gain (
     CHECK(cold.stages.back().skills.at(0).dps == Approx(r.dps));
 }
 
+TEST_CASE("Dummy: buffs by turns are played one after the other (owner, 2026-12-26)") {
+    // Two Kaleidoscopes: 8 s of every 24 at x1.47 x1.47; the best 5 s lie within them, and long runs average the app's DPS.
+    const GameData data = attackData();
+    const char* turns = "Gains the following buffs by turns. Each buff lasts for 8 s: +47% additional Erosion Damage "
+                        "+47% additional Elemental Damage +47% additional Physical Damage";
+    nlohmann::json build = buildWith("Test Strike", {turns}, false);
+    build["items"].push_back({{"slot", "Ring 2"}, {"name", "Test Kaleidoscope"}, {"lines", {turns}}});
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(data, build));
+    REQUIRE(chanceOf(r, "buff turn"));
+    DummyPlan plan = preBuffedPlan({r});
+    addChanceStates(plan, data, build);
+    REQUIRE(plan.chances.size() == 1);
+    CHECK(plan.chances[0].at == std::vector<double>{1.0, 2.0, 3.0});
+    DummySettings s;
+    s.seconds = 72.0;   // three rounds
+    s.runs = 60;
+    const DummyReport rep = simulateDummy(plan, s);
+    CHECK(rep.span.mean == Approx(r.dps).epsilon(0.02));
+    const double physical = r.dps * 1.47 * 1.47 * 3.0 / (1.47 * 1.47 + 2.0);
+    CHECK(rep.highest5s.mean > physical * 0.95);
+    const DummyRun run = simulateDummyRun(plan, s, 0);
+    const DummyTrack* row = rowOf(run, "Test Ring");
+    REQUIRE(row);
+    CHECK(row->max == 3.0);
+}
+
 TEST_CASE("Dummy: Cruelty's stacks are rolled, each use 40% for 5 stacks of 4 s (owner, 2026-11-10)") {
     const GameData data = crueltyData();
     const nlohmann::json build = buildWith("Test Strike", {}, true);

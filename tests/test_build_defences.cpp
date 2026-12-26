@@ -610,6 +610,7 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     auto run = [](std::vector<std::string> lines, nlohmann::json flags = nlohmann::json::array()) {
         nlohmann::json build = attackBuild(false, false);
         build["config"]["flags"] = flags;
+        build["skills"]["active"].push_back({{"name", "Test Leap"}, {"level", 20}});   // Pure Heart needs an Attack Mobility skill
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
         return calculateMainSkillDps(loadBuild(attackData(), build)).defences;
     };

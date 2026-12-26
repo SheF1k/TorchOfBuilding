@@ -135,11 +135,12 @@ void addLines(BuildState& b, const nlohmann::json& lines, const std::string& sou
         std::smatch m;
         // Illusory Chimera (owner, 2026-11-06): one affix, its buffs sharing the time equally. They follow the header in the one line,
         // as the game logs it, or on lines of their own.
-        static const Re kTurns(R"(^gains the following buffs by turns\. each buff lasts for [\d.]+ ?s:(.*)$)", Re::NoCase);
+        static const Re kTurns(R"(^gains the following buffs by turns\. each buff lasts for ([\d.]+) ?s:(.*)$)", Re::NoCase);
         static const Re kTurnBuff(R"(^\+[\d.]+% additional \w+ damage$)", Re::NoCase);
         if (rxMatch(text, m, kTurns)) {
             static const Re kOneBuff(R"(\+[^+]+)");
-            const std::string joined = m[1].str();
+            const double turnSeconds = std::stod(m[1].str());
+            const std::string joined = m[2].str();
             std::vector<std::string> buffs;
             for (std::sregex_iterator it(joined.begin(), joined.end(), kOneBuff.regex()), end; it != end; ++it) {
                 std::string buff = it->str();
@@ -151,14 +152,22 @@ void addLines(BuildState& b, const nlohmann::json& lines, const std::string& sou
             addLine(b, text, source, o);
             LineOptions shared = o;
             if (!buffs.empty()) shared.multiplier *= 1.0 / static_cast<double>(buffs.size());
-            const std::size_t before = b.mods.mods().size();
-            for (const std::string& buff : buffs) addLine(b, buff, source, shared);
+            std::size_t before = b.mods.mods().size();
             // One buff is up at a time (owner, 2026-12-05, Kaleidoscope): their additional bonuses, each at its share of
             // the time, add into one multiplier, so damage that every buff reaches (Physical converted to Fire, then to
             // Erosion by Obliterate) has the full +65% all the time instead of three thirds multiplied.
-            for (std::size_t k = before; k < b.mods.mods().size(); ++k)
-                if (Mod& m = b.mods.mutableMods()[k]; m.type == ModType::Additional && m.group.empty() && !m.per)
-                    m.group = "turns: " + source;
+            // Two such items are on the same turn (owner, 2026-12-26: two Kaleidoscopes, hits x1.47 x1.47 for 8 s of every 24):
+            // each mod keeps its turn, and ModDB::more averages over the turns the items' product.
+            for (std::size_t turn = 0; turn < buffs.size(); ++turn) {
+                addLine(b, buffs[turn], source, shared);
+                for (; before < b.mods.mods().size(); ++before)
+                    if (Mod& m = b.mods.mutableMods()[before]; m.type == ModType::Additional && m.group.empty() && !m.per) {
+                        m.group = "turns: " + source;
+                        m.turn = static_cast<int>(turn) + 1;
+                        m.turns = static_cast<int>(buffs.size());
+                        m.turnSeconds = turnSeconds;
+                    }
+            }
             continue;
         }
         if (!rxMatch(text, m, kRandom)) {
