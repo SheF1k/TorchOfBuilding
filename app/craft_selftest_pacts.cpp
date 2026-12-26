@@ -910,6 +910,42 @@ void checkPactGives(const CraftData& data) {
     check(!card->isVisibleTo(&tab), "What a Pactspirit gives: an empty portrait shows no card");
 }
 
+// What the Upgrades tab asks of the Pactspirit page (fateSpots, newFate, put, linesOfFate, summed) against the lines
+// the engine writes: a Micro Fate put in a node and in an Undetermined slot, then taken out.
+void checkFateSpots(const CraftData& data, const nlohmann::json& youga) {
+    const auto lines = [&](nlohmann::json& b) {
+        PactEditor::writeLines(b, data.pactspirits, data.fates);
+        QStringList out;
+        for (const auto& l : b["pactspirits"][1]["lines"]) out << QString::fromStdString(l.get<std::string>());
+        return out;
+    };
+    const auto fate = std::find_if(data.fates.begin(), data.fates.end(),
+                                   [](const nlohmann::json& f) { return f.value("name", "") == "Micro Fate: Block Ratio"; });
+    nlohmann::json b = youga;
+    nlohmann::json& pact = b["pactspirits"][1];
+    pact["undetermined"] = {{"variant", "1 Micro"}};
+    pact["fates"].erase("1");
+    const QStringList before = lines(b);
+    const nlohmann::json entry = PactEditor::newFate(*fate);
+    const QStringList gives = PactEditor::linesOfFate(data.fates, entry);
+    bool ok = !gives.isEmpty() && entry.value("name", "") == "Micro Fate: Block Ratio";
+    int tried = 0;
+    for (const PactEditor::FateSpot& spot : PactEditor::fateSpots(pact, data.pactspirits)) {
+        const bool extra = spot.part == PactEditor::Part::Extra;
+        if (!extra && spot.index != 1) continue;
+        ++tried;
+        PactEditor::put(pact, spot, entry);
+        const QStringList with = lines(b);
+        for (const QString& l : gives) ok = ok && with.count(l) > before.count(l);
+        for (const QString& l : spot.own) ok = ok && with.count(l) < before.count(l);
+        ok = ok && (extra || !spot.own.isEmpty());
+        PactEditor::put(pact, spot, nullptr);
+        ok = ok && lines(b) == before;
+    }
+    check(ok && tried == 2 && PactEditor::summed({"+12% Attack Damage", "+12% Attack Damage"}) == QStringList{"+24% Attack Damage"},
+          "the Fate slots the Upgrades tab fills give the lines the engine writes");
+}
+
 } // namespace
 
 void selftestPacts(const Selftest& self) {
@@ -918,6 +954,7 @@ void selftestPacts(const Selftest& self) {
     checkPactspirits(self);
     checkFateDefaultRoll(self.data, youga);
     checkPactKeepsFates(self.data, youga);
+    checkFateSpots(self.data, youga);
     checkPactNodeAlone(self.game, self.data, youga);
     checkPactUndeterminedSwitch(self.game, self.data, youga);
     checkPactDpsLines(self.game, self.data, youga);

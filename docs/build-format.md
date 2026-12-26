@@ -91,7 +91,7 @@ each slate counts its own `lines` only. A build saved or shared by the app is al
 | `items` | array | yes | worn gear, §6 |
 | `inventory`, `equipped` | array, object | via `items` | §6 |
 | `talents` | array of 4 | yes | §7 |
-| `pactspirits` | array of 3 | yes (`lines`) | §8 |
+| `pactspirits` | array of 3 | yes | §8 |
 | `slates` | array | yes | §9 |
 | `hero_memories` | array | yes (`lines`) | §10 |
 | `memory_inventory`, `memory_equipped` | array, object | no | §10 |
@@ -269,8 +269,10 @@ examples: [prisms.md](prisms.md).
 - **`undetermined`:** the Undetermined Fate, not in `fates`. `variant` is one of the editor's 10 names, e.g.
   "2 Medium" or "1 Medium + 2 Micro", and Medium slots come first in `slots`. With no `undetermined`, the empty
   slot gives "+6% damage" and "+6% Minion Damage".
-- **`lines`:** what the engine reads. The app writes it in this order: the major node at the pact's level, then
-  the 9 nodes in key order, then the Undetermined slot. **Write it.**
+- **`lines`:** the engine uses this field as written, including an empty array. Omit it to resolve a known
+  `kind: "pact"` entry from its level, active nodes and Fates when the game data tables are available. The app
+  writes those same lines in this order: the major node at the pact's level, the 9 nodes in key order, then the
+  Undetermined slot. Dual Kismets are resolved across the whole page.
 
 ## 9. Divinity slates
 
