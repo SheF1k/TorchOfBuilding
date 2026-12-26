@@ -135,6 +135,7 @@ bool isModelledStat(std::string_view stat) {
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
         "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -234,6 +235,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     stackBuffs();   // Buffs.cpp
     leapBuff();   // Buffs.cpp
     valkyriesHymn();   // Buffs.cpp
+    if (flagSet("StealthSource")) stealth();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -270,6 +272,8 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentsOnEnemy();   // Ailments.cpp
     if (ailments.contains("Numbed")) numbed();   // Ailments.cpp
     ailmentTypeCounts();   // Ailments.cpp
+    followerDebuffs();   // EnemyDebuffs.cpp
+    synergyShift();   // EnemyDebuffs.cpp
     thrillBarrier();   // DefenceUses.cpp
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
@@ -993,7 +997,7 @@ static SkillDpsResult firingPasses(const BuildState& build) {
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
                      (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||
-                     m.stat == "StabInTheBack" ||
+                     m.stat == "StabInTheBack" || m.stat == "AttackHitsTaken" ||
                      m.stat == "BlurSourceReaping" ||   // Blur gained at the first pass's reaps a second   // its share of casts with Blur needs casts per second
                      m.stat == "AuraBuffGain" ||   // Cruelty's stacks come from uses a second
                      (m.per && m.per->var == "double damage hits recently") ||

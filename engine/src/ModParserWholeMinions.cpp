@@ -1812,6 +1812,81 @@ static void addCoverageRules10(std::vector<Rule>& r) {
                      }});
 }
 
+// Follower skills' debuffs and ally buffs (coverage pass, 2026-12-26, second); their step is EnemyDebuffs.cpp followerDebuffs.
+static void addFollowerDebuffRules(std::vector<Rule>& r) {
+    auto onTarget = [&](const char* pattern, const char* stat, ModType type, double sign, DamageTypeMask types) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, type, sign * std::stod(m[1].str()));
+                             mod.damageTypes = types;
+                             if (m.size() > 2 && m[2].matched) mod.conditions.push_back({m[2].str() == "trauma" ? "traumatized" : "paralyzed"});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    onTarget(R"(^follower target physical taken ([\d.]+) with (trauma|paralysis)$)", "DamageTaken", ModType::Additional, 1.0, bit(DamageType::Physical));
+    onTarget(R"(^follower target armor cut ([\d.]+)(?: with (trauma|paralysis))?$)", "EnemyArmor", ModType::Increased, -1.0, 0);
+    // Wound Ravager's Armor Break: "for every 10% Armor lost".
+    onTarget(R"(^inflicts armor break on enemies when this skill hits: \+?([\d.]+)% additional physical damage taken for [\d.]+ ?s for every 10% armor lost$)",
+             "ArmorBreak", ModType::Base, 1.0, 0);
+    // Raging Warcry: the next 5 Attack hits after each cast; the group is how many hits a second that covers (its card's
+    // 4 s cooldown, or the editor's "every N s").
+    r.push_back(Rule{re(R"(^casts this skill to unleash a warcry: .*inflicts (\d+) stacks?(?:\(s\))? of debuff: \+?([\d.]+)% additional attack hit damage taken for [\d.]+ ?s while the debuff effect exists\. loses 1 stack of debuff when hit by an attack(?: every ([\d.]+) ?s)?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         const double every = m[3].matched ? std::stod(m[3].str()) : 4.0;
+                         if (every <= 0.0) return false;
+                         Mod mod = make("AttackHitsTaken", ModType::Base, std::stod(m[2].str()));
+                         mod.group = std::format("{:g}", std::stod(m[1].str()) / every);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Fearless Warcry: "+6% additional Attack Damage and Ailment Damage dealt by attacks for allies for each Warcry Skill cast".
+    r.push_back(Rule{re(R"(^follower fearless warcry ([\d.]+) at most (\d+)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         mod.requiredTags = bit(SkillTag::Attack);
+                         mod.per = PerStat{.var = "follower fearless warcry stacks", .maxSteps = std::stod(m[2].str())};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Glacial Trajectory. ASSUMED: the stacks' bonuses add up, its text has no "(multiplies)" as the stacks' own bonus does.
+    r.push_back(Rule{re(R"(^projectile amplification gains an additional base effect: \+?([\d.]+)% additional (fire|cold|lightning|erosion|physical) damage per stack$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, std::stod(m[1].str()));
+                         for (DamageType t : kAllDamageTypeList)
+                             if (normalizeText(std::string(toString(t))) == m[2].str()) mod.damageTypes = bit(t);
+                         mod.per = PerStat{.var = "projectile amplification"};
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Momentum Sweep: at its most stacks, the follower keeps hitting.
+    r.push_back(Rule{re(R"(^grants 1 stack of buff to this unit and allies when this skill hits, \+?([\d.]+)% skill area per stack\. stacks up to (\d+) times?(?:\(s\))?\. lasts [\d.]+ ?s$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SkillArea", ModType::Increased, std::stod(m[1].str()) * std::stod(m[2].str())));
+                         return true;
+                     }});
+    // Split Firebolt: the Follower tab writes it only when the follower has all three Resonances.
+    r.push_back(Rule{re(R"(^(?:while having 3 types of elemental resonance, )?inflicts elemental infiltration(?: when this skill hits)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod("ElementalInfiltration", out); }});
+    // Synergy Shift, as the Follower tab writes it: the share of its stacks each element puts on.
+    r.push_back(Rule{re(R"(^synergy shift from the follower's damage: (.+)$)"), [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         static const Re kShare = re(R"(([\d.]+)% (fire|cold|lightning|erosion))");
+                         std::string rest = m[1].str();
+                         for (std::smatch s; rxSearch(rest, s, kShare); rest = s.suffix().str()) {
+                             Mod mod = make("SynergyShift", ModType::Base, std::stod(s[1].str()));
+                             for (DamageType t : kAllDamageTypeList)
+                                 if (normalizeText(std::string(toString(t))) == s[2].str()) mod.damageTypes = bit(t);
+                             out.push_back(std::move(mod));
+                         }
+                         return !out.empty();
+                     }});
+    onTarget(R"(^\+?([\d.]+)% synergy shift effect$)", "SynergyShiftEffect", ModType::Increased, 1.0, 0);
+    // Spell Overflow, and Spiral Strike's Stealth (Buffs.cpp mysticSpread, stealth).
+    for (const auto& [pattern, stat] : {std::pair{R"(^\+?(\d+) max mystic spread$)", "MaxMysticSpread"}, {R"(^\+?(\d+) max stealth stacks$)", "MaxStealth"}})
+        onTarget(pattern, stat, ModType::Base, 1.0, 0);
+    r.push_back(Rule{re(R"(^(?:the caster and you gain|gains) 1 stack of stealth when inflicting wilt(?: while in ashen shroud state)?$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod("StealthSource", out); }});
+}
+
 // The owner's rulings of 2026-12-23 on the fourth set, from clips.
 // Coverage pass, 2026-12-26.
 static void addCoverageRules12(std::vector<Rule>& r) {
@@ -2007,6 +2082,7 @@ static void addCoverageRules9(std::vector<Rule>& r) {
 }
 
 void addMinionLineRules(std::vector<Rule>& r) {
+    addFollowerDebuffRules(r);
     addCoverageRules12(r);
     addCoverageRules11(r);
     addCoverageRules10(r);

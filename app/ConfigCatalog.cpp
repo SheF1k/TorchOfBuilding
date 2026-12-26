@@ -170,6 +170,7 @@ const Row kRows[] = {
     {"tenacity blessing on enemy", "Tenacity Blessing on the enemy", G::Debuffs, K::Count},
     {"infiltration effects", "Infiltration effects on the enemy", G::Debuffs, K::Count},
     {"ill will stacks", "Ill Will stacks", G::Debuffs, K::Count},
+    {"synergy shift stacks", "Synergy Shift stacks", G::Debuffs, K::Count},
     {"crowd control types", "Crowd Control types on the enemy", G::Debuffs, K::Count, true},
 
     // Skills and heroes
@@ -224,6 +225,9 @@ const Row kRows[] = {
     {"follower sweep slashes recently", "Follower Sweep Slashes recently", G::Skills, K::Count},
     {"squidnova", "Squidnova", G::Skills, K::Flag},
     {"mystic spread stacks", "Mystic Spread stacks", G::Skills, K::Count},
+    {"follower fearless warcry stacks", "Follower's Fearless Warcry stacks", G::Skills, K::Count},
+    {"stealth stacks", "Stealth stacks", G::Skills, K::Count},
+    {"traumatized", "Enemy has Trauma", G::Debuffs, K::Flag},
     {"remaining forks", "Forks left on hit", G::Skills, K::Count},
     {"cold pulse hits recently", "Cold Pulse hits recently", G::Skills, K::Count},
     {"double damage hits recently", "Double-damage hits recently", G::Skills, K::Count},

@@ -413,6 +413,8 @@ struct CalcContext {
     void firstFlake();
     bool enemyGets(std::string_view stat);
     void barbarianIntimidation();
+    void followerDebuffs();
+    void synergyShift();
     double controlInTurn();
     bool dealsInfiltrationType(DamageType type);
     void hasInfiltration(DamageType type, double up);
@@ -431,6 +433,7 @@ struct CalcContext {
     void nightFeather();
     void playerBuffs();
     void hasten();
+    void stealth();
     void ferocity();
     void repentanceAndProfane();
     void stackBuffs();

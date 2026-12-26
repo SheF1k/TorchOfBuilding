@@ -719,7 +719,9 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"((?:silences|disarms) this unit for [\d.]+ ?s after casting this skill\. .*|)"
         R"(when casting this skill, there is a [\d.]+% chance to trigger it one additional time.*|)"
         R"(projectiles from this skill return to the caster and always penetrate|)"
-        R"(\+\d+ max projectile amplification stacks|projectile amplification gains an additional base effect: .*|)"
+        R"((?:while (?:black hole is active|this skill lasts), )?gains synergy shift(?: while this skill lasts)?|)"   // the Follower tab writes it with the follower's elements
+        R"(gains a type of elemental resonance when inflicting ignite, .*|)"   // read with what it leads to (FollowerEditor.cpp)
+        R"(\+\d+ max projectile amplification stacks|)"   // the stacks are set on the skill
         R"(followers gain \+[\d.]+% reaping duration for every .*|triggers a random follower warcry when casting this skill|)"
         R"(adds [\d.]+-[\d.]+ ailment base damage(?: to this skill)?|)"
         // Flame Focus strikes only on a defeat.

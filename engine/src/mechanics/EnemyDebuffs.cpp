@@ -151,6 +151,78 @@ void CalcContext::illWill() {
     debuffRow("Ill Will");
 }
 
+// What a follower's skills put on the enemy (2026-12-26). "against Traumatized enemies" and its "hits an enemy with Trauma" hold
+// with Trauma from any source; Config "traumatized" can switch them off.
+void CalcContext::followerDebuffs() {
+    if (ailments.contains("Trauma")) cfg.flags.try_emplace("traumatized", true);
+    // Fearless Warcry: at its most stacks by default, for the share of the time the Warcry lasts (the line's uptime).
+    double warcries = 0.0, broken = base("ArmorBreak"), armorLost = 0.0;
+    std::vector<std::pair<double, double>> attackHits;   // the bonus, and the hits a second it covers
+    for (const Mod& m : db.mods()) {
+        if (m.per && m.per->var == "follower fearless warcry stacks") warcries = std::max(warcries, m.per->maxSteps.value_or(0.0));
+        if (!db.applies(m, ctx)) continue;
+        if (m.stat == "EnemyArmor" && m.type == ModType::Increased) armorLost += std::max(0.0, -db.effectiveValue(m, ctx));
+        if (m.stat == "AttackHitsTaken") attackHits.emplace_back(m.value, std::stod(m.group));
+    }
+    if (warcries > 0.0) cfg.vars.try_emplace("follower fearless warcry stacks", warcries);
+    // Armor Break: parts of 10% count too. ASSUMED: every "-X% Armor" on the enemy is Armor lost, Armor Penetration is not.
+    if (armorLost = std::min(100.0, armorLost); broken > 0.0 && armorLost > 0.0) {
+        Mod m = builtin("DamageTaken", ModType::Additional, broken * armorLost / 10.0, "Armor Break");
+        m.damageTypes = bit(DamageType::Physical);
+        db.add(std::move(m));
+        debuffRow("Armor Break");
+    }
+    // Split Firebolt's Elemental Infiltration (tlidb hover): "+50% additional Elemental Damage taken for 5s", renewed by its hits.
+    // ASSUMED: "+X% Infiltration Effect" does not raise it, and it is not one of the counted Infiltrations.
+    if (flagSet("ElementalInfiltration")) {
+        Mod m = builtin("DamageTaken", ModType::Additional, 50.0, "Elemental Infiltration");
+        m.damageTypes = kElementalMask;
+        db.add(std::move(m));
+        debuffRow("Elemental Infiltration");
+    }
+    // Raging Warcry: each cast's 5 stacks go to the next 5 Attack hits, so that share of a skill's hits has it. ASSUMED: all of
+    // them are this skill's; the follower's and Minions' own attacks take none.
+    const double hits = cfg.varOr("hits per second", 0.0);
+    for (const auto& [bonus, covered] : attackHits) {
+        const double share = hits > covered ? covered / hits : 1.0;
+        Mod m = builtin("HitDamageTaken", ModType::Additional, bonus * share, "Follower's Raging Warcry");
+        m.requiredTags = bit(SkillTag::Attack);
+        db.add(std::move(m));
+        debuffRow("Raging Warcry");
+        r.breakdown.add("Enemy debuffs", std::format("Raging Warcry: {:.0f}% of the Attack hits take +{:g}%", share * 100.0, bonus));
+    }
+}
+
+// Synergy Shift (tlidb hover): "-2% corresponding Resistance and +1% other Resistances for 4s when inflicting Fire/Cold/
+// Lightning/Erosion Damage. Interval: 0.1s. Stacks up to 30 times", from the follower's damage (owner, 2026-12-26). A stack
+// of one element raises the other three. ASSUMED: at max, since its stacks refresh together as Shadow Dash's do and outlast
+// the 2 s between two Black Holes; "+30% Synergy Shift Effect" scales both parts. Config "synergy shift stacks" sets it.
+void CalcContext::synergyShift() {
+    constexpr double kMaxStacks = 30.0;
+    std::map<DamageType, double> share;
+    for (const Mod& m : db.mods())
+        if (m.stat == "SynergyShift")
+            for (DamageType t : kAllDamageTypeList)
+                if (m.damageTypes & bit(t)) share[t] = std::clamp(m.value / 100.0, 0.0, 1.0);
+    if (share.empty()) return;
+    const double stacks = std::clamp(cfg.varOr("synergy shift stacks", kMaxStacks), 0.0, kMaxStacks);
+    cfg.vars["synergy shift stacks"] = stacks;
+    if (stacks <= 0.0) return;
+    const double effect = 1.0 + db.sum(ModType::Increased, {"SynergyShiftEffect"}, ctx) / 100.0;
+    std::string changes;
+    for (DamageType t : {DamageType::Fire, DamageType::Cold, DamageType::Lightning, DamageType::Erosion}) {
+        const double own = share.contains(t) ? share.at(t) : 0.0;
+        const double cut = stacks * effect * (2.0 * own - (1.0 - own));
+        Mod m = builtin("Penetration", ModType::Base, cut, "Synergy Shift");
+        m.group = kEnemyDebuffGroup;
+        m.damageTypes = bit(t);
+        db.add(std::move(m));
+        changes += std::format("{}{} {:+.0f}%", changes.empty() ? "" : ", ", toString(t), -cut);
+    }
+    r.breakdown.add("Enemy debuffs", std::format("Synergy Shift, {:g} stacks: enemy Resistance {}", stacks, changes));
+    debuffRow("Synergy Shift");
+}
+
 // Ymir Wild Barbarian King (tlidb hover): Barbarian Intimidation, +15% additional Critical Strike Damage taken, when a Steep
 // Strike hits. ASSUMED: it stays up with any Steep Strike chance (tlidb gives no duration); the skill worked out must be the one
 // that Steep Strikes.
