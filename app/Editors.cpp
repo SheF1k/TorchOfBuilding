@@ -858,7 +858,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         pick->onDrop = [this, i](const QString& source) { moveSkill("active", source.section(':', 1).toInt(), i); };
         activeHex_[i] = pick;
         auto* combo = new QComboBox;
-        combo->addItem("(Empty)");
+        combo->addItem("(Empty)");   // never shown: a hidden list
         combo->addItems(activeNames_);
         makeSearchable(combo);
         watchCardHover(pick, QString("active:%1").arg(i));
@@ -941,7 +941,7 @@ SkillsEditor::SkillsEditor(const nlohmann::json& skillData, const nlohmann::json
         pick->onDrop = [this, i](const QString& source) { moveSkill("passive", source.section(':', 1).toInt(), i); };
         passiveHex_[i] = pick;
         auto* combo = new QComboBox;
-        combo->addItem("(Empty)");
+        combo->addItem("(Empty)");   // never shown: a hidden list
         combo->addItems(passiveNames_);
         makeSearchable(combo);
         watchCardHover(pick, QString("passive:%1").arg(i));

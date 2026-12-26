@@ -455,7 +455,7 @@ private:
 // The small note under a card that says how to reach its keywords, until it was done once (Settings > General).
 class Hint : public QLabel {
 public:
-    Hint() : QLabel("Hold Ctrl to point at the underlined words", nullptr, kCardWindow) {
+    Hint() : QLabel(QCoreApplication::translate("Keywords", "Hold Ctrl to point at the underlined words"), nullptr, kCardWindow) {
         setObjectName("keywordHint");
         setAttribute(Qt::WA_ShowWithoutActivating);
         roundHoverCard(this);

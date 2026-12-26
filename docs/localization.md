@@ -28,12 +28,21 @@ Never write a translation of a game line by hand or by guess: a line tlidb does 
    game's own word: look at tlidb's live page in both languages (tlidb.com/en/Corrosion, /cn/Corrosion), not only at the
    pages kept in `data/raw`.
 
+## The check for missing translations
+`tools\check.ps1 -Full` runs `tools/translations.py`: once, when a feature is done and about to go to main, and not in the quick
+check, so nothing is translated twice while its wording still changes. It fails on a `tr()` text with no translation in either
+language, on `tr()` in a source missing from the `tob_lupdate` list, and on a bare English literal put on a label, button or
+tooltip (a hidden list's line says `never shown` in a comment). Texts of the engine that no `EngineWords` table has are listed
+as `WARN` lines and do not fail: add each to its table, or, if it is never shown or is only a piece of a text, take the
+list as it is with `python tools/translations.py --accept` (kept in `tools/translations_known.txt`). Run the script by itself to see
+what is left (about a second; build the app once first, it uses that Qt).
+
 ## What the engine writes (Sheet, Calcs, Upgrades, Dummy, Netherrealm)
 The engine puts its texts together in English ("Berserk: up 80% of the time"), and tests, sorting and colours read them that
 way. `enginewords::shown` (`app/EngineWords.h`) translates such a text where a row is filled in: the whole text from a table,
 else a game line or name, else a table's pattern with `%1`, else its parts. The tables are `app/EngineWords<Tab>.cpp`: a new text of
 the engine goes in the one of its tab, as English with `%1` for each number or name, and through `tob_lupdate` like any other.
-One that is missing is shown in English; the `language_results` runs list those of the check's build only, so look for new ones by hand.
+One that is missing is shown in English.
 
 ## Corrections from players
 No native speaker has gone through either language yet, so each is marked as a draft (`Language::draft` in `app/Lang.cpp`;

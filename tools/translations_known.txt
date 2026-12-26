@@ -1,0 +1,242 @@
+# Texts of the engine that tools/translations.py finds in no app/EngineWords*.cpp table and that need none there: pieces of a
+# text whose whole is in a table, names tlidb has no translation of, keys that are never shown (looked at 2026-12-26).
+# Added with: python tools/translations.py --accept
+Crit rating: {:.0f} base x {:.2f} inc x {:.3f} additional = {:.0f}
+Crit chance: {:.2f}%
+Crit damage multiplier: {:.1f}%
+{}: {:.3f} base x {:.2f} inc x {:.3f} additional = {:.3f}/s
+{} base: {:.1f}-{:.1f} (weapon x {:.2f}, added x {:.2f})
+{} avg {:.1f} x {:.2f} inc x {:.3f} additional x {:.2f} (res {:.0f}%) x {:.2f} (armor {:.0f}%) = {:.1f}
+Average hit {:.1f}, with crit {:.1f}, x{:.2f} hits = {:.1f} per use
+{:.1f} per use x {:.3f}/s = {:.1f}
+Scorch (in place of Ignite)
+Afterwave: a second ring at {:g}+ Terra Charges, its Voltage worth {:.0f}% of one: x{:.2f}
+{:.4g} erosion hit DPS x {:.3f} stacks/hit x 60% x {:.3f} = {:.4g} DPS ({:.1f} active stacks)
+each stack lasts {:.3f} s, {:.0f}% chance and {:.3g} stacks a hit, {:.3g} hits a second{}
+, {} ticks worth x{:.3g}
+{}: +{:g} points every {:.3g} s combo, {:.0f}% of the combos ({:g} s cooldown)
+Spectral Slash's Mark
+{}: {:.0f}% x {:.4g} hit(s){} = {:.4g} per attack, {:.3f} s
+, {:.0f} points consumed
+Mirage: the Shadows attack alone {:.3f} times/s: x{:.3f} damage
+Big Stride: every cast a Steep Strike {:.0f}% of the fight
+Lunar Ring: {:.0f}% of Steep Strikes launch a circular attack too
+Rainfall: a volley of {}s every {:g} attacks
+{}: {:.0f}% weapon damage{}{}, {:.4g} DPS{}
+, x{:.3f} additional for this form
+Hyper Blast
+God's Boon: every {:.2f} s (cooldown {:.2f} s, Focus refills in {:.2f} s), {:g} stacks consumed, buffs up {:.0f}% of the time{}
+, {:.2f} copies on average
+{} Blessing spent by {:.0f}% of casts ({:.2f} stacks/s gained, {:.2f} wanted)
+Sacrificial Pawn
+{} Focus and Tenacity Blessing stacks consumed per cast ({:.0f}% of max refilled by {:g}% Cooldown Recovery Speed)
+Blessings, Divine Grace ({:g} Focus, {:g} Agility, {:g} Tenacity)
+Blessings, Divine Grace ({:g} stacks)
+Max Damage bonuses
+Max Damage: 
+Attack Speed bonuses (Rainfall)
+Movement Speed (Mobility Skills)
+Projectile Speed bonus as Projectile Damage
+Stab In The Back: +{:g}% additional damage on {:.0f}% of casts (Blur spent and regained)
+Blur: {:.0f} Rating on average, {} every {:g} s
+refreshed (lost and gained)
+Profane: up (the skill inflicts Wilt or Deterioration)
+Profane: up (always)
+Leap Attack's buff
+Valkyrie's Hymn
+{} ({:.1f} of {:g} stacks: {:g} gained a use, {:.2f} uses a second, {:g} s each)
+Chains of Enslavement
+governance stacks
+Damage increase per wave on Comets
+Comets: +{:g}% Hit Damage ({:g}% of +{:g}% damage increase per wave)
+{:g} of the Barrage waves hit the dummy (Config)
+Damage increase per wave
++{:g}% damage per Barrage wave after the first{}: x{:.3f} on an average wave
+, every wave as the last
+{:.3g} Barrage waves a cast, each a hit, {:.3g} s apart ({})
+Rapid Sweep: {:g} of {:g} stacks
+Thundercloud: {:.2f} hits/s at {:.2f} stacks (1 per stack, max at 9)
+Howling Gale: {:.2f} attacks/s (1.5 x Cast Speed bonuses)
+Chilling Spike: {:.0f} large blades at {:.0f}% each trip
+Focus Speed
+Wind Barrier
+Wind Barrier: +{:.3g}% chance to avoid damage at {:.3g} channeled stacks
+Thrill Barrier
+{}: +{:g} Charging Progress per second (enemies defeated)
+{}: +{:g} Charging Progress per second ({})
+ (Basic Scent Bottle)
+ (Special Scent Bottle)
+Pungent Stimulant Salt: {} prepared, +{:.1f}% additional Empower Effect ({:g}% of the Scent Bottle's +{:.1f}%, up to +{:g}%)
+Pungent Stimulant Salt: {} prepared, +{:.1f}% Curse Effect ({:g}% of the Scent Bottle's +{:.1f}%, up to +{:g}%)
+Eternal Sleep
+Condensed Frost
+Whimsy Signal (
+Whimsy Signal
+{:g}% of the Main-Hand Weapon's damage
+{:g}% of the Main-Hand Weapon's Critical Strike Rating
+{:+.4g}% {} (Critical Strikes only)
+Flat damage of other types in the hit: 
+inside the holy domain
+block ratio
+{:g}% of an Elite's Max Life at its first Desecration: worth {:.4g} DPS{}
+ (predicted only, never on the dummy)
+predicted only: the dummy's infinite life never gains a stack (Config "ill omen" counts it)
+laceration stacks
+Heat Up (Ceasefire): {:g} stacks, Blank Firing all the time (no ammo bonuses)
+Heat Up: {:g} shots build {:g} stacks in {:.2f} s, then {}{:.2f} s reload (drops the stacks); {}
+Burning Red (Blank Firing, +100% Heat Up Effect) {:g} s, 
+Blank Firing at max stacks until Overheated forces a reload, {:g} s, 
+Burning Red up {:.1f}% of the time
+Blank Firing {:.1f}% of the time
+Magic Shot: {} ammo a shot, reloading instantly; lasts {}, up {:.1f}% of the time ({:.0f}% chance on special ammo, {:g} s interval)
+Special Ammo: {:.1f}% of ammo, from {} slot(s){}
+, in order
+, at equal chance
+Happiest Reunion ({} Spirit Magi)
+Wicked Spirit (each casting)
+Full Bloom
+{} triggered while {} lasts ({:.0f}% of the time): {:.3g} a second, {:.3g} hits each{}
+, its buffs in full x{:.3f}
+{}: {:.3g} stacks held on average: {:+.3g}% ({})
+spirit magus growth
+Growth that comes and goes: {} states, {:.4g} DPS on average over the time{}
+ ({:.0f}% of it Reconjuring)
+{:g} Splits past {:g}
+Fission: {:.0f}% of uses split twice as much
+Payback: each projectile hits again on its return, {:g} hits a cast
+{:g} projectiles fired, {:g} hit the dummy{}
+ (Shotgun Effect, later ones at {:g}%)
+ (auto-aimed, all at full)
+ (no Shotgun Effect)
+Starfall: {:g} Comet hits a wave, a giant Comet (2 hits) every {:g} Charges: +{:.3f} hits' worth
+Surging Thunder: x{:.3f} on average over a storm's strikes
+Static Electricity: {:g}% chance of a still Sparkle, {:d} hits
+Lightning Lasso: {:g} bolts a cast, later ones x{:.2f}
+Rebound: {:g} Jumps, {:g} back at the dummy off the ground, x{:.2f} each
+Converge: the triggered casts explode {:g} times, {:.3g} explosions a cast on average
+the pummel and 
+Secondary Moonblades: {:.2f} a Moonblade ({:g}-{:g}{}), {:.2f} Moonblades a cast, each fork x{:.3f} a Moonblade hit: x{:.3f} hits' worth a cast ({:.2f} the Moonblades')
+, Very Lucky
+, Lucky
+Hound's Fangs: {}; a Massive Fang x{:.2f} a Small Fang{}: x{:.3f} hits' worth a cast, {:.2f} casts/s
+, Impale
+Mystic Mercury uptime
+{:.4g} Mana consumed a second over the cycle (Mystic Mercury{})
+, the skills' costs and % of current Mana: Utmost Devotion
+{} Infiltration (Mercury Baptism)
+Shadow Tracking Area: {:+.4g}% ({:+.4g}% from Skill Area{}, {:+.4g}% from its own bonuses), {:.4g} m around you
+Recourse: every {:g} hits a Shadow's hit deals +{:g}%: +{:.3f} hits' worth per cast
+{:g} Spacetime Illusion(s) casting {:.3g} a second each (x{:.3f} Cast Frequency{}), {:.3g} of your own: their casts x{:.3f} damage
+, unlimited
+Wind Wake
+Wind Wake: {:g} stacks, +{:g}% additional Critical Strike Rating
+{} cast every {:g} s for its effects: {:.3f} s each, the main skill keeps {:.1f}% of the time{}
+ (the main skill is not cast by hand)
+Spell Tangles cast every {:g} whole frames (1/30 s): {:.2f} casts a second at {:.2f} Cast Speed{}
+; next breakpoint {:.2f}
+Cooldown {:g} s ({:.3g} s after Cooldown Recovery Speed): {:.3g} casts a second{}
+, {} more at the start of a Cold Start
+Cooldown {:g} s ({:.3g} s after Cooldown Recovery Speed){}: {:.3g} casts a second
+, no casting action
+Violent Blast: {:.1f}% of casts crit and cast it again: {:.3g} casts a second
+{} used {:.3g} times a second (Full DPS)
+Eruptions spend full Spell Burst: {:.0f}% of {:.3g} a second, +{:g}% additional Hit Damage for {} ({:g} stacks)
+Turmoil: +{:.4g}% additional damage taken from this skill, up {:.0f}% of the time
+Prairie Fire: +{:g}% a stack, 0 to {:g} stacks along the burst's {:g} casts: x{:.3f} on average
+Dormant Entanglement ({:g} inactivated Tangles)
+Swamp Terra: {:.3g} moves per second{}, {:.3g} Shadow Shot hits in the last 4 s
+ (Still Water: never moves)
+shadow shot hits recently
+Swamp Terra movement
+Splatter: {:.3g} Shadow Shots per second, {:.3g}x the explosion each
+No Terra between casts
+{:g} max Terra Charge, one restored every {:.3g} s{}, cast every {:.3g} s: {:g} consumed per cast
+, Terra lasts {:.3g} s
+terra charges consumed
+Burst of Agony
+Burst of Agony: {:.3g} Affliction a tick, one tick a second
+Crimson Shades
+Hail Mary: {:.3g} casts a second, {:.3g} Batters each
+Erupts every {:.3g} s{}: {:.3g} per second
+, shortened by Cast Speed
+Winter's Bite
+Winter's Bite: {:g} Terra Charge consumed, +{:.2f}% additional Cold Damage taken
+Undersea Ballad: Skill Area as Tide Effect
+Spirit Magus Stage 5
+{} cast {:.3g} times a second{}
+: each troop resummoned every {:.3g} s ({:g} at a time)
+Mechanical Parts picked up in the last 4 s: {:.3g} (one up {:.0f}% of the time)
+mechanical parts picked up recently
+mechanical part recently uptime
+Self-Destruct: each troop explodes {:.3g} times a second ({:g} s to explode, {} cast {:.3g} times a second, {:g} at a time)
+{} buff ({}) up {:.0f}% of the time{}
+, Empower Skill Effect x{:.2f}
+{}: {:.3g} a second{}
+ (Whirlwind Tango: only the Ultimate)
+ (Soft Storm: every {:g} Enhanced uses)
+troop life lost
+{}: {:g}% of Base Damage, {:.4g} a hit with crit ({:.1f}% crit, x{:.2f}), {:.3g} hits a use{}
+, x{:.3f} after Blitz Strike
+{}: {:.0f}% {} Damage
+incisive uptime
+Vendetta: cast every {:.2f} s, taking {:.3f} s, triggers the main skill {:.3g} times a second ({:.2f} a Vendetta, x{:.3f} damage from excess crit); your own casts {:.3g} a second ({:.1f}% of the time)
+% additional Max Energy Shield
+% Attack and Spell Block Chance
+{:+g}% Life Regain and Energy Shield Regain
+ stacks, near Magic or Rare monsters
+damage taken
+ when at 
+Only on a build that is at 
+ by itself, from what it seals
+ when not at Full 
+Only on a build that is never at Full 
+, from what it seals
+{:+g}% additional {}damage{}
+, only on a build that is at 
+ stacks, after that many Elites defeated
+Always Numbed at 10 stacks: 
+ additional Lightning Damage taken
+, and 
+Always Slowed at {:g} stacks: 
+ Attack, Cast and Movement Speed
+, and {:+g}% Movement Speed
+Always Cursed: 
+ for each
+% additional damage
+. Your own lines make it {:g} times as strong
+. This build is immune to one of the two
+. Another affix here makes it {:g} times as strong
+. Another affix here already keeps you 
+Another affix keeps you 
+Only while 
+, and no affix here keeps this build so
+% monster 
+ resistance penetration
+% additional damage taken when having at least 1 crowd control types
+Only on a build that puts a control effect on enemies (Slow, Weaken, Frostbite ...)
+% additional duration of Damage Over Time on enemies
+Monsters give you Unlucky Evasion
+Cursed enemies 
+% additional damage taken
+ enemy Critical Strike Rating
+% additional attack damage beyond 
+Only for attacks, with the Config's distance to the enemy over 
+ monster damage to 
+Only on a build whose main skill deals 
+damage cap: {:.4g} DPS lowered to {:.4g} (3T per 6 frames)
+Hunting Instinct
+On Critical Strike for {:g} s: a crit lands within it {:.0f}% of the time ({:.1f}% crit, {:.2f} hits/s)
+Command and Overload through the fight: x{:.4f} on the build at their averages ({} calculations)
+{} cast by hand all the time: {:.3g} casts a second, {:.4g} DPS (added)
+Burst is triggered by {} ({:.3g} hits a second while Berserk)
+Berserk: up {:.1f}% of the time ({}; build-up {:.2f} s at {:.3g} Rage a second)
+The Combo Finisher can burst
+Combo Finisher Amplification
+The Combo Finisher bursts: every {:g} Finisher(s), {:g} casts by Spell Burst at x{:.3f}; a combo every {:.3f} s ({:.3f} s recharge)
+, {:g} points consumed
+{}: no strikes ({:.3g} Focus Pts a second)
+{}: Transcendence up {:.0f}% ({:g} s per {:g} Pts spent), {:.3g} strikes a second in it ({:.0f}% come again)
+it cannot support 
+it only supports 
+it supports 
+the game does not allow it on 

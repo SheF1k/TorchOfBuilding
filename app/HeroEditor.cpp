@@ -1191,7 +1191,7 @@ void HeroEditor::refreshPicks() {
         }
         options.removeDuplicates();
         picksB_[i]->clear();
-        picksB_[i]->addItem("(None)", QString());
+        picksB_[i]->addItem("(None)", QString());   // never shown: a hidden list
         for (const QString& o : optionsB) picksB_[i]->addItem(o, o);
         picksB_[i]->setVisible(!optionsB.isEmpty());
         const QString currentB = qs(second[i].is_string() ? second[i].get<std::string>() : "");
@@ -1199,7 +1199,7 @@ void HeroEditor::refreshPicks() {
         if (indexB < 0 && !currentB.isEmpty()) second[i] = "";
         picksB_[i]->setCurrentIndex(std::max(0, indexB));
         picks_[i]->clear();
-        picks_[i]->addItem("(None)", QString());
+        picks_[i]->addItem("(None)", QString());   // never shown: a hidden list
         for (const QString& o : options) picks_[i]->addItem(o, o);
         const QString current = qs(picks[i].is_string() ? picks[i].get<std::string>() : "");
         int index = picks_[i]->findData(current);
@@ -1322,9 +1322,9 @@ void HeroEditor::showMemory(int i) {
             for (int r = 0; r < 2; ++r) {
                 rows[r].family->clear();
                 if (r < static_cast<int>(saved.size())) {
-                    rows[r].family->addItem("Saved", qs(saved[r].value("family", "")));
+                    rows[r].family->addItem("Saved", qs(saved[r].value("family", "")));   // never shown: a hidden list
                     rows[r].tier->clear();
-                    rows[r].tier->addItem("Saved", qs(saved[r].value("tier", "")));
+                    rows[r].tier->addItem("Saved", qs(saved[r].value("tier", "")));   // never shown: a hidden list
                 }
             }
         }
@@ -1381,7 +1381,7 @@ void HeroEditor::refreshAffixRows(int i) {
             const QString currentTier = row.tier->currentData().toString();
             const QString otherFamily = rows[1 - r].family->currentData().toString();
             row.family->clear();
-            row.family->addItem("(Empty)", QString());
+            row.family->addItem("(Empty)", QString());   // never shown: a hidden list
             std::set<QString> seen;
             for (const auto& a : rowsData) {
                 const int tier = std::atoi(a.value("tier", "9").c_str());

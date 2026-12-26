@@ -3,7 +3,8 @@
 #                                   -Tests "<regex>" runs only those (each test in its own process, by name)
 #                                   (Release in build\msvc, the app's tree; Debug in build\engine, with Qt off)
 #   tools\check.ps1 -Full           once per merge into main: also the Debug test suite, the app (Release) and the Crafter
-#                                   self-check, and lowers tools\function_budget.txt where a listed function shrank
+#                                   self-check, looks for texts with no translation (tools\translations.py), and
+#                                   lowers tools\function_budget.txt where a listed function shrank
 # Run from anywhere; it sets up the MSVC environment itself (once, cached in build\vcvars-env.json) and configures the
 # build folders of a new worktree. Steps that do not wait for each other run at the same time (Together), all of it
 # below normal priority, so the machine stays usable meanwhile.
@@ -141,7 +142,10 @@ if ($Full) {
     $crafter = @($groups | ForEach-Object { @{ name = "Crafter self-check: $($_ -join ', ')"; command = "$selftest $($_ -join ' ')"; needs = $build; env = $qt } })
     $crafter += @{ name = "Crafter self-check: the other areas"; command = "$selftest --but $(($groups | ForEach-Object { $_ }) -join ' ')"; needs = $build; env = $qt }
     # Debug stays in the engine-only tree (Qt off): every -Full also proves the engine builds without Qt.
-    Together (@(@{ name = "Debug build (no Qt) and tests"; command = "cmake --build --preset engine-debug && ctest --preset engine-debug" }) + $crafter)
+    # Texts with no Chinese or Russian: here and not in the quick check, so they are translated once, when a feature is
+    # done, and not each time its wording changes on the way (owner, 2026-12-26).
+    Together (@(@{ name = "Debug build (no Qt) and tests"; command = "cmake --build --preset engine-debug && ctest --preset engine-debug" },
+                @{ name = "translations"; command = "python tools\translations.py"; show = $true }) + $crafter)
 }
 
 $total = [int]((Get-Date) - $started).TotalSeconds

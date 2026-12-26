@@ -2614,7 +2614,7 @@ void CraftDialog::loadCraft(const nlohmann::json& c) {
         const auto& saved = c.value(key, nlohmann::json::array());
         for (std::size_t i = 0; i < saved.size() && i < rows->size(); ++i) {
             AffixRow& row = (*rows)[i];
-            row.family->addItem("saved", saved[i].value("family", 0LL));   // placeholder so the refresh keeps it
+            row.family->addItem("saved", saved[i].value("family", 0LL));   // never shown: a placeholder so the refresh keeps it
             row.family->setCurrentIndex(row.family->count() - 1);
         }
     }

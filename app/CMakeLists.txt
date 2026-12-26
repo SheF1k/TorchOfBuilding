@@ -267,7 +267,7 @@ if(Qt6LinguistTools_FOUND)
     # No guesses: lupdate would give a new text the words another window has for the same English one ("Active", 2026-12-26).
     # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
     add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none -disable-heuristic sametext -disable-heuristic similartext
-        SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
+        Keywords.cpp SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
         CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
         MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
         DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp

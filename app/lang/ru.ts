@@ -8560,6 +8560,13 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>Keywords</name>
+    <message>
+        <source>Hold Ctrl to point at the underlined words</source>
+        <translation type="unfinished">Удерживайте Ctrl, чтобы навести курсор на подчеркнутые слова</translation>
+    </message>
+</context>
+<context>
     <name>LoadoutBar</name>
     <message>
         <source>Build Loadouts</source>

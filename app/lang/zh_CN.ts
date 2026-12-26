@@ -8560,6 +8560,13 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
 </context>
 <context>
+    <name>Keywords</name>
+    <message>
+        <source>Hold Ctrl to point at the underlined words</source>
+        <translation type="unfinished">按住 Ctrl 可指向带下划线的词语</translation>
+    </message>
+</context>
+<context>
     <name>LoadoutBar</name>
     <message>
         <source>Build Loadouts</source>

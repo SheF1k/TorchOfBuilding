@@ -2378,7 +2378,7 @@ void TalentEditor::refreshRow(int r) {
     const bool wasUpdating = updating_;
     updating_ = true;
     row.board->clear();
-    row.board->addItem("(None)", QString());
+    row.board->addItem("(None)", QString());   // never shown: a hidden list
     for (const auto& b : boards_) {
         const std::string s = b.value("slug", "");
         bool allowed = false;
