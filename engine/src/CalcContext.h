@@ -134,7 +134,10 @@ struct CalcContext {
     void burstCasts();
     double otherUses();
     double waveBurstFor(std::string part);
+    double burstNatural = 0.0;   // s to a full charge without the main skill's own charge-on-cast rolls
     std::pair<double, double> burstTiming(double extraMore);
+    int castsTogether = 1;   // Spacetime Illusions that cast at the same moment
+    double burstSlots(double casts, int first);
 
     // --- Escapist.cpp ---------------------------------------------------------------------------------------
     bool throwsBombs{};
@@ -340,6 +343,7 @@ struct CalcContext {
     double bardSongTicks();
     void bardSong(double speed);
     void triggeredCasts();
+    double usedShare(double casts);
     double triggeredMainCasts(bool note);   // the main skill's triggered casts a second (attackRate adds them too)
     void attackSpeedFalloff();
     bool attackSpeedFallsOff();   // Gale Slash's Mobility falloff

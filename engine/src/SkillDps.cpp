@@ -182,6 +182,7 @@ SkillDpsResult calc::CalcContext::run() {
     recentRamps(out);   // Context.cpp
     heldTraitStats(out);   // HeroTraits.cpp
     ammoBonuses(out);   // Speed.cpp
+    out.usedShare = usedShare(out.castsPerSecond);   // Speed.cpp
     out.defences.troopOverload = overloadShare;
     if (!out.sheet.empty()) manaRecoverySheet(out);   // Sheet.cpp
     return out;
@@ -1703,7 +1704,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     bool ranged = rangedRage > 0.0 && (build.main.tags & bit(SkillTag::Ranged));   // the skill the Rage comes from
     auto rageFrom = [&](const BuildState& s, const SkillDpsResult& res) {
         // Starfall Wasteland: "Generates 15 Rage when using a Ranged Skill".
-        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond;
+        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond * res.usedShare;
         if (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack))) return 0.0;
         double perUse = db.sum(ModType::Base, {"RagePerMeleeUse"}, character);
         if (s.main.tags & bit(SkillTag::Channeled))
@@ -1915,7 +1916,10 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
                        : uptime <= 0.0 ? buildingPass
                                        : mixResults({{uptime, 1.0, &playerBerserk}, {1.0 - uptime, 1.0, &buildingPass}});
     for (Defences::Loss& l : r.defences.losses)   // your own uses over the build-up and Berserk
-        if (l.need == "Cast") l.every = r.castsPerSecond > 0.0 ? 1.0 / r.castsPerSecond : 0.0;
+        if (l.need == "Cast" || l.need == "Use") {
+            const double uses = r.castsPerSecond * (l.need == "Use" ? r.usedShare : 1.0);
+            l.every = uses > 0.0 ? 1.0 / uses : 0.0;
+        }
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
         r.burstCritCooldown = inBerserk.burstCritCooldown;

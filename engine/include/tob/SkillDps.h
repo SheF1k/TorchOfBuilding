@@ -219,6 +219,7 @@ struct SkillDpsResult {
     double uncappedDps = 0.0;       // dps before the game's damage cap (equal unless Config "damage cap" lowers dps)
     double averageHit = 0.0;        // one projectile, after every factor
     double castsPerSecond = 0.0;
+    double usedShare = 1.0;   // of those, the casts you use yourself, not triggered ones ("when using a skill")
     double atMaxPartHitsPerSecond = 0.0;   // a Beam's at-max part (Fire Explosion, Icy Blade): its hits a second
     double shadowHitsPerSecond = 0.0;   // Shadows' hits a second (Thunder Spike: Numb's chance rolls on them)
     double magusEnhancedPerSecond = 0.0;   // a Spirit Magus' Enhanced Skill uses a second (each Magus)

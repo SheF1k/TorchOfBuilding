@@ -1139,7 +1139,7 @@ TOB_NOINLINE void addDesecrationAndRatingRules(std::vector<Rule>& r) {
                          if (m[0].str().find("and energy shield") != std::string::npos) {   // the defences' (Defence.cpp setLosses)
                              Mod shield = mod;
                              shield.stat = "PoolLoss";
-                             shield.group = perSecond ? "shield|current|Time|1" : "shield|current|Cast|0";
+                             shield.group = perSecond ? "shield|current|Time|1" : "shield|current|Use|0";
                              out.push_back(std::move(shield));
                          }
                          out.push_back(std::move(mod));

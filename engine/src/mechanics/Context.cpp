@@ -424,6 +424,8 @@ void CalcContext::skillCosts() {
         if (m.stat == "LifeConsumedPerCast") consumedPerCast += m.value;
         else if (m.stat == "LifeConsumedPerSecond") lifePerSecond += m.value;
     }
+    // "When you use Attack Skills": a share of the casts, so averaged over them all.
+    if (consumedPerCast > 0.0) consumedPerCast *= usedShare(cfg.varOr("casts per second", r.castsPerSecond));
     r.lifeCostPerCast = lifeCost;
     r.lifeConsumedPerCast = consumedPerCast;
     r.lifeConsumedPerSecond = lifePerSecond;

@@ -2,6 +2,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 
 namespace tob::calc {
 
@@ -86,7 +87,7 @@ double CalcContext::sentryFrequency(const EvalContext& c, double speedInc, doubl
 // a hit's average damage.
 TOB_NOINLINE double CalcContext::sentryDemolisher(double castRate) {
     const double every = base("SentryDemolisherInterval");
-    if (!sentry || every <= 0.0 || castRate <= 0.0) return 1.0;
+    if (!sentry || every <= 0.0 || castRate <= 0.0 || !skillUsed(s)) return 1.0;   // triggered Sentries are not used
     const double restore = every / demolisherSpeed();
     const double placements = !s.sentry.weaponSpeed && r.sentryPlacementsPerSecond > 0.0 ? r.sentryPlacementsPerSecond : castRate;
     const double share = std::min(1.0, std::min(placements, 1.0 / restore) / castRate);

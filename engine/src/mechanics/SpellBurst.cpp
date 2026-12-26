@@ -2,18 +2,21 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 
 namespace tob::calc {
 
 // The other skills' uses a second (owner, 2026-11-03): the casts of the skills ticked for Full DPS, each worked out
 // as the main skill. ASSUMED: a skill is used once per cast. Only builds with "chance to gain Spell Burst Charge when
-// using a skill" have them (BuildState::otherSkillUses).
+// using a skill" have them (BuildState::otherSkillUses). A skill an Activation Medium triggers is not "used" (owner,
+// 2026-12-26: Surging Inspiration gives nothing on Burst Activation's casts; "triggers the supported skill").
 double CalcContext::otherUses() {
     if (!otherUsesCache) {
         otherUsesCache = 0.0;
         for (const auto& other : build.otherSkillUses) {
+            if (!skillUsed(other->main)) continue;
             const SkillDpsResult o = calculateMainSkillDps(*other);
-            *otherUsesCache += o.castsPerSecond;
+            *otherUsesCache += o.castsPerSecond * o.usedShare;
             r.breakdown.add("Spell Burst", std::format("{} used {:.3g} times a second (Full DPS)", other->main.name, o.castsPerSecond));
         }
     }
@@ -41,7 +44,7 @@ void CalcContext::waveBursts() {
         const double stacks = std::floor(base("MaxSpellBurst"));
         const double recharge = kSpellBurstRechargeSeconds / ((1.0 + db.sum(ModType::Increased, {"SpellBurstChargeSpeed"}, ctx) / 100.0) *
                                                               db.more({"SpellBurstChargeSpeed"}, ctx));
-        const double uses = terraCastRate + otherUses();
+        const double uses = (skillUsed(s) ? terraCastRate : 0.0) + otherUses();
         const double fills = stacks >= 1.0 ? (stacks / recharge + base("SpellBurstChargeOnCast") * uses) / stacks : 0.0;
         const double share = std::min(1.0, fills / r.castsPerSecond);
         waveBurst = 1.0 + share * m.value * stacks / 100.0;
@@ -87,6 +90,88 @@ void CalcContext::spellBurst() {
              base("MaxSpellBurst") >= 1.0 && r.castsPerSecond > 0.0;
 }
 
+namespace {
+
+// "+50% chance to immediately gain 2 stack(s) of Spell Burst Charge when using a skill. Interval: 0.03s": the charges its
+// rolls have brought since the last burst, as chances. The interval starts on a proc (owner, 2026-12-26): of casts made at the
+// same moment each gets its try until one procs.
+struct ChargeRolls {
+    struct Line {
+        double chance;
+        std::size_t stacks;
+        std::vector<double> open, procced;   // [c]: c charges (the last entry: full), by whether it procced this moment
+    };
+    std::vector<Line> lines;
+    std::size_t full;
+
+    ChargeRolls(const ModDB& db, const EvalContext& ctx, double charges) : full(static_cast<std::size_t>(charges)) {
+        for (const auto& c : db.contributions(ModType::Base, {"SpellBurstChargeOnCast"}, ctx)) {
+            const double stacks = std::max(1.0, std::atof(c.mod->group.c_str()));
+            Line line{std::clamp(c.value / stacks, 0.0, 1.0), static_cast<std::size_t>(stacks), std::vector<double>(full + 1, 0.0),
+                      std::vector<double>(full + 1, 0.0)};
+            line.open[0] = 1.0;
+            lines.push_back(std::move(line));
+        }
+    }
+    void roll(bool newMoment = true) {
+        for (Line& l : lines) {
+            std::vector<double> open(full + 1, 0.0), procced(full + 1, 0.0);
+            for (std::size_t c = 0; c <= full; ++c) {
+                if (newMoment) l.open[c] += l.procced[c];
+                else procced[c] += l.procced[c];
+                open[c] += l.open[c] * (1.0 - l.chance);
+                procced[std::min(full, c + l.stacks)] += l.open[c] * l.chance;
+            }
+            l.open = std::move(open);
+            l.procced = std::move(procced);
+        }
+    }
+    // [c]: the chance to hold c charges from every line together, the last entry full.
+    std::vector<double> held() const {
+        std::vector<double> out(full + 1, 0.0);
+        out[0] = 1.0;
+        for (const Line& l : lines) {
+            std::vector<double> next(full + 1, 0.0);
+            for (std::size_t a = 0; a <= full; ++a)
+                for (std::size_t c = 0; c <= full; ++c) next[std::min(full, a + c)] += out[a] * (l.open[c] + l.procced[c]);
+            out = std::move(next);
+        }
+        return out;
+    }
+    // Charges a cast brings on average, `together` casts at a moment sharing the interval.
+    double perCast(int together) const {
+        double sum = 0.0;
+        for (const Line& l : lines) sum += static_cast<double>(l.stacks) * (1.0 - std::pow(1.0 - l.chance, together)) / together;
+        return sum;
+    }
+};
+
+} // namespace
+
+// Cast times from one burst to the next, on average: the first cast, from the `first`-th on, that finds Spell Burst full.
+// Every cast of the burst rolls for charge, the activating one too, after the charges are spent (owner's clip,
+// 2026-12-26: with 2 Max Spell Burst and a 50% chance of 2, 21 of 24 bursts refilled on one of their 3 casts), and so
+// does each cast after it. A burst's casts are 0.15 s or more apart, past the interval. The recharge adds whole charges (the
+// counter in the clip). Triggered casts never roll (otherUses).
+double CalcContext::burstSlots(double casts, int first) {
+    const double perSlot = burstCharges / burstNatural / casts;   // charges the recharge gives in a cast time
+    if (!skillUsed(s) || base("SpellBurstChargeOnCast") <= 0.0) return std::max<double>(first, std::ceil(burstNatural * casts - 1e-9));
+    ChargeRolls rolls(db, ctx, burstCharges);
+    for (int i = 0; i <= static_cast<int>(burstCharges); ++i) rolls.roll();
+    double slots = first;
+    for (int k = first; k < 100000; ++k) {
+        const double charged = std::floor(perSlot * k + 1e-9);
+        const std::vector<double> held = rolls.held();
+        double waiting = 0.0;   // the chance that this cast still finds it short
+        for (std::size_t c = 0; c < held.size(); ++c)
+            if (static_cast<double>(c) + charged < burstCharges) waiting += held[c];
+        if (waiting < 1e-9) break;
+        slots += waiting;
+        rolls.roll(k % castsTogether == 0);   // Illusions' casts come in pairs, the burst's first cast in the first pair
+    }
+    return slots;
+}
+
 // The recharge and the casts a second, with `extraMore` on Spell Burst Charge Speed (Hyper-Resonance while it is
 // being worked out).
 TOB_NOINLINE std::pair<double, double> CalcContext::burstTiming(double extraMore) {
@@ -116,31 +201,34 @@ TOB_NOINLINE std::pair<double, double> CalcContext::burstTiming(double extraMore
                                                    attackShare * characterAttackInc, chargeMore, castMore, recharge));
     double casts = r.castsPerSecond;
     // "+50% chance to immediately gain 1 stack(s) of Spell Burst Charge when using a skill" adds charge on top of
-    // the recharge (owner, 2026-10-30). ASSUMED: every cast rolls it, and charge comes in evenly: the stacks fill
-    // at max / recharge + chance x stacks x casts a second.
+    // the recharge (owner, 2026-10-30), rolled by every cast, a burst's own included (burstSlots). The other Full DPS
+    // skills' casts roll it too (owner, 2026-11-03). ASSUMED: theirs come in evenly.
     const double perCast = base("SpellBurstChargeOnCast");
+    if (perCast > 0.0) recharge = burstCharges / (burstCharges / recharge + perCast * otherUses());
+    burstNatural = recharge;
     if (s.triggerCanBurst) {
         // Activation Medium: Burst Activation (owner, 2026-10-30): the skill is only cast when Spell Burst is full,
         // and that cast bursts, so it casts Max Spell Burst + 1 times per recharge and Cast Speed does not count.
         // ASSUMED: the triggered cast is one of the burst casts (as by hand), the attempt always bursts on a dummy,
-        // and charge on cast rolls once per trigger: N charges a trigger = N / recharge + chance x stacks x triggers. The
-        // other Full DPS skills' casts roll it too, as by hand below (owner, 2026-12-10: Path of Flames is cast beside
-        // Nether King's Divinity, which works as Burst Activation, to fill Spell Burst faster).
-        // When that alone would refill it, the rate is unknown and the plain recharge stands.
+        // Its casts are triggered, not used, so they never roll charge on cast (owner, 2026-12-26). The other Full DPS
+        // skills' hand casts do (owner, 2026-12-10: Path of Flames is cast beside Nether King's Divinity, which works as
+        // Burst Activation, to fill Spell Burst faster).
         // The charge in whole frames of 1/30 s: the owner's Ice Lances clip (2026-12-08, a 1.32 s charge) triggers every 40
         // frames, steady, and rounds up: with a 1.74 s charge (52.2 frames) and 4 Max Spell Burst, every 53 frames (the
         // 2026-12-08 20:25 clip; rounding to nearest would give 52). Serpent Beam with Torrent comes 2 frames later each
         // time (spellCombo in SkillDps.cpp).
         constexpr double kFrame = 1.0 / 30.0;
-        const double burstSize = burstCharges;
-        const double filled = burstSize / recharge + (perCast > 0.0 ? perCast * otherUses() : 0.0);   // charges a second
-        const double triggers = perCast < burstSize ? filled / (burstSize - perCast) : filled / burstSize;
-        recharge = std::ceil(1.0 / triggers / kFrame - 1e-6) * kFrame;
+        recharge = std::ceil(recharge / kFrame - 1e-6) * kFrame;
         casts = 1.0 / recharge;
-    } else if (perCast > 0.0) {
-        // The other Full DPS skills' casts roll it too (owner, 2026-11-03).
-        const double uses = r.castsPerSecond + otherUses();
-        recharge = burstCharges / (burstCharges / recharge + perCast * uses);
+    } else if (perCast > 0.0 && skillUsed(s)) {
+        // The average time to a full charge, for what is shown and what does not wait for casts of this skill
+        // (burstSlots places the bursts), after the burst's own casts have rolled.
+        ChargeRolls rolls(db, ctx, burstCharges);
+        for (int i = 0; i <= static_cast<int>(burstCharges); ++i) rolls.roll();
+        const std::vector<double> held = rolls.held();
+        double left = 0.0;
+        for (std::size_t c = 0; c < held.size(); ++c) left += held[c] * (burstCharges - static_cast<double>(c));
+        recharge = std::max(1.0 / 30.0, left / (burstCharges / recharge + rolls.perCast(castsTogether) * r.castsPerSecond));
     }
     return std::pair{recharge, casts};
 }
@@ -185,22 +273,23 @@ void CalcContext::spellBurstTiming() {
     r.spellBurstRecharge = recharge;
     if (s.autoCast) {
         r.castsPerSecond = casts;
-        castsPerBurst = std::max(1.0, std::ceil(burstRecharge * r.castsPerSecond - 1e-9));
+        castsPerBurst = s.triggerCanBurst ? 1.0 : burstSlots(casts, 1);
         r.spellBurstsPerSecond = r.castsPerSecond / castsPerBurst;
         return;
     }
     // Lightning Storm: Raging Storm: the cooldown leaves time for the burst, so no cast is lost to it: a burst puts its storms down at
     // once for one cooldown (owner's test, 2026-12-26: 2 Max Spell Burst, 3 storms).
     if (waitsForCooldown) {
-        castsPerBurst = std::max(1.0, std::ceil(burstRecharge * casts - 1e-9));
+        castsPerBurst = burstSlots(casts, 1);
         r.spellBurstsPerSecond = casts / castsPerBurst;
         return;
     }
     // By hand a burst takes two cast times, whatever Max Spell Burst (owner's Ice Lances clips, 2026-12-08: at 2.09
     // casts a second the next cast comes 57 frames after a burst's first, with 2 and with 4 Max Spell Burst; a cast
     // pressed during a burst does nothing). Charging starts at the burst's first cast, so a burst every
-    // max(2, ceil(recharge / cast time)) cast times, one of them lost: the casts you make are one fewer.
-    const double slots = std::max(2.0, std::ceil(burstRecharge * casts - 1e-9));
+    // max(2, ceil(recharge / cast time)) cast times, one of them lost: the casts you make are one fewer. Charge on cast
+    // makes that an average (burstSlots).
+    const double slots = burstSlots(casts, 2);
     r.castsPerSecond = casts * (slots - 1.0) / slots;
     castsPerBurst = slots - 1.0;
     r.spellBurstsPerSecond = casts / slots;

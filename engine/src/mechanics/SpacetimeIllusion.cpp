@@ -36,6 +36,8 @@ void CalcContext::spacetimeIllusion() {
     const double own = flagSet("CannotCastMainSkill") ? 0.0 : r.castsPerSecond;
     const double illusionCasts = illusions * each;
     r.castsPerSecond = std::min(kMaxActionsPerSecond, own + illusionCasts);
+    // Two Illusions and no casts of your own come at the same moment (a player's dummy runs; owner, 2026-12-26).
+    if (own <= 0.0) castsTogether = std::max(1, static_cast<int>(std::floor(illusions)));
     illusionWeight = own + illusionCasts > 0.0 ? (own + illusionCasts * illusionMore) / (own + illusionCasts) : 1.0;
     traitStat(r, "Spacetime Illusions", std::format("{:g}", illusions));
     traitStat(r, "Illusion casts a second", std::format("{:.3g}", illusionCasts),

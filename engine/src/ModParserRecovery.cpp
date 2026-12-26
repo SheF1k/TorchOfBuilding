@@ -30,7 +30,7 @@ constexpr Trigger kTriggers[] = {
     {"per second while the skill lasts", "Time"},   // the follower's Life Tonic, at its share of the time
     {"when casting this skill if you are at low life", "Low"},   // its other line. ASSUMED: it is cast as you get there
     {"when not at full life", "Time"},
-    {"when using skills", "Cast"},
+    {"when using skills", "Use"},
     {"when casting a spell skill", "Spell"},
     {"on attack critical strike", "Crit"},
     {"when a sentry lands a critical strike", "SentryCrit"},

@@ -2,6 +2,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
 
@@ -44,7 +45,7 @@ CalcContext::ManaRates CalcContext::manaRates(const Defences& d, double uses, do
         if (!onHit && !onUse && m.stat != "ManaRestoreOnSpellUsePct") continue;
         if (!db.applies(m, character) || (!onHit && !onUse && !spellSkill)) continue;
         const double rate = onHit ? cfg.varOr("eligible mana restoration hits per second", hits)
-                                  : cfg.varOr("eligible mana restoration uses per second", uses);
+                                  : cfg.varOr("eligible mana restoration uses per second", onUse && !skillUsed(s) ? 0.0 : uses);
         const double amount = db.effectiveValue(m, character) * std::clamp(rate, 0.0, 1.0 / std::stod(m.group));
         (onHit || onUse ? out.restoreFlat : out.restorePct) += amount;
     }

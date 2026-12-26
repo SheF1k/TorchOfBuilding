@@ -2948,11 +2948,12 @@ TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage
 TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile Skills, which give Rage") {
     GameData data = seethingSilhouetteData();
     data.skills["Test Strike"]["tags"] = {"Attack", "Ranged", "Projectile", "Physical"};
-    auto rehan = [&](std::vector<std::string> lines, bool always) {
+    auto rehan = [&](std::vector<std::string> lines, bool always, const char* medium = nullptr) {
         nlohmann::json build = attackBuild(false, false);
         build["traits"] = {{"tree", "Seething_Silhouette"},
                            {"nodes", {{{"name", "Seething Silhouette"}, {"level", 1}}, {{"name", "Fury's Onslaught"}, {"level", 1}}}}};
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (medium) build["skills"]["active"][0]["supports"] = {{{"name", medium}}};
         if (always) build["config"]["flags"] = {"always berserk"};
         return calculateMainSkillDps(loadBuild(data, build));
     };
@@ -2981,4 +2982,7 @@ TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile
     // Without Rage from Ranged uses there is no Berserk.
     CHECK(rehan({uses}, false).seethingSpiritDps == Approx(0.0));
     CHECK(rehan({uses, rage}, false).seethingSpiritDps > 0.0);
+    // A triggered skill is not used (owner, 2026-12-26).
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Rhythm").seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Motionless").seethingSpiritDps > 0.0);
 }

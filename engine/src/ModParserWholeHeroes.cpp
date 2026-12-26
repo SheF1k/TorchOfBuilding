@@ -522,11 +522,14 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Charge on each cast, on top of the recharge: chance x stacks (SkillDps).
-    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to immediately gain (\d+) stacks? of spell burst charge when using a skill$)"),
+    // Charge on each cast, on top of the recharge: chance x stacks, group: the stacks (SpellBurst.cpp).
+    // Youga's revival affix Fifth Cosmic Velocity leaves "when using a skill" out in English; tlidb's Chinese line has it
+    // ("when using a skill, 100% chance ..."), so it is the same line.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to immediately gain (\d+) stacks? of spell burst charge(?: when using a skill)?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("SpellBurstChargeOnCast", ModType::Base,
                                             std::stod(m[1].str()) / 100.0 * std::stod(m[2].str())));
+                         out.back().group = m[2].str();
                          return true;
                      }});
     // ASSUMED: an odd Max Spell Burst rounds down (owner unsure, 2026-10-30).

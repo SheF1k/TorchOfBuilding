@@ -2,6 +2,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "SkillUse.h"
 
 namespace tob::calc {
 
@@ -344,6 +345,15 @@ double CalcContext::triggeredMainCasts(bool note) {
                                                  gains, extra));
     }
     return triggered;
+}
+
+// Of `casts` a second, the share you use yourself (SkillUse.h): none of a triggered skill's, not the main skill's triggers
+// beside your own, and for Sentries your casts that place them.
+double CalcContext::usedShare(double casts) {
+    if (!skillUsed(s)) return 0.0;
+    if (casts <= 0.0) return 1.0;
+    if (sentry) return r.sentryPlacementsPerSecond > 0.0 ? r.sentryPlacementsPerSecond / casts : 1.0;
+    return std::clamp(1.0 - triggeredMainCasts(false) / casts, 0.0, 1.0);
 }
 
 void CalcContext::triggeredCasts() {
