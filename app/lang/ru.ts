@@ -11672,8 +11672,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Follower, Skills, Gear and Config tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Последователь», «Навыки», «Снаряжение» и «Конфигурация», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>Every tab and window is translated. A game line tlidb has no translation of, such as a Netherrealm map&apos;s affixes, stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Переведены все вкладки и окна. Строки игры, перевода которых нет на tlidb, например аффиксы карт Преисподней, остаются на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>

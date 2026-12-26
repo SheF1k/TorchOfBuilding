@@ -116,6 +116,16 @@ add_library(tob_app_ui STATIC
     NetherrealmPage.cpp
     UpgradesPage.h
     UpgradesPage.cpp
+    EngineWords.h
+    EngineWordTables.h
+    EngineWords.cpp
+    EngineWordsSheet.cpp
+    EngineWordsCalcs.cpp
+    EngineWordsUpgrades.cpp
+    EngineWordsDummy.cpp
+    EngineWordsNetherrealm.cpp
+    TraitWords.h
+    TraitWords.cpp
     ShareCode.h
     ShareCode.cpp
     ShareIds.h
@@ -151,16 +161,6 @@ add_library(tob_app_main OBJECT
     PositionBox.cpp
     DefenceGlance.h
     DefenceGlance.cpp
-    EngineWords.h
-    EngineWordTables.h
-    EngineWords.cpp
-    EngineWordsSheet.cpp
-    EngineWordsCalcs.cpp
-    EngineWordsUpgrades.cpp
-    EngineWordsDummy.cpp
-    EngineWordsNetherrealm.cpp
-    TraitWords.h
-    TraitWords.cpp
     DummyPage.h
     DummyPage.cpp
     SummaryPage.h
