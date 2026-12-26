@@ -1978,6 +1978,10 @@
         <translation type="unfinished">该技能召唤物的技能范围</translation>
     </message>
     <message>
+        <source>Skill area buff stacks</source>
+        <translation type="unfinished">技能范围增益层数</translation>
+    </message>
+    <message>
         <source>Skill buff stacks</source>
         <translation type="unfinished">技能增益层数</translation>
     </message>
