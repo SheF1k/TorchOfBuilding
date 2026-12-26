@@ -38,6 +38,7 @@ QString line(const QString& english);
 QString text(const QString& english);   // lines or names, of several parts too ("a | b", or under each other)
 QString name(const QString& english);   // an item, gear type, talent or body part
 QString skill(const QString& english);  // a skill, its tag or stat: some share their English name with an item
+QString skillPart(const QString& english);   // what a skill's card calls by a name of its own: "Afterwave" of "Voltaic Ripple: Afterwave"
 
 // A line without its numbers ("+# Max Life"), and those numbers; languages.py's key() makes the same.
 QString key(const QString& line, QStringList* numbers = nullptr);

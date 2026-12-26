@@ -6,7 +6,7 @@
 # starts writes the report), exit (closing while the Config tab's passes run, issue #3), language
 # (Simplified Chinese: the menus and their windows, Settings, the Main panel, the Gear and Skills tabs, the New item window
 # and the Crafter), language_tabs (the Hero, Talents, Slates, Pactspirits, Follower and Config tabs), language_results
-# (the Notes tab), language_ru, language_ru_tabs and language_ru_results (the same in Russian) and
+# (the Summary tab and the results beside the build), language_ru, language_ru_tabs and language_ru_results (the same in Russian) and
 # themeswitch (every theme and App style, ~20 s; only when named, after a change to a theme).
 # It uses tob_app_linkcheck.exe (the app's code), so the app itself may stay open, and never the owner's settings; the
 # feedback Worker and TLI Companion are stand-ins on this PC. Each run's report stays in build\window_check\<name>.txt.

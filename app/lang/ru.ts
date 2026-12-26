@@ -2756,6 +2756,1933 @@
     </message>
 </context>
 <context>
+    <name>EngineWords</name>
+    <message>
+        <source>Overall</source>
+        <translation type="unfinished">Общее</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation type="unfinished">Урон</translation>
+    </message>
+    <message>
+        <source>Defense</source>
+        <translation type="unfinished">Защита</translation>
+    </message>
+    <message>
+        <source>Defences</source>
+        <translation type="unfinished">Защита</translation>
+    </message>
+    <message>
+        <source>Mana</source>
+        <translation type="unfinished">Мана</translation>
+    </message>
+    <message>
+        <source>Rage</source>
+        <translation type="unfinished">Ярость</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">Прочее</translation>
+    </message>
+    <message>
+        <source>Not on the in-game sheet</source>
+        <translation type="unfinished">Нет в окне персонажа игры</translation>
+    </message>
+    <message>
+        <source>Hero Trait Effects</source>
+        <translation type="unfinished">Эффекты характеристик героя</translation>
+    </message>
+    <message>
+        <source>%1 trigger</source>
+        <translation type="unfinished">Срабатывание: %1</translation>
+    </message>
+    <message>
+        <source>Seething Spirit</source>
+        <translation type="unfinished">Угрюмый дух</translation>
+    </message>
+    <message>
+        <source>Endless Vendetta burst</source>
+        <translation type="unfinished">Серия Бесконечной мести</translation>
+    </message>
+    <message>
+        <source>Additional damage</source>
+        <translation type="unfinished">Дополнительный урон</translation>
+    </message>
+    <message>
+        <source>Ailments</source>
+        <translation type="unfinished">Недуги</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="unfinished">Атака</translation>
+    </message>
+    <message>
+        <source>Buffs</source>
+        <translation type="unfinished">Баффы</translation>
+    </message>
+    <message>
+        <source>Channelling</source>
+        <translation type="unfinished">Наведение</translation>
+    </message>
+    <message>
+        <source>Combo</source>
+        <translation type="unfinished">Комбо</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation type="unfinished">Враг</translation>
+    </message>
+    <message>
+        <source>Enemy damage taken</source>
+        <translation type="unfinished">Урон, получаемый врагом</translation>
+    </message>
+    <message>
+        <source>Enemy debuffs</source>
+        <translation type="unfinished">Дебаффы врага</translation>
+    </message>
+    <message>
+        <source>Forks</source>
+        <translation type="unfinished">Расщепления</translation>
+    </message>
+    <message>
+        <source>Hit</source>
+        <translation type="unfinished">Удар</translation>
+    </message>
+    <message>
+        <source>Hits</source>
+        <translation type="unfinished">Попадания</translation>
+    </message>
+    <message>
+        <source>Increased damage</source>
+        <translation type="unfinished">Увеличение урона</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism</source>
+        <translation type="unfinished">Крещение мифрилом</translation>
+    </message>
+    <message>
+        <source>Multistrike</source>
+        <translation type="unfinished">Мультиудар</translation>
+    </message>
+    <message>
+        <source>Realm of Mercury</source>
+        <translation type="unfinished">Рай мифрила</translation>
+    </message>
+    <message>
+        <source>Shadows</source>
+        <translation type="unfinished">Фантомы</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished">Скорость</translation>
+    </message>
+    <message>
+        <source>Spell Burst</source>
+        <translation type="unfinished">Запуск заклинания</translation>
+    </message>
+    <message>
+        <source>Troops</source>
+        <translation type="unfinished">Миньоны</translation>
+    </message>
+    <message>
+        <source>Damage over time</source>
+        <translation type="unfinished">Постепенный урон</translation>
+    </message>
+    <message>
+        <source>Explosion</source>
+        <translation type="unfinished">Взрыв</translation>
+    </message>
+    <message>
+        <source>Reaping</source>
+        <translation type="unfinished">Жатва</translation>
+    </message>
+    <message>
+        <source>Deterioration</source>
+        <translation type="unfinished">Приступ</translation>
+    </message>
+    <message>
+        <source>Rampage</source>
+        <translation type="unfinished">Буйство</translation>
+    </message>
+    <message>
+        <source>Projectiles</source>
+        <translation type="unfinished">Снаряды</translation>
+    </message>
+    <message>
+        <source>Terra</source>
+        <translation type="unfinished">Терра</translation>
+    </message>
+    <message>
+        <source>Crit</source>
+        <translation type="unfinished">Крит</translation>
+    </message>
+    <message>
+        <source>Ill Omen</source>
+        <translation type="unfinished">Роковое Знамение</translation>
+    </message>
+    <message>
+        <source>Spacetime Turbulence</source>
+        <translation type="unfinished">Колебания пространства-времени</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">DPS: %1</translation>
+    </message>
+    <message>
+        <source>Attack DPS</source>
+        <translation type="unfinished">DPS атаки</translation>
+    </message>
+    <message>
+        <source>Spell DPS</source>
+        <translation type="unfinished">DPS заклинания</translation>
+    </message>
+    <message>
+        <source>Synthetic Troop DPS</source>
+        <translation type="unfinished">DPS синтетического отряда</translation>
+    </message>
+    <message>
+        <source>Spirit Magus DPS</source>
+        <translation type="unfinished">DPS мага духов</translation>
+    </message>
+    <message>
+        <source>Cold Pulse DPS</source>
+        <translation type="unfinished">DPS Ледяного пульса</translation>
+    </message>
+    <message>
+        <source>DPS while Berserk</source>
+        <translation type="unfinished">DPS в статусе берсерка</translation>
+    </message>
+    <message>
+        <source>Main skill</source>
+        <translation type="unfinished">Основной навык</translation>
+    </message>
+    <message>
+        <source>%1 (level %2)</source>
+        <translation type="unfinished">%1 (уровень %2)</translation>
+    </message>
+    <message>
+        <source>Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону</translation>
+    </message>
+    <message>
+        <source>Additional Damage Bonus</source>
+        <translation type="unfinished">Доп. бонус к урону</translation>
+    </message>
+    <message>
+        <source>Total Spell Damage</source>
+        <translation type="unfinished">Общий урон заклинания</translation>
+    </message>
+    <message>
+        <source>Projectile Quantity Bonus</source>
+        <translation type="unfinished">Бонус к числу снарядов</translation>
+    </message>
+    <message>
+        <source>Projectile Speed</source>
+        <translation type="unfinished">Скорость снарядов</translation>
+    </message>
+    <message>
+        <source>Spells cast per second</source>
+        <translation type="unfinished">Заклинаний в секунду</translation>
+    </message>
+    <message>
+        <source>Attacks per second</source>
+        <translation type="unfinished">Атак в секунду</translation>
+    </message>
+    <message>
+        <source>Attack Speed Bonus</source>
+        <translation type="unfinished">Бонус к скорости атаки</translation>
+    </message>
+    <message>
+        <source>Attack Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости атаки</translation>
+    </message>
+    <message>
+        <source>Cast Speed Bonus</source>
+        <translation type="unfinished">Бонус к скорости заклинания</translation>
+    </message>
+    <message>
+        <source>Cast Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости заклинания</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Chance</source>
+        <translation type="unfinished">Шанс крита атаки</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Rating Bonus</source>
+        <translation type="unfinished">Бонус к показателю крита атаки</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Damage</source>
+        <translation type="unfinished">Урон от крита атаки</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Chance</source>
+        <translation type="unfinished">Шанс крита заклинания</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Rating Bonus</source>
+        <translation type="unfinished">Бонус к показателю крита заклинания</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Damage</source>
+        <translation type="unfinished">Урон от крита заклинания</translation>
+    </message>
+    <message>
+        <source>Critical Strike Chance</source>
+        <translation type="unfinished">Шанс крита</translation>
+    </message>
+    <message>
+        <source>Critical Strike Rating Bonus</source>
+        <translation type="unfinished">Бонус к показателю крита</translation>
+    </message>
+    <message>
+        <source>Critical Strike Damage</source>
+        <translation type="unfinished">Урон от крита</translation>
+    </message>
+    <message>
+        <source>Armor DMG Mitigation Penetration</source>
+        <translation type="unfinished">Пробивание брони</translation>
+    </message>
+    <message>
+        <source>Double Damage Chance</source>
+        <translation type="unfinished">Шанс двойного урона</translation>
+    </message>
+    <message>
+        <source>Triple Damage Chance</source>
+        <translation type="unfinished">Шанс тройного урона</translation>
+    </message>
+    <message>
+        <source>Steep Strike Chance</source>
+        <translation type="unfinished">Шанс прорубающего удара</translation>
+    </message>
+    <message>
+        <source>Aura Effect</source>
+        <translation type="unfinished">Эффект ауры</translation>
+    </message>
+    <message>
+        <source>Curse Effect</source>
+        <translation type="unfinished">Эффект проклятья</translation>
+    </message>
+    <message>
+        <source>Max Frostbite Rating</source>
+        <translation type="unfinished">Макс. показатель обморожения</translation>
+    </message>
+    <message>
+        <source>Max Tangle Quantity</source>
+        <translation type="unfinished">Макс. количество сплетений</translation>
+    </message>
+    <message>
+        <source>Additional Tangle Attach Quantity</source>
+        <translation type="unfinished">Доп. количество прикрепляемых сплетений</translation>
+    </message>
+    <message>
+        <source>Trigger interval</source>
+        <translation type="unfinished">Интервал срабатывания</translation>
+    </message>
+    <message>
+        <source>Next breakpoint</source>
+        <translation type="unfinished">Следующий порог скорости</translation>
+    </message>
+    <message>
+        <source>Enemy Critical Strike Damage taken</source>
+        <translation type="unfinished">Урон от крита, получаемый врагом</translation>
+    </message>
+    <message>
+        <source>Enemy Damage over Time taken</source>
+        <translation type="unfinished">Постепенный урон, получаемый врагом</translation>
+    </message>
+    <message>
+        <source>Frostbite Effect</source>
+        <translation type="unfinished">Эффект обморожения</translation>
+    </message>
+    <message>
+        <source>Max Tenacity Blessing</source>
+        <translation type="unfinished">Макс. Благословения упорства</translation>
+    </message>
+    <message>
+        <source>Max Focus Blessing</source>
+        <translation type="unfinished">Макс. Благословения концентрации</translation>
+    </message>
+    <message>
+        <source>Max Agility Blessing</source>
+        <translation type="unfinished">Макс. Благословения ловкости</translation>
+    </message>
+    <message>
+        <source>Max Spell Burst</source>
+        <translation type="unfinished">Предел запуска заклинания</translation>
+    </message>
+    <message>
+        <source>Spell Burst Charge Speed</source>
+        <translation type="unfinished">Скорость зарядки запуска заклинания</translation>
+    </message>
+    <message>
+        <source>Phantom Vendettas per Vendetta</source>
+        <translation type="unfinished">Призрачной мести за одну Месть</translation>
+    </message>
+    <message>
+        <source>Cast time</source>
+        <translation type="unfinished">Время применения</translation>
+    </message>
+    <message>
+        <source>Cast every</source>
+        <translation type="unfinished">Применяется каждые</translation>
+    </message>
+    <message>
+        <source>Excess crit damage (average)</source>
+        <translation type="unfinished">Урон от избыточного крита (в среднем)</translation>
+    </message>
+    <message>
+        <source>Triggered casts per second</source>
+        <translation type="unfinished">Срабатываний в секунду</translation>
+    </message>
+    <message>
+        <source>Vendetta Skill Area</source>
+        <translation type="unfinished">Область Мести</translation>
+    </message>
+    <message>
+        <source>Vendetta Radius</source>
+        <translation type="unfinished">Радиус Мести</translation>
+    </message>
+    <message>
+        <source>Skill Level: %1</source>
+        <translation type="unfinished">Уровень навыка: %1</translation>
+    </message>
+    <message>
+        <source>Support Level: %1</source>
+        <translation type="unfinished">Уровень поддержки: %1</translation>
+    </message>
+    <message>
+        <source>Max Charges: %1</source>
+        <translation type="unfinished">Макс. зарядов: %1</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation type="unfinished">Сила</translation>
+    </message>
+    <message>
+        <source>Dexterity</source>
+        <translation type="unfinished">Проворство</translation>
+    </message>
+    <message>
+        <source>Intelligence</source>
+        <translation type="unfinished">Интеллект</translation>
+    </message>
+    <message>
+        <source>Total Armor</source>
+        <translation type="unfinished">Всего брони</translation>
+    </message>
+    <message>
+        <source>Total Evasion</source>
+        <translation type="unfinished">Всего уклонения</translation>
+    </message>
+    <message>
+        <source>Total Life</source>
+        <translation type="unfinished">Всего жизни</translation>
+    </message>
+    <message>
+        <source>Total Mana</source>
+        <translation type="unfinished">Всего маны</translation>
+    </message>
+    <message>
+        <source>Total Energy Shield</source>
+        <translation type="unfinished">Всего энергощита</translation>
+    </message>
+    <message>
+        <source>Missing Life and Energy Shield restored on block</source>
+        <translation type="unfinished">Восполнение недостающих жизни и энергощита при блоке</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Speed Multiplier</source>
+        <translation type="unfinished">Множитель скорости зарядки энергощита</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Interval Multiplier</source>
+        <translation type="unfinished">Множитель интервала зарядки энергощита</translation>
+    </message>
+    <message>
+        <source>Current Life and Energy Shield lost per cast</source>
+        <translation type="unfinished">Потеря текущих жизни и энергощита за применение</translation>
+    </message>
+    <message>
+        <source>Attack Block Chance</source>
+        <translation type="unfinished">Шанс блокировать атаку</translation>
+    </message>
+    <message>
+        <source>Spell Block Chance</source>
+        <translation type="unfinished">Шанс блокировать заклинание</translation>
+    </message>
+    <message>
+        <source>Damage Block Ratio</source>
+        <translation type="unfinished">Коэффициент блокирования урона</translation>
+    </message>
+    <message>
+        <source>Life lost</source>
+        <translation type="unfinished">Потеряно жизни</translation>
+    </message>
+    <message>
+        <source>Missing Life (Berserk)</source>
+        <translation type="unfinished">Недостающая жизнь (берсерк)</translation>
+    </message>
+    <message>
+        <source>Missing Life (build-up)</source>
+        <translation type="unfinished">Недостающая жизнь (накопление)</translation>
+    </message>
+    <message>
+        <source>Knockback Distance</source>
+        <translation type="unfinished">Дальность отбрасывания</translation>
+    </message>
+    <message>
+        <source>Fervor Rating</source>
+        <translation type="unfinished">Показатель рвения</translation>
+    </message>
+    <message>
+        <source>Blur Rating</source>
+        <translation type="unfinished">Показатель затуманенности</translation>
+    </message>
+    <message>
+        <source>Focus Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения концентрации</translation>
+    </message>
+    <message>
+        <source>Agility Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения ловкости</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing stacks</source>
+        <translation type="unfinished">Слои Благословения упорства</translation>
+    </message>
+    <message>
+        <source>Multistrike Chance</source>
+        <translation type="unfinished">Шанс мультиудара</translation>
+    </message>
+    <message>
+        <source>Multistrike Increment</source>
+        <translation type="unfinished">Прирост мультиудара</translation>
+    </message>
+    <message>
+        <source>Initial Multistrike Count</source>
+        <translation type="unfinished">Исходное число мультиударов</translation>
+    </message>
+    <message>
+        <source>Multistrike Attack Speed Bonus</source>
+        <translation type="unfinished">Бонус к скорости атаки мультиудара</translation>
+    </message>
+    <message>
+        <source>Multistrike Attack Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости атаки мультиудара</translation>
+    </message>
+    <message>
+        <source>Max Multistrike Count Chance</source>
+        <translation type="unfinished">Шанс макс. числа мультиударов</translation>
+    </message>
+    <message>
+        <source>Movement Speed Bonus</source>
+        <translation type="unfinished">Бонус к скорости движения</translation>
+    </message>
+    <message>
+        <source>Movement Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости движения</translation>
+    </message>
+    <message>
+        <source>Skill Effect Duration</source>
+        <translation type="unfinished">Длительность эффекта навыка</translation>
+    </message>
+    <message>
+        <source>Skill Area Bonus</source>
+        <translation type="unfinished">Бонус к области навыка</translation>
+    </message>
+    <message>
+        <source>Skill Area Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к области навыка</translation>
+    </message>
+    <message>
+        <source>Sealed Mana Compensation</source>
+        <translation type="unfinished">Возмещение запечатанной маны</translation>
+    </message>
+    <message>
+        <source>Ignite Chance</source>
+        <translation type="unfinished">Шанс поджога</translation>
+    </message>
+    <message>
+        <source>Wilt Chance</source>
+        <translation type="unfinished">Шанс увядания</translation>
+    </message>
+    <message>
+        <source>Trauma Chance</source>
+        <translation type="unfinished">Шанс ранения</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity</source>
+        <translation type="unfinished">Макс. часовых</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity Bonus</source>
+        <translation type="unfinished">Бонус к макс. часовых</translation>
+    </message>
+    <message>
+        <source>Damage over Time Bonus</source>
+        <translation type="unfinished">Бонус к постепенному урону</translation>
+    </message>
+    <message>
+        <source>Additional Damage over Time</source>
+        <translation type="unfinished">Доп. постепенный урон</translation>
+    </message>
+    <message>
+        <source>Ailment Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону от недугов</translation>
+    </message>
+    <message>
+        <source>Additional Ailment Damage</source>
+        <translation type="unfinished">Доп. урон от недугов</translation>
+    </message>
+    <message>
+        <source>Ignite Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону от поджога</translation>
+    </message>
+    <message>
+        <source>Wilt Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону от увядания</translation>
+    </message>
+    <message>
+        <source>Trauma Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону от ранения</translation>
+    </message>
+    <message>
+        <source>Additional Ignite Damage</source>
+        <translation type="unfinished">Доп. урон от поджога</translation>
+    </message>
+    <message>
+        <source>Additional Wilt Damage</source>
+        <translation type="unfinished">Доп. урон от увядания</translation>
+    </message>
+    <message>
+        <source>Additional Trauma Damage</source>
+        <translation type="unfinished">Доп. урон от ранения</translation>
+    </message>
+    <message>
+        <source>Affliction Effect</source>
+        <translation type="unfinished">Эффект бедствия</translation>
+    </message>
+    <message>
+        <source>Additional Affliction Effect</source>
+        <translation type="unfinished">Доп. эффект бедствия</translation>
+    </message>
+    <message>
+        <source>Affliction gained a second</source>
+        <translation type="unfinished">Бедствие, получаемое в секунду</translation>
+    </message>
+    <message>
+        <source>Reaping Recovery Speed</source>
+        <translation type="unfinished">Скорость восполнения жатвы</translation>
+    </message>
+    <message>
+        <source>Reaping Recovery Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости восполнения жатвы</translation>
+    </message>
+    <message>
+        <source>Numbed Effect</source>
+        <translation type="unfinished">Эффект оцепенения</translation>
+    </message>
+    <message>
+        <source>Additional Numbed Effect</source>
+        <translation type="unfinished">Доп. эффект оцепенения</translation>
+    </message>
+    <message>
+        <source>Empower Effect: %1</source>
+        <translation type="unfinished">Эффект активации: %1</translation>
+    </message>
+    <message>
+        <source>Additional Empower Effect: %1</source>
+        <translation type="unfinished">Доп. эффект активации: %1</translation>
+    </message>
+    <message>
+        <source>Flat Mana Regeneration per Second</source>
+        <translation type="unfinished">Фикс. регенерация маны в секунду</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration % per Second</source>
+        <translation type="unfinished">Регенерация маны в секунду, %</translation>
+    </message>
+    <message>
+        <source>Potential Mana Restoration per Second</source>
+        <translation type="unfinished">Возможное восполнение маны в секунду</translation>
+    </message>
+    <message>
+        <source>Potential Mana Restoration % per Second</source>
+        <translation type="unfinished">Возможное восполнение маны в секунду, %</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration Speed</source>
+        <translation type="unfinished">Скорость регенерации маны</translation>
+    </message>
+    <message>
+        <source>Command</source>
+        <translation type="unfinished">Показатель господства</translation>
+    </message>
+    <message>
+        <source>Base Damage</source>
+        <translation type="unfinished">Базовый урон</translation>
+    </message>
+    <message>
+        <source>Enhanced Skill Chance</source>
+        <translation type="unfinished">Шанс усиленного навыка</translation>
+    </message>
+    <message>
+        <source>Enhanced Skill chance %1</source>
+        <translation type="unfinished">Шанс усиленного навыка: %1</translation>
+    </message>
+    <message>
+        <source>Synthetic Troops</source>
+        <translation type="unfinished">Синтетических отрядов</translation>
+    </message>
+    <message>
+        <source>Spirit Magi</source>
+        <translation type="unfinished">Магов духов</translation>
+    </message>
+    <message>
+        <source>Stage</source>
+        <translation type="unfinished">Ранг</translation>
+    </message>
+    <message>
+        <source>Uses per second</source>
+        <translation type="unfinished">Применений в секунду</translation>
+    </message>
+    <message>
+        <source>Damage a second</source>
+        <translation type="unfinished">Урон в секунду</translation>
+    </message>
+    <message>
+        <source>Average hit</source>
+        <translation type="unfinished">Средний удар</translation>
+    </message>
+    <message>
+        <source>Empower Skill Effect</source>
+        <translation type="unfinished">Эффект навыка активации</translation>
+    </message>
+    <message>
+        <source>Additional Empower Skill Effect</source>
+        <translation type="unfinished">Доп. эффект навыка активации</translation>
+    </message>
+    <message>
+        <source>Overload Effect</source>
+        <translation type="unfinished">Эффект перегрузки</translation>
+    </message>
+    <message>
+        <source>Additional Overload Effect</source>
+        <translation type="unfinished">Доп. эффект перегрузки</translation>
+    </message>
+    <message>
+        <source>Cooldown Recovery Speed</source>
+        <translation type="unfinished">Скорость перезарядки</translation>
+    </message>
+    <message>
+        <source>Cooldown Recovery Speed Additional Bonus</source>
+        <translation type="unfinished">Доп. бонус к скорости перезарядки</translation>
+    </message>
+    <message>
+        <source>Burst radius</source>
+        <translation type="unfinished">Радиус разрыва</translation>
+    </message>
+    <message>
+        <source>Bursts per second</source>
+        <translation type="unfinished">Разрывов в секунду</translation>
+    </message>
+    <message>
+        <source>Rage build-up</source>
+        <translation type="unfinished">Накопление ярости</translation>
+    </message>
+    <message>
+        <source>Rage while Berserk</source>
+        <translation type="unfinished">Ярость в статусе берсерка</translation>
+    </message>
+    <message>
+        <source>Skill cast</source>
+        <translation type="unfinished">Применяемый навык</translation>
+    </message>
+    <message>
+        <source>Out</source>
+        <translation type="unfinished">Появление</translation>
+    </message>
+    <message>
+        <source>The whole of Berserk</source>
+        <translation type="unfinished">Весь берсерк</translation>
+    </message>
+    <message>
+        <source>From %1 s into Berserk (%2 s after each use of your skill)</source>
+        <translation type="unfinished">Через %1 с после начала берсерка (на %2 с после каждого применения вашего навыка)</translation>
+    </message>
+    <message>
+        <source>From %1 s into Berserk (%2 s after each cast)</source>
+        <translation type="unfinished">Через %1 с после начала берсерка (на %2 с после каждого применения)</translation>
+    </message>
+    <message>
+        <source>Always Up</source>
+        <translation type="unfinished">Всегда действует</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">Действует</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">Нет</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation type="unfinished">никогда</translation>
+    </message>
+    <message>
+        <source>for ever</source>
+        <translation type="unfinished">бесконечно</translation>
+    </message>
+    <message>
+        <source>for ever (Never Stopping)</source>
+        <translation type="unfinished">бесконечно («Неугомонный»)</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 с</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished">%1 м</translation>
+    </message>
+    <message>
+        <source>%1 /s</source>
+        <translation type="unfinished">%1 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 a second</source>
+        <translation type="unfinished">%1 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 casts a second</source>
+        <translation type="unfinished">%1 применений в секунду</translation>
+    </message>
+    <message>
+        <source>%1 ammo</source>
+        <translation type="unfinished">Боеприпасов: %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 из %2</translation>
+    </message>
+    <message>
+        <source>%1 of the time</source>
+        <translation type="unfinished">%1 времени</translation>
+    </message>
+    <message>
+        <source>%1 every %2 s</source>
+        <translation type="unfinished">%1 каждые %2 с</translation>
+    </message>
+    <message>
+        <source>%1 s (%2 frames), %3 /s</source>
+        <translation type="unfinished">%1 с (кадров: %2), %3 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 s = %2 frames</source>
+        <translation type="unfinished">%1 с = кадров: %2</translation>
+    </message>
+    <message>
+        <source>%1 frames of 1/%2 s</source>
+        <translation type="unfinished">кадров по 1/%2 с: %1</translation>
+    </message>
+    <message>
+        <source>none (1 frame, the fastest)</source>
+        <translation type="unfinished">нет (1 кадр, быстрее некуда)</translation>
+    </message>
+    <message>
+        <source>%1 total Cast Speed (%2): %3 frames, %4 /s</source>
+        <translation type="unfinished">общая скорость заклинания %1 (%2): кадров: %3, %4 в секунду</translation>
+    </message>
+    <message>
+        <source>%1 /s, %2 Cast Speed to spare</source>
+        <translation type="unfinished">%1 в секунду, запас скорости заклинания %2</translation>
+    </message>
+    <message>
+        <source>%1 casts in %2 s</source>
+        <translation type="unfinished">применений: %1 за %2 с</translation>
+    </message>
+    <message>
+        <source>%1 additional</source>
+        <translation type="unfinished">%1 доп.</translation>
+    </message>
+    <message>
+        <source>%1 additional (%2)</source>
+        <translation type="unfinished">%1 доп. (%2)</translation>
+    </message>
+    <message>
+        <source>%1 additional Attack Speed, %2 a repeat</source>
+        <translation type="unfinished">%1 доп. скорости атаки, %2 за повтор</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of %3 Skill Area, up to %4)</source>
+        <translation type="unfinished">%1 (%2 от %3 к области навыка, до %4)</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Max Life)</source>
+        <translation type="unfinished">%1 (%2 от макс. жизни)</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Max Mana)</source>
+        <translation type="unfinished">%1 (%2 от макс. маны)</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Sealed Mana)</source>
+        <translation type="unfinished">%1 (%2 от запечатанной маны)</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Sealed Life)</source>
+        <translation type="unfinished">%1 (%2 от запечатанной жизни)</translation>
+    </message>
+    <message>
+        <source>%1 for every 1% Movement Speed</source>
+        <translation type="unfinished">%1 за каждый 1% скорости движения</translation>
+    </message>
+    <message>
+        <source>%1 / %2, picked %3</source>
+        <translation type="unfinished">%1 / %2, выбран: %3</translation>
+    </message>
+    <message>
+        <source>before crit and the enemy</source>
+        <translation type="unfinished">до крита и врага</translation>
+    </message>
+    <message>
+        <source>before crit and the enemy, with bonuses and additional bonuses</source>
+        <translation type="unfinished">до крита и врага, с бонусами и доп. бонусами</translation>
+    </message>
+    <message>
+        <source>combo damage enhancement</source>
+        <translation type="unfinished">усиление урона комбо</translation>
+    </message>
+    <message>
+        <source>damage applied to life</source>
+        <translation type="unfinished">урон по жизни</translation>
+    </message>
+    <message>
+        <source>damage to numbed enemies</source>
+        <translation type="unfinished">урон по оцепеневшим врагам</translation>
+    </message>
+    <message>
+        <source>tangle damage enhancement</source>
+        <translation type="unfinished">усиление урона сплетений</translation>
+    </message>
+    <message>
+        <source>Base</source>
+        <translation type="unfinished">База</translation>
+    </message>
+    <message>
+        <source>Custom modifiers</source>
+        <translation type="unfinished">Свои модификаторы</translation>
+    </message>
+    <message>
+        <source>Gem level</source>
+        <translation type="unfinished">Уровень навыка</translation>
+    </message>
+    <message>
+        <source>Set in Config</source>
+        <translation type="unfinished">Задано в конфигурации</translation>
+    </message>
+    <message>
+        <source>Character level</source>
+        <translation type="unfinished">Уровень персонажа</translation>
+    </message>
+    <message>
+        <source>Max Resistance</source>
+        <translation type="unfinished">Макс. сопротивление</translation>
+    </message>
+    <message>
+        <source>Main stats (%1)</source>
+        <translation type="unfinished">Основные параметры (%1)</translation>
+    </message>
+    <message>
+        <source>One hit</source>
+        <translation type="unfinished">Один удар</translation>
+    </message>
+    <message>
+        <source>Main hand, at 100% weapon damage, with bonuses and additional bonuses</source>
+        <translation type="unfinished">Основная рука, 100% урона оружия, с бонусами и доп. бонусами</translation>
+    </message>
+    <message>
+        <source>Skill base</source>
+        <translation type="unfinished">База навыка</translation>
+    </message>
+    <message>
+        <source>Skill base rating</source>
+        <translation type="unfinished">Базовый показатель навыка</translation>
+    </message>
+    <message>
+        <source>Cast by %1&apos;s trigger instead</source>
+        <translation type="unfinished">Применяется за счет срабатывания: %1</translation>
+    </message>
+    <message>
+        <source>Time left after Mobility casts and channels</source>
+        <translation type="unfinished">Время, оставшееся после навыков мобильности и наведения</translation>
+    </message>
+    <message>
+        <source>%1&apos;s jumps in whole frames</source>
+        <translation type="unfinished">Прыжки «%1» в целых кадрах</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation type="unfinished">Таймер</translation>
+    </message>
+    <message>
+        <source>Your total Cast Speed (supports&apos; Cast Speed does not count)</source>
+        <translation type="unfinished">Ваша общая скорость заклинания (без скорости от навыков поддержки)</translation>
+    </message>
+    <message>
+        <source>Raw interval</source>
+        <translation type="unfinished">Интервал до округления</translation>
+    </message>
+    <message>
+        <source>Rounded to the nearest frame</source>
+        <translation type="unfinished">Округлено до ближайшего кадра</translation>
+    </message>
+    <message>
+        <source>As Cast Speed Bonus, with your additional unchanged</source>
+        <translation type="unfinished">В виде бонуса к скорости заклинания (при тех же доп. бонусах)</translation>
+    </message>
+    <message>
+        <source>Below %1 it drops to %2 frames</source>
+        <translation type="unfinished">Ниже %1 станет кадров: %2</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing&apos;s max stack bonuses</source>
+        <translation type="unfinished">Бонусы к макс. слоев Благословения упорства</translation>
+    </message>
+    <message>
+        <source>The bigger of Agility&apos;s and Tenacity&apos;s max stack bonuses</source>
+        <translation type="unfinished">Больший из бонусов к макс. слоев Благословений ловкости и упорства</translation>
+    </message>
+    <message>
+        <source>%1, with Hasten</source>
+        <translation type="unfinished">%1, при Проворности</translation>
+    </message>
+    <message>
+        <source>Vendetta&apos;s card</source>
+        <translation type="unfinished">Карточка Мести</translation>
+    </message>
+    <message>
+        <source>Endless Vendetta&apos;s card</source>
+        <translation type="unfinished">Карточка Бесконечной мести</translation>
+    </message>
+    <message>
+        <source>Their triggered casts&apos; damage</source>
+        <translation type="unfinished">Урон их срабатываний</translation>
+    </message>
+    <message>
+        <source>1 a second (its card&apos;s Cast Speed 1) x your Attack Speed bonuses</source>
+        <translation type="unfinished">1 в секунду (скорость 1 на карточке) x ваши бонусы к скорости атаки</translation>
+    </message>
+    <message>
+        <source>The longer of the cooldown and the cast time</source>
+        <translation type="unfinished">Большее из перезарядки и времени применения</translation>
+    </message>
+    <message>
+        <source>The main hand&apos;s rating with your Critical Strike Rating bonuses (an attack&apos;s)</source>
+        <translation type="unfinished">Показатель основной руки с вашими бонусами к показателю крита (атака)</translation>
+    </message>
+    <message>
+        <source>%1, from its Effective Critical Strike Chance</source>
+        <translation type="unfinished">%1: от эффективной вероятности крита</translation>
+    </message>
+    <message>
+        <source>%1, from its Excess Critical Strike Chance</source>
+        <translation type="unfinished">%1: от избыточной вероятности крита</translation>
+    </message>
+    <message>
+        <source>Its duration / the time between Vendettas, at most 100%</source>
+        <translation type="unfinished">Его длительность / время между применениями Мести, не больше 100%</translation>
+    </message>
+    <message>
+        <source>Base (Vendetta&apos;s card)</source>
+        <translation type="unfinished">База (карточка Мести)</translation>
+    </message>
+    <message>
+        <source>Skill Area</source>
+        <translation type="unfinished">Область навыка</translation>
+    </message>
+    <message>
+        <source>Skill Area and Burst Area</source>
+        <translation type="unfinished">Область навыка и разрыва</translation>
+    </message>
+    <message>
+        <source>Level set by the gear line that gives it; Skill Level lines do not raise it</source>
+        <translation type="unfinished">Уровень задан строкой снаряжения, которая его дает; строки уровня навыков его не повышают</translation>
+    </message>
+    <message>
+        <source>Base ratio</source>
+        <translation type="unfinished">Базовый коэффициент</translation>
+    </message>
+    <message>
+        <source>Sealed Life counts as lost</source>
+        <translation type="unfinished">Запечатанная жизнь считается потерянной</translation>
+    </message>
+    <message>
+        <source>Life swing of the Berserk cycle</source>
+        <translation type="unfinished">Колебание жизни в цикле берсерка</translation>
+    </message>
+    <message>
+        <source>As the calculation holds it (Config sets it)</source>
+        <translation type="unfinished">Как в расчете (задается в конфигурации)</translation>
+    </message>
+    <message>
+        <source>Average, as Life costs take it and Regain gives it back</source>
+        <translation type="unfinished">Среднее: уходит на затраты жизни и возвращается</translation>
+    </message>
+    <message>
+        <source>Average, as self-damage and Life costs take it and Regain gives it back</source>
+        <translation type="unfinished">Среднее: уходит на урон себе и затраты жизни и возвращается</translation>
+    </message>
+    <message>
+        <source>Movement Speed</source>
+        <translation type="unfinished">Скорость движения</translation>
+    </message>
+    <message>
+        <source>Throws a second</source>
+        <translation type="unfinished">Бросков в секунду</translation>
+    </message>
+    <message>
+        <source>Bombs a throw</source>
+        <translation type="unfinished">Бомб за бросок</translation>
+    </message>
+    <message>
+        <source>Cooldown</source>
+        <translation type="unfinished">Перезарядка</translation>
+    </message>
+    <message>
+        <source>Card cooldown</source>
+        <translation type="unfinished">Перезарядка на карточке</translation>
+    </message>
+    <message>
+        <source>The cooldown, or the hits a second of the Attack that triggers it if fewer</source>
+        <translation type="unfinished">Перезарядка либо число попаданий атаки в секунду, если оно меньше</translation>
+    </message>
+    <message>
+        <source>Focus Blessing refills in</source>
+        <translation type="unfinished">Благословение концентрации восполняется за</translation>
+    </message>
+    <message>
+        <source>Focus Blessing consumed</source>
+        <translation type="unfinished">Израсходовано Благословения концентрации</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation type="unfinished">Связи</translation>
+    </message>
+    <message>
+        <source>Casts a second</source>
+        <translation type="unfinished">Применений в секунду</translation>
+    </message>
+    <message>
+        <source>Lasts</source>
+        <translation type="unfinished">Длится</translation>
+    </message>
+    <message>
+        <source>Elixir Skill Effect</source>
+        <translation type="unfinished">Эффект навыка «Зелье»</translation>
+    </message>
+    <message>
+        <source>Machines</source>
+        <translation type="unfinished">Генераторы</translation>
+    </message>
+    <message>
+        <source>While not Reconjuring</source>
+        <translation type="unfinished">Вне Перерождения</translation>
+    </message>
+    <message>
+        <source>Share of the time</source>
+        <translation type="unfinished">Доля времени</translation>
+    </message>
+    <message>
+        <source>Share of the time, outside Magic Shot</source>
+        <translation type="unfinished">Доля времени вне Волшебного выстрела</translation>
+    </message>
+    <message>
+        <source>Of Damage Over Time and Reaping</source>
+        <translation type="unfinished">От постепенного урона и жатвы</translation>
+    </message>
+    <message>
+        <source>Built up in</source>
+        <translation type="unfinished">Накапливается за</translation>
+    </message>
+    <message>
+        <source>Special Ammo slots</source>
+        <translation type="unfinished">Слоты особых боеприпасов</translation>
+    </message>
+    <message>
+        <source>Chance on Special Ammo</source>
+        <translation type="unfinished">Шанс на особом боеприпасе</translation>
+    </message>
+    <message>
+        <source>Ammo a step</source>
+        <translation type="unfinished">Боеприпасов за шаг</translation>
+    </message>
+    <message>
+        <source>Interval</source>
+        <translation type="unfinished">Интервал</translation>
+    </message>
+    <message>
+        <source>Reload Speed</source>
+        <translation type="unfinished">Скорость перезаряжания</translation>
+    </message>
+    <message>
+        <source>Stacks gained</source>
+        <translation type="unfinished">Получено слоев</translation>
+    </message>
+    <message>
+        <source>Additional damage on average</source>
+        <translation type="unfinished">Доп. урон в среднем</translation>
+    </message>
+    <message>
+        <source>Mystic Mercury fills in</source>
+        <translation type="unfinished">Облик мифрила заполняется за</translation>
+    </message>
+    <message>
+        <source>Realm lasts</source>
+        <translation type="unfinished">Рай длится</translation>
+    </message>
+    <message>
+        <source>Each</source>
+        <translation type="unfinished">Каждая</translation>
+    </message>
+    <message>
+        <source>Cast Frequency</source>
+        <translation type="unfinished">Частота применения</translation>
+    </message>
+    <message>
+        <source>Their casts&apos; damage</source>
+        <translation type="unfinished">Урон их применений</translation>
+    </message>
+    <message>
+        <source>Whimsy Essence a second</source>
+        <translation type="unfinished">Элемент задумчивости в секунду</translation>
+    </message>
+    <message>
+        <source>Ingenuity Essence a second</source>
+        <translation type="unfinished">Элемент фантазии в секунду</translation>
+    </message>
+    <message>
+        <source>Each one&apos;s damage</source>
+        <translation type="unfinished">Урон каждой</translation>
+    </message>
+    <message>
+        <source>A troop&apos;s first Overload</source>
+        <translation type="unfinished">Первая перегрузка отряда</translation>
+    </message>
+    <message>
+        <source>Each troop</source>
+        <translation type="unfinished">Каждый отряд</translation>
+    </message>
+    <message>
+        <source>Each one up</source>
+        <translation type="unfinished">Каждый действует</translation>
+    </message>
+    <message>
+        <source>Charges</source>
+        <translation type="unfinished">Заряды</translation>
+    </message>
+    <message>
+        <source>The enemy deemed at Low Life for</source>
+        <translation type="unfinished">Враг считается с низкой жизнью</translation>
+    </message>
+    <message>
+        <source>One every</source>
+        <translation type="unfinished">Один раз в</translation>
+    </message>
+    <message>
+        <source>While Berserk</source>
+        <translation type="unfinished">В статусе берсерка</translation>
+    </message>
+    <message>
+        <source>Levels past 20 (Lv. %1)</source>
+        <translation type="unfinished">Уровни свыше 20 (ур. %1)</translation>
+    </message>
+    <message>
+        <source>A line sets it to 0%</source>
+        <translation type="unfinished">Строка делает его равным 0%</translation>
+    </message>
+    <message>
+        <source>Stage %1 or higher</source>
+        <translation type="unfinished">Ранг %1 или выше</translation>
+    </message>
+    <message>
+        <source>%1 additional damage a point</source>
+        <translation type="unfinished">%1 доп. урона за очко</translation>
+    </message>
+    <message>
+        <source>Attack Speed with its bonuses</source>
+        <translation type="unfinished">Скорость атаки с бонусами</translation>
+    </message>
+    <message>
+        <source>Cast Speed with its bonuses</source>
+        <translation type="unfinished">Скорость заклинания с бонусами</translation>
+    </message>
+    <message>
+        <source>Used with each cast of %1</source>
+        <translation type="unfinished">Применяется с каждым применением: %1</translation>
+    </message>
+    <message>
+        <source>An Enhanced use, by the Enhanced Skill Chance</source>
+        <translation type="unfinished">Усиленное применение, по шансу усиленного навыка</translation>
+    </message>
+    <message>
+        <source>Hits a use</source>
+        <translation type="unfinished">Попаданий за применение</translation>
+    </message>
+    <message>
+        <source>%1 of Base Damage a second, after every bonus and the enemy</source>
+        <translation type="unfinished">%1 базового урона в секунду, с учетом всех бонусов и врага</translation>
+    </message>
+    <message>
+        <source>%1 of Base Damage, with crit and Double Damage, after the enemy</source>
+        <translation type="unfinished">%1 базового урона, с критом и двойным уроном, с учетом врага</translation>
+    </message>
+    <message>
+        <source>Minion base</source>
+        <translation type="unfinished">База миньона</translation>
+    </message>
+    <message>
+        <source>Minion base rating</source>
+        <translation type="unfinished">Базовый показатель миньона</translation>
+    </message>
+    <message>
+        <source>%1 of your rating</source>
+        <translation type="unfinished">%1 вашего показателя</translation>
+    </message>
+    <message>
+        <source>%1 of yours</source>
+        <translation type="unfinished">%1 от вашего</translation>
+    </message>
+    <message>
+        <source>Command (%1)</source>
+        <translation type="unfinished">Показатель господства (%1)</translation>
+    </message>
+    <message>
+        <source>Dual wielding</source>
+        <translation type="unfinished">Парное оружие</translation>
+    </message>
+    <message>
+        <source>Blessings, Divine Grace (%1 Focus, %2 Agility, %3 Tenacity)</source>
+        <translation type="unfinished">Благословения, Божественная благодать (концентрация %1, ловкость %2, упорство %3)</translation>
+    </message>
+    <message>
+        <source>Blessings, Divine Grace (%1 stacks)</source>
+        <translation type="unfinished">Благословения, Божественная благодать (слоев: %1)</translation>
+    </message>
+    <message>
+        <source>%1 stacks</source>
+        <translation type="unfinished">слоев: %1</translation>
+    </message>
+    <message>
+        <source>%1 stacks, multiplying</source>
+        <translation type="unfinished">слоев: %1, перемножаются</translation>
+    </message>
+    <message>
+        <source>lowest attribute %1, %2 tied</source>
+        <translation type="unfinished">наименьший параметр %1, равных: %2</translation>
+    </message>
+    <message>
+        <source>Unsullied Blade: also Attack Damage</source>
+        <translation type="unfinished">«Непорочный клинок»: также урон атаки</translation>
+    </message>
+    <message>
+        <source>next Main Skill</source>
+        <translation type="unfinished">следующий основной навык</translation>
+    </message>
+    <message>
+        <source>up %1</source>
+        <translation type="unfinished">действует %1</translation>
+    </message>
+    <message>
+        <source>Trinity: lowest Elemental Resistance</source>
+        <translation type="unfinished">Триединство: наименьшее стихийное сопротивление</translation>
+    </message>
+    <message>
+        <source>Twice Max Rage (Berserk)</source>
+        <translation type="unfinished">Удвоенный максимум ярости (берсерк)</translation>
+    </message>
+    <message>
+        <source>Your total Attack Speed</source>
+        <translation type="unfinished">Ваша общая скорость атаки</translation>
+    </message>
+    <message>
+        <source>You attack too while Berserk</source>
+        <translation type="unfinished">В статусе берсерка вы тоже атакуете</translation>
+    </message>
+    <message>
+        <source>From %1&apos;s uses</source>
+        <translation type="unfinished">От применений: %1</translation>
+    </message>
+    <message>
+        <source>%1 Rage for each use of %2</source>
+        <translation type="unfinished">Ярость за каждое применение «%2»: %1</translation>
+    </message>
+    <message>
+        <source>a Melee Attack</source>
+        <translation type="unfinished">атака в ближнем бою</translation>
+    </message>
+    <message>
+        <source>Casts %1 while Berserk</source>
+        <translation type="unfinished">В статусе берсерка применяет: %1</translation>
+    </message>
+    <message>
+        <source>%1&apos;s hits a second</source>
+        <translation type="unfinished">Попаданий в секунду: %1</translation>
+    </message>
+    <message>
+        <source>Life consumed a second</source>
+        <translation type="unfinished">Расход жизни в секунду</translation>
+    </message>
+    <message>
+        <source>Self-damage a second</source>
+        <translation type="unfinished">Урон себе в секунду</translation>
+    </message>
+    <message>
+        <source>Rage a second</source>
+        <translation type="unfinished">Ярости в секунду</translation>
+    </message>
+    <message>
+        <source>Net Rage drain a second</source>
+        <translation type="unfinished">Чистый расход ярости в секунду</translation>
+    </message>
+    <message>
+        <source>Rage from Life lost and consumed (%1)</source>
+        <translation type="unfinished">Ярость от потерянной и израсходованной жизни (%1)</translation>
+    </message>
+    <message>
+        <source>Rage from the Seething Spirit&apos;s casts</source>
+        <translation type="unfinished">Ярость от применений Угрюмого духа</translation>
+    </message>
+    <message>
+        <source>Disarmed for the first %1 s, then</source>
+        <translation type="unfinished">Первые %1 с без оружия, затем</translation>
+    </message>
+    <message>
+        <source>turns: %1</source>
+        <translation type="unfinished">по очереди: %1</translation>
+    </message>
+    <message>
+        <source>Centralized Loading: +2 Projectiles</source>
+        <translation type="unfinished">Концентрированная перезарядка: +2 снаряда</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">Снаряжение</translation>
+    </message>
+    <message>
+        <source>Skill</source>
+        <translation type="unfinished">Навык</translation>
+    </message>
+    <message>
+        <source>Support</source>
+        <translation type="unfinished">Поддержка</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation type="unfinished">Аура</translation>
+    </message>
+    <message>
+        <source>Focus</source>
+        <translation type="unfinished">Средоточение</translation>
+    </message>
+    <message>
+        <source>Empower</source>
+        <translation type="unfinished">Активация</translation>
+    </message>
+    <message>
+        <source>Elixir</source>
+        <translation type="unfinished">Зелье</translation>
+    </message>
+    <message>
+        <source>Warcry</source>
+        <translation type="unfinished">Боевой клич</translation>
+    </message>
+    <message>
+        <source>Defensive</source>
+        <translation type="unfinished">Защита</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation type="unfinished">Пассивный навык</translation>
+    </message>
+    <message>
+        <source>Granted</source>
+        <translation type="unfinished">Даровано</translation>
+    </message>
+    <message>
+        <source>Triggered</source>
+        <translation type="unfinished">Срабатывание</translation>
+    </message>
+    <message>
+        <source>Triggered curse</source>
+        <translation type="unfinished">Сработавшее проклятье</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">Таланты</translation>
+    </message>
+    <message>
+        <source>Core talent</source>
+        <translation type="unfinished">Основной талант</translation>
+    </message>
+    <message>
+        <source>Trait</source>
+        <translation type="unfinished">Черта</translation>
+    </message>
+    <message>
+        <source>Hero trait</source>
+        <translation type="unfinished">Черта героя</translation>
+    </message>
+    <message>
+        <source>Hero Memory</source>
+        <translation type="unfinished">Флешбэк героя</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation type="unfinished">Скрижаль</translation>
+    </message>
+    <message>
+        <source>Pactspirit</source>
+        <translation type="unfinished">Дух контракта</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">Призма</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">Последователь</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation type="unfinished">Модуль</translation>
+    </message>
+    <message>
+        <source>Minion skill</source>
+        <translation type="unfinished">Навык миньона</translation>
+    </message>
+    <message>
+        <source>Ingredient</source>
+        <translation type="unfinished">Материал</translation>
+    </message>
+    <message>
+        <source>Curse</source>
+        <translation type="unfinished">Проклятье</translation>
+    </message>
+    <message>
+        <source>%1 Buff</source>
+        <translation type="unfinished">Бафф: %1</translation>
+    </message>
+    <message>
+        <source>%1 Defense</source>
+        <translation type="unfinished">Защита: %1</translation>
+    </message>
+    <message>
+        <source>Storm</source>
+        <translation type="unfinished">Буря</translation>
+    </message>
+    <message>
+        <source>Contained Mind: empty Support slots</source>
+        <translation type="unfinished">«Множество в банке»: пустые слоты поддержки</translation>
+    </message>
+    <message>
+        <source>Combo Finishers</source>
+        <translation type="unfinished">Финалы комбо</translation>
+    </message>
+    <message>
+        <source>%1 uptime</source>
+        <translation type="unfinished">%1: доля времени</translation>
+    </message>
+    <message>
+        <source>%1 Skill Levels</source>
+        <translation type="unfinished">Уровни навыков: %1</translation>
+    </message>
+    <message>
+        <source>Agility Blessing</source>
+        <translation type="unfinished">Благословение ловкости</translation>
+    </message>
+    <message>
+        <source>Focus Blessing</source>
+        <translation type="unfinished">Благословение концентрации</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing</source>
+        <translation type="unfinished">Благословение упорства</translation>
+    </message>
+    <message>
+        <source>Agility</source>
+        <translation type="unfinished">ловкость</translation>
+    </message>
+    <message>
+        <source>Tenacity</source>
+        <translation type="unfinished">упорство</translation>
+    </message>
+    <message>
+        <source>Fervor</source>
+        <translation type="unfinished">Рвение</translation>
+    </message>
+    <message>
+        <source>Attack Aggression</source>
+        <translation type="unfinished">Экстремизм (атаки)</translation>
+    </message>
+    <message>
+        <source>Spell Aggression</source>
+        <translation type="unfinished">Экстремизм (заклинания)</translation>
+    </message>
+    <message>
+        <source>Alternate Spacetime Youga</source>
+        <translation type="unfinished">Юга из иного пространства-времени</translation>
+    </message>
+    <message>
+        <source>Bond (%1)</source>
+        <translation type="unfinished">Связь (%1)</translation>
+    </message>
+    <message>
+        <source>Bond</source>
+        <translation type="unfinished">Связь</translation>
+    </message>
+    <message>
+        <source>Breeze</source>
+        <translation type="unfinished">Ветерок</translation>
+    </message>
+    <message>
+        <source>Cold Infiltration</source>
+        <translation type="unfinished">Проникновение холода</translation>
+    </message>
+    <message>
+        <source>Fire Infiltration</source>
+        <translation type="unfinished">Проникновение огня</translation>
+    </message>
+    <message>
+        <source>Lightning Infiltration</source>
+        <translation type="unfinished">Проникновение молнии</translation>
+    </message>
+    <message>
+        <source>Enhanced Mark</source>
+        <translation type="unfinished">Усиленная метка</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation type="unfinished">Метка</translation>
+    </message>
+    <message>
+        <source>Feline Stimulant</source>
+        <translation type="unfinished">Кошачий стимулятор</translation>
+    </message>
+    <message>
+        <source>Pure Heart</source>
+        <translation type="unfinished">Сердце орхидеи</translation>
+    </message>
+    <message>
+        <source>Mystic Spread</source>
+        <translation type="unfinished">Растушевка тайной энергии</translation>
+    </message>
+    <message>
+        <source>Ferocity</source>
+        <translation type="unfinished">Мощь</translation>
+    </message>
+    <message>
+        <source>Frail</source>
+        <translation type="unfinished">Слабость</translation>
+    </message>
+    <message>
+        <source>Hasten</source>
+        <translation type="unfinished">Проворность</translation>
+    </message>
+    <message>
+        <source>Intimidated</source>
+        <translation type="unfinished">Устрашение</translation>
+    </message>
+    <message>
+        <source>Night Feather Entanglement</source>
+        <translation type="unfinished">Сплетение ночных перьев</translation>
+    </message>
+    <message>
+        <source>Notoriety</source>
+        <translation type="unfinished">Позор</translation>
+    </message>
+    <message>
+        <source>Renown</source>
+        <translation type="unfinished">Слава</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">Оцепенение</translation>
+    </message>
+    <message>
+        <source>Paralysis</source>
+        <translation type="unfinished">Паралич</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">Поджог</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">Обморожение</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">Заморозка</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">Ранение</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">Увядание</translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation type="unfinished">Замедление</translation>
+    </message>
+    <message>
+        <source>Weaken</source>
+        <translation type="unfinished">Ослабление</translation>
+    </message>
+    <message>
+        <source>Blinding</source>
+        <translation type="unfinished">Ослепление</translation>
+    </message>
+    <message>
+        <source>Overload</source>
+        <translation type="unfinished">Перегрузка</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification</source>
+        <translation type="unfinished">Бафф снаряда</translation>
+    </message>
+    <message>
+        <source>Scattered Spore</source>
+        <translation type="unfinished">Рассеянные споры</translation>
+    </message>
+    <message>
+        <source>Desecration</source>
+        <translation type="unfinished">Осквернение</translation>
+    </message>
+    <message>
+        <source>Berserk</source>
+        <translation type="unfinished">Берсерк</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation type="unfinished">Разрыв</translation>
+    </message>
+    <message>
+        <source>Life</source>
+        <translation type="unfinished">Жизнь</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">Физический</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">Огонь</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">Холод</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">Молния</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">Эрозия</translation>
+    </message>
+    <message>
+        <source>Main Hand</source>
+        <translation type="unfinished">Основная рука</translation>
+    </message>
+    <message>
+        <source>Off Hand</source>
+        <translation type="unfinished">Вторая рука</translation>
+    </message>
+    <message>
+        <source>Physical Damage</source>
+        <translation type="unfinished">Физический урон</translation>
+    </message>
+    <message>
+        <source>Physical Damage Bonus</source>
+        <translation type="unfinished">Бонус к физическому урону</translation>
+    </message>
+    <message>
+        <source>Additional Physical Damage</source>
+        <translation type="unfinished">Доп. физический урон</translation>
+    </message>
+    <message>
+        <source>Physical Spell Damage</source>
+        <translation type="unfinished">Физический урон (заклинания)</translation>
+    </message>
+    <message>
+        <source>Fire Damage</source>
+        <translation type="unfinished">Урон огнём</translation>
+    </message>
+    <message>
+        <source>Fire Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону огнём</translation>
+    </message>
+    <message>
+        <source>Additional Fire Damage</source>
+        <translation type="unfinished">Доп. урон огнём</translation>
+    </message>
+    <message>
+        <source>Fire Spell Damage</source>
+        <translation type="unfinished">Урон огнём (заклинания)</translation>
+    </message>
+    <message>
+        <source>Fire Penetration</source>
+        <translation type="unfinished">Пробивание огнём</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">Сопротивление огню</translation>
+    </message>
+    <message>
+        <source>Cold Damage</source>
+        <translation type="unfinished">Урон холодом</translation>
+    </message>
+    <message>
+        <source>Cold Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону холодом</translation>
+    </message>
+    <message>
+        <source>Additional Cold Damage</source>
+        <translation type="unfinished">Доп. урон холодом</translation>
+    </message>
+    <message>
+        <source>Cold Spell Damage</source>
+        <translation type="unfinished">Урон холодом (заклинания)</translation>
+    </message>
+    <message>
+        <source>Cold Penetration</source>
+        <translation type="unfinished">Пробивание холодом</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">Сопротивление холоду</translation>
+    </message>
+    <message>
+        <source>Lightning Damage</source>
+        <translation type="unfinished">Урон молнией</translation>
+    </message>
+    <message>
+        <source>Lightning Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону молнией</translation>
+    </message>
+    <message>
+        <source>Additional Lightning Damage</source>
+        <translation type="unfinished">Доп. урон молнией</translation>
+    </message>
+    <message>
+        <source>Lightning Spell Damage</source>
+        <translation type="unfinished">Урон молнией (заклинания)</translation>
+    </message>
+    <message>
+        <source>Lightning Penetration</source>
+        <translation type="unfinished">Пробивание молнией</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">Сопротивление молнии</translation>
+    </message>
+    <message>
+        <source>Erosion Damage</source>
+        <translation type="unfinished">Урон эрозией</translation>
+    </message>
+    <message>
+        <source>Erosion Damage Bonus</source>
+        <translation type="unfinished">Бонус к урону эрозией</translation>
+    </message>
+    <message>
+        <source>Additional Erosion Damage</source>
+        <translation type="unfinished">Доп. урон эрозией</translation>
+    </message>
+    <message>
+        <source>Erosion Spell Damage</source>
+        <translation type="unfinished">Урон эрозией (заклинания)</translation>
+    </message>
+    <message>
+        <source>Erosion Penetration</source>
+        <translation type="unfinished">Пробивание эрозией</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">Сопротивление эрозии</translation>
+    </message>
+    <message>
+        <source>Elemental Damage</source>
+        <translation type="unfinished">Стихийный урон</translation>
+    </message>
+    <message>
+        <source>Elemental Damage Bonus</source>
+        <translation type="unfinished">Бонус к стихийному урону</translation>
+    </message>
+    <message>
+        <source>Additional Elemental Damage</source>
+        <translation type="unfinished">Доп. стихийный урон</translation>
+    </message>
+    <message>
+        <source>Elemental Spell Damage</source>
+        <translation type="unfinished">Стихийный урон (заклинания)</translation>
+    </message>
+    <message>
+        <source>Elemental Penetration</source>
+        <translation type="unfinished">Пробивание стихиями</translation>
+    </message>
+    <message>
+        <source>Elemental Resistance</source>
+        <translation type="unfinished">Сопротивление стихиям</translation>
+    </message>
+    <message>
+        <source>Helmet</source>
+        <translation type="unfinished">Шлем</translation>
+    </message>
+    <message>
+        <source>Chest Armor</source>
+        <translation type="unfinished">Доспех</translation>
+    </message>
+    <message>
+        <source>Boots</source>
+        <translation type="unfinished">Обувь</translation>
+    </message>
+    <message>
+        <source>Gloves</source>
+        <translation type="unfinished">Перчатки</translation>
+    </message>
+    <message>
+        <source>Amulet</source>
+        <translation type="unfinished">Ожерелье</translation>
+    </message>
+    <message>
+        <source>Ring 1</source>
+        <translation type="unfinished">Кольцо 1</translation>
+    </message>
+    <message>
+        <source>Ring 2</source>
+        <translation type="unfinished">Кольцо 2</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism</source>
+        <translation type="unfinished">Аномальная призма</translation>
+    </message>
+    <message>
+        <source>lowest Elemental Resistance</source>
+        <translation type="unfinished">наименьшее сопротивление стихиям</translation>
+    </message>
+    <message>
+        <source>Chest</source>
+        <translation type="unfinished">Нагрудник</translation>
+    </message>
+</context>
+<context>
     <name>Feedback</name>
     <message>
         <source>Help improve TorchOfBuilding</source>
@@ -4438,7 +6365,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Search stats and sources (e.g. Spell Damage, Helmet)</source>
-        <translation type="unfinished">Поиск параметров и источников (на английском, напр. Spell Damage, Helmet)</translation>
+        <translation type="unfinished">Поиск параметров и источников (также на английском, напр. шанс крита, Шлем)</translation>
     </message>
     <message>
         <source>Sheet</source>
@@ -4446,7 +6373,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Search the calculation</source>
-        <translation type="unfinished">Поиск в расчете (на английском)</translation>
+        <translation type="unfinished">Поиск в расчете (также на английском)</translation>
     </message>
     <message>
         <source>Calcs</source>
@@ -8955,7 +10882,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Seething Spirit casts a second</source>
-        <translation type="unfinished">Применений Злобного духа в секунду</translation>
+        <translation type="unfinished">Применений Угрюмого духа в секунду</translation>
     </message>
     <message>
         <source>Self-Destructs a second</source>

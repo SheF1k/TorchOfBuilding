@@ -35,6 +35,7 @@
 #include "Wording.h"
 #include "StatRows.h"
 #include "TraitWords.h"
+#include "EngineWords.h"
 
 #include "tob/MinionDefence.h"
 #include "tob/HitSurvival.h"
@@ -184,6 +185,8 @@ struct TreeNode {
 };
 
 constexpr int kValueRole = Qt::UserRole;
+// The row's text and value as the engine wrote them, which the app may show in another language (EngineWords.h).
+constexpr int kEnglishRole = Qt::UserRole + 1, kEnglishValueRole = Qt::UserRole + 2;
 
 // Paints the Sheet and Calcs trees like the in-game character sheet: group names as muted captions beside a thin rule,
 // stats as rounded dark rows with the value right-aligned in bold, and their sources as lighter lines beside a guide.
@@ -347,22 +350,26 @@ void fillTree(QTreeWidget* tree, std::vector<TreeNode> groups, const QSet<QStrin
     QSet<QString> open;
     std::function<void(const QTreeWidgetItem*, const QString&)> remember = [&](const QTreeWidgetItem* item, const QString& path) {
         if (item->isExpanded()) open.insert(path);
-        for (int i = 0; i < item->childCount(); ++i) remember(item->child(i), path + "\n" + item->child(i)->text(0));
+        for (int i = 0; i < item->childCount(); ++i) remember(item->child(i), path + "\n" + item->child(i)->data(0, kEnglishRole).toString());
     };
-    for (int g = 0; g < tree->topLevelItemCount(); ++g) remember(tree->topLevelItem(g), tree->topLevelItem(g)->text(0));
+    for (int g = 0; g < tree->topLevelItemCount(); ++g) remember(tree->topLevelItem(g), tree->topLevelItem(g)->data(0, kEnglishRole).toString());
     const int scroll = tree->verticalScrollBar()->value();
     tree->setUpdatesEnabled(false);
     tree->clear();
     std::function<void(QTreeWidgetItem*, const TreeNode&, const QString&)> build =
         [&](QTreeWidgetItem* parent, const TreeNode& node, const QString& path) {
-            auto* item = new QTreeWidgetItem(parent, {node.text});
-            item->setData(0, kValueRole, node.value);
-            item->setToolTip(0, node.value.isEmpty() ? node.text : node.text + ": " + node.value);
+            const QString text = wording::capital(enginewords::shown(node.text)), value = enginewords::shown(node.value);
+            auto* item = new QTreeWidgetItem(parent, {text});
+            item->setData(0, kValueRole, value);
+            item->setData(0, kEnglishRole, node.text);
+            item->setData(0, kEnglishValueRole, node.value);
+            item->setToolTip(0, value.isEmpty() ? text : text + ": " + value);
             for (const TreeNode& kid : node.kids) build(item, kid, path + "\n" + kid.text);
             item->setExpanded(open.contains(path));
         };
     for (const TreeNode& g : groups) {
-        auto* group = new QTreeWidgetItem(tree, {g.text});
+        auto* group = new QTreeWidgetItem(tree, {wording::capital(enginewords::shown(g.text))});
+        group->setData(0, kEnglishRole, g.text);
         for (const TreeNode& kid : g.kids) build(group, kid, g.text + "\n" + kid.text);
         group->setExpanded(first ? openGroups.isEmpty() || openGroups.contains(g.text) : open.contains(g.text));
     }
@@ -372,12 +379,13 @@ void fillTree(QTreeWidget* tree, std::vector<TreeNode> groups, const QSet<QStrin
 }
 
 // Shows only the rows that match the tree's search text (its "search" property; case-insensitive, in a row's text or
-// value), with the rows above them, opened so the match shows, and everything under a matching row. The rows that
+// value, as shown or in English), with the rows above them, opened so the match shows, and everything under a matching row. The rows that
 // were open before a search are open again once it is cleared.
 void filterTree(QTreeWidget* tree) {
     const QString text = tree->property("search").toString().trimmed();
     std::function<QString(const QTreeWidgetItem*)> pathOf = [&](const QTreeWidgetItem* item) {
-        return item->parent() ? pathOf(item->parent()) + "\n" + item->text(0) : item->text(0);
+        const QString own = item->data(0, kEnglishRole).toString();
+        return item->parent() ? pathOf(item->parent()) + "\n" + own : own;
     };
     std::function<void(QTreeWidgetItem*, const std::function<void(QTreeWidgetItem*)>&)> each =
         [&](QTreeWidgetItem* item, const std::function<void(QTreeWidgetItem*)>& f) {
@@ -406,8 +414,9 @@ void filterTree(QTreeWidget* tree) {
             tree->setProperty("searched", true);
         }
         auto matches = [&](const QTreeWidgetItem* item) {
-            return item->text(0).contains(text, Qt::CaseInsensitive) ||
-                   item->data(0, kValueRole).toString().contains(text, Qt::CaseInsensitive);
+            for (const int role : {int(Qt::DisplayRole), kValueRole, kEnglishRole, kEnglishValueRole})
+                if (item->data(0, role).toString().contains(text, Qt::CaseInsensitive)) return true;
+            return false;
         };
         // Returns whether the item or a row under it matches; `shown` is true under a matching row.
         std::function<bool(QTreeWidgetItem*, bool)> visit = [&](QTreeWidgetItem* item, bool shown) {
@@ -822,7 +831,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     output_ = new StatRows;
     output_->onLink = [this](const QString&) { showUnsupported(); };
     sheet_ = makeSheetTree();
+    sheet_->setObjectName("sheetTree");
     calcs_ = makeSheetTree();
+    calcs_->setObjectName("calcsTree");
     auto* resultTabs = resultTabs_ = new QTabWidget;
     resultTabs->setObjectName("resultTabs");
     // Main: DPS and Defences at a glance, half the height each however many skills count (owner, 2026-12-24).

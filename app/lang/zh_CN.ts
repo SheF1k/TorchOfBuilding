@@ -2756,6 +2756,1933 @@
     </message>
 </context>
 <context>
+    <name>EngineWords</name>
+    <message>
+        <source>Overall</source>
+        <translation type="unfinished">总体</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation type="unfinished">伤害</translation>
+    </message>
+    <message>
+        <source>Defense</source>
+        <translation type="unfinished">防御</translation>
+    </message>
+    <message>
+        <source>Defences</source>
+        <translation type="unfinished">防御</translation>
+    </message>
+    <message>
+        <source>Mana</source>
+        <translation type="unfinished">魔力</translation>
+    </message>
+    <message>
+        <source>Rage</source>
+        <translation type="unfinished">怒气</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">其他</translation>
+    </message>
+    <message>
+        <source>Not on the in-game sheet</source>
+        <translation type="unfinished">游戏面板中没有的项目</translation>
+    </message>
+    <message>
+        <source>Hero Trait Effects</source>
+        <translation type="unfinished">英雄特性效果</translation>
+    </message>
+    <message>
+        <source>%1 trigger</source>
+        <translation type="unfinished">%1触发</translation>
+    </message>
+    <message>
+        <source>Seething Spirit</source>
+        <translation type="unfinished">愠怒之灵</translation>
+    </message>
+    <message>
+        <source>Endless Vendetta burst</source>
+        <translation type="unfinished">无尽寻仇爆发</translation>
+    </message>
+    <message>
+        <source>Additional damage</source>
+        <translation type="unfinished">额外伤害</translation>
+    </message>
+    <message>
+        <source>Ailments</source>
+        <translation type="unfinished">异常状态</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="unfinished">攻击</translation>
+    </message>
+    <message>
+        <source>Buffs</source>
+        <translation type="unfinished">增益</translation>
+    </message>
+    <message>
+        <source>Channelling</source>
+        <translation type="unfinished">引导</translation>
+    </message>
+    <message>
+        <source>Combo</source>
+        <translation type="unfinished">连携</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation type="unfinished">敌人</translation>
+    </message>
+    <message>
+        <source>Enemy damage taken</source>
+        <translation type="unfinished">敌人受到的伤害</translation>
+    </message>
+    <message>
+        <source>Enemy debuffs</source>
+        <translation type="unfinished">敌人减益</translation>
+    </message>
+    <message>
+        <source>Forks</source>
+        <translation type="unfinished">分裂</translation>
+    </message>
+    <message>
+        <source>Hit</source>
+        <translation type="unfinished">击中</translation>
+    </message>
+    <message>
+        <source>Hits</source>
+        <translation type="unfinished">击中次数</translation>
+    </message>
+    <message>
+        <source>Increased damage</source>
+        <translation type="unfinished">伤害提高</translation>
+    </message>
+    <message>
+        <source>Mercury Baptism</source>
+        <translation type="unfinished">秘银洗礼</translation>
+    </message>
+    <message>
+        <source>Multistrike</source>
+        <translation type="unfinished">连续攻击</translation>
+    </message>
+    <message>
+        <source>Realm of Mercury</source>
+        <translation type="unfinished">秘银净土</translation>
+    </message>
+    <message>
+        <source>Shadows</source>
+        <translation type="unfinished">幻影</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished">速度</translation>
+    </message>
+    <message>
+        <source>Spell Burst</source>
+        <translation type="unfinished">法术迸发</translation>
+    </message>
+    <message>
+        <source>Troops</source>
+        <translation type="unfinished">召唤物</translation>
+    </message>
+    <message>
+        <source>Damage over time</source>
+        <translation type="unfinished">持续伤害</translation>
+    </message>
+    <message>
+        <source>Explosion</source>
+        <translation type="unfinished">爆炸</translation>
+    </message>
+    <message>
+        <source>Reaping</source>
+        <translation type="unfinished">收割</translation>
+    </message>
+    <message>
+        <source>Deterioration</source>
+        <translation type="unfinished">恶化</translation>
+    </message>
+    <message>
+        <source>Rampage</source>
+        <translation type="unfinished">暴走</translation>
+    </message>
+    <message>
+        <source>Projectiles</source>
+        <translation type="unfinished">投射物</translation>
+    </message>
+    <message>
+        <source>Terra</source>
+        <translation type="unfinished">地面</translation>
+    </message>
+    <message>
+        <source>Crit</source>
+        <translation type="unfinished">暴击</translation>
+    </message>
+    <message>
+        <source>Ill Omen</source>
+        <translation type="unfinished">恶兆</translation>
+    </message>
+    <message>
+        <source>Spacetime Turbulence</source>
+        <translation type="unfinished">时空乱流</translation>
+    </message>
+    <message>
+        <source>%1 DPS</source>
+        <translation type="unfinished">%1 DPS</translation>
+    </message>
+    <message>
+        <source>Attack DPS</source>
+        <translation type="unfinished">攻击 DPS</translation>
+    </message>
+    <message>
+        <source>Spell DPS</source>
+        <translation type="unfinished">法术 DPS</translation>
+    </message>
+    <message>
+        <source>Synthetic Troop DPS</source>
+        <translation type="unfinished">智械 DPS</translation>
+    </message>
+    <message>
+        <source>Spirit Magus DPS</source>
+        <translation type="unfinished">魔灵 DPS</translation>
+    </message>
+    <message>
+        <source>Cold Pulse DPS</source>
+        <translation type="unfinished">冰霜脉冲 DPS</translation>
+    </message>
+    <message>
+        <source>DPS while Berserk</source>
+        <translation type="unfinished">暴气期间的 DPS</translation>
+    </message>
+    <message>
+        <source>Main skill</source>
+        <translation type="unfinished">主技能</translation>
+    </message>
+    <message>
+        <source>%1 (level %2)</source>
+        <translation type="unfinished">%1（等级 %2）</translation>
+    </message>
+    <message>
+        <source>Damage Bonus</source>
+        <translation type="unfinished">伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Damage Bonus</source>
+        <translation type="unfinished">额外伤害加成</translation>
+    </message>
+    <message>
+        <source>Total Spell Damage</source>
+        <translation type="unfinished">法术总伤害</translation>
+    </message>
+    <message>
+        <source>Projectile Quantity Bonus</source>
+        <translation type="unfinished">投射物数量加成</translation>
+    </message>
+    <message>
+        <source>Projectile Speed</source>
+        <translation type="unfinished">投射物速度</translation>
+    </message>
+    <message>
+        <source>Spells cast per second</source>
+        <translation type="unfinished">每秒施法次数</translation>
+    </message>
+    <message>
+        <source>Attacks per second</source>
+        <translation type="unfinished">每秒攻击次数</translation>
+    </message>
+    <message>
+        <source>Attack Speed Bonus</source>
+        <translation type="unfinished">攻击速度加成</translation>
+    </message>
+    <message>
+        <source>Attack Speed Additional Bonus</source>
+        <translation type="unfinished">攻击速度额外加成</translation>
+    </message>
+    <message>
+        <source>Cast Speed Bonus</source>
+        <translation type="unfinished">施法速度加成</translation>
+    </message>
+    <message>
+        <source>Cast Speed Additional Bonus</source>
+        <translation type="unfinished">施法速度额外加成</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Chance</source>
+        <translation type="unfinished">攻击暴击率</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Rating Bonus</source>
+        <translation type="unfinished">攻击暴击值加成</translation>
+    </message>
+    <message>
+        <source>Attack Critical Strike Damage</source>
+        <translation type="unfinished">攻击暴击伤害</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Chance</source>
+        <translation type="unfinished">法术暴击率</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Rating Bonus</source>
+        <translation type="unfinished">法术暴击值加成</translation>
+    </message>
+    <message>
+        <source>Spell Critical Strike Damage</source>
+        <translation type="unfinished">法术暴击伤害</translation>
+    </message>
+    <message>
+        <source>Critical Strike Chance</source>
+        <translation type="unfinished">暴击率</translation>
+    </message>
+    <message>
+        <source>Critical Strike Rating Bonus</source>
+        <translation type="unfinished">暴击值加成</translation>
+    </message>
+    <message>
+        <source>Critical Strike Damage</source>
+        <translation type="unfinished">暴击伤害</translation>
+    </message>
+    <message>
+        <source>Armor DMG Mitigation Penetration</source>
+        <translation type="unfinished">护甲减伤穿透</translation>
+    </message>
+    <message>
+        <source>Double Damage Chance</source>
+        <translation type="unfinished">双倍伤害几率</translation>
+    </message>
+    <message>
+        <source>Triple Damage Chance</source>
+        <translation type="unfinished">三倍伤害几率</translation>
+    </message>
+    <message>
+        <source>Steep Strike Chance</source>
+        <translation type="unfinished">斩击几率</translation>
+    </message>
+    <message>
+        <source>Aura Effect</source>
+        <translation type="unfinished">光环效果</translation>
+    </message>
+    <message>
+        <source>Curse Effect</source>
+        <translation type="unfinished">诅咒效果</translation>
+    </message>
+    <message>
+        <source>Max Frostbite Rating</source>
+        <translation type="unfinished">冰结值上限</translation>
+    </message>
+    <message>
+        <source>Max Tangle Quantity</source>
+        <translation type="unfinished">纠缠数量上限</translation>
+    </message>
+    <message>
+        <source>Additional Tangle Attach Quantity</source>
+        <translation type="unfinished">额外纠缠附着数量</translation>
+    </message>
+    <message>
+        <source>Trigger interval</source>
+        <translation type="unfinished">触发间隔</translation>
+    </message>
+    <message>
+        <source>Next breakpoint</source>
+        <translation type="unfinished">下一个速度档位</translation>
+    </message>
+    <message>
+        <source>Enemy Critical Strike Damage taken</source>
+        <translation type="unfinished">敌人受到的暴击伤害</translation>
+    </message>
+    <message>
+        <source>Enemy Damage over Time taken</source>
+        <translation type="unfinished">敌人受到的持续伤害</translation>
+    </message>
+    <message>
+        <source>Frostbite Effect</source>
+        <translation type="unfinished">冰结效果</translation>
+    </message>
+    <message>
+        <source>Max Tenacity Blessing</source>
+        <translation type="unfinished">坚韧祝福上限</translation>
+    </message>
+    <message>
+        <source>Max Focus Blessing</source>
+        <translation type="unfinished">聚能祝福上限</translation>
+    </message>
+    <message>
+        <source>Max Agility Blessing</source>
+        <translation type="unfinished">灵动祝福上限</translation>
+    </message>
+    <message>
+        <source>Max Spell Burst</source>
+        <translation type="unfinished">法术迸发上限</translation>
+    </message>
+    <message>
+        <source>Spell Burst Charge Speed</source>
+        <translation type="unfinished">法术迸发充能速度</translation>
+    </message>
+    <message>
+        <source>Phantom Vendettas per Vendetta</source>
+        <translation type="unfinished">每次寻仇的幻影寻仇次数</translation>
+    </message>
+    <message>
+        <source>Cast time</source>
+        <translation type="unfinished">施放时间</translation>
+    </message>
+    <message>
+        <source>Cast every</source>
+        <translation type="unfinished">释放间隔</translation>
+    </message>
+    <message>
+        <source>Excess crit damage (average)</source>
+        <translation type="unfinished">溢出暴击伤害（平均）</translation>
+    </message>
+    <message>
+        <source>Triggered casts per second</source>
+        <translation type="unfinished">每秒触发施放次数</translation>
+    </message>
+    <message>
+        <source>Vendetta Skill Area</source>
+        <translation type="unfinished">寻仇技能范围</translation>
+    </message>
+    <message>
+        <source>Vendetta Radius</source>
+        <translation type="unfinished">寻仇半径</translation>
+    </message>
+    <message>
+        <source>Skill Level: %1</source>
+        <translation type="unfinished">技能等级：%1</translation>
+    </message>
+    <message>
+        <source>Support Level: %1</source>
+        <translation type="unfinished">辅助等级：%1</translation>
+    </message>
+    <message>
+        <source>Max Charges: %1</source>
+        <translation type="unfinished">充能上限：%1</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation type="unfinished">力量</translation>
+    </message>
+    <message>
+        <source>Dexterity</source>
+        <translation type="unfinished">敏捷</translation>
+    </message>
+    <message>
+        <source>Intelligence</source>
+        <translation type="unfinished">智慧</translation>
+    </message>
+    <message>
+        <source>Total Armor</source>
+        <translation type="unfinished">总护甲值</translation>
+    </message>
+    <message>
+        <source>Total Evasion</source>
+        <translation type="unfinished">总闪避值</translation>
+    </message>
+    <message>
+        <source>Total Life</source>
+        <translation type="unfinished">总生命</translation>
+    </message>
+    <message>
+        <source>Total Mana</source>
+        <translation type="unfinished">总魔力</translation>
+    </message>
+    <message>
+        <source>Total Energy Shield</source>
+        <translation type="unfinished">总护盾</translation>
+    </message>
+    <message>
+        <source>Missing Life and Energy Shield restored on block</source>
+        <translation type="unfinished">格挡时回复的已损失生命和护盾</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Speed Multiplier</source>
+        <translation type="unfinished">护盾充能速度倍率</translation>
+    </message>
+    <message>
+        <source>Energy Shield Charge Interval Multiplier</source>
+        <translation type="unfinished">护盾充能间隔倍率</translation>
+    </message>
+    <message>
+        <source>Current Life and Energy Shield lost per cast</source>
+        <translation type="unfinished">每次施放失去的当前生命和护盾</translation>
+    </message>
+    <message>
+        <source>Attack Block Chance</source>
+        <translation type="unfinished">攻击格挡率</translation>
+    </message>
+    <message>
+        <source>Spell Block Chance</source>
+        <translation type="unfinished">法术格挡率</translation>
+    </message>
+    <message>
+        <source>Damage Block Ratio</source>
+        <translation type="unfinished">伤害格挡比例</translation>
+    </message>
+    <message>
+        <source>Life lost</source>
+        <translation type="unfinished">已损失生命</translation>
+    </message>
+    <message>
+        <source>Missing Life (Berserk)</source>
+        <translation type="unfinished">缺失生命（暴气期间）</translation>
+    </message>
+    <message>
+        <source>Missing Life (build-up)</source>
+        <translation type="unfinished">缺失生命（积攒期间）</translation>
+    </message>
+    <message>
+        <source>Knockback Distance</source>
+        <translation type="unfinished">击退距离</translation>
+    </message>
+    <message>
+        <source>Fervor Rating</source>
+        <translation type="unfinished">战意值</translation>
+    </message>
+    <message>
+        <source>Blur Rating</source>
+        <translation type="unfinished">迷踪值</translation>
+    </message>
+    <message>
+        <source>Focus Blessing stacks</source>
+        <translation type="unfinished">聚能祝福层数</translation>
+    </message>
+    <message>
+        <source>Agility Blessing stacks</source>
+        <translation type="unfinished">灵动祝福层数</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing stacks</source>
+        <translation type="unfinished">坚韧祝福层数</translation>
+    </message>
+    <message>
+        <source>Multistrike Chance</source>
+        <translation type="unfinished">连续攻击几率</translation>
+    </message>
+    <message>
+        <source>Multistrike Increment</source>
+        <translation type="unfinished">连续攻击递增</translation>
+    </message>
+    <message>
+        <source>Initial Multistrike Count</source>
+        <translation type="unfinished">初始连续攻击计数</translation>
+    </message>
+    <message>
+        <source>Multistrike Attack Speed Bonus</source>
+        <translation type="unfinished">连续攻击的攻击速度加成</translation>
+    </message>
+    <message>
+        <source>Multistrike Attack Speed Additional Bonus</source>
+        <translation type="unfinished">连续攻击的攻击速度额外加成</translation>
+    </message>
+    <message>
+        <source>Max Multistrike Count Chance</source>
+        <translation type="unfinished">达到最大连续攻击计数的几率</translation>
+    </message>
+    <message>
+        <source>Movement Speed Bonus</source>
+        <translation type="unfinished">移动速度加成</translation>
+    </message>
+    <message>
+        <source>Movement Speed Additional Bonus</source>
+        <translation type="unfinished">移动速度额外加成</translation>
+    </message>
+    <message>
+        <source>Skill Effect Duration</source>
+        <translation type="unfinished">技能效果持续时间</translation>
+    </message>
+    <message>
+        <source>Skill Area Bonus</source>
+        <translation type="unfinished">技能范围加成</translation>
+    </message>
+    <message>
+        <source>Skill Area Additional Bonus</source>
+        <translation type="unfinished">技能范围额外加成</translation>
+    </message>
+    <message>
+        <source>Sealed Mana Compensation</source>
+        <translation type="unfinished">魔力封印补偿</translation>
+    </message>
+    <message>
+        <source>Ignite Chance</source>
+        <translation type="unfinished">点燃几率</translation>
+    </message>
+    <message>
+        <source>Wilt Chance</source>
+        <translation type="unfinished">凋零几率</translation>
+    </message>
+    <message>
+        <source>Trauma Chance</source>
+        <translation type="unfinished">创伤几率</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity</source>
+        <translation type="unfinished">哨卫数量上限</translation>
+    </message>
+    <message>
+        <source>Max Sentry Quantity Bonus</source>
+        <translation type="unfinished">哨卫数量上限加成</translation>
+    </message>
+    <message>
+        <source>Damage over Time Bonus</source>
+        <translation type="unfinished">持续伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Damage over Time</source>
+        <translation type="unfinished">额外持续伤害</translation>
+    </message>
+    <message>
+        <source>Ailment Damage Bonus</source>
+        <translation type="unfinished">异常伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Ailment Damage</source>
+        <translation type="unfinished">额外异常伤害</translation>
+    </message>
+    <message>
+        <source>Ignite Damage Bonus</source>
+        <translation type="unfinished">点燃伤害加成</translation>
+    </message>
+    <message>
+        <source>Wilt Damage Bonus</source>
+        <translation type="unfinished">凋零伤害加成</translation>
+    </message>
+    <message>
+        <source>Trauma Damage Bonus</source>
+        <translation type="unfinished">创伤伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Ignite Damage</source>
+        <translation type="unfinished">额外点燃伤害</translation>
+    </message>
+    <message>
+        <source>Additional Wilt Damage</source>
+        <translation type="unfinished">额外凋零伤害</translation>
+    </message>
+    <message>
+        <source>Additional Trauma Damage</source>
+        <translation type="unfinished">额外创伤伤害</translation>
+    </message>
+    <message>
+        <source>Affliction Effect</source>
+        <translation type="unfinished">加剧效果</translation>
+    </message>
+    <message>
+        <source>Additional Affliction Effect</source>
+        <translation type="unfinished">额外加剧效果</translation>
+    </message>
+    <message>
+        <source>Affliction gained a second</source>
+        <translation type="unfinished">每秒获得的加剧值</translation>
+    </message>
+    <message>
+        <source>Reaping Recovery Speed</source>
+        <translation type="unfinished">收割回复速度</translation>
+    </message>
+    <message>
+        <source>Reaping Recovery Speed Additional Bonus</source>
+        <translation type="unfinished">收割回复速度额外加成</translation>
+    </message>
+    <message>
+        <source>Numbed Effect</source>
+        <translation type="unfinished">麻痹效果</translation>
+    </message>
+    <message>
+        <source>Additional Numbed Effect</source>
+        <translation type="unfinished">额外麻痹效果</translation>
+    </message>
+    <message>
+        <source>Empower Effect: %1</source>
+        <translation type="unfinished">激发效果：%1</translation>
+    </message>
+    <message>
+        <source>Additional Empower Effect: %1</source>
+        <translation type="unfinished">额外激发效果：%1</translation>
+    </message>
+    <message>
+        <source>Flat Mana Regeneration per Second</source>
+        <translation type="unfinished">每秒固定魔力自然回复</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration % per Second</source>
+        <translation type="unfinished">每秒魔力自然回复 %</translation>
+    </message>
+    <message>
+        <source>Potential Mana Restoration per Second</source>
+        <translation type="unfinished">每秒可能的魔力回复</translation>
+    </message>
+    <message>
+        <source>Potential Mana Restoration % per Second</source>
+        <translation type="unfinished">每秒可能的魔力回复 %</translation>
+    </message>
+    <message>
+        <source>Mana Regeneration Speed</source>
+        <translation type="unfinished">魔力自然回复速度</translation>
+    </message>
+    <message>
+        <source>Command</source>
+        <translation type="unfinished">统御值</translation>
+    </message>
+    <message>
+        <source>Base Damage</source>
+        <translation type="unfinished">基础伤害</translation>
+    </message>
+    <message>
+        <source>Enhanced Skill Chance</source>
+        <translation type="unfinished">强化技能几率</translation>
+    </message>
+    <message>
+        <source>Enhanced Skill chance %1</source>
+        <translation type="unfinished">强化技能几率 %1</translation>
+    </message>
+    <message>
+        <source>Synthetic Troops</source>
+        <translation type="unfinished">智械数量</translation>
+    </message>
+    <message>
+        <source>Spirit Magi</source>
+        <translation type="unfinished">魔灵数量</translation>
+    </message>
+    <message>
+        <source>Stage</source>
+        <translation type="unfinished">阶数</translation>
+    </message>
+    <message>
+        <source>Uses per second</source>
+        <translation type="unfinished">每秒使用次数</translation>
+    </message>
+    <message>
+        <source>Damage a second</source>
+        <translation type="unfinished">每秒伤害</translation>
+    </message>
+    <message>
+        <source>Average hit</source>
+        <translation type="unfinished">平均击中伤害</translation>
+    </message>
+    <message>
+        <source>Empower Skill Effect</source>
+        <translation type="unfinished">激发技能效果</translation>
+    </message>
+    <message>
+        <source>Additional Empower Skill Effect</source>
+        <translation type="unfinished">额外激发技能效果</translation>
+    </message>
+    <message>
+        <source>Overload Effect</source>
+        <translation type="unfinished">超载效果</translation>
+    </message>
+    <message>
+        <source>Additional Overload Effect</source>
+        <translation type="unfinished">额外超载效果</translation>
+    </message>
+    <message>
+        <source>Cooldown Recovery Speed</source>
+        <translation type="unfinished">冷却回复速度</translation>
+    </message>
+    <message>
+        <source>Cooldown Recovery Speed Additional Bonus</source>
+        <translation type="unfinished">冷却回复速度额外加成</translation>
+    </message>
+    <message>
+        <source>Burst radius</source>
+        <translation type="unfinished">爆裂半径</translation>
+    </message>
+    <message>
+        <source>Bursts per second</source>
+        <translation type="unfinished">每秒爆裂次数</translation>
+    </message>
+    <message>
+        <source>Rage build-up</source>
+        <translation type="unfinished">怒气积攒</translation>
+    </message>
+    <message>
+        <source>Rage while Berserk</source>
+        <translation type="unfinished">暴气期间的怒气</translation>
+    </message>
+    <message>
+        <source>Skill cast</source>
+        <translation type="unfinished">施放的技能</translation>
+    </message>
+    <message>
+        <source>Out</source>
+        <translation type="unfinished">出现时间</translation>
+    </message>
+    <message>
+        <source>The whole of Berserk</source>
+        <translation type="unfinished">整个暴气期间</translation>
+    </message>
+    <message>
+        <source>From %1 s into Berserk (%2 s after each use of your skill)</source>
+        <translation type="unfinished">进入暴气 %1 秒后（每次使用你的技能后 %2 秒）</translation>
+    </message>
+    <message>
+        <source>From %1 s into Berserk (%2 s after each cast)</source>
+        <translation type="unfinished">进入暴气 %1 秒后（每次施放后 %2 秒）</translation>
+    </message>
+    <message>
+        <source>Always Up</source>
+        <translation type="unfinished">始终生效</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished">生效</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">关闭</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation type="unfinished">从不</translation>
+    </message>
+    <message>
+        <source>for ever</source>
+        <translation type="unfinished">永久</translation>
+    </message>
+    <message>
+        <source>for ever (Never Stopping)</source>
+        <translation type="unfinished">永久（永不停歇）</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation type="unfinished">%1 秒</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation type="unfinished">%1 米</translation>
+    </message>
+    <message>
+        <source>%1 /s</source>
+        <translation type="unfinished">每秒 %1</translation>
+    </message>
+    <message>
+        <source>%1 a second</source>
+        <translation type="unfinished">每秒%1</translation>
+    </message>
+    <message>
+        <source>%1 casts a second</source>
+        <translation type="unfinished">每秒施放 %1 次</translation>
+    </message>
+    <message>
+        <source>%1 ammo</source>
+        <translation type="unfinished">%1 发弹药</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished">%1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 of the time</source>
+        <translation type="unfinished">%1 的时间</translation>
+    </message>
+    <message>
+        <source>%1 every %2 s</source>
+        <translation type="unfinished">每 %2 秒 %1</translation>
+    </message>
+    <message>
+        <source>%1 s (%2 frames), %3 /s</source>
+        <translation type="unfinished">%1 秒（%2 帧），每秒 %3</translation>
+    </message>
+    <message>
+        <source>%1 s = %2 frames</source>
+        <translation type="unfinished">%1 秒 = %2 帧</translation>
+    </message>
+    <message>
+        <source>%1 frames of 1/%2 s</source>
+        <translation type="unfinished">%1 帧（每帧 1/%2 秒）</translation>
+    </message>
+    <message>
+        <source>none (1 frame, the fastest)</source>
+        <translation type="unfinished">无（1 帧，已是最快）</translation>
+    </message>
+    <message>
+        <source>%1 total Cast Speed (%2): %3 frames, %4 /s</source>
+        <translation type="unfinished">总施法速度 %1（%2）：%3 帧，每秒 %4</translation>
+    </message>
+    <message>
+        <source>%1 /s, %2 Cast Speed to spare</source>
+        <translation type="unfinished">每秒 %1，施法速度富余 %2</translation>
+    </message>
+    <message>
+        <source>%1 casts in %2 s</source>
+        <translation type="unfinished">%2 秒内施放 %1 次</translation>
+    </message>
+    <message>
+        <source>%1 additional</source>
+        <translation type="unfinished">额外 %1</translation>
+    </message>
+    <message>
+        <source>%1 additional (%2)</source>
+        <translation type="unfinished">额外 %1（%2）</translation>
+    </message>
+    <message>
+        <source>%1 additional Attack Speed, %2 a repeat</source>
+        <translation type="unfinished">额外 %1 攻击速度，每次重复 %2</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of %3 Skill Area, up to %4)</source>
+        <translation type="unfinished">%1（%3 技能范围的 %2，最多 %4）</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Max Life)</source>
+        <translation type="unfinished">%1（最大生命的 %2）</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Max Mana)</source>
+        <translation type="unfinished">%1（最大魔力的 %2）</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Sealed Mana)</source>
+        <translation type="unfinished">%1（已封印魔力的 %2）</translation>
+    </message>
+    <message>
+        <source>%1 (%2 of Sealed Life)</source>
+        <translation type="unfinished">%1（已封印生命的 %2）</translation>
+    </message>
+    <message>
+        <source>%1 for every 1% Movement Speed</source>
+        <translation type="unfinished">每 1% 移动速度 %1</translation>
+    </message>
+    <message>
+        <source>%1 / %2, picked %3</source>
+        <translation type="unfinished">%1 / %2，选中 %3</translation>
+    </message>
+    <message>
+        <source>before crit and the enemy</source>
+        <translation type="unfinished">未计暴击和敌人</translation>
+    </message>
+    <message>
+        <source>before crit and the enemy, with bonuses and additional bonuses</source>
+        <translation type="unfinished">未计暴击和敌人，已计加成和额外加成</translation>
+    </message>
+    <message>
+        <source>combo damage enhancement</source>
+        <translation type="unfinished">连携伤害增强</translation>
+    </message>
+    <message>
+        <source>damage applied to life</source>
+        <translation type="unfinished">对生命造成的伤害</translation>
+    </message>
+    <message>
+        <source>damage to numbed enemies</source>
+        <translation type="unfinished">对麻痹敌人的伤害</translation>
+    </message>
+    <message>
+        <source>tangle damage enhancement</source>
+        <translation type="unfinished">纠缠伤害增强</translation>
+    </message>
+    <message>
+        <source>Base</source>
+        <translation type="unfinished">基础</translation>
+    </message>
+    <message>
+        <source>Custom modifiers</source>
+        <translation type="unfinished">自定义词缀</translation>
+    </message>
+    <message>
+        <source>Gem level</source>
+        <translation type="unfinished">技能等级</translation>
+    </message>
+    <message>
+        <source>Set in Config</source>
+        <translation type="unfinished">在配置中设置</translation>
+    </message>
+    <message>
+        <source>Character level</source>
+        <translation type="unfinished">角色等级</translation>
+    </message>
+    <message>
+        <source>Max Resistance</source>
+        <translation type="unfinished">抗性上限</translation>
+    </message>
+    <message>
+        <source>Main stats (%1)</source>
+        <translation type="unfinished">主属性（%1）</translation>
+    </message>
+    <message>
+        <source>One hit</source>
+        <translation type="unfinished">单次击中</translation>
+    </message>
+    <message>
+        <source>Main hand, at 100% weapon damage, with bonuses and additional bonuses</source>
+        <translation type="unfinished">主手，100% 武器伤害，已计加成和额外加成</translation>
+    </message>
+    <message>
+        <source>Skill base</source>
+        <translation type="unfinished">技能基础</translation>
+    </message>
+    <message>
+        <source>Skill base rating</source>
+        <translation type="unfinished">技能基础暴击值</translation>
+    </message>
+    <message>
+        <source>Cast by %1&apos;s trigger instead</source>
+        <translation type="unfinished">改由%1触发施放</translation>
+    </message>
+    <message>
+        <source>Time left after Mobility casts and channels</source>
+        <translation type="unfinished">扣除位移技能施放和引导后剩余的时间</translation>
+    </message>
+    <message>
+        <source>%1&apos;s jumps in whole frames</source>
+        <translation type="unfinished">%1的跳跃按整帧计算</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation type="unfinished">计时器</translation>
+    </message>
+    <message>
+        <source>Your total Cast Speed (supports&apos; Cast Speed does not count)</source>
+        <translation type="unfinished">你的总施法速度（辅助技能的施法速度不计入）</translation>
+    </message>
+    <message>
+        <source>Raw interval</source>
+        <translation type="unfinished">原始间隔</translation>
+    </message>
+    <message>
+        <source>Rounded to the nearest frame</source>
+        <translation type="unfinished">四舍五入到最近的帧</translation>
+    </message>
+    <message>
+        <source>As Cast Speed Bonus, with your additional unchanged</source>
+        <translation type="unfinished">换算为施法速度加成（额外加成不变）</translation>
+    </message>
+    <message>
+        <source>Below %1 it drops to %2 frames</source>
+        <translation type="unfinished">低于 %1 时变为 %2 帧</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing&apos;s max stack bonuses</source>
+        <translation type="unfinished">坚韧祝福的层数上限加成</translation>
+    </message>
+    <message>
+        <source>The bigger of Agility&apos;s and Tenacity&apos;s max stack bonuses</source>
+        <translation type="unfinished">灵动祝福与坚韧祝福的层数上限加成中较大者</translation>
+    </message>
+    <message>
+        <source>%1, with Hasten</source>
+        <translation type="unfinished">%1（有迅捷时）</translation>
+    </message>
+    <message>
+        <source>Vendetta&apos;s card</source>
+        <translation type="unfinished">寻仇的技能说明</translation>
+    </message>
+    <message>
+        <source>Endless Vendetta&apos;s card</source>
+        <translation type="unfinished">无尽寻仇的特性说明</translation>
+    </message>
+    <message>
+        <source>Their triggered casts&apos; damage</source>
+        <translation type="unfinished">其触发施放的伤害</translation>
+    </message>
+    <message>
+        <source>1 a second (its card&apos;s Cast Speed 1) x your Attack Speed bonuses</source>
+        <translation type="unfinished">每秒 1 次（其说明中的施法速度 1）x 你的攻击速度加成</translation>
+    </message>
+    <message>
+        <source>The longer of the cooldown and the cast time</source>
+        <translation type="unfinished">冷却时间与施放时间中较长者</translation>
+    </message>
+    <message>
+        <source>The main hand&apos;s rating with your Critical Strike Rating bonuses (an attack&apos;s)</source>
+        <translation type="unfinished">主手暴击值加上你的暴击值加成（攻击）</translation>
+    </message>
+    <message>
+        <source>%1, from its Effective Critical Strike Chance</source>
+        <translation type="unfinished">%1，来自其有效暴击率</translation>
+    </message>
+    <message>
+        <source>%1, from its Excess Critical Strike Chance</source>
+        <translation type="unfinished">%1，来自其溢出暴击率</translation>
+    </message>
+    <message>
+        <source>Its duration / the time between Vendettas, at most 100%</source>
+        <translation type="unfinished">其持续时间 / 两次寻仇的间隔，最多 100%</translation>
+    </message>
+    <message>
+        <source>Base (Vendetta&apos;s card)</source>
+        <translation type="unfinished">基础（寻仇的技能说明）</translation>
+    </message>
+    <message>
+        <source>Skill Area</source>
+        <translation type="unfinished">技能范围</translation>
+    </message>
+    <message>
+        <source>Skill Area and Burst Area</source>
+        <translation type="unfinished">技能范围和爆裂范围</translation>
+    </message>
+    <message>
+        <source>Level set by the gear line that gives it; Skill Level lines do not raise it</source>
+        <translation type="unfinished">等级由赋予它的装备词缀决定；技能等级词缀不会提高它</translation>
+    </message>
+    <message>
+        <source>Base ratio</source>
+        <translation type="unfinished">基础比例</translation>
+    </message>
+    <message>
+        <source>Sealed Life counts as lost</source>
+        <translation type="unfinished">已封印的生命视为已损失</translation>
+    </message>
+    <message>
+        <source>Life swing of the Berserk cycle</source>
+        <translation type="unfinished">暴气循环中的生命波动</translation>
+    </message>
+    <message>
+        <source>As the calculation holds it (Config sets it)</source>
+        <translation type="unfinished">计算中使用的数值（可在配置中设置）</translation>
+    </message>
+    <message>
+        <source>Average, as Life costs take it and Regain gives it back</source>
+        <translation type="unfinished">平均值：生命消耗扣除，返还补回</translation>
+    </message>
+    <message>
+        <source>Average, as self-damage and Life costs take it and Regain gives it back</source>
+        <translation type="unfinished">平均值：自伤和生命消耗扣除，返还补回</translation>
+    </message>
+    <message>
+        <source>Movement Speed</source>
+        <translation type="unfinished">移动速度</translation>
+    </message>
+    <message>
+        <source>Throws a second</source>
+        <translation type="unfinished">每秒投掷次数</translation>
+    </message>
+    <message>
+        <source>Bombs a throw</source>
+        <translation type="unfinished">每次投掷的炸弹数</translation>
+    </message>
+    <message>
+        <source>Cooldown</source>
+        <translation type="unfinished">冷却时间</translation>
+    </message>
+    <message>
+        <source>Card cooldown</source>
+        <translation type="unfinished">技能说明中的冷却时间</translation>
+    </message>
+    <message>
+        <source>The cooldown, or the hits a second of the Attack that triggers it if fewer</source>
+        <translation type="unfinished">冷却时间；若触发它的攻击每秒击中次数更少，则取后者</translation>
+    </message>
+    <message>
+        <source>Focus Blessing refills in</source>
+        <translation type="unfinished">聚能祝福补满所需时间</translation>
+    </message>
+    <message>
+        <source>Focus Blessing consumed</source>
+        <translation type="unfinished">消耗的聚能祝福</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation type="unfinished">链接数</translation>
+    </message>
+    <message>
+        <source>Casts a second</source>
+        <translation type="unfinished">每秒施放次数</translation>
+    </message>
+    <message>
+        <source>Lasts</source>
+        <translation type="unfinished">持续时间</translation>
+    </message>
+    <message>
+        <source>Elixir Skill Effect</source>
+        <translation type="unfinished">灵药技能效果</translation>
+    </message>
+    <message>
+        <source>Machines</source>
+        <translation type="unfinished">灵感机数量</translation>
+    </message>
+    <message>
+        <source>While not Reconjuring</source>
+        <translation type="unfinished">未处于重聚时</translation>
+    </message>
+    <message>
+        <source>Share of the time</source>
+        <translation type="unfinished">占时间的比例</translation>
+    </message>
+    <message>
+        <source>Share of the time, outside Magic Shot</source>
+        <translation type="unfinished">占时间的比例（魔术射击之外）</translation>
+    </message>
+    <message>
+        <source>Of Damage Over Time and Reaping</source>
+        <translation type="unfinished">来自持续伤害和收割</translation>
+    </message>
+    <message>
+        <source>Built up in</source>
+        <translation type="unfinished">积攒所需时间</translation>
+    </message>
+    <message>
+        <source>Special Ammo slots</source>
+        <translation type="unfinished">特殊弹药槽位</translation>
+    </message>
+    <message>
+        <source>Chance on Special Ammo</source>
+        <translation type="unfinished">特殊弹药的触发几率</translation>
+    </message>
+    <message>
+        <source>Ammo a step</source>
+        <translation type="unfinished">每步弹药数</translation>
+    </message>
+    <message>
+        <source>Interval</source>
+        <translation type="unfinished">间隔</translation>
+    </message>
+    <message>
+        <source>Reload Speed</source>
+        <translation type="unfinished">装填速度</translation>
+    </message>
+    <message>
+        <source>Stacks gained</source>
+        <translation type="unfinished">获得的层数</translation>
+    </message>
+    <message>
+        <source>Additional damage on average</source>
+        <translation type="unfinished">平均额外伤害</translation>
+    </message>
+    <message>
+        <source>Mystic Mercury fills in</source>
+        <translation type="unfinished">秘银姿态充满所需时间</translation>
+    </message>
+    <message>
+        <source>Realm lasts</source>
+        <translation type="unfinished">净土持续时间</translation>
+    </message>
+    <message>
+        <source>Each</source>
+        <translation type="unfinished">每个</translation>
+    </message>
+    <message>
+        <source>Cast Frequency</source>
+        <translation type="unfinished">施法频率</translation>
+    </message>
+    <message>
+        <source>Their casts&apos; damage</source>
+        <translation type="unfinished">其施放的伤害</translation>
+    </message>
+    <message>
+        <source>Whimsy Essence a second</source>
+        <translation type="unfinished">每秒奇思素</translation>
+    </message>
+    <message>
+        <source>Ingenuity Essence a second</source>
+        <translation type="unfinished">每秒妙想素</translation>
+    </message>
+    <message>
+        <source>Each one&apos;s damage</source>
+        <translation type="unfinished">每个的伤害</translation>
+    </message>
+    <message>
+        <source>A troop&apos;s first Overload</source>
+        <translation type="unfinished">智械的第一次超载</translation>
+    </message>
+    <message>
+        <source>Each troop</source>
+        <translation type="unfinished">每个智械</translation>
+    </message>
+    <message>
+        <source>Each one up</source>
+        <translation type="unfinished">每个的存在时间</translation>
+    </message>
+    <message>
+        <source>Charges</source>
+        <translation type="unfinished">充能次数</translation>
+    </message>
+    <message>
+        <source>The enemy deemed at Low Life for</source>
+        <translation type="unfinished">敌人被视为生命濒危的时间</translation>
+    </message>
+    <message>
+        <source>One every</source>
+        <translation type="unfinished">每次间隔</translation>
+    </message>
+    <message>
+        <source>While Berserk</source>
+        <translation type="unfinished">处于暴气时</translation>
+    </message>
+    <message>
+        <source>Levels past 20 (Lv. %1)</source>
+        <translation type="unfinished">超过 20 级的部分（等级 %1）</translation>
+    </message>
+    <message>
+        <source>A line sets it to 0%</source>
+        <translation type="unfinished">有词缀将其设为 0%</translation>
+    </message>
+    <message>
+        <source>Stage %1 or higher</source>
+        <translation type="unfinished">%1 阶或以上</translation>
+    </message>
+    <message>
+        <source>%1 additional damage a point</source>
+        <translation type="unfinished">每点额外 %1 伤害</translation>
+    </message>
+    <message>
+        <source>Attack Speed with its bonuses</source>
+        <translation type="unfinished">攻击速度及其加成</translation>
+    </message>
+    <message>
+        <source>Cast Speed with its bonuses</source>
+        <translation type="unfinished">施法速度及其加成</translation>
+    </message>
+    <message>
+        <source>Used with each cast of %1</source>
+        <translation type="unfinished">每次施放%1时使用</translation>
+    </message>
+    <message>
+        <source>An Enhanced use, by the Enhanced Skill Chance</source>
+        <translation type="unfinished">强化使用，取决于强化技能几率</translation>
+    </message>
+    <message>
+        <source>Hits a use</source>
+        <translation type="unfinished">每次使用的击中次数</translation>
+    </message>
+    <message>
+        <source>%1 of Base Damage a second, after every bonus and the enemy</source>
+        <translation type="unfinished">每秒 %1 基础伤害，已计所有加成和敌人</translation>
+    </message>
+    <message>
+        <source>%1 of Base Damage, with crit and Double Damage, after the enemy</source>
+        <translation type="unfinished">%1 基础伤害，已计暴击、双倍伤害和敌人</translation>
+    </message>
+    <message>
+        <source>Minion base</source>
+        <translation type="unfinished">召唤物基础</translation>
+    </message>
+    <message>
+        <source>Minion base rating</source>
+        <translation type="unfinished">召唤物基础暴击值</translation>
+    </message>
+    <message>
+        <source>%1 of your rating</source>
+        <translation type="unfinished">你的暴击值的 %1</translation>
+    </message>
+    <message>
+        <source>%1 of yours</source>
+        <translation type="unfinished">你的数值的 %1</translation>
+    </message>
+    <message>
+        <source>Command (%1)</source>
+        <translation type="unfinished">统御值（%1）</translation>
+    </message>
+    <message>
+        <source>Dual wielding</source>
+        <translation type="unfinished">双持</translation>
+    </message>
+    <message>
+        <source>Blessings, Divine Grace (%1 Focus, %2 Agility, %3 Tenacity)</source>
+        <translation type="unfinished">祝福，神明芳泽（聚能 %1，灵动 %2，坚韧 %3）</translation>
+    </message>
+    <message>
+        <source>Blessings, Divine Grace (%1 stacks)</source>
+        <translation type="unfinished">祝福，神明芳泽（%1 层）</translation>
+    </message>
+    <message>
+        <source>%1 stacks</source>
+        <translation type="unfinished">%1 层</translation>
+    </message>
+    <message>
+        <source>%1 stacks, multiplying</source>
+        <translation type="unfinished">%1 层，相乘</translation>
+    </message>
+    <message>
+        <source>lowest attribute %1, %2 tied</source>
+        <translation type="unfinished">最低属性 %1，%2 项相同</translation>
+    </message>
+    <message>
+        <source>Unsullied Blade: also Attack Damage</source>
+        <translation type="unfinished">无垢之刃：也作用于攻击伤害</translation>
+    </message>
+    <message>
+        <source>next Main Skill</source>
+        <translation type="unfinished">下一个主技能</translation>
+    </message>
+    <message>
+        <source>up %1</source>
+        <translation type="unfinished">生效 %1</translation>
+    </message>
+    <message>
+        <source>Trinity: lowest Elemental Resistance</source>
+        <translation type="unfinished">三相：最低元素抗性</translation>
+    </message>
+    <message>
+        <source>Twice Max Rage (Berserk)</source>
+        <translation type="unfinished">双倍怒气上限（暴气）</translation>
+    </message>
+    <message>
+        <source>Your total Attack Speed</source>
+        <translation type="unfinished">你的总攻击速度</translation>
+    </message>
+    <message>
+        <source>You attack too while Berserk</source>
+        <translation type="unfinished">暴气期间你也在攻击</translation>
+    </message>
+    <message>
+        <source>From %1&apos;s uses</source>
+        <translation type="unfinished">来自%1的使用</translation>
+    </message>
+    <message>
+        <source>%1 Rage for each use of %2</source>
+        <translation type="unfinished">每次使用%2获得 %1 点怒气</translation>
+    </message>
+    <message>
+        <source>a Melee Attack</source>
+        <translation type="unfinished">近战攻击</translation>
+    </message>
+    <message>
+        <source>Casts %1 while Berserk</source>
+        <translation type="unfinished">暴气期间施放%1</translation>
+    </message>
+    <message>
+        <source>%1&apos;s hits a second</source>
+        <translation type="unfinished">%1每秒的击中次数</translation>
+    </message>
+    <message>
+        <source>Life consumed a second</source>
+        <translation type="unfinished">每秒消耗的生命</translation>
+    </message>
+    <message>
+        <source>Self-damage a second</source>
+        <translation type="unfinished">每秒自伤</translation>
+    </message>
+    <message>
+        <source>Rage a second</source>
+        <translation type="unfinished">每秒怒气</translation>
+    </message>
+    <message>
+        <source>Net Rage drain a second</source>
+        <translation type="unfinished">每秒净怒气流失</translation>
+    </message>
+    <message>
+        <source>Rage from Life lost and consumed (%1)</source>
+        <translation type="unfinished">损失和消耗生命获得的怒气（%1）</translation>
+    </message>
+    <message>
+        <source>Rage from the Seething Spirit&apos;s casts</source>
+        <translation type="unfinished">愠怒之灵施放获得的怒气</translation>
+    </message>
+    <message>
+        <source>Disarmed for the first %1 s, then</source>
+        <translation type="unfinished">前 %1 秒无法攻击，之后</translation>
+    </message>
+    <message>
+        <source>turns: %1</source>
+        <translation type="unfinished">轮换：%1</translation>
+    </message>
+    <message>
+        <source>Centralized Loading: +2 Projectiles</source>
+        <translation type="unfinished">集中上膛：+2 投射物</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Skill</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>Support</source>
+        <translation type="unfinished">辅助</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation type="unfinished">光环</translation>
+    </message>
+    <message>
+        <source>Focus</source>
+        <translation type="unfinished">贯注</translation>
+    </message>
+    <message>
+        <source>Empower</source>
+        <translation type="unfinished">激发</translation>
+    </message>
+    <message>
+        <source>Elixir</source>
+        <translation type="unfinished">灵药</translation>
+    </message>
+    <message>
+        <source>Warcry</source>
+        <translation type="unfinished">战吼</translation>
+    </message>
+    <message>
+        <source>Defensive</source>
+        <translation type="unfinished">防护</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation type="unfinished">被动</translation>
+    </message>
+    <message>
+        <source>Granted</source>
+        <translation type="unfinished">赋予</translation>
+    </message>
+    <message>
+        <source>Triggered</source>
+        <translation type="unfinished">触发</translation>
+    </message>
+    <message>
+        <source>Triggered curse</source>
+        <translation type="unfinished">触发的诅咒</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Core talent</source>
+        <translation type="unfinished">核心天赋</translation>
+    </message>
+    <message>
+        <source>Trait</source>
+        <translation type="unfinished">特性</translation>
+    </message>
+    <message>
+        <source>Hero trait</source>
+        <translation type="unfinished">英雄特性</translation>
+    </message>
+    <message>
+        <source>Hero Memory</source>
+        <translation type="unfinished">英雄追忆</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>Pactspirit</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>Prism</source>
+        <translation type="unfinished">棱镜</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>Module</source>
+        <translation type="unfinished">模组</translation>
+    </message>
+    <message>
+        <source>Minion skill</source>
+        <translation type="unfinished">召唤物技能</translation>
+    </message>
+    <message>
+        <source>Ingredient</source>
+        <translation type="unfinished">药材</translation>
+    </message>
+    <message>
+        <source>Curse</source>
+        <translation type="unfinished">诅咒</translation>
+    </message>
+    <message>
+        <source>%1 Buff</source>
+        <translation type="unfinished">%1增益</translation>
+    </message>
+    <message>
+        <source>%1 Defense</source>
+        <translation type="unfinished">%1防御</translation>
+    </message>
+    <message>
+        <source>Storm</source>
+        <translation type="unfinished">风暴</translation>
+    </message>
+    <message>
+        <source>Contained Mind: empty Support slots</source>
+        <translation type="unfinished">缸中之众：空的辅助栏位</translation>
+    </message>
+    <message>
+        <source>Combo Finishers</source>
+        <translation type="unfinished">连携终结</translation>
+    </message>
+    <message>
+        <source>%1 uptime</source>
+        <translation type="unfinished">%1覆盖率</translation>
+    </message>
+    <message>
+        <source>%1 Skill Levels</source>
+        <translation type="unfinished">%1技能等级</translation>
+    </message>
+    <message>
+        <source>Agility Blessing</source>
+        <translation type="unfinished">灵动祝福</translation>
+    </message>
+    <message>
+        <source>Focus Blessing</source>
+        <translation type="unfinished">聚能祝福</translation>
+    </message>
+    <message>
+        <source>Tenacity Blessing</source>
+        <translation type="unfinished">坚韧祝福</translation>
+    </message>
+    <message>
+        <source>Agility</source>
+        <translation type="unfinished">灵动</translation>
+    </message>
+    <message>
+        <source>Tenacity</source>
+        <translation type="unfinished">坚韧</translation>
+    </message>
+    <message>
+        <source>Fervor</source>
+        <translation type="unfinished">战意</translation>
+    </message>
+    <message>
+        <source>Attack Aggression</source>
+        <translation type="unfinished">攻击激进</translation>
+    </message>
+    <message>
+        <source>Spell Aggression</source>
+        <translation type="unfinished">法术激进</translation>
+    </message>
+    <message>
+        <source>Alternate Spacetime Youga</source>
+        <translation type="unfinished">异时空尤加</translation>
+    </message>
+    <message>
+        <source>Bond (%1)</source>
+        <translation type="unfinished">纽带（%1）</translation>
+    </message>
+    <message>
+        <source>Bond</source>
+        <translation type="unfinished">纽带</translation>
+    </message>
+    <message>
+        <source>Breeze</source>
+        <translation type="unfinished">暖风</translation>
+    </message>
+    <message>
+        <source>Cold Infiltration</source>
+        <translation type="unfinished">冰冷渗透</translation>
+    </message>
+    <message>
+        <source>Fire Infiltration</source>
+        <translation type="unfinished">火焰渗透</translation>
+    </message>
+    <message>
+        <source>Lightning Infiltration</source>
+        <translation type="unfinished">闪电渗透</translation>
+    </message>
+    <message>
+        <source>Enhanced Mark</source>
+        <translation type="unfinished">强化标记</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation type="unfinished">标记</translation>
+    </message>
+    <message>
+        <source>Feline Stimulant</source>
+        <translation type="unfinished">猫用兴奋剂</translation>
+    </message>
+    <message>
+        <source>Pure Heart</source>
+        <translation type="unfinished">兰心</translation>
+    </message>
+    <message>
+        <source>Mystic Spread</source>
+        <translation type="unfinished">秘源扩散</translation>
+    </message>
+    <message>
+        <source>Ferocity</source>
+        <translation type="unfinished">刚猛</translation>
+    </message>
+    <message>
+        <source>Frail</source>
+        <translation type="unfinished">软弱</translation>
+    </message>
+    <message>
+        <source>Hasten</source>
+        <translation type="unfinished">迅捷</translation>
+    </message>
+    <message>
+        <source>Intimidated</source>
+        <translation type="unfinished">震慑</translation>
+    </message>
+    <message>
+        <source>Night Feather Entanglement</source>
+        <translation type="unfinished">夜羽纠缠</translation>
+    </message>
+    <message>
+        <source>Notoriety</source>
+        <translation type="unfinished">凶名</translation>
+    </message>
+    <message>
+        <source>Renown</source>
+        <translation type="unfinished">威名</translation>
+    </message>
+    <message>
+        <source>Numbed</source>
+        <translation type="unfinished">麻痹</translation>
+    </message>
+    <message>
+        <source>Paralysis</source>
+        <translation type="unfinished">瘫痪</translation>
+    </message>
+    <message>
+        <source>Ignite</source>
+        <translation type="unfinished">点燃</translation>
+    </message>
+    <message>
+        <source>Frostbite</source>
+        <translation type="unfinished">冰结</translation>
+    </message>
+    <message>
+        <source>Freeze</source>
+        <translation type="unfinished">冰封</translation>
+    </message>
+    <message>
+        <source>Trauma</source>
+        <translation type="unfinished">创伤</translation>
+    </message>
+    <message>
+        <source>Wilt</source>
+        <translation type="unfinished">凋零</translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation type="unfinished">减速</translation>
+    </message>
+    <message>
+        <source>Weaken</source>
+        <translation type="unfinished">虚弱</translation>
+    </message>
+    <message>
+        <source>Blinding</source>
+        <translation type="unfinished">致盲</translation>
+    </message>
+    <message>
+        <source>Overload</source>
+        <translation type="unfinished">超载</translation>
+    </message>
+    <message>
+        <source>Projectile Amplification</source>
+        <translation type="unfinished">投射物增效</translation>
+    </message>
+    <message>
+        <source>Scattered Spore</source>
+        <translation type="unfinished">弥散孢子</translation>
+    </message>
+    <message>
+        <source>Desecration</source>
+        <translation type="unfinished">亵渎</translation>
+    </message>
+    <message>
+        <source>Berserk</source>
+        <translation type="unfinished">暴气</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation type="unfinished">爆裂</translation>
+    </message>
+    <message>
+        <source>Life</source>
+        <translation type="unfinished">生命</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation type="unfinished">物理</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">火焰</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">冰冷</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">闪电</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">腐蚀</translation>
+    </message>
+    <message>
+        <source>Main Hand</source>
+        <translation type="unfinished">主手</translation>
+    </message>
+    <message>
+        <source>Off Hand</source>
+        <translation type="unfinished">副手</translation>
+    </message>
+    <message>
+        <source>Physical Damage</source>
+        <translation type="unfinished">物理伤害</translation>
+    </message>
+    <message>
+        <source>Physical Damage Bonus</source>
+        <translation type="unfinished">物理伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Physical Damage</source>
+        <translation type="unfinished">额外物理伤害</translation>
+    </message>
+    <message>
+        <source>Physical Spell Damage</source>
+        <translation type="unfinished">物理法术伤害</translation>
+    </message>
+    <message>
+        <source>Fire Damage</source>
+        <translation type="unfinished">火焰伤害</translation>
+    </message>
+    <message>
+        <source>Fire Damage Bonus</source>
+        <translation type="unfinished">火焰伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Fire Damage</source>
+        <translation type="unfinished">额外火焰伤害</translation>
+    </message>
+    <message>
+        <source>Fire Spell Damage</source>
+        <translation type="unfinished">火焰法术伤害</translation>
+    </message>
+    <message>
+        <source>Fire Penetration</source>
+        <translation type="unfinished">火焰穿透</translation>
+    </message>
+    <message>
+        <source>Fire Resistance</source>
+        <translation type="unfinished">火焰抗性</translation>
+    </message>
+    <message>
+        <source>Cold Damage</source>
+        <translation type="unfinished">冰冷伤害</translation>
+    </message>
+    <message>
+        <source>Cold Damage Bonus</source>
+        <translation type="unfinished">冰冷伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Cold Damage</source>
+        <translation type="unfinished">额外冰冷伤害</translation>
+    </message>
+    <message>
+        <source>Cold Spell Damage</source>
+        <translation type="unfinished">冰冷法术伤害</translation>
+    </message>
+    <message>
+        <source>Cold Penetration</source>
+        <translation type="unfinished">冰冷穿透</translation>
+    </message>
+    <message>
+        <source>Cold Resistance</source>
+        <translation type="unfinished">冰冷抗性</translation>
+    </message>
+    <message>
+        <source>Lightning Damage</source>
+        <translation type="unfinished">闪电伤害</translation>
+    </message>
+    <message>
+        <source>Lightning Damage Bonus</source>
+        <translation type="unfinished">闪电伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Lightning Damage</source>
+        <translation type="unfinished">额外闪电伤害</translation>
+    </message>
+    <message>
+        <source>Lightning Spell Damage</source>
+        <translation type="unfinished">闪电法术伤害</translation>
+    </message>
+    <message>
+        <source>Lightning Penetration</source>
+        <translation type="unfinished">闪电穿透</translation>
+    </message>
+    <message>
+        <source>Lightning Resistance</source>
+        <translation type="unfinished">闪电抗性</translation>
+    </message>
+    <message>
+        <source>Erosion Damage</source>
+        <translation type="unfinished">腐蚀伤害</translation>
+    </message>
+    <message>
+        <source>Erosion Damage Bonus</source>
+        <translation type="unfinished">腐蚀伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Erosion Damage</source>
+        <translation type="unfinished">额外腐蚀伤害</translation>
+    </message>
+    <message>
+        <source>Erosion Spell Damage</source>
+        <translation type="unfinished">腐蚀法术伤害</translation>
+    </message>
+    <message>
+        <source>Erosion Penetration</source>
+        <translation type="unfinished">腐蚀穿透</translation>
+    </message>
+    <message>
+        <source>Erosion Resistance</source>
+        <translation type="unfinished">腐蚀抗性</translation>
+    </message>
+    <message>
+        <source>Elemental Damage</source>
+        <translation type="unfinished">元素伤害</translation>
+    </message>
+    <message>
+        <source>Elemental Damage Bonus</source>
+        <translation type="unfinished">元素伤害加成</translation>
+    </message>
+    <message>
+        <source>Additional Elemental Damage</source>
+        <translation type="unfinished">额外元素伤害</translation>
+    </message>
+    <message>
+        <source>Elemental Spell Damage</source>
+        <translation type="unfinished">元素法术伤害</translation>
+    </message>
+    <message>
+        <source>Elemental Penetration</source>
+        <translation type="unfinished">元素穿透</translation>
+    </message>
+    <message>
+        <source>Elemental Resistance</source>
+        <translation type="unfinished">元素抗性</translation>
+    </message>
+    <message>
+        <source>Helmet</source>
+        <translation type="unfinished">头部</translation>
+    </message>
+    <message>
+        <source>Chest Armor</source>
+        <translation type="unfinished">胸甲</translation>
+    </message>
+    <message>
+        <source>Boots</source>
+        <translation type="unfinished">鞋子</translation>
+    </message>
+    <message>
+        <source>Gloves</source>
+        <translation type="unfinished">手套</translation>
+    </message>
+    <message>
+        <source>Amulet</source>
+        <translation type="unfinished">项链</translation>
+    </message>
+    <message>
+        <source>Ring 1</source>
+        <translation type="unfinished">戒指 1</translation>
+    </message>
+    <message>
+        <source>Ring 2</source>
+        <translation type="unfinished">戒指 2</translation>
+    </message>
+    <message>
+        <source>Ethereal Prism</source>
+        <translation type="unfinished">异度棱镜</translation>
+    </message>
+    <message>
+        <source>lowest Elemental Resistance</source>
+        <translation type="unfinished">最低的元素抗性</translation>
+    </message>
+    <message>
+        <source>Chest</source>
+        <translation type="unfinished">胸部</translation>
+    </message>
+</context>
+<context>
     <name>Feedback</name>
     <message>
         <source>Help improve TorchOfBuilding</source>
@@ -4438,7 +6365,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Search stats and sources (e.g. Spell Damage, Helmet)</source>
-        <translation type="unfinished">搜索属性和来源（英文，例如 Spell Damage、Helmet）</translation>
+        <translation type="unfinished">搜索属性和来源（中英文均可，如 法术伤害、头部）</translation>
     </message>
     <message>
         <source>Sheet</source>
@@ -4446,7 +6373,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>Search the calculation</source>
-        <translation type="unfinished">搜索计算过程（英文）</translation>
+        <translation type="unfinished">搜索计算过程（中英文均可）</translation>
     </message>
     <message>
         <source>Calcs</source>

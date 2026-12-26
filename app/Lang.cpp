@@ -191,6 +191,22 @@ QString text(const QString& english) {
 
 QString name(const QString& english) { return words().names.value(english, english); }
 
+QString skillPart(const QString& english) {
+    static const QHash<QString, QString> parts = [] {
+        QHash<QString, QString> found;
+        static const QRegularExpression ofSkill(QString::fromUtf8(R"(^.+?(?:: |：\s*)(.+?)(?:\s*[(（][^()（）]*[)）])?$)"));
+        const auto& names = words().names;
+        QStringList keys = names.keys();
+        keys.sort();   // the same one every time where two skills' parts share a name
+        for (const QString& key : keys) {
+            const auto from = ofSkill.match(key), to = ofSkill.match(names.value(key));
+            if (key.contains(": ") && from.hasMatch() && to.hasMatch() && !found.contains(from.captured(1))) found.insert(from.captured(1), to.captured(1));
+        }
+        return found;
+    }();
+    return parts.value(english, english);
+}
+
 QString skill(const QString& english) { return words().skills.value(english, name(english)); }
 
 }  // namespace lang

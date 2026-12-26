@@ -16,12 +16,16 @@
 #include <nlohmann/json.hpp>
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QEnterEvent>
 #include <QLabel>
 #include <QPointer>
 #include <QTabWidget>
 #include <QTextEdit>
+#include <QScrollBar>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 
 #include <set>
 
@@ -126,6 +130,37 @@ void checkNotes(MainWindow& w, const Check& check, const QString& shots) {
     check(notes->notedTabs() == 0, "the note is gone again");
 }
 
+// Every row of a results tree for each skill it can be shown for: its texts, values and hover texts. `most` is how many may
+// be in English (what tlidb has no translation of).
+void checkTree(MainWindow& w, const QString& tree, const QString& what, int least, int most, const Check& check, QStringList& lines, const QString& shots) {
+    auto* page = w.findChild<QTreeWidget*>(tree);
+    auto* skill = w.findChild<QComboBox*>("sheetSkill");
+    check(page && skill, what + " is there");
+    if (!page || !skill) return;
+    showResult(w, page);
+    std::set<QString> seen, left;
+    const int before = skill->currentIndex();
+    for (int s = 0; s < skill->count(); ++s) {
+        skill->setCurrentIndex(s);
+        QApplication::processEvents();
+        for (QTreeWidgetItemIterator it(page); *it; ++it) {
+            const QString shown = (*it)->text(0) + " | " + (*it)->data(0, Qt::UserRole).toString();
+            if (!seen.insert(shown).second) continue;
+            if (english(shown)) left.insert(shown + "   <- " + (*it)->data(0, Qt::UserRole + 1).toString() + " | " + (*it)->data(0, Qt::UserRole + 2).toString());
+        }
+    }
+    skill->setCurrentIndex(before);
+    page->expandAll();
+    save(w, shots, tree);
+    if (!shots.isEmpty()) {
+        page->verticalScrollBar()->setValue(page->verticalScrollBar()->maximum() / 2);
+        save(w, shots, tree + "_2");
+    }
+    for (const QString& t : left) lines << "     in English: " + t;
+    check(static_cast<int>(seen.size()) >= least && static_cast<int>(left.size()) <= most,
+          QString("%1's %2 rows over %3 skills: %4 in English").arg(what).arg(seen.size()).arg(skill->count()).arg(left.size()));
+}
+
 } // namespace
 
 void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList& lines) {
@@ -134,4 +169,5 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     if (!shots.isEmpty()) useRealFonts(w);
     checkSummary(w, check, lines, shots);
     checkNotes(w, check, shots);
+    checkTree(w, "sheetTree", "the Sheet", 200, 0, check, lines, shots);
 }
