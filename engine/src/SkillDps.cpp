@@ -982,6 +982,7 @@ namespace calc {   // shared with the family files (CalcContext.h)
 static bool readsRegained(const ModDB& db) {
     return std::ranges::any_of(db.mods(), [](const Mod& m) {
         return (m.per && m.per->var == "time you have regained in the last 8s") ||
+               (m.stat.find("BlessingSource") != std::string::npos && m.group.starts_with("regain|")) ||
                std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "regained in the last 8s"; });
     });
 }

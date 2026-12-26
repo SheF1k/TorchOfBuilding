@@ -2056,7 +2056,15 @@ TEST_CASE("Prophecy of Revelation's Blessing talents: max stacks, thresholds, sp
     CHECK(run("Test Strike", {ignited, tenacityDamage}, {}, {"ignited"}).hitDps ==
           Approx(run("Test Strike", {}, {}, {"ignited"}).hitDps * 1.1));
     // Druid: Agility on Regain, a hit at most once a Regain Interval (0.5 s): the Cold Start's rate.
-    const SkillDpsResult regain = run("Test Strike", {"Gains 1 stack of Agility Blessing upon Regaining"});
+    // Only while something is regained (owner, 2026-12-26): with Life always full it gives none; the Config still sets it.
+    const char* upon = "Gains 1 stack of Agility Blessing upon Regaining";
+    const char* lifeRegain = "+10% Life Regain";
+    const char* consumes = "Consumes 5% of current Life on skill use";
+    const double plainHit = run("Test Strike", {lifeRegain}).hitDps;
+    CHECK(run("Test Strike", {lifeRegain, upon}).hitDps == Approx(plainHit));
+    CHECK(run("Test Strike", {lifeRegain, upon}, {{"agility blessing", 4.0}}).hitDps > plainHit * 1.01);
+    CHECK(run("Test Strike", {lifeRegain, upon}, {}, {"regained in the last 8s"}).hitDps > plainHit * 1.01);
+    const SkillDpsResult regain = run("Test Strike", {lifeRegain, consumes, upon});
     const auto ramp = std::ranges::find_if(regain.coldRamps, [](const ColdRamp& c) { return c.var == "agility blessing"; });
     REQUIRE(ramp != regain.coldRamps.end());
     CHECK(ramp->perSecond == Approx(std::min(regain.castsPerSecond * regain.hitsPerCast, 2.0)));

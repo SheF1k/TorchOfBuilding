@@ -111,12 +111,18 @@ bool CalcContext::sourceWorks(std::string_view need) {
     return false;                                    // OffDummy
 }
 
+// "Gains 1 stack of Agility Blessing upon Regaining" gives none while nothing is regained, at full Life above all (owner,
+// 2026-12-26: Context.cpp regainedRecently). The Config's "regained in the last 8s", and the Blessing's own stacks, still win.
+static bool waitsForRegain(const Mod& source, const Config& cfg) {
+    return source.group.starts_with("regain|") && !cfg.flag("regained in the last 8s");
+}
+
 TOB_NOINLINE double CalcContext::generation(const std::string& t, double* gainsPerSecond) {
     double rate = 0.0, all = 0.0;
     const std::string prefix = t + "BlessingSource";
     for (const Mod& m : db.mods()) {
         if (m.type != ModType::Flag || m.value == 0.0 || !m.stat.starts_with(prefix) || !db.applies(m, ctx)) continue;
-        if (!sourceWorks(std::string_view(m.stat).substr(prefix.size()))) continue;
+        if (!sourceWorks(std::string_view(m.stat).substr(prefix.size())) || waitsForRegain(m, cfg)) continue;
         const auto bar1 = m.group.find('|'), bar2 = m.group.rfind('|');
         if (m.group.empty() || bar1 == bar2 || !hitsPerSecond || !castsPerSecond) {
             if (gainsPerSecond) *gainsPerSecond = kUnbounded;
@@ -161,7 +167,7 @@ bool CalcContext::hasSource(const std::string& t) {
     const std::string prefix = t + "BlessingSource";
     return std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return m.type == ModType::Flag && m.value != 0.0 && m.stat.starts_with(prefix) && db.applies(m, ctx) &&
-               sourceWorks(std::string_view(m.stat).substr(prefix.size()));
+               sourceWorks(std::string_view(m.stat).substr(prefix.size())) && !waitsForRegain(m, cfg);
     });
 }
 
