@@ -13,6 +13,7 @@
 //   the last 4 s held one. Other "recently" conditions on hits and uses are on from the first hit, as Pre-buffed.
 // - "Recently" amounts a line reads, from none over the first 4 s (CalcContext::recentRamps, no rows); Numbed from none
 //   at a stack a hit; the damaging ailments' stacks and damage from none over their ramp (Dummy.cpp, ailmentTracks).
+// - Berserk with Rage Infusion: from 0 Rage, its "+40% Rage gained" only 5 s in (SkillDpsResult::berserkFromTown).
 // Curses by Preparation and buffs timed from a use or a cooldown are rolled states (DummyChance.cpp), cast at the
 // first hit in both starts.
 #include "DummyInternal.h"
@@ -172,6 +173,10 @@ DummyPlan coldPlan(const GameData& data, const nlohmann::json& build, std::vecto
 DummyPlan coldStartPlan(const GameData& data, const nlohmann::json& build, std::vector<SkillDpsResult> preBuffed, double seconds) {
     DummyPlan plan = coldPlan(data, build, std::move(preBuffed), seconds);
     plan.coldStart = true;
+    // Berserk from 0 Rage, where that is not the Berserk the calculation holds (Rage Infusion; owner, 2026-12-26).
+    for (DummyStage& stage : plan.stages)
+        for (SkillDpsResult& r : stage.skills)
+            if (r.berserkFromTown) r.berserkParts = r.berserkFromTown;
     // The damaging ailments build up from none (ruling 5).
     if (!plan.stages.empty() && !plan.stages.back().skills.empty()) {
         const std::vector<DummyTrack> ailments = dummy::ailmentTracks(plan.stages.back().skills.front(), true);

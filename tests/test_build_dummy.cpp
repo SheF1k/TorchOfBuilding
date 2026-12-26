@@ -169,6 +169,50 @@ TEST_CASE("Dummy: many runs average the app's DPS (Seething Silhouette, Fury's O
     CHECK(longRunMean(ritual, 1200.0, 10) == Approx(ritual.dps).epsilon(0.01));
 }
 
+TEST_CASE("Dummy: Cold Start enters Berserk from 0 Rage, before Rage Infusion's Rage gained counts (owner, 2026-12-26)") {
+    // The owner's stripped Berserking Blade runs: begun in Berserk it never ends, from 0 Rage it ends every ~4 s.
+    GameData data = seethingSilhouetteData();
+    data.traits.back()["nodes"].push_back(
+        {{"name", "Small Anger"},
+         {"levels", {{{"level", 1},
+                      {"affix", {"Gains 8 additional Rage when Seething Spirit uses a skill. The Rage gained is doubled when Seething Spirit "
+                                 "deals Double Damage. Interval: 0.03s"}},
+                      {"server_affix", nlohmann::json::array()}}}}});
+    auto built = [&](const char* speed) {
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {speed}}});
+        nlohmann::json nodes = nlohmann::json::array();
+        for (const char* n : {"Seething Silhouette", "Fury's Onslaught", "Small Anger", "Rage Infusion"}) nodes.push_back({{"name", n}, {"level", 1}});
+        build["traits"] = {{"tree", "Seething_Silhouette"}, {"nodes", nodes}};
+        return build;
+    };
+    const nlohmann::json fast = built("+700% Attack Speed");
+    const SkillDpsResult r = calculateMainSkillDps(loadBuild(data, fast));
+    CHECK(r.berserkUptime == Approx(1.0));   // held: 8 x 1.4 (40% Double Damage) x 1.4 a cast against 5 a use and a cast
+    REQUIRE(r.berserkFromTown);
+    const BerserkParts& town = *r.berserkFromTown;
+    const double uses = town.berserk->castsPerSecond, casts = town.spirit->castsPerSecond;
+    const double lasts = 0.9 + (100.0 - 0.9 * 5.0 * uses) / (5.0 * (uses + casts) - 8.0 * 1.4 * casts);   // no +40% yet
+    REQUIRE(lasts < 5.0);
+    CHECK(town.berserkSeconds == Approx(lasts));
+    CHECK(town.buildUpSeconds == Approx(r.rageBuildUp));
+    DummySettings s;
+    s.seconds = 60.0;
+    s.runs = 20;
+    const DummyPlan pre = preBuffedPlan({r}), cold = coldStartPlan(data, fast, {r}, s.seconds);
+    CHECK(simulateDummy(pre, s).span.mean == Approx(r.dps).epsilon(0.02));
+    CHECK(simulateDummy(cold, s).span.mean < 0.95 * r.dps);
+    // Slow enough to last 5 s from 0 Rage: one whole build-up, then held for ever.
+    const nlohmann::json slow = built("+1% Attack Speed");
+    const SkillDpsResult held = calculateMainSkillDps(loadBuild(data, slow));
+    REQUIRE(held.berserkFromTown);
+    CHECK(held.berserkFromTown->berserkSeconds == 0.0);
+    const DummyPlan once = coldStartPlan(data, slow, {held}, s.seconds);
+    const DummyReport rep = simulateDummy(once, s);
+    CHECK(rep.last5s.mean == Approx(held.dps).epsilon(0.1));
+    CHECK(rep.span.mean < held.dps);
+}
+
 TEST_CASE("Dummy: Life over the run follows the Berserk cycle's Life swing") {
     // Ritual of Offering's self-damage (1% of current Life every 0.2 s while Berserk) against Split Form's passive Regain
     // (+30% every 0.2 s): Life falls in Berserk and comes back in the build-up (test_build_heroes.cpp has the swing).

@@ -4406,6 +4406,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">每秒净怒气流失</translation>
     </message>
     <message>
+        <source>Entered from 0 Rage and attacking on, it lasts</source>
+        <translation type="unfinished">从 0 怒气进入并持续攻击时，持续</translation>
+    </message>
+    <message>
         <source>Rage from Life lost and consumed (%1)</source>
         <translation type="unfinished">损失和消耗生命获得的怒气（%1）</translation>
     </message>

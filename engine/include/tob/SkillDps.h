@@ -204,6 +204,8 @@ struct SkillDpsResult {
     std::vector<ChanceState> chanceStates;   // the chance-based buffs and debuffs it averaged, for the Dummy to roll
     // Rehan's Berserk cycle, part by part, for the Dummy simulator (null without the cycle).
     std::shared_ptr<const BerserkParts> berserkParts;
+    // The cycle started from 0 Rage, for the Dummy's Cold Start, where it is not the one above (Rage Infusion; else null).
+    std::shared_ptr<const BerserkParts> berserkFromTown;
     // The main skill's Life costs (skillCosts): a flat Life cost per cast (Life points), and "consumes X% of current Life"
     // per cast and per second (%). Seething Silhouette's Life swing reads them (owner, 2026-11-09).
     double lifeCostPerCast = 0.0, lifeConsumedPerCast = 0.0, lifeConsumedPerSecond = 0.0;
@@ -341,6 +343,7 @@ struct BerserkParts {
     double maxRage = 100.0;
     double buildUpSeconds = 0.0;   // 0: Berserk all the time (Config "always berserk", or it never ends)
     double berserkSeconds = 0.0;   // 0: never ends
+    bool fromTown = false;         // the run starts at 0 Rage, with a whole build-up even when Berserk then never ends
     double uptime = 1.0;
     // The share of Berserk you attack in (the last part of it: Ritual of Offering's Disarm comes first) and the share the
     // Spirit attacks in (the last part: Fury's Onslaught's Spirit arrives 0.9 s in).

@@ -472,11 +472,15 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
                  mod.group = m[2].matched ? m[2].str() : "0.03";   // the interval, cut off before this rule on the card's line
                  out.push_back(std::move(mod));
              });
-    // Rage Infusion (ruling 13): with Ritual of Offering, you attack again from Berserk's 5th second; and Rage gained.
+    // Rage Infusion (ruling 13): with Ritual of Offering, you attack again from Berserk's 5th second, and Rage gained counts
+    // from then too (owner, 2026-12-26, tested in game: 10 Rage a Spirit cast in a fresh Berserk, 14 in one 5 s old).
     escapist(R"(^you will no longer be disarmed after berserk has been active for ([\d.]+) ?s(?:\. \+?([\d.]+)% rage gained)?$)",
              [](const std::smatch& m, std::vector<Mod>& out) {
                  out.push_back(make("DisarmedFor", ModType::Base, std::stod(m[1].str())));
-                 if (m[2].matched) out.push_back(make("RageGained", ModType::Increased, std::stod(m[2].str())));
+                 if (!m[2].matched) return;
+                 Mod gained = make("BerserkRageGained", ModType::Increased, std::stod(m[2].str()));
+                 gained.group = m[1].str();   // from this many seconds into Berserk
+                 out.push_back(std::move(gained));
              });
     // Self-damage (Ritual of Offering: a share of current Life every interval, group) and Hysteria's Rage for damage
     // taken (group: the share of Max Life + Max Energy Shield each point takes). Ruling 9: any self-damage counts.

@@ -4406,6 +4406,10 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <translation type="unfinished">Чистый расход ярости в секунду</translation>
     </message>
     <message>
+        <source>Entered from 0 Rage and attacking on, it lasts</source>
+        <translation type="unfinished">При входе с 0 ярости и непрерывных атаках длится</translation>
+    </message>
+    <message>
         <source>Rage from Life lost and consumed (%1)</source>
         <translation type="unfinished">Ярость от потерянной и израсходованной жизни (%1)</translation>
     </message>

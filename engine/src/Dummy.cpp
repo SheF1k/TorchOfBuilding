@@ -494,11 +494,22 @@ constexpr double kStartRage = 90.0;
 
 // Rehan's Berserk (SkillDps.cpp berserkCycle): Berserk's spans over the run. The first build-up only fills Rage from 90,
 // then Berserk and the build-up follow each other. Empty: never Berserk; one span over the run: Berserk all the time.
+// From town (SkillDpsResult::berserkFromTown) the first build-up is a whole one, from 0 Rage.
+double firstBuildUpShare(const BerserkParts& c) {
+    return c.fromTown ? 1.0 : std::clamp((c.maxRage - kStartRage) / std::max(1.0, c.maxRage), 0.0, 1.0);
+}
+
+// One part for the whole run: no cycle to place in it.
+bool oneSpan(const BerserkParts& c) {
+    return c.uptime <= 0.0 || c.buildUpSeconds <= 0.0 || (!c.fromTown && (c.uptime >= 1.0 || c.berserkSeconds <= 0.0));
+}
+
 std::vector<std::pair<double, double>> berserkSpans(const BerserkParts& c, double seconds) {
     if (c.uptime <= 0.0) return {};
-    if (c.uptime >= 1.0 || c.buildUpSeconds <= 0.0 || c.berserkSeconds <= 0.0) return {{0.0, seconds}};
+    if (oneSpan(c)) return {{0.0, seconds}};
     std::vector<std::pair<double, double>> out;
-    const double first = c.buildUpSeconds * std::clamp((c.maxRage - kStartRage) / std::max(1.0, c.maxRage), 0.0, 1.0);
+    const double first = c.buildUpSeconds * firstBuildUpShare(c);
+    if (c.berserkSeconds <= 0.0) return {{std::min(first, seconds), seconds}};   // held for ever once entered
     for (double at = first; at < seconds; at += c.buildUpSeconds + c.berserkSeconds) out.emplace_back(at, at + c.berserkSeconds);
     return out;
 }
@@ -520,7 +531,7 @@ const BerserkParts* cycleOf(const SkillDpsResult& r) {
 std::vector<Window> windowsOf(const SkillDpsResult& r, double seconds) {
     const BerserkParts* c = cycleOf(r);
     if (!c) return {{0, 0.0, seconds, 1.0}};
-    if (c->uptime >= 1.0 || c->buildUpSeconds <= 0.0 || c->berserkSeconds <= 0.0) {
+    if (oneSpan(*c)) {
         if (c->uptime <= 0.0) return {{1, 0.0, seconds, 1.0}};
         std::vector<Window> out{{2, 0.0, seconds, c->armedShare}};
         if (c->spirit) out.push_back({3, 0.0, seconds, c->spiritShare});
@@ -661,7 +672,7 @@ std::vector<double> dummyLife(const SkillDpsResult& r, double seconds) {
     double a = c->buildUpSeconds, b = c->berserkSeconds;
     if (c->uptime <= 0.0) a = seconds, b = 0.0;
     else if (c->uptime >= 1.0 || a <= 0.0 || b <= 0.0) a = 0.0, b = seconds;
-    const double first = a * std::clamp((c->maxRage - kStartRage) / std::max(1.0, c->maxRage), 0.0, 1.0);
+    const double first = a * firstBuildUpShare(*c);
     return calc::lifeTimeline(r.defences, *c->buildUpLife, a, *c->berserkLife, b, seconds, kDummyFramesPerSecond, first);
 }
 

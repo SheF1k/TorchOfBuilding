@@ -880,20 +880,20 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         const double steps = std::floor(r.defences.maxLife / 40.0);
         CHECK(r.rageBuildUp == Approx(100.0 / (19.8 * (1.0 + 0.02 * steps))));
     }
-    // Rage Infusion with Ritual of Offering: +40% Rage gained (27.72 a second: 110.9 in 4 s, 4 whole stacks of 25, +20%
-    // in the build-up; none while Berserk, which gains none). Disarmed only for Berserk's first 5 s, but the Spirit's casts
-    // end it sooner (100 / 35.2 = 2.84 s), so you never attack in it.
+    // Rage Infusion's +40% Rage gained counts only from 5 s into Berserk (owner, 2026-12-26, tested in game), so the build-up
+    // keeps its 19.8 a second: 79.2 in 4 s, 3 whole stacks of 25, +15%; none while Berserk, which gains none. With Ritual of
+    // Offering you are Disarmed for those 5 s, but the Spirit's casts end it sooner (100 / 35.2 = 2.84 s): you never attack in it.
     {
         const SkillDpsResult r = rehan({"Seething Silhouette", "Ritual of Offering", "Rage Infusion"});
-        const double up5 = 100.0 / (19.8 * 1.4), lasts = 100.0 / ritualDrain, up = lasts / (lasts + up5);
+        const double up5 = 100.0 / 19.8, lasts = 100.0 / ritualDrain, up = lasts / (lasts + up5);
         CHECK(r.rageBuildUp == Approx(up5));
         CHECK(r.berserkDuration == Approx(lasts));
         CHECK(r.seethingSpiritDps == Approx(up * berserk * 1.4));
-        CHECK(r.dps == Approx((1.0 - up) * building * 1.2 + up * berserk * 1.4));
+        CHECK(r.dps == Approx((1.0 - up) * building * 1.15 + up * berserk * 1.4));
+        CHECK_FALSE(r.berserkFromTown);
     }
-    // Disarmed for 5 s and then armed: Growing Anger (13 for each of the Spirit's 2.52 casts, twice on 40% Double Damage,
-    // +40% Rage gained: 64.2 a second) outlasts the Spirit's 35.2 for the first 5 s; then your uses cost 10 each too
-    // (25.2 a second more), 60.4 in all, and Berserk still never ends.
+    // Growing Anger too (13 for each of the Spirit's 2.52 casts, twice on 40% Double Damage: 45.9 a second, 64.2 from the 5th
+    // second) outlasts the Spirit's 35.2 for 5 s; then your uses cost 10 each too (25.2 a second more), 60.4: it never ends.
     CHECK(rehan({"Seething Silhouette", "Ritual of Offering", "Rage Infusion", "Growing Anger"}).berserkUptime == Approx(1.0));
     // Only the main skill (tlidb: "Main Melee Attack Skills"; owner): a Mobility main skill, or a Spell main skill with a
     // Melee Attack ticked for Full DPS, gives no Spirit.

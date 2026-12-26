@@ -166,7 +166,7 @@ bool isModelledStat(std::string_view stat) {
         "ConsumesAmmo", "AutoReload", "MagazineCapacity", "ReloadTime", "ReloadQuantity", "ReloadSpeedFromSpeed", "ReloadSpeedPerProjectileSpeed",
         "ReloadQuantityPerProjectileSpeed", "MagazinePerQuantity", "SpecialAmmoChance", "SpecialAmmoChanceFromSpeed",
         "SpecialAmmoInOrder", "MagicShotChance", "MagicShotDuration", "MagicShotWholeMagazine", "MagicShotExtension",
-        "HeatUpGain", "BurstCritCooldown", "BlankFiring", "VendettaNoCooldown", "VendettaPhantom", "PhantomDamage", "NoDualWieldSpeed", "NoDualWieldBlock", "EnergyShieldFixedZero", "RegainToRestoration", "LifeRegain", "ShieldRegain", "RegainInterval", "LifeRegainInterval", "ShieldRegainInterval", "VendettaExtraTrigger", "VendettaExcessDamage", "IncisiveSource", "IncisiveEffect", "IncisiveDuration", "VendettaArea", "VendettaAreaShare", "OverheatedReload", "HeatUpEffect", "HeatUpStartsMax", "OverheatedNoReload", "BurningRed", "RagePerMeleeUse", "RagePerChannelStack", "BerserkSource", "BerserkDrain", "BurstCooldown", "BerserkRageGain", "BurstRageCost", "BurstCritRage", "BurstCdrFromAttackSpeed", "BurstArea", "RageGained", "BerserkTwiceMaxRage", "BerserkRagePerUse", "SeethingSpirit", "SeethingSpiritAlways", "DisarmedInBerserk", "SeethingSpiritDuration", "BerserkNoDrain", "SpiritCastRage", "DisarmedFor", "SelfDamageCurrentLife", "RagePerDamageTaken", "PassiveLifeRegain", "RagePerLifeConsumed", "NumbedLifeRestore", "AuraBuffPerStack", "AuraBuffMaxStacks", "AuraBuffDuration", "AuraBuffGain",   // Focus skills' Focus Pts (their strikes, calculateMainSkillDps)
+        "HeatUpGain", "BurstCritCooldown", "BlankFiring", "VendettaNoCooldown", "VendettaPhantom", "PhantomDamage", "NoDualWieldSpeed", "NoDualWieldBlock", "EnergyShieldFixedZero", "RegainToRestoration", "LifeRegain", "ShieldRegain", "RegainInterval", "LifeRegainInterval", "ShieldRegainInterval", "VendettaExtraTrigger", "VendettaExcessDamage", "IncisiveSource", "IncisiveEffect", "IncisiveDuration", "VendettaArea", "VendettaAreaShare", "OverheatedReload", "HeatUpEffect", "HeatUpStartsMax", "OverheatedNoReload", "BurningRed", "RagePerMeleeUse", "RagePerChannelStack", "BerserkSource", "BerserkDrain", "BurstCooldown", "BerserkRageGain", "BurstRageCost", "BurstCritRage", "BurstCdrFromAttackSpeed", "BurstArea", "RageGained", "BerserkRageGained", "BerserkTwiceMaxRage", "BerserkRagePerUse", "SeethingSpirit", "SeethingSpiritAlways", "DisarmedInBerserk", "SeethingSpiritDuration", "BerserkNoDrain", "SpiritCastRage", "DisarmedFor", "SelfDamageCurrentLife", "RagePerDamageTaken", "PassiveLifeRegain", "RagePerLifeConsumed", "NumbedLifeRestore", "AuraBuffPerStack", "AuraBuffMaxStacks", "AuraBuffDuration", "AuraBuffGain",   // Focus skills' Focus Pts (their strikes, calculateMainSkillDps)
     };
     return kUsed.contains(stat);
 }
@@ -1573,6 +1573,76 @@ static SpiritArrival spiritArrival(double maxRage, double drain, double spiritDr
     return {duration, (duration - kArrivalSeconds) / duration};
 }
 
+// Rage Infusion's "+40% Rage gained" counts only once Berserk has been active for 5 s (owner, 2026-12-26, tested in game).
+// From 0 Rage, Berserk may run out before that, over and over; entered and left alone for those 5 s (without the natural
+// drain, Rage does not fall while you stand still), the same build may hold it for ever. The app's DPS is then of the
+// Berserk held; the Dummy's Cold Start plays the one from 0 Rage.
+namespace {
+struct LateRage {
+    double from = 0.0;    // s into Berserk; 0: no such line
+    double mult = 1.0;    // "Rage gained" from then
+};
+struct BerserkLength {
+    double duration = 0.0;    // 0: never ends
+    double spiritShare = 1.0, armedShare = 1.0;
+    double lateShare = 0.0;   // the share of it past LateRage::from
+};
+struct BerserkDrain {
+    double net = 0.0;         // a second, before LateRage counts, the Spirit out
+    double spirit = 0.0;      // the Spirit's part of it (its casts' cost less the Rage they give)
+    double lateGain = 0.0;    // what LateRage adds
+    double lateCost = 0.0;    // your uses once no longer Disarmed
+    double arrival = 0.0;     // when the Spirit comes (s)
+};
+} // namespace
+
+static LateRage lateRage(const ModDB& db, const EvalContext& ctx) {
+    LateRage late;
+    double increased = db.sum(ModType::Increased, {"RageGained"}, ctx);
+    for (const Mod& m : db.mods())
+        if (m.stat == "BerserkRageGained" && db.applies(m, ctx)) {
+            increased += m.value;
+            late.from = std::stod(m.group);
+        }
+    late.mult = (1.0 + increased / 100.0) * db.more({"RageGained"}, ctx);
+    return late;
+}
+
+// Berserk's length from Max Rage on entering it, stretch by stretch: until the Spirit comes, until LateRage counts, and on.
+static BerserkLength lateBerserk(double maxRage, const BerserkDrain& d, double from, bool disarmed) {
+    const std::array<std::pair<double, double>, 3> stretches{{{std::min(d.arrival, from), d.net - d.spirit},
+                                                              {from, d.net},
+                                                              {std::numeric_limits<double>::infinity(), d.net - d.lateGain + d.lateCost}}};
+    double at = 0.0, rage = maxRage;
+    for (const auto& [until, drain] : stretches) {
+        if (drain > 0.0 && rage / drain <= until - at) {
+            at += rage / drain;
+            const double past = std::max(0.0, at - from) / at;
+            return {at, std::max(0.0, at - d.arrival) / at, disarmed ? past : 1.0, past};
+        }
+        rage = std::min(maxRage, rage - drain * (until - at));
+        at = until;
+    }
+    return {0.0, 1.0, 1.0, 1.0};
+}
+
+// The cycle from 0 Rage for the Dummy's Cold Start, when Berserk itself is held for ever.
+static std::shared_ptr<const BerserkParts> coldBerserk(const BerserkParts& held, const BerserkLength& length, double buildUp,
+                                                       double sharedCombo) {
+    auto cold = std::make_shared<BerserkParts>(held);
+    cold->fromTown = true;
+    cold->buildUpSeconds = buildUp;
+    cold->berserkSeconds = length.duration;
+    cold->spiritShare = held.spirit ? length.spiritShare : 0.0;
+    cold->uptime = length.duration > 0.0 ? length.duration / (length.duration + buildUp) : 1.0;
+    if (held.spirit && sharedCombo > 0.0 && length.spiritShare < 1.0) {   // you are alone in your combo until the Spirit comes
+        SkillDpsResult you = *held.berserk;
+        scaleHits(you, (1.0 - length.spiritShare * (1.0 - sharedCombo)) / sharedCombo);
+        cold->berserk = std::make_shared<const SkillDpsResult>(std::move(you));
+    }
+    return cold;
+}
+
 // Command moves through the fight, and with Dark Gate's bursts so does Overload, from the same casts (owner, 2026-11-10):
 // the troops' damage is the fight's average of the build at each frame's Command and Overload together, not the build
 // at their averages (a speed step, the Machinist's +1% for every 2 Command, can lift Overload's attacks a whole 1/15 s
@@ -1712,6 +1782,31 @@ static void blastBursts(BuildState& burst) {
     can.value = 1.0;
     can.source = "Burst Blast";
     burst.mods.add(std::move(can));
+}
+
+// Burst's rows in the Sheet's Berserk group (owner, Anger ruling 13).
+static void burstRows(SkillDpsResult& r, const BuildState& build, double bursts, double hits, double onCrit, const std::string& trigger) {
+    const ModDB& db = build.mods;
+    const EvalContext character{0, 0, &build.config, "", nullptr};
+    auto row = [&](const std::string& name, const std::string& value, std::vector<SheetSource> sources = {}) {
+        r.sheet.push_back({"Berserk", name, value, std::move(sources)});
+    };
+    row("Burst cooldown", std::format("{:.3f} s", r.burstCooldown), {{"Base", std::format("{:g} s", db.sum(ModType::Base, {"BurstCooldown"}, character))}});
+    row("Bursts per second", std::format("{:.3f}", bursts),
+        {{"The cooldown, or the hits a second of the Attack that triggers it if fewer", ""},
+         {trigger.empty() ? std::string("No Attack in use") : trigger + "'s hits a second", std::format("{:.3f}", hits)},
+         {"On Critical Strike (Furious Roar)", onCrit > 0.0 ? std::format("{:.3f}", onCrit) : std::string("none")}});
+    if (onCrit <= 0.0) r.sheet.back().sources.pop_back();
+    // Its radius: 3 m (tlidb hover) x Burst Area (additional; Skill Area scales the radius directly, owner 2026-11-08).
+    {
+        constexpr double kBurstRadius = 3.0;
+        Config burstCfg = build.config;
+        burstCfg.flags["burst skill"] = true;
+        const EvalContext bctx{bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Area), 0, &burstCfg, "Burst", nullptr};
+        const double scale = (1.0 + db.sum(ModType::Increased, {"SkillArea", "BurstArea"}, bctx) / 100.0) * db.more({"SkillArea", "BurstArea"}, bctx);
+        row("Burst radius", std::format("{:.2f} m", kBurstRadius * std::max(0.0, scale)),
+            {{"Base", std::format("{:g} m", kBurstRadius)}, {"Skill Area and Burst Area", std::format("x{:.3f}", scale)}});
+    }
 }
 
 static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
@@ -1915,6 +2010,29 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         }
         berserkUses = armedUses * armedShare;
     }
+    // Rage Infusion's Rage gained, from 5 s in. ASSUMED: you enter Berserk with time to spare when that is what holds it.
+    std::optional<BerserkLength> fromTown;
+    if (const LateRage late = lateRage(db, lifeCtx); late.from > 0.0) {
+        const double scaled = (ranged ? rangedRage * berserkUses : 0.0) + (spiritRage + hysteriaRage) / rageMult;
+        const bool arrives = spirit && !disarmed && db.sum(ModType::Base, {"SeethingSpiritDuration"}, berserkCtx) > 0.0;
+        const BerserkDrain d{drain, spirit ? useCost * spirit->castsPerSecond - spiritRage : 0.0, scaled * (late.mult - rageMult),
+                             disarmed ? useCost * armedUses : 0.0, arrives ? kArrivalSeconds : 0.0};
+        BerserkLength length = lateBerserk(maxRage, d, late.from, disarmed);
+        const bool natural = !db.flag("BerserkNoDrain", berserkCtx) && db.sum(ModType::Base, {"BerserkDrain"}, berserkCtx) > 0.0;
+        if (!disarmed && !natural && d.net - d.lateGain <= 0.0) {
+            fromTown = length;
+            length = {0.0, 1.0, 1.0, 1.0};
+        }
+        duration = length.duration;
+        spiritShare = length.spiritShare;
+        armedShare = length.armedShare;
+        armedDrain = d.net - d.lateGain + d.lateCost;
+        if (disarmed) berserkUses = armedUses * armedShare;
+        const double mult = std::lerp(rageMult, late.mult, length.lateShare);   // over the whole of it
+        drain -= scaled * (mult - rageMult);
+        spiritRage *= mult / rageMult;
+        hysteriaRage *= mult / rageMult;
+    }
     if (swinging) {   // the next round's Life swings across both parts at these lengths
         life.buildUp = always ? 0.0 : buildUp;
         life.duration = always ? 0.0 : duration;
@@ -1952,8 +2070,10 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         if (spirit) spirit = mainSkillDpsOnce(recent(withRage(*build.seethingSpirit, 2.0 * maxRage, true), berserkGain, berserkLife, buildingLife, duration, buildUp));
     }
     auto parts = std::make_shared<BerserkParts>();
+    double comboWithSpirit = 1.0;
     if (spirit && armedShare >= 1.0) {   // the Spirit continues your combo (sharedCombo); you are alone until it comes
         const ComboShares cs = sharedCombo(playerBerserk.combo, spirit->combo);
+        comboWithSpirit = cs.you;
         scaleHits(playerBerserk, 1.0 - spiritShare * (1.0 - cs.you));
         scaleHits(*spirit, cs.spirit);
         if (cs.you != 1.0 || cs.spirit != 1.0)
@@ -2029,6 +2149,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         parts->berserkMissing = berserkLife.missingPercent;
     }
     parts->spiritShare = spirit ? spiritShare : 0.0;
+    if (fromTown && !always) r.berserkFromTown = coldBerserk(*parts, *fromTown, buildUp, comboWithSpirit);
     r.berserkParts = std::move(parts);
     if (!trigger.empty()) r.breakdown.add("DPS", std::format("Burst is triggered by {} ({:.3g} hits a second while Berserk)", trigger, hits));
     const std::string lasts = always ? std::string("Config \"always berserk\"")
@@ -2059,6 +2180,8 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         {{"Rage a second", std::format("{:.3g}", gained)},
          {rageSkill.empty() ? std::string("No Melee Attack in use") : "From " + rageSkill + "'s uses", ""}});
     std::vector<SheetSource> drainSources{{"Net Rage drain a second", std::format("{:.3g}", std::max(0.0, drain))}};
+    if (fromTown && fromTown->duration > 0.0)
+        drainSources.push_back({"Entered from 0 Rage and attacking on, it lasts", std::format("{:.2f} s", fromTown->duration)});
     if (hysteriaRage > 0.0) drainSources.push_back({"Rage from Life lost and consumed (Hysteria)", std::format("-{:.3g} a second", hysteriaRage)});
     if (disarmedFor > 0.0 && armedShare > 0.0)
         drainSources.push_back({std::format("Disarmed for the first {:g} s, then", disarmedFor), std::format("{:.3g} a second", std::max(0.0, armedDrain))});
@@ -2081,23 +2204,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         row("Seething Spirit", std::format("{:.3f} casts a second", spirit->castsPerSecond),
             {{"Casts " + build.seethingSpirit->main.name + " while Berserk", ""},
              {disarmed ? std::string("You are Disarmed while Berserk") : std::string("You attack too while Berserk"), ""}});
-    if (!burst) return r;
-    row("Burst cooldown", std::format("{:.3f} s", r.burstCooldown), {{"Base", std::format("{:g} s", db.sum(ModType::Base, {"BurstCooldown"}, character))}});
-    row("Bursts per second", std::format("{:.3f}", bursts),
-        {{"The cooldown, or the hits a second of the Attack that triggers it if fewer", ""},
-         {trigger.empty() ? std::string("No Attack in use") : trigger + "'s hits a second", std::format("{:.3f}", hits)},
-         {"On Critical Strike (Furious Roar)", onCrit > 0.0 ? std::format("{:.3f}", onCrit) : std::string("none")}});
-    if (onCrit <= 0.0) r.sheet.back().sources.pop_back();
-    // Its radius: 3 m (tlidb hover) x Burst Area (additional; Skill Area scales the radius directly, owner 2026-11-08).
-    {
-        constexpr double kBurstRadius = 3.0;
-        Config burstCfg = build.config;
-        burstCfg.flags["burst skill"] = true;
-        const EvalContext bctx{bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Area), 0, &burstCfg, "Burst", nullptr};
-        const double scale = (1.0 + db.sum(ModType::Increased, {"SkillArea", "BurstArea"}, bctx) / 100.0) * db.more({"SkillArea", "BurstArea"}, bctx);
-        row("Burst radius", std::format("{:.2f} m", kBurstRadius * std::max(0.0, scale)),
-            {{"Base", std::format("{:g} m", kBurstRadius)}, {"Skill Area and Burst Area", std::format("x{:.3f}", scale)}});
-    }
+    if (burst) burstRows(r, build, bursts, hits, onCrit, trigger);
     return r;
 }
 

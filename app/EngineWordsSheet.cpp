@@ -363,6 +363,7 @@ const char* const kSources[] = {   // sources
     QT_TRANSLATE_NOOP("EngineWords", "Self-damage a second"),
     QT_TRANSLATE_NOOP("EngineWords", "Rage a second"),
     QT_TRANSLATE_NOOP("EngineWords", "Net Rage drain a second"),
+    QT_TRANSLATE_NOOP("EngineWords", "Entered from 0 Rage and attacking on, it lasts"),
     QT_TRANSLATE_NOOP("EngineWords", "Rage from Life lost and consumed (%1)"),
     QT_TRANSLATE_NOOP("EngineWords", "Rage from the Seething Spirit's casts"),
     QT_TRANSLATE_NOOP("EngineWords", "Disarmed for the first %1 s, then"),
