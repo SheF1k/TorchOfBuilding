@@ -955,10 +955,52 @@ void checkTalentPages(const Selftest& self) {
 
 } // namespace
 
+// A tree picked for an empty page lies where it stays: the page was measured without its hidden talents, so the tree came up
+// too low (or too large, on a build with no tree yet) until the window was resized (owner, 2026-12-26).
+void checkFirstPick(const Selftest& self) {
+    nlohmann::json build = {{"character_level", 100}, {"talents", nlohmann::json::array()}};
+    TalentEditor editor(self.game.boards, self.data.prisms);
+    editor.setBuild(&build);
+    editor.resize(1500, 1000);
+    editor.show();
+    QApplication::processEvents();
+    auto places = [&](int page) {   // where the page's talents are, on the tab
+        std::vector<QRect> out;
+        for (QAbstractButton* b : editor.findChildren<QAbstractButton*>())
+            if (b->property("page").isValid() && b->property("page").toInt() == page && b->property("col").isValid() && b->isVisible())
+                out.push_back({b->mapTo(&editor, QPoint()), b->size()});
+        return out;
+    };
+    const char* trees[] = {"Goddess_of_Hunting", "Druid", "Ranger", "Warrior"};
+    bool still = true;
+    for (int page = 0; page < 4; ++page) {
+        if (page)   // an empty page's entry opens the panel selection
+            for (QPushButton* tab : editor.findChildren<QPushButton*>())
+                if (tab->isCheckable() && tab->text().contains(QString("Talent Page %1").arg(page + 1))) tab->click();
+        QApplication::processEvents();
+        auto* pick = editor.findChild<QToolButton*>(QString("pick_") + trees[page]);
+        if (pick) pick->click();
+        QApplication::processEvents();
+        const std::vector<QRect> first = places(page);
+        if (const char* shot = env("TOB_TALENT_SHOT")) editor.grab().save(QString(shot).replace(".png", QString("_first_pick%1.png").arg(page + 1)));
+        editor.resize(1400, 900);
+        QApplication::processEvents();
+        editor.resize(1500, 1000);
+        QApplication::processEvents();
+        if (first.empty() || first != places(page)) {
+            still = false;
+            std::cout << "    page " << page + 1 << ": " << first.size() << " talents, the first at y " << (first.empty() ? -1 : first[0].y())
+                      << ", " << (places(page).empty() ? -1 : places(page)[0].y()) << " once resized\n";
+        }
+    }
+    check(still, "a tree picked for an empty talent page lies where it stays");
+}
+
 void selftestTalents(const Selftest& self) {
     checkPicture(!boardImage("God_of_Might").isNull() && !coreTalentImage("God_of_Might", "Elimination").isNull() &&
                      !talentImage("God_of_Might", 2, 0).isNull(),
                  "talent pages, core talents and talents have their pictures");
     checkTalentTooltips(self);
     checkTalentPages(self);
+    checkFirstPick(self);
 }
