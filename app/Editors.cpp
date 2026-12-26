@@ -200,6 +200,20 @@ const nlohmann::json* cardFor(const nlohmann::json& skillData, const std::string
     return skillData.contains(name) ? &skillData[name] : nullptr;
 }
 
+// Whether a Magnificent or Noble support is one for this skill: its own ("Ice Bond: ..."), or one for a kind of skill,
+// "Modularization: Sever" for every Module and "Synthetic Troop: Force Field" for the troops too, by its rule (owner,
+// 2026-12-26: they were never offered). The rules also fit the troops' own skills (Frostclaw), so the skill must be a
+// Synthetic Troop one.
+bool canvasFor(const nlohmann::json& skillData, const std::string& support, const std::string& skill) {
+    if (skill.empty()) return false;
+    if (support.starts_with(skill + ":")) return true;
+    if (skillData.contains(support.substr(0, support.find(':')))) return false;   // another skill's own
+    const nlohmann::json* card = cardFor(skillData, skill);
+    const auto tags = card ? card->value("tags", nlohmann::json::array()) : nlohmann::json::array();
+    return std::find(tags.begin(), tags.end(), "Synthetic Troop") != tags.end() &&
+           tob::supportFits(skillData, skill, support) == tob::SupportFit::Fits;
+}
+
 // A canvas support's lines for a tier (see canvasLines).
 QStringList canvasTemplate(const nlohmann::json& card, const std::string& tier) {
     QStringList out;
@@ -1565,7 +1579,7 @@ void SkillsEditor::showModuleAffixes() {
 }
 
 // The supports that can go in slot k (0-based) of the selected skill: Activation Mediums only in slot 1,
-// that skill's Magnificent supports only in slot 3 and its Noble supports only in slot 5, everything else
+// that skill's Magnificent supports (canvasFor) only in slot 3 and its Noble supports only in slot 5, everything else
 // in any slot.
 QStringList SkillsEditor::supportsForSlot(int k, const QString& skill, const std::vector<std::string>& alongside) const {
     QStringList out;
@@ -1573,7 +1587,7 @@ QStringList SkillsEditor::supportsForSlot(int k, const QString& skill, const std
         const nlohmann::json* card = cardFor(skillData_, name.toStdString());
         const int want = card ? requiredSupportSlot(*card) : 0;
         if (want && want != k + 1) continue;
-        if (isCanvas(name.toStdString()) && !name.startsWith(skill + ":")) continue;
+        if (isCanvas(name.toStdString()) && !canvasFor(skillData_, name.toStdString(), skill.toStdString())) continue;
         // Supports whose card rules this skill out are not offered (one the build already has stays, see showSupports).
         if (!skill.isEmpty() &&
             tob::supportFits(skillData_, skill.toStdString(), name.toStdString(), nullptr, alongside) == tob::SupportFit::DoesNotFit)
@@ -3601,7 +3615,7 @@ void SkillsEditor::openSkillPicker(const std::string& kind, int index) {
     else if (!picker->picked().isEmpty()) setSkillAt(kind, index, picker->picked().front(), picker->level());
 }
 
-// The selected skill's supports that fit it and are not on it already (the skill's own Magnificent and Noble ones,
+// The selected skill's supports that fit it and are not on it already (its Magnificent and Noble ones: canvasFor,
 // Activation Mediums). The picker opens without waiting for their DPS changes (up to 2 s on a big build, 2026-12-23): it
 // works them out for slot `slot` in the background and then sorts them best first.
 std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
@@ -3622,7 +3636,7 @@ std::unique_ptr<SkillPicker> SkillsEditor::supportPicker(int slot) {
     std::vector<SkillPicker::Option> options;
     for (const QString& name : supportNames_) {
         if (name == opened || onSkill.contains(tob::skillFamily(skillData_, name.toStdString()))) continue;
-        if (isCanvas(name.toStdString()) && !name.startsWith(skillName + ":")) continue;
+        if (isCanvas(name.toStdString()) && !canvasFor(skillData_, name.toStdString(), skillName.toStdString())) continue;
         if (tob::supportFits(skillData_, skillName.toStdString(), name.toStdString(), nullptr, supportsAlongside(skill, slot)) ==
             tob::SupportFit::DoesNotFit)
             continue;

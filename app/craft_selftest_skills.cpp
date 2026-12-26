@@ -794,6 +794,34 @@ void checkScentBottles(const Selftest& self) {
           "the Special Scent Bottle has its own Ingredient slot and Pungent Stimulant Salt's");
 }
 
+// The Magnificent and Noble supports of a kind of skill (owner, 2026-12-26: Modularization: Shared Burden and Sever were not
+// in a Module's picker): the seven Modularization ones on a Module, Synthetic Troop: Force Field on the troops too, none of
+// them on another skill.
+void checkSharedCanvasSupports(const Selftest& self) {
+    const char* plain[] = {"Quick Decision", "Critical Strike Rating Increase", "Critical Strike Damage Increase", "Cooperation"};
+    auto offered = [&](const std::string& skill, int slot) {   // with every slot before it filled
+        nlohmann::json supports = nlohmann::json::array();
+        for (int k = 0; k < slot; ++k) supports.push_back({{"name", plain[k]}});
+        nlohmann::json build = {{"skills", {{"main", skill}, {"active", {{{"name", skill}, {"supports", supports}}}}}}};
+        SkillsEditor tab(self.game.skills, self.game.traits);
+        tab.setBuild(&build);
+        tab.selectSkillForTest("active", 0);
+        const std::unique_ptr<SkillPicker> picker = tab.supportPicker(slot);
+        QStringList out;
+        for (const QString& n : picker ? picker->shownForTest() : QStringList())
+            if (n.startsWith("Modularization:") || n.startsWith("Synthetic Troop:")) out << n.section(": ", 1).section(" (", 0, 0);
+        out.sort();
+        return out.join(", ");
+    };
+    const QString third = offered("Module: Ratlin Stormer Captain", 2), fifth = offered("Module: Ratlin Stormer Captain", 4);
+    std::printf("    Module, slot 3: %s; slot 5: %s\n", qPrintable(third), qPrintable(fifth));
+    check(third == "Cluster, Force Field, Resonance, Shared Burden" && fifth == "Calibrate, Compress, Sever, Superconductivity",
+          "a Module's picker offers the Modularization supports, Magnificent in slot 3 and Noble in slot 5");
+    check(offered("Summon Machine Guard", 2) == "Force Field" && offered("Summon Machine Guard", 4).isEmpty() &&
+              offered("Ice Bond", 2).isEmpty() && offered("Ice Bond", 4).isEmpty() && offered("Summon Thunder Magus", 4).isEmpty(),
+          "other skills are not offered the Modularization supports; a Synthetic Troop skill its Force Field");
+}
+
 // A Synthetic Troop Module's affixes: two pickers (three on an Ultimate Module); a game import's ids are named.
 void checkModuleAffixes(const Selftest& self) {
     const tob::GameData& game = self.game;
@@ -979,5 +1007,6 @@ void selftestSkills(const Selftest& self) {
     checkImmolatingWorld(self);
     checkScentBottles(self);
     checkModuleAffixes(self);
+    checkSharedCanvasSupports(self);
     checkSkillSlots(self);
 }
