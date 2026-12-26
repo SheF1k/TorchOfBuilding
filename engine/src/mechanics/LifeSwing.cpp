@@ -10,8 +10,11 @@
 
 namespace tob::calc {
 
-// Simulated in small steps, 10 s at a time, until one stretch's average Life matches the last one's; the averages are
-// that stretch's:
+// Simulated a frame (1/30 s) at a time, everything in a frame read from the Life it began with: costs in the same frame add
+// up, and its Regain is of the Missing Life before them (a player's clip of a Fury build, 2026-12-26, Life read every frame:
+// 18512 -> 16102 is a use's 24% with 15% Regain of the Missing Life, both of 18512; ASSUMED the same for the restores and
+// losses that come at a rate, which that build does not have). 10 s at a time, until one stretch's average Life
+// matches the last one's; the averages are that stretch's:
 // - Self-damage: a share of current Life every interval (Ritual of Offering's 1% every 0.2 s).
 // - Uses of the skill, evenly spaced: a flat Life cost and a share of current Life each ("Consumes X% of current Life
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
@@ -34,7 +37,7 @@ namespace tob::calc {
 // build-up); each part reads its own stretch of it. Regain waits while no hit lands and comes at the first
 // hit after.
 namespace {
-constexpr double kStep = 0.01, kChunk = 10.0, kMaxRun = 3000.0, kTick = 0.1, kSettled = 1e-4;
+constexpr double kStep = 1.0 / 30.0, kEarly = 1e-9, kChunk = 10.0, kMaxRun = 3000.0, kTick = 0.1, kSettled = 1e-4;
 constexpr double kLowShare = 0.35, kFullShare = 0.95;
 
 struct Totals {
@@ -85,6 +88,9 @@ public:
     }
 
 private:
+    // `share` % of the Life, or of the Missing Life (sealed Life too), the frame began with.
+    double ofLife(double share) const { return share / 100.0 * start_; }
+    double ofMissing(double share) const { return share / 100.0 * (maxLife_ - start_); }
     void take(double amount, bool isConsumed, Totals& tot) {
         amount = std::clamp(amount, 0.0, std::max(0.0, life_ - 1.0));
         life_ -= amount;
@@ -99,39 +105,39 @@ private:
             const Loss& l = d.losses[i];
             if (l.every <= 0.0 || l.pool == Loss::Pool::Shield || (l.pool == Loss::Pool::Damage && d_.maxEnergyShield > 0.0)) continue;
             for (; nextLoss_[i] <= t; nextLoss_[i] += l.every)
-                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Current ? life_ : maxLife_), l.pool == Loss::Pool::Life, tot);
+                take(l.of == Loss::Of::Flat ? l.amount : l.amount / 100.0 * (l.of == Loss::Of::Current ? start_ : maxLife_), l.pool == Loss::Pool::Life, tot);
         }
         if (d_.cannotRestoreLife) return;
         for (std::size_t i = 0; i < d.restores.size(); ++i) {
             const Restore& r = d.restores[i];
             if (r.every <= 0.0 || r.pool != Restore::Pool::Life) continue;
             for (; nextGain_[i] <= t; nextGain_[i] += r.every)
-                life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - life_)));
+                life_ = std::min(top_, life_ + (r.of == Restore::Of::Flat ? r.amount : r.amount / 100.0 * (r.of == Restore::Of::Max ? maxLife_ : maxLife_ - start_)));
         }
     }
     void advance(const LifeLoad& load, Totals& tot) {
-        const double t = ++step_ * kStep;
-        take(load.perSecondShare / 100.0 * life_ * kStep, true, tot);
+        const double t = ++step_ * kStep + kEarly;   // what falls on the frame's end is in it
+        start_ = life_;
+        take(ofLife(load.perSecondShare) * kStep, true, tot);
         life_ = std::min(top_, life_ + d_.lifeRegenPerSecond * kStep);
         if (load.selfDamageInterval > 0.0)
-            for (; nextSelf_ <= t; nextSelf_ += load.selfDamageInterval) take(load.selfDamageShare / 100.0 * life_, false, tot);
+            for (; nextSelf_ <= t; nextSelf_ += load.selfDamageInterval) take(ofLife(load.selfDamageShare), false, tot);
         if (load.rates) rates(*load.rates, t, tot);
         if (load.casts > 0.0)
-            for (; nextCast_ <= t; nextCast_ += 1.0 / load.casts) take(load.perCastFlat + load.perCastShare / 100.0 * life_, true, tot);
+            for (; nextCast_ <= t; nextCast_ += 1.0 / load.casts) take(load.perCastFlat + ofLife(load.perCastShare), true, tot);
         if (load.spiritCasts > 0.0)
             for (; nextSpirit_ <= t; nextSpirit_ += 1.0 / load.spiritCasts)
-                take(load.spiritPerCastFlat + load.spiritPerCastShare / 100.0 * life_, true, tot);
+                take(load.spiritPerCastFlat + ofLife(load.spiritPerCastShare), true, tot);
         if (load.regains) {
             if (nextRegain_ <= t - 1.5 * kStep) nextRegain_ = t;   // waited while no hit landed: one at the first hit
             for (; nextRegain_ <= t; nextRegain_ += regainEvery_) {
-                const double missing = maxLife_ - life_;   // sealed Life too
-                life_ = std::min(top_, life_ + d_.lifeRegain / 100.0 * missing);
+                life_ = std::min(top_, life_ + ofMissing(d_.lifeRegain));
                 if (d_.lifeRegainAsRestoration > 0.0)
-                    restoring_.push_back({d_.lifeRegainAsRestoration / 100.0 * missing / ticks_, ticks_, nextRegain_});
+                    restoring_.push_back({ofMissing(d_.lifeRegainAsRestoration) / ticks_, ticks_, nextRegain_});
             }
         }
         if (load.restoreEvery > 0.0)
-            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ = std::min(top_, life_ + load.restoreShare / 100.0 * (maxLife_ - life_));
+            for (; nextRestore_ <= t; nextRestore_ += load.restoreEvery) life_ = std::min(top_, life_ + ofMissing(load.restoreShare));
         for (Restoration& r : restoring_)
             for (; r.left > 0 && r.next <= t; r.next += kTick, --r.left) life_ += r.perTick;
         std::erase_if(restoring_, [](const Restoration& r) { return r.left <= 0; });
@@ -155,7 +161,7 @@ private:
     const Defences& d_;
     double maxLife_, top_, regainEvery_;
     int ticks_;
-    double life_;
+    double life_, start_ = 0.0;   // now, and when the frame began
     long long step_ = 0;
     double nextSelf_ = 0.0, nextCast_ = 0.0, nextSpirit_ = 0.0, nextRestore_ = 0.0, nextRegain_;
     std::vector<Restoration> restoring_;
@@ -170,7 +176,7 @@ LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
     LifeSim sim(d);
     if (!sim.valid()) return {};
     sim.begin(load);
-    constexpr int kChunkSteps = static_cast<int>(kChunk / kStep);
+    constexpr int kChunkSteps = static_cast<int>(kChunk / kStep + 0.5);
     Totals tot;
     double last = -1.0;
     for (int chunk = 0; chunk * kChunk < kMaxRun; ++chunk) {

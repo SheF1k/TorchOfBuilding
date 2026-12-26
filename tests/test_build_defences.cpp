@@ -2182,6 +2182,27 @@ TEST_CASE("The Brave's Dirge: damage after falling into Low Life, by the Life cy
     CHECK(calc::lifeSwing(d, load).enteredShare == 0.0);
 }
 
+// A player's clip of a Fury build (2026-12-26), Life read every frame: 32,847 Max Life, a use takes 24%, the Spirit's 54%.
+TEST_CASE("Life swing: a frame's costs and Regain are all of the Life it began with") {
+    Defences d = spellWith({}).defences;
+    d.losses.clear();
+    d.restores.clear();
+    d.maxLife = d.unsealedLife = 1000.0;
+    d.lifeRegenPerSecond = 0.0;
+    d.lifeRegain = 15.0;
+    d.lifeRegainAsRestoration = 0.0;
+    d.lifeRegainInterval = 0.028;   // once a frame
+    calc::LifeLoad load;
+    load.casts = load.spiritCasts = 30.0;
+    load.perCastShare = 24.0;
+    load.spiritPerCastShare = 54.0;
+    const std::vector<double> life = calc::lifeTimeline(d, load, 1.0, load, 0.0, 0.1, 30, 1.0);
+    REQUIRE(life.size() == 3);
+    CHECK(life[0] == Approx(220.0));                                 // 24% + 54%, not one of what the other leaves
+    CHECK(life[1] == Approx(220.0 * 0.22 + 0.15 * 780.0));           // Regain of what was missing before the costs
+    CHECK(life[2] == Approx(life[1] * 0.22 + 0.15 * (1000.0 - life[1])));
+}
+
 TEST_CASE("Ice Pulse: part of the Mana Cost is Life") {
     const double all = spellWith({"Converts 100% of Mana Cost to Life Cost"}).lifeCostPerCast;
     REQUIRE(all > 0.0);
