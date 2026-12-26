@@ -6,6 +6,7 @@
 #include "FollowerEditor.h"
 #include "GameLog.h"
 #include "PactEditor.h"
+#include "PactGives.h"
 #include "Theme.h"
 
 #include "tob/Build.h"
@@ -19,6 +20,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTabBar>
 
 #include <cmath>
@@ -593,6 +595,7 @@ void checkPactspirits(const Selftest& self) {
                   "activating the major node activates the whole chain again");
         }
         if (const char* shot = env("TOB_PACT_SHOT")) {
+            theme::apply("game", theme::Shape::Soft);   // as a fresh install shows it
             emit pactInventory->itemClicked(pactTile("Kitty Express"));   // on the third portrait, still picked
             shown.toggleActive({0, Part::Node, 4});   // the first Pactspirit's chain off from Micro 5 on, for the picture
             shown.select({2, Part::Portrait, 0});
@@ -793,9 +796,71 @@ void checkFollowerTab(const Selftest& self) {
     }
 }
 
+// The panel's card of what a Pactspirit gives: every stat once, added up over its nodes, with where it comes from; it
+// stays while a node is picked.
+void checkPactGives(const CraftData& data) {
+    const PactGives::Groups groups = {{"Medium nodes", {"+24% Attack Damage", "+2 to Max Feline Stimulant stacks"}},
+                                      {"Micro nodes", {"+12% Attack Damage", "+12% Attack Damage", "+5% additional damage"}},
+                                      {"Undetermined slot", {"+5% additional damage", "+6% damage"}}};
+    const auto totals = PactGives::totals(groups);
+    auto named = [&](const QString& name) -> const PactGives::Total* {
+        for (const auto& t : totals)
+            if (t.name == name) return &t;
+        return nullptr;
+    };
+    const auto* attack = named("Attack Damage");
+    const auto* damage = named("Damage");
+    check(attack && attack->value == "+48%" && attack->from == "Medium nodes: +24%\nMicro nodes: +24%" && damage && damage->value == "+6%",
+          "What a Pactspirit gives: a stat is shown once, added up, with where it comes from");
+    check(std::none_of(totals.begin(), totals.end(), [](const auto& t) { return t.line.contains("+10% additional"); }) &&
+              std::any_of(totals.begin(), totals.end(), [](const auto& t) { return t.name.isEmpty() && t.line.startsWith("+2 to Max"); }),
+          "What a Pactspirit gives: \"additional\" lines are not added up, and a sentence stays whole");
+
+    // Every battle Pactspirit: no line of its nodes is lost on the way to the card, and each says where it comes from.
+    std::string lost;
+    for (const auto& [name, pact] : data.pactspirits.items()) {
+        if (pact.value("type", "") == "Drop") continue;
+        nlohmann::json page;
+        page["pactspirits"].push_back({{"name", name}, {"kind", "pact"}, {"level", 6}});
+        std::vector<PactEditor::Groups> all;
+        PactEditor::writeLines(page, data.pactspirits, data.fates, &all);
+        QStringList nodes;
+        for (std::size_t i = 1; i < all[0].size(); ++i) nodes << all[0][i].second;
+        const auto shown = PactGives::totals({all[0].begin() + 1, all[0].end()});
+        if (nodes.isEmpty() || static_cast<qsizetype>(shown.size()) != PactEditor::summed(nodes).size() ||
+            std::any_of(shown.begin(), shown.end(), [](const auto& t) { return t.from.isEmpty(); }))
+            lost += " " + name + ",";
+    }
+    check(lost.empty(), "What a Pactspirit gives: every node line of every Pactspirit is on the card" + lost);
+
+    nlohmann::json page;
+    page["pactspirits"].push_back({{"name", "Kitty Express"}, {"kind", "pact"}, {"level", 6}});
+    PactEditor tab(data.pactspirits, data.fates);
+    tab.setBuild(&page);
+    auto* card = tab.findChild<QScrollArea*>("pactGives");
+    auto texts = [&](bool valuesOnly) {
+        QStringList out;
+        for (const QLabel* l : card->widget()->findChildren<QLabel*>())
+            if (!valuesOnly || l->property("part") == "value") out << l->text();
+        return out;
+    };
+    const QStringList before = texts(true);
+    tab.select({0, PactEditor::Part::Node, 0});
+    const bool stays = card->isVisibleTo(&tab) && texts(true) == before && tab.findChild<QLabel*>("slotTitle")->text() == "Micro node 1";
+    tab.toggleActive({0, PactEditor::Part::Major, 0});
+    const bool off = texts(false).contains("Major node (deactivated)");
+    tab.toggleActive({0, PactEditor::Part::Major, 0});
+    check(before.contains("+48%") && stays && off && !texts(false).contains("Major node (deactivated)") && texts(true) == before,
+          "What a Pactspirit gives: the card stays while a node is picked and says when the major node is off");
+    check(card->minimumHeight() <= 90, "What a Pactspirit gives: the card scrolls in a short window");
+    tab.select({1, PactEditor::Part::Portrait, 0});
+    check(!card->isVisibleTo(&tab), "What a Pactspirit gives: an empty portrait shows no card");
+}
+
 } // namespace
 
 void selftestPacts(const Selftest& self) {
+    checkPactGives(self.data);
     const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
     checkPactspirits(self);
     checkFateDefaultRoll(self.data, youga);

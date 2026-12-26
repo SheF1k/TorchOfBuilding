@@ -25,6 +25,7 @@ class QPushButton;
 class QSpinBox;
 class QTabBar;
 class PactBoard;
+class PactGives;
 struct PactCard;
 class RollEditor;
 
@@ -39,7 +40,7 @@ class RollEditor;
 // extra Fate slots beside it. Clicking a node edits it in the panel beside the board: the node's original effect or
 // its Fate, and below it the Fate inventory (every Fate the slot takes, with a search; a click puts one there).
 // Clicking a portrait shows the Pactspirit inventory the same way (by type, with a search) and its level as six
-// buttons. The panel is in the game's colours: deep blue with gold.
+// buttons. On top of the panel, whatever is picked: the Pactspirit and what it gives (PactGives), added up.
 //
 // A branch's nodes can be deactivated, as in game: the active ones are the first along the chain from the portrait
 // (Micro, Micro, Medium, three times, then the major node); the Undetermined slot hangs off the major node. A
@@ -135,6 +136,7 @@ private:
     nlohmann::json& entry(int i);
     const nlohmann::json& entry(int i) const;
     void showDetails();
+    void showGives(const nlohmann::json& p, bool chosen);
     void showInventory(const std::string& slot, const QString& current);
     void filterInventory();
     void filterPacts();
@@ -181,7 +183,7 @@ private:
     QLabel* pactInfo_;
     QWidget* levelRow_;
     QButtonGroup* levels_;   // ids 1-6
-    QLabel* major_;
+    PactGives* gives_;   // what the Pactspirit gives, summed
     // The Pactspirit inventory, shown for a portrait or major node.
     QLineEdit* pactSearch_;
     QTabBar* pactKinds_;
@@ -207,6 +209,5 @@ private:
     std::string inventorySlot_;   // "micro" or "medium": the Fates the list holds
     QString pickedFate_;          // what a click in the inventory (or Remove: empty) puts in the slot
     std::vector<Groups> groups_;   // each Pactspirit's lines by node kind, for the panel
-    QLabel* lines_;
     QLabel* warnings_;
 };

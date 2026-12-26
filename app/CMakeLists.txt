@@ -83,6 +83,7 @@ add_library(tob_app_ui STATIC
     GameItemsDialog.cpp
     PactEditor.h
     PactEditor.cpp
+    PactGives.cpp
     FollowerEditor.h
     FollowerEditor.cpp
     Searchable.h
