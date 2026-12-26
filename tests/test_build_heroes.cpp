@@ -85,6 +85,13 @@ TEST_CASE("Escapist: Whimsy Signal, Mind Domain and Ingenuity Overload (owner, 2
     // Ingenuity: an Overload every 20 s, 10 casts by Spell Burst each (3x Max Spell Burst + 1, ASSUMED).
     const SkillDpsResult base = bing({essence, signal, overload, "+3 Max Spell Burst"});
     CHECK(base.hitDps == Approx(plain * 1.2 * (3.0 + 0.05 * 10) / 2));
+    // Over-Shield Module: 1 s of -50% at each Overload, every 20 s.
+    const char* shield = "- 50% additional damage taken when casting Ingenuity Overload for 1s";
+    CHECK(bing({essence, signal, overload, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken * 0.975));
+    CHECK(bing({essence, signal, "+3 Max Spell Burst", shield}).defences.fireEhp.taken == Approx(base.defences.fireEhp.taken));
+    // Trouble Maker: each Whimsy Explosion (every 5 s) takes 20% of both pools.
+    const Defences trouble = bing({essence, signal, overload, "+3 Max Spell Burst", "Loses 20% Max Life and Energy Shield when Whimsy Explosion hits yourself"}).defences;
+    CHECK(trouble.lifeLoss(0.3) == Approx(0.2 * trouble.maxLife / 5.0));
     // Without the Trait Skill's Overload, only the bursts.
     CHECK(bing({essence, signal, "+3 Max Spell Burst"}).hitDps == Approx(plain * 1.2 * 3.0 / 2));
     // Ingenious Chaos Principle: +20% per Max Spell Burst (+60%); Law of Ingenuity: 45% to keep it (cost 55).
@@ -581,6 +588,14 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         REQUIRE(r.seethingSpirit);
         CHECK(r.seethingSpiritDps == Approx(up * berserk * 1.4));
         CHECK(r.dps == Approx((1.0 - up) * building + up * berserk * 1.4));
+        // Ancestral Hate: +3% Hit Damage taken for each of its attacks in 2 s (2.52 a second: 15.12%), while it is out.
+        const char* toll = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%";
+        const SkillDpsResult hated = rehan({"Seething Silhouette", "Ritual of Offering"}, {toll});
+        CHECK(hated.dps == Approx(r.dps));
+        CHECK(hated.defences.fireEhp.maxHit == Approx(r.defences.fireEhp.maxHit / (1.0 + 0.1512 * up)));
+        CHECK(hated.defences.fireEhp.dotEhp == Approx(r.defences.fireEhp.dotEhp));
+        const char* few = "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 10%";
+        CHECK(rehan({"Seething Silhouette", "Ritual of Offering"}, {few}).defences.fireEhp.taken == Approx(r.defences.fireEhp.taken * (1.0 + 0.10 * up)));
     }
     // Disarmed: no Dual Wielding for the Spirit either (Fury's Onslaught leaves you armed, so the line counts there).
     {
@@ -646,6 +661,16 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
         const double life = d.maxLife * (1.0 - missingIn(r, "Berserk") / 100.0);
         return 0.05 * life / (0.03 * (d.maxLife + d.maxEnergyShield));
     };
+    // Sealed Life counts as missing for Regain (tlidb Life Regain; owner, 2026-12-25): with 5% Regain every 0.2 s, 20% sealed
+    // gives back at least 1% of Max Life each time, more than the self-damage takes (1% of what is left): Life stays at the
+    // top. With none sealed it sinks well below.
+    {
+        const std::vector<std::string> nodes{"Seething Silhouette", "Ritual of Offering", "Self-damage", "Hysteria", "Split Form"};
+        CHECK(missingIn(rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval"}), "Berserk") > 5.0);
+        const SkillDpsResult sealed = rehan(nodes, {"+5% Life Regain", "-60% additional Regain Interval", "Seals 20% Max Life"});
+        REQUIRE(sealed.defences.sealedLifePercent == Approx(20.0));
+        CHECK(missingIn(sealed, "Berserk") == Approx(20.0).margin(0.3));
+    }
     // Without Split Form, Regain needs a hit, and the Spirit's hits give it while you are Disarmed (owner, 2026-11-09):
     // every 0.2 s the self-damage takes 1% of current Life and Regain gives back 30% of the missing, so Berserk's Life
     // stays near the top, as with Split Form's passive Regain (0.3 / 0.307 of it: 2.3% missing).
@@ -924,6 +949,13 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     REQUIRE(row(numbing, "Berserk", nullptr) > 1.0);
     CHECK(row(restored, "Berserk", nullptr) < row(numbing, "Berserk", nullptr) * 0.95);
     CHECK(row(restored, "build-up", nullptr) < row(numbing, "build-up", nullptr) * 0.95);
+    // Its Missing Life counts what is sealed, as Regain's (owner, 2026-12-25): with 40% sealed it gives more back, so it
+    // closes a bigger share of the gap below the unsealed top.
+    const char* seal = "Seals 40% Max Life";
+    const double sealedGap = row(rehan({consume, regen, lightning, numb, seal}), "Berserk", nullptr) - 40.0;
+    const double sealedLeft = row(rehan({consume, regen, lightning, numb, restore, seal}), "Berserk", nullptr) - 40.0;
+    REQUIRE(sealedGap > 1.0);
+    CHECK(sealedLeft / sealedGap < row(restored, "Berserk", nullptr) / row(numbing, "Berserk", nullptr) * 0.9);
     const SkillDpsResult noNumb = rehan({consume, regen, lightning});
     CHECK(row(rehan({consume, regen, lightning, restore}), "Berserk", nullptr) == Approx(row(noNumb, "Berserk", nullptr)));
     // Fury's Onslaught's Spirit arrives 0.9 s into Berserk: its casts take Life from then, as they cost Rage. Berserk's
@@ -937,6 +969,15 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     const double life = r.defences.maxLife * (1.0 - row(r, "Berserk", nullptr) / 100.0);
     const double share = (r.berserkDuration - 0.9) / r.berserkDuration;
     CHECK(row(r, "Berserk", "Life consumed a second") / (0.1 * life) == Approx(uses + spirit * share).epsilon(0.04));
+    // The Brave's Dirge (owner, 2026-12-25): its damage follows the cycle's falls into Low Life. Berserk takes Life to under
+    // 35%, the build-up brings it back; a swing that stays above it never gives any.
+    const char* dirge = "+30% additional damage for 2s upon entering Low Life";
+    const char *heavy = "Consumes 30% of current Life on skill use", *quick = "Regenerates 60% Life per second";
+    const double gain = rehan({heavy, quick, dirge}).uncappedDps / rehan({heavy, quick}).uncappedDps;
+    CAPTURE(gain);
+    CHECK(gain > 1.01);
+    CHECK(gain < 1.299);
+    CHECK(rehan({regen, dirge}).uncappedDps == Approx(rehan({regen}).uncappedDps));
 }
 
 TEST_CASE("Seething Silhouette: the Seething Spirit continues your combo (owner's clip, 2026-12-04)") {
@@ -1167,6 +1208,12 @@ TEST_CASE("Escapist: Blast Nova's bombs (owner, 2026-11-07)") {
     CHECK(bombs({"+50% Attack Speed"}).castsPerSecond == Approx(3.0));
     CHECK(bombs({"+50% Attack Speed", "+20% additional Attack Speed"}).castsPerSecond == Approx(3.6));
     CHECK(bombs({"+40% additional Bomb Throwing Speed"}).castsPerSecond == Approx(2.8));
+    // Dangerous Runaway: 14% of Max Life, the 2 s interval and then the next throw (setFightRates).
+    const char* restoring = "When throwing Bombs, restores 14% Max Life and Max Energy Shield. Interval: 2";
+    const Defences thrown = bombs({restoring}).defences;
+    CHECK(thrown.lifeRecovery(0.5) == Approx(0.14 / 3.0 * thrown.maxLife));
+    const Defences seldom = bombs({restoring, "-75% additional Bomb Throwing Speed"}).defences;
+    CHECK(seldom.lifeRecovery(0.5) == Approx(0.14 / 6.0 * seldom.maxLife));
     // Firepower Coverage's penalty only while moving (Config "standing still while attacking").
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}).castsPerSecond == Approx(2.0));
     CHECK(bombs({"-27% additional Bomb Throwing Speed while moving"}, {}, "Test Arrows", true).castsPerSecond == Approx(2.0 * 0.73));
@@ -2098,7 +2145,7 @@ TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst"
     REQUIRE(withoutTrait.parts.size() == 2);
     CHECK(withoutTrait.parts[1].result.spellBurstsPerSecond > 0.0);
 
-    for (const char* support : {"Spell Tangle", "Manifold Entanglement", "Clockwork Core"}) {
+    for (const char* support : {"Spell Tangle", "Activation Medium: Tangle", "Clockwork Core"}) {
         CAPTURE(support);
         build["skills"]["active"][1]["supports"] = {{{"name", support}}};
         const auto allowed = calculateFullDps(gameData(), build);
@@ -2300,6 +2347,13 @@ TEST_CASE("Frostfire Rampage: its uptime, Restless Ice-Fire, Ice-Fire Radiance's
     CHECK(traitValue(alone, "Frostfire Rampage duration") == std::format("{:.2f} s", rampage->seconds));
     CHECK(rampage->held == Approx(rampage->seconds / cycle));
     CHECK(alone.hitDps == Approx(out + (in - out) * rampage->held));
+    // Ice-Fire Radiance: Life Regeneration at each start, down to 0 over 3 s: 1.5 s' worth of it a cycle.
+    const SkillDpsResult healing = run({"Ice-Fire Radiance"});
+    const auto again = std::ranges::find_if(healing.chanceStates, [](const ChanceState& c) { return c.var == "frostfire rampage up"; });
+    REQUIRE(again != healing.chanceStates.end());
+    REQUIRE(1.0 / again->eventsPerSecond > 3.0);
+    CHECK(healing.defences.lifeRegenPerSecond - alone.defences.lifeRegenPerSecond ==
+          Approx(0.10 * 1.5 * again->eventsPerSecond * healing.defences.maxLife));
     // Restless Ice-Fire: +24% Elemental Penetration during it.
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 100}}).hitDps > in);
     CHECK(run({"Restless Ice-Fire"}, {{"frostfire rampage uptime", 0}}).hitDps == Approx(out));
@@ -2434,6 +2488,9 @@ TEST_CASE("Tides: always on by default, Tide Effect, Wave Aria, Idyll of the Tid
     // Loud Song's +80% additional, Murmurs' +100% additional in Bard.
     CHECK(hit({base, loud, murmurs}, {"loud song"}) == Approx(none * 1.27));
     CHECK(hit({base, loud, murmurs}, {}) == Approx(none * 1.30));
+    // [Ceaseless Tide]: Loud Song's effects in Bard as well, with Bard's own.
+    CHECK(hit({base, loud, murmurs, "[Ceaseless Tide] Deemed to be in the Loud Song state while in the Bard state"}, {}) ==
+          Approx(none * (1.0 + 0.15 * 1.8 * 2.0)));
     // Wave Aria needs the dummy on the Tide too; Idyll of the Tide at its 15 stacks.
     CHECK(hit({base, wave, loud}, {"loud song"}) == Approx(none * 1.27 * (1.0 + 0.22 * 1.8)));
     CHECK(hit({base, wave, loud}, {"loud song"}, {"enemy on the tide"}) == Approx(none * 1.27));
@@ -2891,11 +2948,12 @@ TEST_CASE("Realm of Mercury counts a cast's fixed Mana cost once with percentage
 TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile Skills, which give Rage") {
     GameData data = seethingSilhouetteData();
     data.skills["Test Strike"]["tags"] = {"Attack", "Ranged", "Projectile", "Physical"};
-    auto rehan = [&](std::vector<std::string> lines, bool always) {
+    auto rehan = [&](std::vector<std::string> lines, bool always, const char* medium = nullptr) {
         nlohmann::json build = attackBuild(false, false);
         build["traits"] = {{"tree", "Seething_Silhouette"},
                            {"nodes", {{{"name", "Seething Silhouette"}, {"level", 1}}, {{"name", "Fury's Onslaught"}, {"level", 1}}}}};
         build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (medium) build["skills"]["active"][0]["supports"] = {{{"name", medium}}};
         if (always) build["config"]["flags"] = {"always berserk"};
         return calculateMainSkillDps(loadBuild(data, build));
     };
@@ -2924,4 +2982,7 @@ TEST_CASE("Starfall Wasteland: the Seething Spirit uses Ranged Attack Projectile
     // Without Rage from Ranged uses there is no Berserk.
     CHECK(rehan({uses}, false).seethingSpiritDps == Approx(0.0));
     CHECK(rehan({uses, rage}, false).seethingSpiritDps > 0.0);
+    // A triggered skill is not used (owner, 2026-12-26).
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Rhythm").seethingSpiritDps == Approx(0.0));
+    CHECK(rehan({uses, rage}, false, "Activation Medium: Motionless").seethingSpiritDps > 0.0);
 }

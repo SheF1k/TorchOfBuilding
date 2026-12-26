@@ -4,6 +4,7 @@
 #include <cctype>
 #include <fstream>
 #include <future>
+#include <regex>
 #include <stdexcept>
 
 namespace tob {
@@ -36,6 +37,14 @@ void addSupportRules(nlohmann::json& skills, const nlohmann::json& rules) {
     if (const auto it = rules.find("supports"); it != rules.end() && it->is_object())
         for (const auto& [name, rule] : it->items())
             if (skills.contains(name) && rule.is_object()) skills[name]["support_rule"] = rule;
+}
+
+// Spells Spell Tangle, Manifold Entanglement and Activation Medium: Tangle name as ones they "Cannot support" (their cards;
+// Lightning Storm: owner, 2026-12-26), so never Tangled, by Youga's "Tanglable" Clockwork Core either. The kinds of skill the
+// cards leave out (Channeled, Terra, ...) are read from the tags.
+void markUntanglable(nlohmann::json& skills) {
+    for (const char* name : {"Lightning Storm", "Scorching Pulse", "Whirlwind Blade"})
+        if (const auto it = skills.find(name); it != skills.end() && it->is_object()) (*it)["cannot_tangle"] = true;
 }
 
 // Skills only Synthetic Troops and Spirit Magi use (minions.json: its skill table and each troop's minion skills) are
@@ -160,6 +169,7 @@ GameData GameData::load(const std::string& dataDir) {
             }
         }
     addSupportRules(d.skills, supportRules);
+    if (d.skills.is_object()) markUntanglable(d.skills);
     markMinionSkills(d.skills, d.minions);
     d.indexSkills();
     return d;

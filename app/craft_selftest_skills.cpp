@@ -278,7 +278,7 @@ void checkSupportRanking(const Selftest& self) {
     const qint64 ms = timer.elapsed();
     if (!slot2) slot2 = rankTab.rankSupportsForTest(1);
     bool sorted = slot2->count() > 10, currentZero = false;
-    const int first = slot2->itemText(0) == "(empty)" ? 1 : 0;   // "(empty)" stays pinned at the top
+    const int first = slot2->itemText(0) == "(Empty)" ? 1 : 0;   // "(Empty)" stays pinned at the top
     for (int i = 0; i < slot2->count(); ++i) {
         const QVariant v = slot2->itemData(i, Qt::UserRole + 7);
         if (i < first) continue;
@@ -316,7 +316,7 @@ void checkSupportRanking(const Selftest& self) {
     SkillsEditor failTab(game.skills, game.traits);
     QString bad;   // a support the build does not use anywhere yet
     for (int i = 0; i < slot2->count() && bad.isEmpty(); ++i)
-        if (slot2->itemText(i) != "(empty)" &&
+        if (slot2->itemText(i) != "(Empty)" &&
             failing.dump().find("\"" + slot2->itemText(i).toStdString() + "\"") == std::string::npos)
             bad = slot2->itemText(i);
     failTab.setDpsFunction([&](const nlohmann::json& b) {
@@ -916,6 +916,23 @@ void checkSkillSlots(const Selftest& self) {
           "Activation Medium in slot 1");
     check(std::abs(slotted - before) <= before * 1e-9, "same DPS after slotting skills");
 
+    {   // Settings > Default roll: a new Activation Medium's and canvas support's lines start at it.
+        nlohmann::json b = build;
+        SkillsEditor tab(game.skills, game.traits);
+        tab.setBuild(&b);
+        tab.selectSkillForTest("active", 0);
+        const std::vector<SkillPicker::Placement> medium = {{0, 0.0, "Activation Medium: Preparation"}};
+        const auto& sup = b["skills"]["active"][0]["supports"][0];
+        tab.applySupports(medium);
+        const bool top = sup.is_object() && !sup.contains("values");
+        const std::vector<std::string> best = tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup);
+        defaultroll::setPercent(0);
+        tab.applySupports(medium);
+        check(top && sup.contains("values") && !sup["values"].empty() &&
+                  tob::activationMediumLines(game.skills["Activation Medium: Preparation"], sup) != best,
+              "a new Activation Medium starts at the default roll");
+        defaultroll::setPercent(100);
+    }
     {   // Each medium line has its own tier box (owner); changing one keeps the other line's roll.
         nlohmann::json mediumBuild = build;
         SkillsEditor mediumTab(game.skills, game.traits);

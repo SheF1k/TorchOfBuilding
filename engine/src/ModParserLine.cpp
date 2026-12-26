@@ -85,9 +85,9 @@ const std::vector<Re>& inertPatterns() {
            R"(skill's max base |the skill fires |the skill's shotgun effect|cannot support |)"
            R"(defeating enemies can increase|)"
            // Chromatic Shot: its shots hitting the same enemy are its Shotgun Effect (its 80% falloff); Lightchaser's
-           // tracking only steers them. Weaken lowers the enemy's damage; Activation Medium: Root triggers a buff skill.
+           // tracking only steers them. Activation Medium: Root triggers a buff skill.
            R"(the projectiles shot by this skill can hit the same enemy|enhances the tracking ability|)"
-           R"([+-]?[\d.]+% weaken effect received|triggers the supported skill upon stopping moving|)"
+           R"(triggers the supported skill upon stopping moving|)"
            // Spirit Magus summons: the minion's own skills and survival; its buff to the player is Origin.
            R"(summons \d+ |(base|empower|enhanced) skill: |ultimate: |)"
            R"(when using a mobility skill, you can use \d+ stacks? of agility blessing to reset|)"
@@ -151,6 +151,10 @@ const std::vector<Re>& inertPatterns() {
            // Ring of Blades' card: blades stay out, each hits at most every 0.25 s (Channelling.cpp channelledSpell).
            R"(^after channeling, projectiles will remain for [\d.]+ ?s\.?$|)"
            R"(^for the same enemy, projectiles can deal damage once every [\d.]+ ?s at the fastest\.?$|)"
+           // Howling Gale's card: its rate, 1.5 x Cast Speed bonuses, is worked out in Channelling.cpp (channelledSpell); the
+           // Gale never runs out while channelling.
+           R"(^base attack frequency: 1\.5$|^bonuses and additional bonuses for cast speed are also applied to gale's attack frequency\.?$|)"
+           R"(^each channeled stack \+?[\d.]+ ?s duration for gale\.?$|)"
            // Groundshaker: the fissure's damage is modelled (Attacks.cpp); its spreading speed only moves when it lands.
            R"(^when (?:the supported skill )?consumes demolisher charge, -[\d.]+ ?s? fissure spread time$|)"
            R"(^this skill's demolisher charge restoration speed bonuses are also applied to the speed at which the fissure spreads\.?$|)"
@@ -498,6 +502,15 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         result.ok = true;
         return true;
     }
+    // Sage's Ingredient: "When Reaping, +10% chance to Reap 2 times" (Ailments.cpp, Reaping).
+    static const Re kReapTwice = re(R"(^when reaping, \+?([\d.]+)% chance to reap 2 times$)");
+    if (std::smatch m; rxMatch(s, m, kReapTwice)) {
+        Mod mod = make("ReapTwiceChance", ModType::Base, std::stod(m[1].str()));
+        mod.source = source;
+        result.mods.push_back(std::move(mod));
+        result.ok = true;
+        return true;
+    }
     if (tryFixed(s, result, source)) return true;
     // Whole lines with no DPS effect whose later sentence would otherwise parse on its own. Centralize: "Consumes half
     // of current Fervor Rating when hit. -0.8% additional damage per 1 point consumed" (the dummy never hits you).
@@ -518,7 +531,7 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
                                              // Forking Thunder's card facts the loader reads.
                                              R"((?:electric spear )?forks up to \d+ times?(?:\(s\))?|forks into \d+ projectiles?(?:\(s\))? by default|)"
                                              R"(bonuses to projectile quantity apply to the number of secondary projectiles for each fork, up to \+\d+|)"
-                                             // Read by the loader (load/Skills.cpp): Manifold Entanglement's Tangles, Burst of
+                                             // Manifold Entanglement only places a Tangled skill's Tangles sooner. Burst of
                                              // Anger's refresh (up the whole fight against an Elite); Twisted Spacetime is up
                                              // the whole fight already, so a shorter casting interval changes nothing.
                                              R"(creates tangles equal to max tangle quantity when you use the supported skill|)"
@@ -541,16 +554,26 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"(loses \d+ points?(?:\(s\))? of order on defeat|)"
         R"(when defeating (?:an enemy|the enemies), this skill .*|when defeating the enemies, [+-]?[\d.]+% chance to be triggered again .*|)"
         R"(when the supported skill(?:'s clones)? defeats? an enemy, .*|)"
+        // Coverage pass, 2026-12-26: how a skill behaves, already in its numbers (Icy Blade's and Blazing Bullet's parts all
+        // hit; damage over time is refreshed before it ends; the Electric Field's seconds are in Attacks.cpp), or on other enemies.
+        // Crescent Slash: Vile's early settling deals the Deterioration that was coming anyway.
+        R"(immediately settles the deterioration damage on enemies after the combo finisher deals damage|)"
+        R"(explosions are considered a part of steep strike|multiple explosions and steep strikes can hit the same enemy|)"
+        R"(the explosion and steep strike caused by the skill can hit the same enemy|projectiles and their explosion can hit the same enemy|)"
+        R"(damage over time effect lasts [\d.]+ ?s|the electric field lasts [\d.]+ ?s|thundercloud duration \+?[\d.]+ ?s for every stack|)"
+        R"(the skill moves an existing shadow swamp to the target's location on hit\..*|this skill can refract \d+ times? in its base state|)"
+        R"(strike once every [\d.]+ ?s|this skill can summon up to \d+ lightning storms?|)"   // Projectiles.cpp stormStrikes
+        R"(when the projectile vanishes, the character blinks to the location of the projectile and gains a buff|loses the buff when casting another skill|)"
+        R"(when casting the supported skill, gains a buff|buffs grant \+?[\d.]+% warcry cast speed for the next warcry|)"
+        R"(the effect has a [\d.]+ ?s interval against the same target\. the interval refreshes immediately when [\d.]+ ?m away from the target|)"
         // The dummy never attacks or hits you (owner): evading, being hit, taking damage, losing Life to damage.
         R"([+-]?[\d.]+% chance to gain blur when evading|)"
         // Blur Rating for movement: no Blur on the dummy, where the owner stands still (2026-12-05).
         R"(gains [\d.]+ points? of blur rating for every [\d.]+ ?m of movement|)"
         R"([+-]?[\d.]+% chance to (?:be traumatized|wilt) when (?:you are )?hit by a cursed enemy|)"
-        R"([+-]?[\d.]+% vigilance effect gained by the supported skill if damage was taken in the last [\d.]+ ?s|)"
         R"(gains \d+ stacks?(?:\(s\))? of buff for every [\d.]+% of max life lost to damage|)"
         R"(when hit while having at least \d+ stacks?(?:\(s\))? of agility blessing, .*deflection\b.*|)"
-        // Effects on you: Crowd Control and ailments you receive, damage you deal to yourself.
-        R"(effects of control effects received [+-]?[\d.]+%|[+-]?[\d.]+% (?:ignite|numbed|paralysis) effect received|)"
+        // Damage you deal to yourself.
         R"(inflicts trauma that deals [\d.]+ damage on yourself on critical strike|takes [\d.]+ true damage every [\d.]+ ?s|)"
         // Area and radius do nothing on one target (owner); projectile spread waits for a shotgun setting (owner,
         // 2026-10-27); aiming and targeting.
@@ -696,7 +719,9 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         R"((?:silences|disarms) this unit for [\d.]+ ?s after casting this skill\. .*|)"
         R"(when casting this skill, there is a [\d.]+% chance to trigger it one additional time.*|)"
         R"(projectiles from this skill return to the caster and always penetrate|)"
-        R"(\+\d+ max projectile amplification stacks|projectile amplification gains an additional base effect: .*|)"
+        R"((?:while (?:black hole is active|this skill lasts), )?gains synergy shift(?: while this skill lasts)?|)"   // the Follower tab writes it with the follower's elements
+        R"(gains a type of elemental resonance when inflicting ignite, .*|)"   // read with what it leads to (FollowerEditor.cpp)
+        R"(\+\d+ max projectile amplification stacks|)"   // the stacks are set on the skill
         R"(followers gain \+[\d.]+% reaping duration for every .*|triggers a random follower warcry when casting this skill|)"
         R"(adds [\d.]+-[\d.]+ ailment base damage(?: to this skill)?|)"
         // Flame Focus strikes only on a defeat.

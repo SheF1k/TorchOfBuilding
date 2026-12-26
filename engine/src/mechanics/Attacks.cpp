@@ -757,7 +757,7 @@ SkillDpsResult CalcContext::comboAttack() {
     // 2026-12-09: every skill that Multistrikes, as in multistrike()).
     const bool firstGains = stalker && msChance >= 1.0;
     const double reachedMax = db.more({"MultistrikeMaxCountDamage"}, ctx);   // as in multistrike()
-    std::vector<double> stageDamage(stageCount, 0.0), stageHits(stageCount, 0.0);
+    std::vector<double> stageDamage(stageCount, 0.0), stageHits(stageCount, 0.0), stageAttacks(stageCount, 0.0);
     for (std::size_t i = 0; i < len; ++i) {
         for (auto [chain, p] : lengths) {
             for (int k = 0; k < chain; ++k) {
@@ -774,6 +774,7 @@ SkillDpsResult CalcContext::comboAttack() {
                 chainHits += w * hits[j];
                 stageHits[j] += w * hits[j];
                 chainAttacks += w;
+                stageAttacks[j] += w;
             }
         }
     }
@@ -812,6 +813,10 @@ SkillDpsResult CalcContext::comboAttack() {
     r.combo.firstGains = firstGains;
     r.combo.countMultiplier.clear();
     for (int c = 0; c <= lengths.back().first; ++c) r.combo.countMultiplier.push_back(multistrikeMultiplier(increment, c));
+    double finishers = 0.0;
+    for (std::size_t i = 0; i < stageCount; ++i)
+        if (!stages[i].name.starts_with("combo starter")) finishers += stageAttacks[i];
+    finisherRegain(chainAttacks > 0 ? finishers / chainAttacks : 0.0);   // DefenceUses.cpp
     r.averageHit = chainAttacks > 0 ? chainDamage / chainAttacks / (r.hitsPerCast * r.tangles) : 0.0;
     r.hitDps = r.dps;
     mercuryBaptism();
@@ -839,6 +844,7 @@ void CalcContext::attackRate() {
     // any Multistrike (owner's dummy test, 2026-11-07).
     if (throwsBombs) {
         const double throws = bombThrowsPerSecond(ctx), perThrow = bombsPerThrow(ctx);
+        r.bombThrowsPerSecond = throws;
         const auto [spare, spareDamage] = spareBombs(ctx);
         // A Spare Bomb is a use at its damage factor: counted as that share of a use (its ailments too, ASSUMED).
         attacksPerSecond = throws * perThrow * (1.0 + spare * spareDamage);
@@ -997,7 +1003,7 @@ void CalcContext::attackParts() {
         // Formation Breaker with another skill's Sentries (LoadContext::otherSentries): a charge on each of their casts, at
         // most one an interval. ASSUMED: the casts come evenly spaced and a charge held is not stacked.
         double gainEvery = 0.0;
-        if (const double every = base("SentryDemolisherInterval"), others = cfg.varOr("other sentry casts per second", 0.0);
+        if (const double every = base("SentryDemolisherInterval"), others = cfg.varOr("other sentry uses per second", cfg.varOr("other sentry casts per second", 0.0));
             !sentry && every > 0.0 && others > 0.0)
             gainEvery = std::max(every / demolisherSpeed(), 1.0 / others);
         // Frost Impact: "when inflicting Freeze ... immediately gains Demolisher Charge. Interval: 3 s": each Frost-Seal put on
@@ -1005,6 +1011,12 @@ void CalcContext::attackParts() {
         if (flagSet("DemolisherOnFreeze") && cfg.flag("frozen"))
             gainEvery = gainEvery > 0.0 ? std::min(gainEvery, constants::kFrostSealInterval) : constants::kFrostSealInterval;
         demoShare = demolisherShare(restore, cycleAttacks * usesPerThrow / attacksPerSecond, released && !raid, gainEvery);
+        // Charged Pummel: Charge Reduction: a channel released at max gives the buff again, good for 3 charges, so every release
+        // has one. ASSUMED: the buff can be gained again each time the stacks reach max.
+        if (released && flagSet("DemolisherAtMaxChannel") && releaseStacks >= maxChannel) {
+            demoShare = 1.0;
+            r.demolisherEvery = cycleAttacks * usesPerThrow / attacksPerSecond;
+        }
         chargedUseShare = demoShare;
         if (demoShare > 0.0) chargedUseEvery = cycleAttacks * usesPerThrow / attacksPerSecond / demoShare;
         if (gainEvery > 0.0) {

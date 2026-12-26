@@ -41,6 +41,10 @@ void CalcContext::situationDefaults() {
     } else {
         BuildState withElixirs = build;   // the Elixir Effects' defences (Tenacity Dew's Max Elemental Resistance)
         for (const Mod& m : elixirs) withElixirs.mods.add(m);
+        if (cfg.flag("elixir skill active") && !build.config.flags.contains("elixir skill active")) {
+            defenceFlags.insert("elixir skill active");   // and in laterDefences
+            withElixirs.config.flags["elixir skill active"] = true;
+        }
         r.defences = calculateDefences(withElixirs);
     }
     for (const auto& [var, value] : {std::pair{"max life", r.defences.maxLife}, {"max mana", r.defences.maxMana},
@@ -96,13 +100,21 @@ void CalcContext::defenceFlag(const std::string& flag) {
 }
 
 void CalcContext::laterDefences() {
-    if (defenceFlags.empty() && defenceMods.empty()) return;
+    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks) return;
     BuildState later = build;
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
     for (const std::string& f : defenceFlags) later.config.flags[f] = true;
+    if (defenceFlags.contains("blur")) later.config.vars["blur rating"] = cfg.varOr("blur rating", 0.0);
+    if (defenceStacks) {
+        if (tenacity > 0.0) later.config.vars["tenacity blessing"] = tenacity;
+        if (const auto shouted = cfg.var("enemies affected by warcry")) later.config.vars["enemies affected by warcry"] = *shouted;
+        if (const auto sentries = cfg.var("sentries")) later.config.vars["sentries"] = *sentries;
+        if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
+    }
     r.defences = calculateDefences(later);
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
+    if (chargeKnown) shieldCharge();   // DefenceStates.cpp
 }
 
 // "if you have Regained in the last 8s" and "for each time you have Regained in the last 8s" (owner, 2026-12-04: on
@@ -376,16 +388,19 @@ double CalcContext::skillCost() {
 }
 
 double CalcContext::skillCostPerCast() {
-    return flagSet("ManaCostToLife") ? 0.0 : skillCost();
+    return skillCost() * (1.0 - lifeCostShare());
 }
 
-void CalcContext::skillCosts() {
-    const double skillCost = this->skillCost();
-    const bool costsLife = flagSet("ManaCostToLife");
-    // "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
-    // Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
-    // the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
-    const double useRate = cfg.varOr("useRate per second", r.castsPerSecond);
+// The share (0-1) of the cost paid with Life: Arcane all of it, Ice Pulse half (its corroded line all of a Spell Skill's).
+double CalcContext::lifeCostShare() {
+    return flagSet("ManaCostToLife") ? 1.0 : std::clamp(base("ManaCostToLifeShare") / 100.0, 0.0, 1.0);
+}
+
+// The Mana the skill spends a second at `useRate` uses a second: its cost, and
+// "Consumes X% of current Mana" on use (Fallen Starlight; its interval caps the uses). ASSUMED outside Rosa's cycle:
+// Mana stays near Unsealed Max Mana. Rosa's Mana cycle (Rosa.cpp) counts everything itself: Mystic Mercury's Mana, and
+// the costs and these only with Utmost Devotion (Unsullied Blade: only Mystic Mercury consumes Mana otherwise).
+double CalcContext::manaSpentPerSecond(double useRate) {
     double pctMana = 0.0;
     for (const Mod& m : db.mods())
         if (m.stat == "ManaConsumedPerCast" && db.applies(m, ctx)) {
@@ -393,10 +408,15 @@ void CalcContext::skillCosts() {
             pctMana += m.value / 100.0 * (every > 0.0 && useRate > 0.0 ? std::min(1.0, 1.0 / (every * useRate)) : 1.0);
         }
     const double unsealedMana = cfg.varOr("max mana", r.defences.maxMana) * std::max(0.0, 100.0 - r.defences.sealedManaPercent) / 100.0;
+    return (skillCostPerCast() + pctMana * unsealedMana) * useRate;
+}
+
+void CalcContext::skillCosts() {
+    const double skillCost = this->skillCost();
+    const double lifeCost = skillCost * lifeCostShare();
     if (!cfg.var("mana consumed recently"))
         cfg.vars["mana consumed recently"] =
-            rosaManaPerSecond >= 0.0 ? rosaManaPerSecond * kRecentlySeconds
-                                     : ((costsLife ? 0.0 : skillCost) + pctMana * unsealedMana) * useRate * kRecentlySeconds;
+            (rosaManaPerSecond >= 0.0 ? rosaManaPerSecond : manaSpentPerSecond(cfg.varOr("useRate per second", r.castsPerSecond))) * kRecentlySeconds;
     r.manaConsumedPerSecond = *cfg.var("mana consumed recently") / kRecentlySeconds;
     double consumedPerCast = 0.0, lifePerSecond = 0.0;
     for (const Mod& m : db.mods()) {
@@ -404,12 +424,14 @@ void CalcContext::skillCosts() {
         if (m.stat == "LifeConsumedPerCast") consumedPerCast += m.value;
         else if (m.stat == "LifeConsumedPerSecond") lifePerSecond += m.value;
     }
-    r.lifeCostPerCast = costsLife ? skillCost : 0.0;
+    // "When you use Attack Skills": a share of the casts, so averaged over them all.
+    if (consumedPerCast > 0.0) consumedPerCast *= usedShare(cfg.varOr("casts per second", r.castsPerSecond));
+    r.lifeCostPerCast = lifeCost;
     r.lifeConsumedPerCast = consumedPerCast;
     r.lifeConsumedPerSecond = lifePerSecond;
     if (!cfg.var("life consumed recently")) {
         double perCast = consumedPerCast;
-        if (const double maxLife = cfg.varOr("max life", 0.0); costsLife && maxLife > 0.0) perCast += skillCost / maxLife * 100.0;
+        if (const double maxLife = cfg.varOr("max life", 0.0); maxLife > 0.0) perCast += lifeCost / maxLife * 100.0;
         // Casts from the first pass (an attack's rate is worked out later in this one).
         const double casts = cfg.varOr("casts per second", r.castsPerSecond);
         cfg.vars["life consumed recently"] = kRecentlySeconds * (perCast * casts + lifePerSecond);

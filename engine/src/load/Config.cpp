@@ -17,9 +17,9 @@ constexpr double kFullPercent = 95.0;
 
 // Config first: conditions the user sets for the scenario being calculated.
 void LoadContext::readConfig() {
-    cfg = build.value("config", nlohmann::json::object());
+    cfg = obj(build, "config");
     for (const auto& f : arr(cfg, "flags")) b.config.flags[f.get<std::string>()] = true;
-    const nlohmann::json vars = cfg.value("vars", nlohmann::json::object());
+    const nlohmann::json& vars = obj(cfg, "vars");
     for (auto it = vars.begin(); it != vars.end(); ++it) b.config.vars[it.key()] = it.value().get<double>();
 }
 
@@ -81,6 +81,10 @@ void LoadContext::situationFlags() {
             }
         }
     }
+    // A build with a source of a Barrier has it up (owner, 2026-12-25), for damage lines "while Barrier is active" too. ASSUMED: also
+    // with a New God devouring it every 4 s, and Guard's (every 5 uses, at most once 6 s) lasts until the next.
+    const bool defeats = b.config.varOr("enemies defeated per second", 0.0) > 0.0;
+    if ((hasStat("BarrierSource") || (defeats && hasStat("BarrierOnDefeat"))) && !hasStat("BarrierAbsorbsNothing")) b.config.flags.try_emplace("barrier is active", true);
     if (hasStat("IceSpikeWaveDamage")) b.config.vars.try_emplace("frost impact waves hitting", 3.0);
     if (hasStat("BlastQuakeExplosions")) b.config.vars.try_emplace("blast quake explosion sets hitting", 2.0);
     // "if you haven't used any Restoration Skills recently" holds unless the build has one (owner, 2026-11-05).
@@ -88,7 +92,7 @@ void LoadContext::situationFlags() {
             return std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "used restoration skill recently"; });
         })) {
         bool restoration = false;
-        for (const auto& s : skills.value("active", nlohmann::json::array()))
+        for (const auto& s : arr(skills, "active"))
             if (const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr;
                 card && (cardTags(*card) & bit(SkillTag::Restoration)))
                 restoration = true;
@@ -142,10 +146,10 @@ void LoadContext::situationFlags() {
 void LoadContext::recentlyLines() {
     {
         std::set<std::string> done;
-        for (const auto& s : skills.value("active", nlohmann::json::array())) {
+        for (const auto& s : arr(skills, "active")) {
             const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr;
             if (!card) continue;
-            for (const auto& tag : card->value("tags", nlohmann::json::array())) {
+            for (const auto& tag : arr(*card, "tags")) {
                 const std::string kind = normalizeText(tag.get<std::string>());
                 if (kind == "fire" || kind == "cold" || kind == "lightning" || kind == "physical" || kind == "erosion") {
                     done.insert("used a " + kind + " skill recently");
@@ -199,6 +203,7 @@ void LoadContext::lifeAndManaStates() {
         b.config.flags.try_emplace("low energy shield", false);
         // With no Max Energy Shield at all (No Loose Ends), "while you have no Energy Shield" holds.
         if (d.maxEnergyShield <= 0.0) b.config.flags.try_emplace("no energy shield", true);
+        if (b.config.flag("low life") && (b.config.flag("no energy shield") || b.config.flag("low energy shield"))) b.config.flags.try_emplace("life and energy shield below half", true);
         // The enemy: at Low Life only with a line that deems it so (a trait's "deem this enemy to be at Low Life");
         // ASSUMED: the dummy is never at Full Life. "Low Life or Full Life" is either one.
         b.config.flags.try_emplace("enemy at low life", b.mods.flag("DeemEnemyLowLife", character) ||
@@ -213,7 +218,7 @@ void LoadContext::lifeAndManaStates() {
 void LoadContext::supportSlotEnergy() {
     auto slotEnergy = [](const nlohmann::json& skill, const double* cost) {
         if (!skill.is_object() || skill.value("name", "").empty()) return 0.0;
-        const auto supports = skill.value("supports", nlohmann::json::array());
+        const auto& supports = arr(skill, "supports");
         int last = -1;
         for (int i = 0; i < static_cast<int>(supports.size()) && i < 5; ++i)
             if (supports[i].is_object() && !supports[i].value("name", "").empty()) last = i;
@@ -222,8 +227,8 @@ void LoadContext::supportSlotEnergy() {
         return spent;
     };
     double spent = 0.0;
-    for (const auto& s : skills.value("active", nlohmann::json::array())) spent += slotEnergy(s, kActiveSupportSlotEnergy);
-    for (const auto& s : skills.value("passive", nlohmann::json::array())) spent += slotEnergy(s, kPassiveSupportSlotEnergy);
+    for (const auto& s : arr(skills, "active")) spent += slotEnergy(s, kActiveSupportSlotEnergy);
+    for (const auto& s : arr(skills, "passive")) spent += slotEnergy(s, kPassiveSupportSlotEnergy);
     energy += b.mods.sum(ModType::Base, {"MaxEnergy"}, EvalContext{b.main.tags, 0, &b.config});
     b.config.vars["energy"] = energy;
     b.config.vars["energy spent"] = spent;

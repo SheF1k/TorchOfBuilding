@@ -2,6 +2,7 @@
 
 #include "Theme.h"
 
+#include <QCoreApplication>
 #include <QApplication>
 #include <QLinearGradient>
 #include <QPainter>
@@ -241,12 +242,12 @@ void DefenceGlance::paintEvent(QPaintEvent*) {
     const int w = width();
 
     const double current = currentLife_ >= 0.0 ? std::min(currentLife_, d_.unsealedLife) : d_.unsealedLife;
-    QStringList lifeRows{QString("Life: %1/%2").arg(whole(current), whole(d_.maxLife))};
-    if (d_.maxEnergyShield > 0.0) lifeRows << QString("Energy Shield: %1/%1").arg(whole(d_.maxEnergyShield));
-    if (d_.sealedLife > 0.0) lifeRows << QString("Sealed Life: %1").arg(whole(d_.sealedLife));
+    QStringList lifeRows{QCoreApplication::translate("DefenceGlance", "Life: %1/%2").arg(whole(current), whole(d_.maxLife))};
+    if (d_.maxEnergyShield > 0.0) lifeRows << QCoreApplication::translate("DefenceGlance", "Energy Shield: %1/%1").arg(whole(d_.maxEnergyShield));
+    if (d_.sealedLife > 0.0) lifeRows << QCoreApplication::translate("DefenceGlance", "Sealed Life: %1").arg(whole(d_.sealedLife));
     const double currentMana = currentMana_ >= 0.0 ? std::min(currentMana_, d_.unsealedMana) : d_.unsealedMana;
-    QStringList manaRows{QString("Mana: %1/%2").arg(whole(currentMana), whole(d_.maxMana))};
-    if (d_.sealedMana > 0.0) manaRows << QString("Sealed Mana: %1").arg(whole(d_.sealedMana));
+    QStringList manaRows{QCoreApplication::translate("DefenceGlance", "Mana: %1/%2").arg(whole(currentMana), whole(d_.maxMana))};
+    if (d_.sealedMana > 0.0) manaRows << QCoreApplication::translate("DefenceGlance", "Sealed Mana: %1").arg(whole(d_.sealedMana));
 
     // Life (and Energy Shield) on the left, Mana on the right, each with its text under it; the pair is centred,
     // and the text, then the hexagons, shrink when the pane is narrow.
@@ -287,14 +288,14 @@ void DefenceGlance::paintEvent(QPaintEvent*) {
 
     // Seals the game would not allow: the enabled passive skills need more than all the Mana (or Life).
     QStringList over;
-    if (d_.manaSealNeeded > 100.0 + 1e-9) over << QString("%1% of Mana").arg(d_.manaSealNeeded, 0, 'f', 1);
-    if (d_.lifeSealNeeded > 100.0 + 1e-9) over << QString("%1% of Life").arg(d_.lifeSealNeeded, 0, 'f', 1);
+    if (d_.manaSealNeeded > 100.0 + 1e-9) over << QCoreApplication::translate("DefenceGlance", "%1% of Mana").arg(d_.manaSealNeeded, 0, 'f', 1);
+    if (d_.lifeSealNeeded > 100.0 + 1e-9) over << QCoreApplication::translate("DefenceGlance", "%1% of Life").arg(d_.lifeSealNeeded, 0, 'f', 1);
     if (!over.isEmpty()) {
         p.setFont(this->font());
         p.setPen(theme::current().error);
         p.drawText(QRect(4, kTop + kHexHeight + kTextGap + 3 * line + 6, w - 8, 3 * fontMetrics().lineSpacing()),
                    Qt::TextWordWrap,
-                   "The enabled passive skills seal " + over.join(" and ") +
-                       ": not all of them can be on in game. Their DPS effects still count.");
+                   QCoreApplication::translate("DefenceGlance", "The enabled passive skills seal %1: not all of them can be on in game. Their DPS effects still count.")
+                       .arg(over.join(QCoreApplication::translate("DefenceGlance", " and "))));
     }
 }

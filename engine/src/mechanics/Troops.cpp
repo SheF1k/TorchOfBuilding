@@ -4,6 +4,7 @@
 #include "CalcContext.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
+#include "tob/MinionDefence.h"
 
 namespace tob::calc {
 
@@ -39,6 +40,7 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     recentlySummoned();   // Troops.cpp
     troopOverload();   // Troops.cpp
     troopRotation();   // Troops.cpp
+    minionArmor();   // Troops.cpp
     magusNourishment();   // Magi.cpp
     troopSkillMods();   // Troops.cpp
     fullBloom();   // Magi.cpp
@@ -49,6 +51,13 @@ SkillDpsResult CalcContext::troopsAndMagi() {
     troopAilments();   // Troops.cpp
     troopSheet();   // Troops.cpp
     return r;
+}
+
+// "+1% additional damage for every 2300 Armor they have" (Stone Refinement).
+void CalcContext::minionArmor() {
+    if (cfg.var("minion armor") || std::ranges::none_of(db.mods(), [](const Mod& m) { return m.per && m.per->var == "minion armor"; })) return;
+    for (const MinionDefences& d : minionDefences(build, r.defences))
+        if (d.skill == s.name) cfg.vars["minion armor"] = d.armor;
 }
 
 void CalcContext::troopMods() {
@@ -62,8 +71,9 @@ void CalcContext::troopMods() {
         cfg.vars.try_emplace("minions you have", have > 0.0 ? have : static_cast<double>(s.minions.troops));
     }
     for (const Mod& m : db.mods())
-        if (m.effectStat == "OriginEffect" && (m.requiredTags & bit(SkillTag::SpiritMagus))) {
-            // An Origin line for the Magi (Wicked's), scaled by your Origin of Spirit Magus Effect as the Origin is.
+        if (m.effectStat == "OriginEffect" && (m.requiredTags & (bit(SkillTag::SpiritMagus) | bit(SkillTag::Minion)))) {
+            // An Origin line for the Magi (Wicked's) or all your Minions ("Origin of Thunder gains ..."), scaled
+            // by your Origin of Spirit Magus Effect as the Origin is.
             Mod probe = m;
             probe.per.reset();
             Mod own = m;
@@ -318,6 +328,7 @@ void CalcContext::troopOverload() {
         } else if (period > 0.0 && spawn <= 0.0 && life <= 0.0) {
             r.overload = OverloadCycle{cycles, names, cooldown, kOverloadSeconds * durationScale, false};
         }
+        overloadShare = first + later;
         const double effect = grants * (1.0 + db.sum(ModType::Increased, {"OverloadEffect", "EmpowerEffect"}, ctx) / 100.0) *
                               db.more({"OverloadEffect", "EmpowerEffect"}, ctx) * machinesJoy(cooldown, kOverloadSeconds * durationScale);
         const double firstEffect = effect * db.more({"OverloadFirstEffect"}, ctx);
@@ -793,6 +804,14 @@ void CalcContext::troopHits() {
             r.breakdown.add("Troops", std::format("{}: Multistrike {:.0f}%, +{:.1f}% increment: x{:.3f}", ms.name, multistrikeChance * 100.0,
                                                   msIncrement * 100.0, chainFactor));
         }
+        // Summon Spider Tank: Steamroll: after 12 hits on the enemy the next sets off a Pulse of 250% of the Projectile's damage,
+        // and Pulses count for no other. ASSUMED: every tank's hits count together and the 13th starts the count again.
+        if (const double pulse = own.sum(ModType::Base, {"SteamrollPulse"}, mc); pulse > 0.0 && (ms.tags & bit(SkillTag::Projectile))) {
+            constexpr double kHitsBefore = 12.0;
+            const double worth = 1.0 + pulse / 100.0 / (kHitsBefore + 1.0);
+            chainFactor *= worth;
+            r.breakdown.add("Troops", std::format("Steamroll: every 13th hit sets off a Pulse of {:g}% of it: x{:.3f}", pulse, worth));
+        }
         perTroop += perSecond[i] * hit * useHits(ms) * next * chainFactor * overloadPairing[i];
         if (i < magusTriggered.size() && magusTriggered[i] > 0.0)
             perTroop += magusTriggered[i] * hit * magusTriggerHits[i] * magusTriggerBoost[i];
@@ -1059,6 +1078,10 @@ void CalcContext::troopSheet() {
         });
     }
     r.castsPerSecond = 0.0;
+    // Interlocking Soul (DefenceStates.cpp). ASSUMED: a Minion attacks with its skills that have the Attack tag.
+    for (std::size_t i = 0; i < n; ++i)
+        if (!s.minions.skills[i].empower && (s.minions.skills[i].tags & bit(SkillTag::Attack))) r.minionAttacksPerSecond += s.minions.troops * alive * perSecond[i];
+    r.summonUsesPerSecond = recasts;
     r.breakdown.add("DPS", std::format("{:.3g} troops x {:.4g} = {:.4g} DPS", s.minions.troops * alive, perTroop, r.dps));
 }
 

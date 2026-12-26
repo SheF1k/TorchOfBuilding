@@ -301,8 +301,10 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     });
     // Regain (tlidb Regain manual): on hit, a share of missing Life or Energy Shield at once, up to 30%, every 0.5 s.
     // No DPS effect; Defence.cpp shows it (Twinblade Onslaught turns a share into Restoration Over Time).
-    escapist(R"(^\+?([\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
-        out.push_back(make(m[2].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Base, std::stod(m[1].str())));
+    escapist(R"(^(if only 1 ring is equipped, )?([+-]?[\d.]+)% (life|energy shield) regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
+        Mod mod = make(m[3].str() == "life" ? "LifeRegain" : "ShieldRegain", ModType::Base, std::stod(m[2].str()));
+        if (m[1].matched) mod.conditions.push_back({"only 1 ring equipped"});
+        out.push_back(std::move(mod));
     });
     // Backup Power: "When inflicting Numbed, restores 3% Missing Life and Energy Shield. Interval: 0.2 s" (owner,
     // 2026-12-04): the Life swing (SkillDps) restores the share of the missing Life (group: the interval).
@@ -316,14 +318,17 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     // and Twinblade Onslaught's add (owner, 2026-11-08: both together convert 100%, leaving no Regain on hit).
     escapist(R"(^converts ([\d.]+)% of life regain and (?:energy )?shield regain to restoration over time$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("RegainToRestoration", ModType::Base, std::stod(m[1].str()))); });
-    escapist(R"(^\+?([\d.]+)% life regain and energy shield regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
+    escapist(R"(^([+-]?[\d.]+)% life regain and (?:energy )?shield regain$)", [](const std::smatch& m, std::vector<Mod>& out) {
         out.push_back(make("LifeRegain", ModType::Base, std::stod(m[1].str())));
         out.push_back(make("ShieldRegain", ModType::Base, std::stod(m[1].str())));
     });
-    escapist(R"(^([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval$)", [](const std::smatch& m, std::vector<Mod>& out) {
-        const std::string kind = m[2].str();
-        out.push_back(make(kind.empty() ? "RegainInterval" : kind == "life " ? "LifeRegainInterval" : "ShieldRegainInterval",
-                           ModType::Additional, std::stod(m[1].str())));
+    escapist(R"(^(if only 1 ring is equipped, )?([+-]?[\d.]+)% additional (life |energy shield |shield )?regain interval$)",
+             [](const std::smatch& m, std::vector<Mod>& out) {
+        const std::string kind = m[3].str();
+        Mod mod = make(kind.empty() ? "RegainInterval" : kind == "life " ? "LifeRegainInterval" : "ShieldRegainInterval",
+                       ModType::Additional, std::stod(m[2].str()));
+        if (m[1].matched) mod.conditions.push_back({"only 1 ring equipped"});
+        out.push_back(std::move(mod));
     });
     // Leisurely Stroll: with Hasten (only from a line that grants it; owner), Vendetta has no cooldown and its own
     // additional Attack Speed; your own casts deal -80% while Incisive is up (for its uptime).
@@ -517,11 +522,14 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
-    // Charge on each cast, on top of the recharge: chance x stacks (SkillDps).
-    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to immediately gain (\d+) stacks? of spell burst charge when using a skill$)"),
+    // Charge on each cast, on top of the recharge: chance x stacks, group: the stacks (SpellBurst.cpp).
+    // Youga's revival affix Fifth Cosmic Velocity leaves "when using a skill" out in English; tlidb's Chinese line has it
+    // ("when using a skill, 100% chance ..."), so it is the same line.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to immediately gain (\d+) stacks? of spell burst charge(?: when using a skill)?$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("SpellBurstChargeOnCast", ModType::Base,
                                             std::stod(m[1].str()) / 100.0 * std::stod(m[2].str())));
+                         out.back().group = m[2].str();
                          return true;
                      }});
     // ASSUMED: an odd Max Spell Burst rounds down (owner unsure, 2026-10-30).
@@ -1039,11 +1047,11 @@ TOB_NOINLINE void addSelenaRules(std::vector<Rule>& r) {
            [](const std::smatch& m, std::vector<Mod>& out) {
                for (const char* stat : {"AttackSpeed", "CastSpeed"}) {
                    Mod mod = make(stat, ModType::Additional, std::stod(m[1].str()));
-                   mod.conditions.push_back({"loud song"});
+                   mod.conditions.push_back({"loud song state"});
                    out.push_back(std::move(mod));
                }
                Mod tide = make("TideEffect", ModType::Additional, std::stod(m[2].str()));
-               tide.conditions.push_back({"loud song"});
+               tide.conditions.push_back({"loud song state"});
                out.push_back(std::move(tide));
            });
     // The Tide (owner, answers 6-9): yours while on it ("on the tide", on unless set), the dummy's while it is ("enemy on
@@ -1089,7 +1097,7 @@ TOB_NOINLINE void addSelenaRules(std::vector<Rule>& r) {
     selena(R"(^for every 1 s in the loud song state, \+?[\d.]+% tide area and \+?([\d.]+)% tide effect\. stacks up to (\d+) times?.*$)",
            [](const std::smatch& m, std::vector<Mod>& out) {
                Mod mod = make("TideEffect", ModType::Increased, std::stod(m[1].str()));
-               mod.conditions.push_back({"loud song"});
+               mod.conditions.push_back({"loud song state"});
                mod.per = PerStat{.var = "chantey of sinking stacks", .per = 1.0, .maxStacks = std::stod(m[2].str())};
                out.push_back(std::move(mod));
            });

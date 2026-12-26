@@ -369,6 +369,15 @@ void noteMiss(const std::string& pattern, const std::string& s) {
     if (gMissReports.size() < 20) gMissReports.push_back("'" + pattern + "' on '" + s + "'");
 }
 
+char lowerAscii(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; }
+
+// The same checks for a text in lower case.
+Prefilter lowered(Prefilter p) {
+    for (char& c : p.text) c = lowerAscii(c);
+    for (Prefilter& part : p.parts) part = lowered(std::move(part));
+    return p;
+}
+
 } // namespace
 
 bool Prefilter::test(std::string_view s) const {
@@ -426,8 +435,23 @@ Re::Re(std::string pattern)
       full_(analysePattern(pattern_, true)),
       partial_(analysePattern(pattern_, false)) {}
 
+Re::Re(std::string pattern, NoCaseTag)
+    : pattern_(std::move(pattern)),
+      noCase_(true),
+      regex_(pattern_, std::regex::ECMAScript | std::regex::optimize | std::regex::icase),
+      full_(lowered(analysePattern(pattern_, true))),
+      partial_(lowered(analysePattern(pattern_, false))) {}
+
+bool Re::may(const Prefilter& filter, std::string_view s) const {
+    if (!noCase_ || filter.op == Prefilter::Op::True) return filter.test(s);
+    thread_local std::string low;
+    low.assign(s);
+    for (char& c : low) c = lowerAscii(c);
+    return filter.test(low);
+}
+
 bool Re::match(const std::string& s) const {
-    if (full_.test(s)) return std::regex_match(s, regex_);
+    if (may(full_, s)) return std::regex_match(s, regex_);
     if (gCheck.load(std::memory_order_relaxed) && std::regex_match(s, regex_)) {
         noteMiss(pattern_, s);
         return true;
@@ -436,7 +460,7 @@ bool Re::match(const std::string& s) const {
 }
 
 bool Re::match(const std::string& s, std::smatch& m) const {
-    if (full_.test(s)) return std::regex_match(s, m, regex_);
+    if (may(full_, s)) return std::regex_match(s, m, regex_);
     if (gCheck.load(std::memory_order_relaxed) && std::regex_match(s, m, regex_)) {
         noteMiss(pattern_, s);
         return true;
@@ -446,7 +470,7 @@ bool Re::match(const std::string& s, std::smatch& m) const {
 }
 
 bool Re::search(const std::string& s) const {
-    if (partial_.test(s)) return std::regex_search(s, regex_);
+    if (may(partial_, s)) return std::regex_search(s, regex_);
     if (gCheck.load(std::memory_order_relaxed) && std::regex_search(s, regex_)) {
         noteMiss(pattern_, s);
         return true;
@@ -455,7 +479,7 @@ bool Re::search(const std::string& s) const {
 }
 
 bool Re::search(const std::string& s, std::smatch& m) const {
-    if (partial_.test(s)) return std::regex_search(s, m, regex_);
+    if (may(partial_, s)) return std::regex_search(s, m, regex_);
     if (gCheck.load(std::memory_order_relaxed) && std::regex_search(s, m, regex_)) {
         noteMiss(pattern_, s);
         return true;
@@ -466,7 +490,7 @@ bool Re::search(const std::string& s, std::smatch& m) const {
 
 std::string Re::replace(const std::string& s, const std::string& format) const {
     // No match: std::regex_replace copies the text as it is.
-    if (partial_.test(s)) return std::regex_replace(s, regex_, format);
+    if (may(partial_, s)) return std::regex_replace(s, regex_, format);
     if (gCheck.load(std::memory_order_relaxed) && std::regex_search(s, regex_)) {
         noteMiss(pattern_, s);
         return std::regex_replace(s, regex_, format);

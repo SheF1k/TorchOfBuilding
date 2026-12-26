@@ -2,6 +2,7 @@
 // where the player was. Kept out of MainWindow.cpp so its constructor does not grow.
 #include "MainWindow.h"
 
+#include "Preferences.h"
 #include "Updater.h"
 
 #include <QAction>
@@ -19,24 +20,15 @@ namespace {
 
 // Next to the autosave: the app's data folder, or TOB_SETTINGS_DIR (dev runs and the window check).
 QString resumePath() {
-    const QString dev = qEnvironmentVariable("TOB_SETTINGS_DIR");
-    const QString dir = dev.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : dev;
+    const QString dir = prefs::dataFolder();
     QDir().mkpath(dir);
     return QDir(dir).filePath("resume_after_update.json");
 }
 
 } // namespace
 
-void MainWindow::addUpdateMenus(QMenu* settingsMenu, QMenu* help) {
-    settingsMenu->addSection("Updates");
-    QAction* onStart = settingsMenu->addAction("Check for updates on start");
-    onStart->setObjectName("settingCheckUpdates");
-    onStart->setCheckable(true);
-    onStart->setChecked(updater::checkOnStart());
-    onStart->setToolTip("Once a day, look for a new version on GitHub when TorchOfBuilding starts");
-    connect(onStart, &QAction::toggled, this, [](bool on) { updater::setCheckOnStart(on); });
-
-    QAction* now = help->addAction("Check for updates...");
+void MainWindow::addUpdateMenus(QMenu* help) {
+    QAction* now = help->addAction(tr("Check for updates..."));
     now->setObjectName("checkUpdates");
     connect(now, &QAction::triggered, this, [this] { updater::run(this, true, [this] { return closeForUpdate(); }); });
 }
@@ -88,12 +80,14 @@ bool MainWindow::resumeAfterUpdate() {
     removeAutosave();   // the same unsaved changes: no recovery offer on top
     if (auto* tabs = findChild<QTabWidget*>("editTabs")) tabs->setCurrentIndex(resume.value("editTab", tabs->currentIndex()));
     if (auto* tabs = findChild<QTabWidget*>("resultTabs")) tabs->setCurrentIndex(resume.value("resultTab", tabs->currentIndex()));
-    statusBar()->showMessage(QString("Updated from %1 to " TOB_VERSION ": your build is back as you left it")
-                                 .arg(QString::fromStdString(resume.value("from", std::string("an older version")))), 15000);
+    if (resume.value("from", std::string()) == TOB_VERSION) return true;   // a restart (restartApp), not an update
+    statusBar()->showMessage(tr("Updated from %1 to %2: your build is back as you left it")
+                                 .arg(resume.contains("from") ? QString::fromStdString(resume.value("from", std::string())) : tr("an older version"), TOB_VERSION), 15000);
     return true;
 }
 
 QString MainWindow::buildsFolder(bool forOpening) const {
+    if (const QString own = prefs::buildsFolder(); !own.isEmpty() && QDir(own).exists()) return own;   // Settings > Builds
     const QString examples = QDir(dataDir_).filePath("builds");
     if (!updater::isPackaged()) return examples;
     const QString mine = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("TorchOfBuilding");

@@ -1,0 +1,461 @@
+[2026.12.25-07.51.22:939][675]TLShipping: Display: [Game] LevelMgr@ LevelUid, LevelType, LevelId = 1121007 3 5307
+[2026.12.25-07.51.22:989][675]TLLua: Display: [Game] AttrUtils:SetSceneLv = 89
+|             +extraArgs+1
+|             |         +2+value [1000]
+|             |         | +KeyType [SpAreaId]
+|             |         +3+value [12]
+|             |         | +KeyType [SpAreaLevel]
+|             |         +4+value [3400]
+|             |         | +KeyType [AiActivationDistanceRange]
+|             |         +5+value [100]
+|             |         | +KeyType [AiSearchArea]
+|             |         +6+value [1000]
+|             |         | +KeyType [AiSearchTimesLimit]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] AffixInfos
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++bNightmareReversed [false]
++BaseAttrInfoList
++BAffixInfoList+1+Id [215000]
+|              | +DangerNumbers
+|              | +Tier [0]
+|              | +Description [<p>+40</p>% <e id=507>Drop Quantity</e>]
+|              | +FId [1141]
+|              +2+Id [215001]
+|              | +DangerNumbers
+|              | +Tier [0]
+|              | +Description [In Netherrealm stages, monsters take <p>-30</p>% additional damage]
+|              | +FId [1141]
+|              +3+Id [202000]
+|              | +DangerNumbers
+|              | +Tier [0]
+|              | +Description [<p>+20</p>% <e id=507>Drop Quantity</e>]
+|              | +FId [1141]
+|              +4+Id [202001]
+|              | +DangerNumbers
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [215000]
++DangerNumbers
++Tier [0]
++Description [<p>+40</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 215000
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [215001]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, monsters take <p>-30</p>% additional damage]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 215001
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [202000]
++DangerNumbers
++Tier [0]
++Description [<p>+20</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 202000
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [202001]
++DangerNumbers
++Tier [0]
++Description [There is a <p>7</p>% chance for <p>1</p> <e id=10000018>Extra Drop Goblin(s)</e> to appear in the stage]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 202001
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [219102]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, monsters take <p>-25</p>% additional damage]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 219102
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5111002]
++DangerNumbers
++Tier [0]
++Description [<p>-26</p>% additional player Armor]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5111002
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5212012]
++DangerNumbers
++Tier [0]
++Description [You will be <e id=702>Blinded</e> for <p>8</p> s when you have lost <p>20</p>% of Life or taken damage greater than <p>20</p>% of the sum of Life and Energy Shield recently]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5212012
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5311004]
++DangerNumbers
++Tier [0]
++Description [Upon receiving damage beyond <p>20</p>% Max Energy Shield recently, you have <p>-12</p>% additional Max Energy Shield. (Can be triggered up to <p>3</p> times.)]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5311004
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5422035]
++DangerNumbers+1 [4301]
+|             +2 [3131]
+|             +3 [3133]
+|             +4 [100006]
++Tier [0]
++Description [-35% additional damage taken for all Non-<e id=124>Elite</e> enemies within <p>8</p> m of a Rare monster.]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5422035
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5521037]
++DangerNumbers
++Tier [0]
++Description [When Rare monsters hit a target, they reduce the target's Fervor Rating by <p>50</p>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5521037
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [5634006]
++DangerNumbers+1 [4301]
+|             +2 [3131]
+|             +3 [3133]
+|             +4 [100006]
++Tier [0]
++Description [Upon receiving damage, Rare monsters have a <p>50</p>% chance to gain <p>+77</p>% Attack, Cast, and Movement Speed. Interval: 0.2s.]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 5634006
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [200008]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1001200000]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 200008
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [200035]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1001200001]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 200035
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [105]
++DangerNumbers
++Tier [0]
++Description [<p>+100</p>% additional <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 105
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [201001]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1001200004]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 201001
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [201004]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1001200007]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 201004
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [201005]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1001200008]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 201005
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [2060160]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <e id=1301>Malice Incarnations</e> have a <p>8</p>% chance to drop <p>1</p> additional set(s) of Desire Crystals]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 2060160
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [2060020]
++DangerNumbers
++Tier [0]
++Description [When Malice is accumulating in a Netherrealm stage, <e id=1310>Desire Incarnations</e> that appear in the stage have a <p>11</p>% chance to be replicated]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 2060020
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010150]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, there is a <p>30</p>% chance for <p>1</p> additional Rare monster(s) to appear]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010150
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:324][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1030000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1030000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060120]
++DangerNumbers+1 [4026]
++Tier [0]
++Description [In Netherrealm stages, <e id=1301>Malice Incarnations</e> <p>-30</p>% additional Desire Crystal <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060010]
++DangerNumbers
++Tier [0]
++Description [When Malice is accumulating in a Netherrealm stage, there's <p>5</p>% chance for an additional <e id=1310>Desire Incarnation</e> to appear]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060010
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1030000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1030000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1030040]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+12</p>% additional <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1030040
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060040]
++DangerNumbers
++Tier [0]
++Description [When Malice is accumulating in a Netherrealm stage, there's a <p>20</p>% chance for <p>1</p> additional <e id=1305>Malice Judge(s)</e> to appear]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060040
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060001]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+6</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060001
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060000]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+2</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060000
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1030001]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+25</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1030001
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060030]
++DangerNumbers
++Tier [0]
++Description [When Malice is accumulating in a Netherrealm stage, there's a <p>1</p>% chance for all monsters to be replaced with <e id=1301>Malice Incarnations</e>. Cube of Rapacity's max Coveting attempt limit is 500]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060030
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [1010120]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+1</p>% <e id=507>Drop Quantity</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 1010120
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2060001]
++DangerNumbers
++Tier [0]
++Description [In Netherrealm stages, <p>+6</p>% additional <e id=507>Drop Quantity</e> for <e id=1301>Malice Incarnations</e>]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2060001
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2320008]
++DangerNumbers
++Tier [0]
++Description [There are Tartarus Fugitive Inmates in this stage]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2320008
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2291005]
++DangerNumbers
++Tier [0]
++Description [affix_class|description|1026569414]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2291005
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 
++Id [2340018]
++DangerNumbers
++Tier [0]
++Description [map_modifier|description|2340018]
++FId [1141]
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] 2340018
+[2026.12.25-07.51.23:325][699]TLLua: Display: [Game] NetGameMgr:OnEnterAreaEnd()

@@ -70,13 +70,22 @@ struct CraftData {
 // The crafter's slot for a gear type ("Scepter" -> "Main Hand", "Vorax Limb: Head" -> "Helmet"); empty when none fits.
 QString craftSlotForType(const QString& type, const nlohmann::json& typeData);
 
+// Settings > Crafting > Default roll (xhongi's wish, owner 2026-12-24): where a range's roll starts when a mod is newly
+// picked, as a share of the way from its low to its high end; 100, the top, at first. Mods already on something keep
+// their rolls, and a saved one with no roll of its own stays at the top.
+namespace defaultroll {
+int percent();                // 0 to 100
+void setPercent(int percent);   // remembered between runs
+}
+
 // One modifier text with rolled ranges, "+(154–220) Max Life", and a value chosen for each range.
 class RollEditor : public QWidget {
     Q_OBJECT
 
 public:
     explicit RollEditor(QWidget* parent = nullptr);
-    void setText(const QString& text, const std::vector<double>& values = {});
+    void setText(const QString& text);   // a new pick: at the default roll (the same text again keeps its rolls)
+    void setText(const QString& text, const std::vector<double>& values);   // a saved one: missing values at the top
     QString text() const { return text_; }
     std::vector<double> values() const { return values_; }
     QString resolved() const;   // the text with each range replaced by its value
@@ -88,10 +97,16 @@ public:
         refreshPreview();
     }
     void refreshPreview();
+    void showInLanguage();   // the line under the sliders in the app's language (Lang.h); text() and resolved() stay English
     // What its mod's DPS adds, beside the line (ModDps); none until set, and none while it has no text.
     void setDps(const ModDpsValue& value);
-    // `text` with each range at values' roll, or its top when there is none: what a fresh editor of it would give.
+    // `text` with each range at values' roll, or its top when there is none.
     static QString resolve(const QString& text, const std::vector<double>& values = {});
+    // The rolls a new pick of `text` starts with, one per range; empty (every range at its top) at 100%.
+    static std::vector<double> defaults(const QString& text);
+    static std::vector<double> newRolls(const QString& text);   // the same with the tops written out, as a new pick is saved
+    // Saved values as setText takes them: each inside its range, a missing one at the top.
+    static std::vector<double> inRange(const QString& text, const std::vector<double>& values);
 
 signals:
     void changed();
@@ -172,6 +187,7 @@ public:
         QString library;   // "Basic", "Advanced", "Ultimate"
         QString highest;   // "T1"
         bool enabled = true;
+        QString whyShown;  // `why` in the app's language
         QString why;       // "The same type of affix already exists", "Unlocks at Item Lv. 100", ...
     };
     // With a tier ("3"), each affix at that tier (the board's "Tier:"); without, the game's own list.
@@ -209,6 +225,11 @@ private:
     };
 
     const nlohmann::json* typeData() const;
+    // The lists show the app's language and hold the English name, which is what these give.
+    QString typeKey() const;
+    QString legendaryKey() const;
+    QString itemKey() const;          // the item's name: the legendary, the limb or the base
+    bool advancedSequence() const;    // the TOWER Sequence picked is an Advanced one
     void fillCorrosion();
     void fillTypes();
     void typeChanged();
@@ -301,6 +322,7 @@ private:
     AffixRow& rowAt(int slot);
     const AffixRow& rowAt(int slot) const;
     void refreshBoard();
+    void settlePicks();
     void refreshHeader();
     void placeExtraRolls();
     std::vector<std::string> boardTiers(int slot) const;
@@ -334,6 +356,7 @@ private:
     int boardSlot_ = 0;
     int boardMode_ = -1;    // the picker's tabs: 0 affixes (4 with Organ Grafts), 1 Sequences, 2 blends, 3 base affixes
     // Organ grafts on the board.
+    QString slotShown(int slot) const;   // slotText in the app's language
     int graftAt(int slot) const;   // the graft (0, 1) on affix slot 0-5, or -1
     void graftLine(int slot, const QString& legendary, const QString& line);
     void refreshOrganGrid();

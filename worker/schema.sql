@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS reports (
     id TEXT PRIMARY KEY,
     created TEXT NOT NULL,
     app TEXT NOT NULL,
-    kind TEXT NOT NULL,           -- "bug" or "crash"
+    kind TEXT NOT NULL,           -- "bug", "crash" or "translation"
     title TEXT NOT NULL,
     issue_url TEXT,
     has_build INTEGER NOT NULL DEFAULT 0,

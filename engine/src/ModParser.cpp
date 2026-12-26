@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <mutex>
+#include <shared_mutex>
 #include <optional>
 #include <regex>
 #include <string>
@@ -208,6 +209,25 @@ const std::unordered_map<std::string, std::string>& flagLines() {
         {"inflicts cold infiltration when this skill hits", "InflictColdInfiltration"},
         // Spell Tangle: the main skill is cast as Tangles (Build.cpp, SkillDps).
         {"is cast as a spell tangle", "SpellTangle"},
+        // What keeps a Netherrealm map's Frosted, Numbed, Weakened, Blind, Paralysis, Scorch, Slow and Curses off you (owner, 2026-12-25; which stops which: Netherrealm.cpp).
+        {"immune to frostbite", "ImmuneToFrostbite"},
+        {"immune to numbed", "ImmuneToNumbed"},
+        {"immune to weaken", "ImmuneToWeaken"},
+        {"immune to blinding", "ImmuneToBlinding"},
+        {"immune to blinding and weaken", "ImmuneToBlindingAndWeaken"},
+        {"immune to both blinding and weaken", "ImmuneToBlindingAndWeaken"},
+        {"immune to paralysis", "ImmuneToParalysis"},
+        {"immune to paralysis and slow", "ImmuneToParalysisAndSlow"},
+        {"immune to slow", "ImmuneToSlow"},
+        {"immune to ignite", "ImmuneToIgnite"},   // Scorch is an Ignite (tlidb)
+        {"immune to curse", "ImmuneToCurses"},
+        {"immune to curses", "ImmuneToCurses"},
+        {"immune to elemental ailment", "ImmuneToElementalAilments"},
+        {"immune to elemental ailments", "ImmuneToElementalAilments"},
+        {"immune to ailment", "ImmuneToElementalAilments"},
+        {"immune to ailments", "ImmuneToElementalAilments"},
+        {"immune to crowd control effects", "ImmuneToCrowdControl"},
+        {"immune to crowd control", "ImmuneToCrowdControl"},
         {"deems the enemy at low life", "DeemEnemyLowLife"},
         {"has dormant entanglement", "DormantEntanglement"},
         {"tangle attaches to minions instead of enemies", "TangleOnMinions"},
@@ -499,7 +519,7 @@ static std::optional<std::string> minionLine(const std::string& s) {
     static const Re kConvert =
         re(R"(^converts ([\d.]+)% of (\w+) damage dealt by (?:the )?minions summoned by (?:this|the supported) skill to (\w+) damage$)");
     static const Re kSummoned = re(R"(^(.+) for (?:the )?minions summoned by (?:this|the supported) skill((?: .+)?)$)");
-    static const Re kLife = re(R"(^([+-]?[\d.]+% (?:additional )?)minion max life$)");
+    static const Re kLife = re(R"(^([+-]?[\d.]+% (?:additional )?)minion max life(?: \(not affected by aura effects\))?$)");
     static const Re kDouble = re(R"(^(\+?[\d.]+%) chance for (?:synthetic troop )?minions to deal double damage(.*)$)");
     static const Re kWhenDeal = re(R"(^when minions (?:summoned by this skill )?deal damage, ([+-]?[\d.]+% .+)$)");
     // Lines for every minion: their Penetration, added and converted damage, "+30% additional damage for Minions when ...".
@@ -535,7 +555,7 @@ namespace {
 // Parsing is a pure function of the line text, and the UI reloads the whole build on every edit, so
 // results are cached by line; only the source label differs between uses.
 struct ParseCache {
-    std::mutex mutex;
+    std::shared_mutex mutex;   // shared to read: a pass on every core asks for lines all the time
     std::unordered_map<std::string, ParseResult> results;
 };
 
@@ -558,13 +578,13 @@ bool commentLine(std::string_view line) {
 }
 
 ParseResult parseModLine(std::string_view line, const std::string& source) {
-    std::mutex& mutex = parseCache().mutex;
+    std::shared_mutex& mutex = parseCache().mutex;
     std::unordered_map<std::string, ParseResult>& cache = parseCache().results;
     ParseResult result;
     const std::string key(line);
     bool cached = false;
     {
-        std::lock_guard lock(mutex);
+        std::shared_lock lock(mutex);
         if (const auto it = cache.find(key); it != cache.end()) {
             result = it->second;
             cached = true;

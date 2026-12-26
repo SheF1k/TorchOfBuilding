@@ -28,6 +28,7 @@ class HexButton : public QAbstractButton {
 public:
     explicit HexButton(int hexSize, bool showName = true, QWidget* parent = nullptr);
     void setSkill(const QString& name, const QColor& color, const QPixmap& icon = {});   // empty name: an empty slot
+    void setShown(const QString& name);   // painted under it in place of the name: the same in the app's language
     void setBadge(const QString& badge, bool warn = false);
     void setLocked(bool locked);
     void setPill(const QString& pill, const QColor& color);     // "Active Skill" under the centre skill
@@ -53,7 +54,7 @@ private:
     QPoint pressPos_;
     bool dropTarget_ = false;
     bool showName_;
-    QString name_, badge_, pill_;
+    QString name_, shown_, badge_, pill_;
     QColor color_, pillColor_;
     QPixmap icon_;
     bool warn_ = false, locked_ = false, onDark_ = false;

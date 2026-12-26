@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFrame>
+#include <QStringList>
 
 #include <optional>
 #include <utility>
@@ -74,6 +75,7 @@ public:
     // changes this build's DPS (nullopt: not worked out yet).
     void show(const std::optional<PlayerPosition>& set, double assumedMetres, std::optional<bool> matters);
     PositionMap* map() const { return map_; }
+    QStringList words() const;   // what the tab's search finds it by
 
 signals:
     void edited(const std::optional<PlayerPosition>& p);   // nullopt: reset

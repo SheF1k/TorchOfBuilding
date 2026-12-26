@@ -19,7 +19,7 @@ void listInactive(BuildState& b, const nlohmann::json& node, int level, const st
     for (const auto& lv : node["levels"]) {
         if (lv.value("level", 0) != level) continue;
         for (const char* key : {"affix", "server_affix"})
-            for (const auto& line : lv.value(key, nlohmann::json::array()))
+            for (const auto& line : arr(lv, key))
                 if (line.is_string()) b.lines.push_back({"Trait: " + node.value("name", ""), line.get<std::string>(), true, true, why});
     }
 }
@@ -36,7 +36,7 @@ const nlohmann::json* withPicksOff(const GameData& data, const nlohmann::json& b
     if (!tree) return &build;
     copy = build;
     nlohmann::json kept = nlohmann::json::array(), off = nlohmann::json::array();
-    for (const auto& n : build["traits"].value("nodes", nlohmann::json::array())) {
+    for (const auto& n : arr(build["traits"], "nodes")) {
         const nlohmann::json* node = n.is_object() ? nodeNamed(*tree, n.value("name", "")) : nullptr;
         (node && node->value("required_level", 0) > 1 ? off : kept).push_back(n);
     }
@@ -56,10 +56,10 @@ void loadTraits(BuildState& b, const GameData& data, const nlohmann::json& trait
     }
     const bool switchedOff = traits.value("base_off", false);
     // The picks it took out (withPicksOff): listed, inactive.
-    for (const auto& want : traits.value("nodes_off", nlohmann::json::array()))
+    for (const auto& want : arr(traits, "nodes_off"))
         if (const nlohmann::json* node = nodeNamed(*tree, want.value("name", "")))
             listInactive(b, *node, want.value("level", 1), "inactive: the base trait is switched off");
-    for (const auto& want : traits.value("nodes", nlohmann::json::array())) {
+    for (const auto& want : arr(traits, "nodes")) {
         const std::string name = want.value("name", "");
         const int level = want.value("level", 1);
         auto node = std::find_if((*tree)["nodes"].begin(), (*tree)["nodes"].end(),
@@ -87,21 +87,21 @@ void loadTraits(BuildState& b, const GameData& data, const nlohmann::json& trait
     // Swift Stalk: "Replace Vendetta with Endless Vendetta" (tlidb). Its card: a cooldown, "Starts with -30% additional
     // Attack Speed, +5% additional Attack Speed per repeat cast. Repeat limit: 30 times" (the casts in all; owner).
     bool swiftStalk = false;
-    for (const auto& want : traits.value("nodes", nlohmann::json::array())) swiftStalk = swiftStalk || want.value("name", "") == "Swift Stalk";
+    for (const auto& want : arr(traits, "nodes")) swiftStalk = swiftStalk || want.value("name", "") == "Swift Stalk";
     // Vendetta and Endless Vendetta go with the base trait when it is switched off (owner, 2026-12-08).
     if (slug == "Vendettas_Sting" && swiftStalk && !switchedOff)
         if (const nlohmann::json* card = data.skill("Endless Vendetta")) {
-            static const std::regex kSeconds(R"(([\d.]+) ?s)");
-            static const std::regex kRamp(
+            static const Re kSeconds(R"(([\d.]+) ?s)");
+            static const Re kRamp(
                 R"(starts with ([+-]?[\d.]+)% additional attack speed, \+?([\d.]+)% additional attack speed per repeat cast\. repeat limit: (\d+))");
             std::smatch m;
-            const std::string cooldown = card->value("stats", nlohmann::json::object()).value("Cooldown", "");
-            b.vendetta.endlessCooldown = std::regex_search(cooldown, m, kSeconds) ? std::stod(m[1].str()) : 10.0;
-            for (const auto& block : card->value("description", nlohmann::json::array()))
+            const std::string cooldown = obj(*card, "stats").value("Cooldown", "");
+            b.vendetta.endlessCooldown = rxSearch(cooldown, m, kSeconds) ? std::stod(m[1].str()) : 10.0;
+            for (const auto& block : arr(*card, "description"))
                 for (const auto& line : block)
                     if (line.is_string()) {
                         const std::string text = normalizeText(line.get<std::string>());
-                        if (std::regex_search(text, m, kRamp)) {
+                        if (rxSearch(text, m, kRamp)) {
                             b.vendetta.endlessStart = std::stod(m[1].str());
                             b.vendetta.endlessStep = std::stod(m[2].str());
                             b.vendetta.endlessRepeats = std::stoi(m[3].str());
@@ -110,18 +110,18 @@ void loadTraits(BuildState& b, const GameData& data, const nlohmann::json& trait
         }
     if (slug == "Vendettas_Sting" && !switchedOff)
         if (const nlohmann::json* card = data.skill("Vendetta")) {
-            static const std::regex kSeconds(R"(([\d.]+) ?s)");
+            static const Re kSeconds(R"(([\d.]+) ?s)");
             std::smatch m;
-            const std::string cooldown = card->value("stats", nlohmann::json::object()).value("Cooldown", "");
-            b.vendetta.cooldown = std::regex_search(cooldown, m, kSeconds) ? std::stod(m[1].str()) : 3.0;
-            static const std::regex kBonus(R"(\+(\d+)% additional attack damage for the triggered skill)");
-            static const std::regex kRadius(R"(within ([\d.]+) ?m\b)");
-            for (const auto& block : card->value("description", nlohmann::json::array()))
+            const std::string cooldown = obj(*card, "stats").value("Cooldown", "");
+            b.vendetta.cooldown = rxSearch(cooldown, m, kSeconds) ? std::stod(m[1].str()) : 3.0;
+            static const Re kBonus(R"(\+(\d+)% additional attack damage for the triggered skill)");
+            static const Re kRadius(R"(within ([\d.]+) ?m\b)");
+            for (const auto& block : arr(*card, "description"))
                 for (const auto& line : block)
                     if (line.is_string()) {
                         const std::string text = normalizeText(line.get<std::string>());
-                        if (b.vendetta.radius <= 0.0 && std::regex_search(text, m, kRadius)) b.vendetta.radius = std::stod(m[1].str());
-                        if (std::regex_search(text, m, kBonus))
+                        if (b.vendetta.radius <= 0.0 && rxSearch(text, m, kRadius)) b.vendetta.radius = std::stod(m[1].str());
+                        if (rxSearch(text, m, kBonus))
                             addLine(b, "+" + m[1].str() + "% additional Attack Damage for skills triggered by Vendetta", "Skill: Vendetta");
                     }
         }
@@ -174,16 +174,16 @@ void LoadContext::alternateSpacetime() {
 // skill adds nothing. One build per set of supports, with "special ammo consumed" on (Landslide's count at 1).
 void LoadContext::specialAmmoSlots() {
     const nlohmann::json ammoSlots = build.contains("traits") && build["traits"].is_object()
-                                         ? build["traits"].value("special_ammo", nlohmann::json::array())
+                                         ? arr(build["traits"], "special_ammo")
                                          : nlohmann::json::array();
     if (!skills.value("ammo_pass", false) && !skills.contains("real_main") && ammoSlots.is_array() && !ammoSlots.empty()) {
         nlohmann::json linked = nlohmann::json::array();
-        const nlohmann::json active = skills.value("active", nlohmann::json::array());
+        const nlohmann::json& active = arr(skills, "active");
         int mainSlot = -1;
         for (std::size_t i = 0; i < active.size(); ++i)
             if (active[i].is_object() && active[i].value("name", "") == b.main.name) {
                 mainSlot = static_cast<int>(i);
-                linked = active[i].value("supports", nlohmann::json::array());
+                linked = arr(active[i], "supports");
             }
         BuildState::SpecialAmmo ammo;
         std::vector<nlohmann::json> entries;   // per entry in `supports`
@@ -191,7 +191,7 @@ void LoadContext::specialAmmoSlots() {
         // Ranger of Glory tree. A slot whose trait is unpicked keeps its support in the file but gives nothing.
         std::set<std::string> pickedTraits;
         if (build["traits"].value("tree", "") == "Ranger_of_Glory")
-            for (const auto& n : build["traits"].value("nodes", nlohmann::json::array()))
+            for (const auto& n : arr(build["traits"], "nodes"))
                 if (n.is_object()) pickedTraits.insert(n.value("name", ""));
         int slotIndex = -1;
         for (const auto& slot : ammoSlots) {
@@ -299,7 +299,7 @@ void LoadContext::rehansAnger() {
         {
             std::vector<std::string> others;
             if (!realMain.empty() && realMain != b.main.name) others.push_back(realMain);
-            for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+            for (const auto& slot : arr(skills, "active")) {
                 if (!slot.is_object() || !slot.value("full_dps", false)) continue;
                 const std::string name = slot.value("name", "");
                 const nlohmann::json* card = data.skill(name);

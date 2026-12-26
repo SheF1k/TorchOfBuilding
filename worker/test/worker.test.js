@@ -108,6 +108,19 @@ test("crash reports are labelled crash", async () => {
     assert.ok(issues[0].body.labels.includes("crash"));
 });
 
+test("a suggested translation has its own label and its own daily cap", async () => {
+    for (let i = 0; i < LIMITS.reportsPerInstallDay + 1; i++)
+        assert.equal((await post("/v1/report", report({ kind: "translation", title: "zh_CN wording: 背包" }))).status, 201);
+    assert.equal(issues[0].body.title, "[Translation] zh_CN wording: 背包");
+    assert.ok(issues[0].body.labels.includes("translation"));
+    assert.equal((await post("/v1/report", report())).status, 201);   // bug reports are counted apart
+});
+
+test("an unknown kind is a bug", async () => {
+    await post("/v1/report", report({ kind: "constructor" }));
+    assert.ok(issues[0].body.labels.includes("bug"));
+});
+
 test("a report needs a title, a description, a UUID install id and a clean version", async () => {
     for (const bad of [report({ title: "" }), report({ description: "  " }), report({ installId: "me" }), report({ app: "1.0 <b>" })]) {
         const r = await post("/v1/report", bad);

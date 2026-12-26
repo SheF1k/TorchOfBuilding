@@ -1,6 +1,7 @@
 #include "StatRows.h"
 
 #include "Theme.h"
+#include "Wording.h"
 
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -125,6 +126,10 @@ void StatRows::addNote(const QString& html) {
     QLabel* label = richLabel(html, Qt::AlignLeft);
     label->setContentsMargins(3, 2, 3, 2);
     label->setOpenExternalLinks(false);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::LinksAccessibleByMouse);
+    QObject::connect(label, &QLabel::linkActivated, this, [this](const QString& href) {
+        if (onLink) onLink(href);
+    });
     put(label, {html}, "note");
 }
 
@@ -134,7 +139,7 @@ void StatRows::setHtml(const QString& html) {
 }
 
 void StatRows::addRow(const QString& name, const QString& value) {
-    const QStringList texts{name, "<b>" + value + "</b>"};
+    const QStringList texts{wording::capital(name), "<b>" + value + "</b>"};
     if (reuse(texts, "row")) return;
     auto* row = new QFrame;
     row->setObjectName("statRow");
@@ -176,7 +181,7 @@ void StatRows::addGrid(const QStringList& header, const std::vector<QStringList>
     put(box, texts, kind);
 }
 
-QScrollArea* StatRows::scrolling(StatRows* rows) {
+QScrollArea* StatRows::scrolling(QWidget* rows) {
     auto* scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);

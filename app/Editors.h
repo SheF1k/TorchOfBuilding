@@ -59,8 +59,13 @@ public:
     SkillsEditor(const nlohmann::json& skillData, const nlohmann::json& traitData, QWidget* parent = nullptr);
     // keepView (Undo/Redo): the selection stays where it is when it still exists.
     void setBuild(nlohmann::json* build, bool keepView = false);
+    const nlohmann::json& skillData() const { return skillData_; }
     // Synthetic Troop Module affixes (module_affixes.json), offered for a selected Module skill.
     void setModuleAffixes(const nlohmann::json& affixes);
+    // What the Upgrades tab may put in place of the support in slot `slot` of skill `index`: ready entries at that support's
+    // level, those the skill can take with its other supports. None for an empty slot, one a trait or item holds, or an
+    // Activation Medium's (it sets how the skill is cast), and no Medium is offered.
+    std::vector<nlohmann::json> supportOptions(const std::string& kind, int index, int slot);
     // Supports a hero trait puts in a fixed slot, e.g. "Tanglable Main Active Spell Skills are supported
     // by Clockwork Core, replacing the support skill in the second support skill slot". Returns true if
     // the build changed.
@@ -99,7 +104,7 @@ public:
     // Main-skill DPS of a build; when set, hovering a support in a slot's dropdown shows the DPS change of
     // putting it there (or that its card rules this skill out).
     void setDpsFunction(std::function<double(const nlohmann::json&)> dps) { dpsOf_ = std::move(dps); }
-    // That tooltip for support `name` ("(empty)" to clear) in support slot `slot` of the selected skill.
+    // That tooltip for support `name` ("(Empty)" to clear) in support slot `slot` of the selected skill.
     QString supportTooltip(int slot, const QString& name);
     void selectSkillForTest(const std::string& kind, int index) { selectSkill(kind, index); }
     std::pair<std::string, int> selectedSkillForTest() const { return {selKind_, selIndex_}; }
@@ -162,12 +167,13 @@ private:
     void placeBoard();
     void showSupportDetails();
     QStringList supportsForSlot(int k, const QString& skill, const std::vector<std::string>& alongside) const;
-    // What support slot k's dropdown offers: "(empty)" where the slot can be emptied, then the supports that can go in it.
+    // What support slot k's dropdown offers: "(Empty)" where the slot can be emptied, then the supports that can go in it.
     QStringList supportOptions(int k);
     void initSupport(nlohmann::json& sup);
     void storeCanvasLines(nlohmann::json& sup);
     void showMedium();
     void mediumEdited();
+    void makeMagiBox();   // the Spirit Magi in the map, with who Iris is Merged with
     void showModuleAffixes();
     void rankSupports(int slot);
     void openSkillPicker(const std::string& kind, int index);
@@ -287,6 +293,8 @@ private:
 // shows the item as the game's tooltip shows it, with the DPS change of wearing or removing it. Double-click or drag
 // an item onto a slot to wear it; right-click for the other actions. The build keeps "inventory" (items with an "id")
 // and "equipped" (slot -> id); the worn items are also written to "items", which is what the engine reads.
+QPixmap itemPicture(const nlohmann::json& item);   // of its legendary, base or Vorax limb
+
 class GearEditor : public QWidget {
     Q_OBJECT
 
@@ -305,8 +313,9 @@ public:
     // slot, or else in the first open slot it fits (an empty one first), against the build as it is
     // (also used by the self-test).
     void previewDps(CraftDialog& dialog, long long id, const nlohmann::json& item);
-    QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(empty)" first (self-test)
+    QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(Empty)" first (self-test)
     QStringList inventoryLabels() const;                  // every inventory item, with where it is worn (self-test)
+    ItemCard shownCard(long long id) const;               // and in the running language
     ItemCard cardFor(long long id) const;                 // item `id`'s card as the game shows it (self-test)
     // A new item's Energy at its most (a tester's request, 2026-12-23); rings, necklaces and belts have none.
     nlohmann::json withFullEnergy(nlohmann::json item) const;
@@ -340,7 +349,7 @@ public:
 
 signals:
     void changed();
-    void importFromGame();   // "Import from Game...": the main window shows the price-checked items
+    void importFromGame();   // "Import from game...": the main window shows the price-checked items
 
 private:
     // A copy of the build with `id` worn in `slot` (0 = slot emptied), its worn items rewritten for the engine.
@@ -349,6 +358,10 @@ private:
     // "Headless Cleric Wand #2 (+30% Cast Speed)" when another inventory item has the same name: a number, and
     // the first line no same-named item shares.
     QString itemLabel(const nlohmann::json& item) const;
+    // The same in the app's language (Lang.h), for what the tab shows.
+    QString shownLabel(const nlohmann::json& item) const;
+    QString shownName(const nlohmann::json& item) const;
+    QString labelOf(const nlohmann::json& item, bool shown) const;
     nlohmann::json& inventory();
     nlohmann::json* selectedItem();
     nlohmann::json* itemById(long long id);
@@ -373,7 +386,7 @@ private:
     QString otherVoraxSlot(const nlohmann::json& equipped, long long id) const;
     void takeOffOtherVorax(nlohmann::json& equipped, long long id) const;
     QString rarityOf(const nlohmann::json& item) const;
-    QPixmap pictureOf(const nlohmann::json& item) const;
+    QPixmap pictureOf(const nlohmann::json& item) const { return itemPicture(item); }
     void hoverTile(ItemTile* tile);
     void slotMenu(const QString& slot, const QPoint& at);
     void itemMenu(long long id, const QPoint& at);

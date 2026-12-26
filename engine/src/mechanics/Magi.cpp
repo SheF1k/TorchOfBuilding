@@ -152,7 +152,8 @@ void CalcContext::magusNourishment() {
 // Nature's Party (a revived memory of Growing Breeze): Nourishment's additional base effects, by Magus, each stack adding.
 // ASSUMED: they take the same effect bonuses as its damage; the averages count the stacks held on average; the Frostbite Rating
 // is the Frost Magus' own; Armor is yours, as World Within's. The Thunder Magus' Numbed is on the dummy from the load
-// (load/Minions.cpp). With Gentle Zephyr only Ultimates get them. The Life, Energy Shield and damage transfer are left out.
+// (load/Minions.cpp). With Gentle Zephyr only Ultimates get them. The Life and Energy Shield are left out; the damage
+// transferred to a Rock Magus is in Defence.cpp.
 void CalcContext::naturesParty(double held, double share, double effect, bool onlyUltimates) {
     const double stacks = held * effect;
     if (stacks <= 0.0) return;

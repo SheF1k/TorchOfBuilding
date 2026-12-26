@@ -13,7 +13,6 @@
 #include <vector>
 
 #include "DpsAsk.h"
-#include "tob/Pactspirits.h"
 
 class QButtonGroup;
 class QComboBox;
@@ -26,6 +25,7 @@ class QPushButton;
 class QSpinBox;
 class QTabBar;
 class PactBoard;
+class PactGives;
 struct PactCard;
 class RollEditor;
 
@@ -40,7 +40,7 @@ class RollEditor;
 // extra Fate slots beside it. Clicking a node edits it in the panel beside the board: the node's original effect or
 // its Fate, and below it the Fate inventory (every Fate the slot takes, with a search; a click puts one there).
 // Clicking a portrait shows the Pactspirit inventory the same way (by type, with a search) and its level as six
-// buttons. The panel is in the game's colours: deep blue with gold.
+// buttons. On top of the panel, whatever is picked: the Pactspirit and what it gives (PactGives), added up.
 //
 // A branch's nodes can be deactivated, as in game: the active ones are the first along the chain from the portrait
 // (Micro, Micro, Medium, three times, then the major node); the Undetermined slot hangs off the major node. A
@@ -61,7 +61,7 @@ public:
 
     // Resolves every Pactspirit's "lines" (Dual Kismets need the whole page) and lists rule breaks. With groups,
     // also each Pactspirit's lines by where they come from: {"Major node", lines}, {"Medium nodes", ...}, ...
-    using Groups = tob::pact::Groups;
+    using Groups = std::vector<std::pair<QString, QStringList>>;
     static void writeLines(nlohmann::json& build, const nlohmann::json& pactspirits, const nlohmann::json& fates,
                            std::vector<Groups>* groups = nullptr);
     static QStringList problems(const nlohmann::json& build, const nlohmann::json& fates);
@@ -75,6 +75,22 @@ public:
         int index = 0;
         bool operator==(const Pick&) const = default;
     };
+    // For the Upgrades tab, safe on any thread: the active places of a Pactspirit a Fate goes in, a Fate as a click in the
+    // inventory puts it there (at the Default roll), putting one in (null: out), and a chosen Fate's lines.
+    struct FateSpot {
+        Part part = Part::Node;   // or Extra
+        int index = 0;
+        bool medium = false;
+        QString fate;      // the one in it
+        QStringList own;   // what the node gives without one
+    };
+    static std::vector<FateSpot> fateSpots(const nlohmann::json& pact, const nlohmann::json& pactspirits);
+    static nlohmann::json newFate(const nlohmann::json& fate);
+    static void put(nlohmann::json& pact, const FateSpot& spot, const nlohmann::json& fate);
+    static QStringList shown(const QStringList& lines);   // in the running language, "(x2)" kept
+    static QString groupShown(const QString& group);      // "Medium nodes" in it
+    static QStringList summed(const QStringList& lines);   // lines that differ only in their numbers added up, "additional" ones apart
+    static QStringList linesOfFate(const nlohmann::json& fates, const nlohmann::json& chosen);
     void select(const Pick& pick);
     // As a right-click on the board: a branch node or the major node deactivated with the ones after it on the
     // chain, or activated with the ones before it.
@@ -111,6 +127,9 @@ public:
     void hideSummaryCard();
     // Where a place is drawn on the board, in the board's coordinates (for checks).
     QPoint boardPoint(const Pick& pick) const;
+    QStringList boardTexts() const;   // what the board and its hover cards say, in the running language
+    const nlohmann::json& pactData() const { return pacts_; }
+    const nlohmann::json& fateData() const { return fates_; }
     ~PactEditor() override;
 
 signals:
@@ -122,6 +141,7 @@ private:
     nlohmann::json& entry(int i);
     const nlohmann::json& entry(int i) const;
     void showDetails();
+    void showGives(const nlohmann::json& p, bool chosen);
     void showInventory(const std::string& slot, const QString& current);
     void filterInventory();
     void filterPacts();
@@ -168,7 +188,7 @@ private:
     QLabel* pactInfo_;
     QWidget* levelRow_;
     QButtonGroup* levels_;   // ids 1-6
-    QLabel* major_;
+    PactGives* gives_;   // what the Pactspirit gives, summed
     // The Pactspirit inventory, shown for a portrait or major node.
     QLineEdit* pactSearch_;
     QTabBar* pactKinds_;
@@ -194,6 +214,5 @@ private:
     std::string inventorySlot_;   // "micro" or "medium": the Fates the list holds
     QString pickedFate_;          // what a click in the inventory (or Remove: empty) puts in the slot
     std::vector<Groups> groups_;   // each Pactspirit's lines by node kind, for the panel
-    QLabel* lines_;
     QLabel* warnings_;
 };

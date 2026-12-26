@@ -5,7 +5,7 @@
 //   TOB_UITEST=<report file>    turns it on; with TOB_SETTINGS_DIR=<empty folder> and a short TOB_AUTOSAVE_MS (400)
 //   TOB_UITEST_AREAS=<a>[,<b>]  only these areas ("-<a>": all but it); not set, all of them
 // or, instead of the areas, one of the runs that need a start of their own: TOB_UITEST_FRESH, TOB_UITEST_RECOVER,
-// TOB_UITEST_THEMES, TOB_UITEST_CONFIG_EXIT (each described where it is written). The exit code is 1 on a FAIL line.
+// TOB_UITEST_THEMES, TOB_UITEST_REOPEN, TOB_UITEST_RESTART, TOB_UITEST_CONFIG_EXIT, TOB_UITEST_LANGUAGE (each described where it is written). The exit code is 1 on a FAIL line.
 //
 // An area needs nothing from another: each starts on Mia_Sage_2 as opened, on its Summary tab, with one unsaved edit
 // (kEdit in the Custom modifiers), and must leave the build so. A new check goes in its area's file as a function of its
@@ -17,8 +17,10 @@
 
 class MainWindow;
 class QAction;
+class QAbstractButton;
 class QLineEdit;
 class QPlainTextEdit;
+class QWidget;
 
 // Starts the window check when TOB_UITEST is set; it runs in the app's event loop and ends the app.
 void startWindowCheck(MainWindow& w);
@@ -40,6 +42,8 @@ struct Run {
 
 void wait(int ms);   // with events handled
 QAction* action(const MainWindow& w, const QString& text);
+// A control of the Settings window by its object name (the window is made for it, and left closed).
+QAbstractButton* setting(const QWidget& w, const QString& name);
 QLineEdit* searchBox(const MainWindow& w, const QString& hintStart);
 
 // The areas.
@@ -51,15 +55,25 @@ void dummy(Run& run);
 void loadouts(Run& run);
 void notes(Run& run);
 void gameImport(Run& run);   // "import" (a keyword in C++20)
+void netherrealm(Run& run);
 void themes(Run& run);
 void config(Run& run);
 void results(Run& run);
+void upgrades(Run& run);
 void autodps(Run& run);
+void settings(Run& run);
+void wording(Run& run);
+void keywordCards(Run& run);   // "keywords" (the namespace's name)
 
 // The runs with a start of their own.
 void freshStart(MainWindow& w, const Check& check, QStringList& lines);
 void recovery(MainWindow& w, const Check& check, QStringList& lines);
 void themeSwitches(MainWindow& w, const Check& check, QStringList& lines);
+void reopenStart(MainWindow& w, const Check& check, QStringList& lines);
+void restart(MainWindow& w, const Check& check, QStringList& lines);
 void configExit(MainWindow& w, const Check& check, QStringList& lines);
+void language(MainWindow& w, const Check& check, QStringList& lines);
+void languageTabs(MainWindow& w, const Check& check, QStringList& lines);      // its second part
+void languageResults(MainWindow& w, const Check& check, QStringList& lines);   // and its third
 
 } // namespace windowcheck

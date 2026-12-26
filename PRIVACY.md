@@ -1,6 +1,6 @@
 # Privacy
 
-TorchOfBuilding works offline. It sends something over the internet only in the two cases below, and only to its
+TorchOfBuilding works offline. It sends something over the internet only in the cases below, and only to its
 own feedback service (a Cloudflare Worker run by the TorchOfBuilding maintainer; its code is in [`worker/`](worker/)).
 Apart from that, it talks to TLI Companion only when you use its build links (below), and asks GitHub for the list of
 releases to look for updates (see the end).
@@ -19,9 +19,15 @@ The report's title, text, version and issue link are also posted to the TorchOfB
 
 The same report is offered after the app closed unexpectedly; nothing is sent unless you send it.
 
+## Suggested translations (Settings → General, in a language other than English)
+
+Only when you press **Send** in **Suggest a better translation**. It is handled as a bug report is: a **public issue** on
+GitHub, also posted to the TorchOfBuilding Discord server. It holds the text, your better wording and note, the language,
+the app's version and your Windows version; the random install id is kept with it, not shown. No build and no picture.
+
 ## Sharing builds (off unless you say yes)
 
-The app asks once. With your yes (changeable any time under **Settings → Share builds to improve the calculator**),
+The app asks once. With your yes (changeable any time under **Settings → Privacy → Share builds to improve the calculator**),
 each time you save a build or import one from the game it sends:
 
 - the build file and its DPS, hero and main skill,
@@ -45,10 +51,13 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
   what it stores.
 - **Import / Share → Import share code or link**, when you paste a link: it fetches that build's share code from
   tlicompanion.com. Nothing about you or your builds is sent; TLI Companion sees the request as it sees any visit.
+- **Upgrades → Crafting cost**, only while you have it ticked (it is off at first): the app gets TLI Companion's list of
+  Auction House prices when you open the tab, at most once an hour. Nothing about you or your builds is sent; TLI
+  Companion sees the request as it sees any visit.
 - **Open in TorchOfBuilding** buttons on websites (`torchofbuilding://import/...` links): a link holding a TLI
   Companion build id is fetched from tlicompanion.com as above; one holding a share code is read on your PC. To make
   these links work, the app adds an entry for them under your Windows user's registry
-  (`HKEY_CURRENT_USER\Software\Classes\torchofbuilding`) when it starts; **Settings → Open torchofbuilding:// links
+  (`HKEY_CURRENT_USER\Software\Classes\torchofbuilding`) when it starts; **Settings → General → Open torchofbuilding:// links
   from websites** turns that off and removes it.
 
 ## What is never sent
@@ -68,7 +77,7 @@ by another developer, not by TorchOfBuilding. The app uses it only when you ask:
 
 ## Update checks
 
-Once a day when it starts (switch it off under **Settings → Check for updates on start**), and whenever you choose
+Once a day when it starts (switch it off under **Settings → General → Check for updates on start**), and whenever you choose
 **Help → Check for updates**, the app asks GitHub's public release list whether a newer version exists. Nothing about
 you or your builds is sent; GitHub sees the request as it sees any visit
 ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
@@ -77,5 +86,5 @@ replaced.
 
 ## Removing your data
 
-Open an issue, or ask the maintainer through GitHub, with your install id (**Settings → Copy my install id**), and its
+Open an issue, or ask the maintainer through GitHub, with your install id (**Settings → Privacy → Copy my install id**), and its
 uploads will be deleted.

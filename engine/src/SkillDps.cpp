@@ -50,7 +50,7 @@ bool isModelledStat(std::string_view stat) {
         stat == "AttackBlockToSpell")
         return true;
     static const std::set<std::string, std::less<>> kUsed = {
-        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "MinionLuckyOnCrit", "AilmentBaseMore",
+        "MaxMultistrikeProc", "BeamLength", "BeamLengthToArea", "TroopLifeConsume", "ManaCostToLife", "SkillCost", "SkillCostFixed", "ImmuneToFrostbite", "ImmuneToNumbed", "ImmuneToWeaken", "ImmuneToBlinding", "ImmuneToBlindingAndWeaken", "ImmuneToParalysis", "ImmuneToParalysisAndSlow", "ImmuneToSlow", "ImmuneToIgnite", "ImmuneToCurses", "EnemyCritRating", "EvasionUnlucky", "EnemyCritDamage", "ImmuneToElementalAilments", "ImmuneToCrowdControl", "MinionLuckyOnCrit", "AilmentBaseMore",
         "DemolisherRestoreFixed", "CurseCap", "DefensiveCastEffect", "ReapRemovesAffliction", "ElixirsToMinions", "MinionCritShare",
         "MinionOnlyDealDamage",
         // Youga's Stasis Vault (Projectiles.cpp) and Chains of Enslavement (Chains.cpp).
@@ -78,7 +78,7 @@ bool isModelledStat(std::string_view stat) {
         "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "AilmentDuration",
         "AfflictionPerSecond", "AfflictionEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
         "ReapSource", "ReapingDuration", "ReapingRecoverySpeed", "ReapingRecoveryFixed", "ReapingDurationPerAilmentType",
-        "CannotReap",
+        "CannotReap", "ReapTwiceChance",
         "DeteriorationChance", "DeteriorationExtraStacks", "DeteriorationDamage", "DeteriorationDuration", "FissureLasts", "FissureTick", "CollapseDamage", "CollapseInterval", "ProfaneSource", "HasProfane", "ProfaneEffect", "IllWillSource", "RepentanceSource", "MaxRepentanceStacks", "EmberExplosionDamage",
         "MaxSpellBurst", "SpellBurstChargeSpeed",
         "MultistrikeChance", "MultistrikeIncrement", "MultistrikeAttackSpeed",
@@ -91,8 +91,18 @@ bool isModelledStat(std::string_view stat) {
         "EmpowerEffect", "OriginEffect", "MaxCharges", "InflictEnhancedMark", "InflictNumbedOnLightningHit",
         "FocusBlessingSourceTangle", "FocusBlessingSourceSpellBurst", "NonMainNoTangleOrBurst",
         // Defences (Defence.cpp), read by "for every 100 Max Mana" style lines.
+        "MinionLifeLoss", "AilmentDamageTaken", "EffectReceived", "EffectReceivedAtHalfBlock", "MinionBlock", "OverloadLifeRegen", "MergedRegainShare", "BarrierBreaks", "ExcessToTemporaryMana", "TemporaryMana", "GearArmorPct", "GearEvasionPct", "RestoreUnderControl", "BarrierOnDefeat", "DeflectionWhenHit", "DeflectionOnReap", "DeflectionPerMove", "DeflectionWhenCalm", "DeflectionLasts", "DeflectionForAgility", "DeflectionForDevoured", "DeflectionGain", "DeflectionKept",
+        "ThrillOnAilment", "ImmuneAfterCast", "AvoidPerChanneledStack", "EvasionPerMobilityUse", "FinisherRegain", "TroopRegainToYou", "FrostfireRegen", "TerraTrueDamagePerSpeed", "TerraDamageTakenPerSpeed",
+        "EvasionLucky", "ShieldIntervalToLife", "BarrierAbsorbs", "MinionRestore", "MinionImmune", "SummonerArmorShare", "PlayerLifeToMinions", "PlayerShieldToMinions",   // MinionDefence.cpp
+        "FullShieldMana", "FullShieldSpellDamage", "DamagePerTemporaryLife", "FervorToLife", "ManaCostToLifeShare", "BlurRatingOnCast", "BlurRatingOnAvoid", "BlurOnShieldCharge", "BlockChanceIsRatio", "BlockChance", "BlockedTakenBack", "MaxResistancePerExcessAvoidance", "MaxResistanceAsEffective", "CannotAvoidDamage",
+        "ShieldPerFullLoss", "SevereChargingProgress", "PoolLoss", "RestorationEffect", "RestorationEffectAtLow", "RestorationDuration", "RestorationInstant", "RestorationSticky", "NoRestorationSkills", "RestorationMoreTaken", "MaxRestorationCharges", "RestorationHeal", "TemporaryLife", "ExcessToTemporaryLife", "ElixirTakenLess", "TakenPerSpiritUse", "TakenLessLeavingLow", "TakenToMinion", "TakenAfterOverload", "HitsHeld", "FatalSave", "BarrierSource", "BarrierShield", "BarrierAbsorption", "ArmorToBarrier", "BarrierAbsorbsNothing", "EnemyDotDuration", "MonsterDamageToLife", "MonsterDamageToShield", "ManaRegenFlat", "ManaRegenSpeed", "ManaRegenPct", "ManaRestoreOnHit", "ManaRestoreOnUse", "ManaRestoreOnSpellUsePct",
         "MaxLife", "MaxMana", "MaxEnergyShield", "GearEnergyShield", "LifeToEnergyShield", "SealsLife", "NonMainTerraNoDamage", "MaxMercuryPtsPerMana", "MercuryPtsFromMana", "BaptismAttackSpeed", "CostFreeBelowTenthMana", "SpecialScentBottleSlot", "SquidnovaSource", "SquidnovaEffect", "ElixirChargeRefund", "AttackSpeedToBurstCharge", "GearSealsMana", "GearSealsLife",
         "SealedManaToEnergyShield", "SealedLifeToEnergyShield", "FixedSupportManaMultiplier", "Armor", "Evasion",
+        "CastEffect", "ShieldChargeOnCast", "ShieldChargeFirmOnCast", "RegainDoubledOnCast", "RegainDoubled", "BulwarkFromArmor", "StoneskinShield", "StoneskinAbsorption", "StoneskinEvery", "TakenWithoutDeflection",
+        "AvoidSpellDamage", "AvoidElementalAilments", "AvoidElementalAilmentsPerErosion", "AvoidBlockedDamage", "MaxEvade", "CannotEvade",
+        "CannotBlockAttacks", "DeflectionOnEvade", "MaxDeflection", "FireResistanceToColdLightning", "MaxFireResistanceToColdLightning",
+        "ManaToEnergyShield", "EvasionFixedZero", "ImmuneToTrauma", "ImmuneToWilt", "ImmuneToFreeze", "ImmuneToTaunt",
+        "ImmuneToTraumaDamage", "ImmuneToWiltDamage", "ImmuneToIgniteDamage",
         "ArmorNonPhysicalRate", "FireResistance", "ColdResistance", "LightningResistance", "ErosionResistance",
         "MaxFireResistance", "MaxColdResistance", "MaxLightningResistance", "MaxErosionResistance", "BlockRatio",
         "MaxBlockRatio", "InjuryBuffer", "IncomingDamage", "IncomingHitDamage", "IncomingDotDamage", "ManaBeforeLife", "TakenConversion",
@@ -104,6 +114,11 @@ bool isModelledStat(std::string_view stat) {
         "NumbedExtraStacks", "CannotInflictElementalAilments", "AilmentLimit", "AilmentExtraStacks",
         "IgniteExplosion", "ExplosionDamage", "ExplosionIgniteDamageTaken", "NoExplosion", "ChannelHeldAtMax", "RippleChance", "RipplePercent",
         "MaxTenacityBlessing", "TenacityBlessingSource", "TenacityBase", "AllBlessingBase", "AllBlessingTaken", "BlessingMaxFixed",
+        "MissingPoolsRestoreOnBlock",
+        "EnergyShieldChargeSpeed", "EnergyShieldChargeInterval", "ShieldChargeStart", "ShieldChargeOnLow", "ShieldChargeFirm",
+        "ShieldChargeFirmBelow", "FortitudeSource", "MaxFortitude", "AdditionalFortitude",
+        "Restore", "LifeRegainBelow", "LifeRegainFromShield", "ShieldRegainFromLife", "CannotRestoreLife", "ShieldChargeOnBlock",
+        "CurrentPoolsLossOnCast",
         // Blessings gained only in ways a dummy test never triggers: no stacks unless set in the Config.
         "FocusBlessingSourceOffDummy", "AgilityBlessingSourceOffDummy", "TenacityBlessingSourceOffDummy",
         "AgilityBlessingSourceSpellBurst", "TenacityBlessingSourceSpellBurst", "FocusBlessingSourceFrostbite",
@@ -112,13 +127,15 @@ bool isModelledStat(std::string_view stat) {
         "AgilityBlessingSourceCurse", "TenacityBlessingSourceCurse", "FocusBlessingSourceNonCrit",
         "AgilityBlessingSourceNonCrit", "TenacityBlessingSourceNonCrit", "AdditionalFocusBlessing",
         "AdditionalAgilityBlessing", "AdditionalTenacityBlessing", "TenacityMaxBonusToFocus", "BiggestMaxBonusToFocus",
-        "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "DevourBlessings", "DevourNextSkills",
+        "CannotGainAgilityBlessing", "BlessingCastBonus", "BlessingPeriodicConsume", "BlessingLostEvery", "BlessingGainLost", "BlessingDurationOnMap", "FervorGainWait", "DevourBlessings", "DevourNextSkills",
         "NourishTroops", "NourishTroopsLessLoss", "NourishFrostbite", "NourishLightning", "NourishCritDamage", "NourishCritRating", "NourishArmor",
         "NourishArmorCap", "NourishDeterioration", "MachinesJoy", "MachinesJoyStacks", "BlessingLostPerBurst", "LeapBuffMax", "LeapBuffDamage",
         "IceSpikeWaveDamage", "IceSpikeWavesFlat", "IceSpikeWaves", "FinisherHitsOnce", "FinisherDeterioration", "ChargeRaid", "SolemnChill",
         "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
+        "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
+        "ArmorBreak", "AttackHitsTaken", "MaxMysticSpread", "MaxStealth", "StealthSource", "ElementalInfiltration", "SynergyShift", "SynergyShiftEffect",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -166,6 +183,9 @@ SkillDpsResult calc::CalcContext::run() {
     recentRamps(out);   // Context.cpp
     heldTraitStats(out);   // HeroTraits.cpp
     ammoBonuses(out);   // Speed.cpp
+    out.usedShare = usedShare(out.castsPerSecond);   // Speed.cpp
+    out.defences.troopOverload = overloadShare;
+    if (!out.sheet.empty()) manaRecoverySheet(out);   // Sheet.cpp
     return out;
 }
 
@@ -202,9 +222,13 @@ SkillDpsResult calc::CalcContext::runSteps() {
     characterTiming();   // Context.cpp
     blessingCounts();   // Blessings.cpp
     blessingEffects();   // Blessings.cpp
+    defenceStates();   // DefenceStates.cpp
+    defenceDamage();   // DefenceStates.cpp
     repentanceAndProfane();   // Buffs.cpp
     fervor();   // Buffs.cpp
     channelling();   // Channelling.cpp
+    setAilmentAvoidance(r.defences, db, character);   // Defence.cpp; again, with Fervor and the channelled stacks known
+    windBarrier();   // DefenceUses.cpp
     if (channelled && s.is("Howling Gale")) galeSeconds();   // Channelling.cpp
     tides();   // Tides.cpp
     holyDomain();   // HolyDomain.cpp
@@ -212,6 +236,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     stackBuffs();   // Buffs.cpp
     leapBuff();   // Buffs.cpp
     valkyriesHymn();   // Buffs.cpp
+    if (flagSet("StealthSource")) stealth();   // Buffs.cpp
     playerBuffs();   // Buffs.cpp
     bonusShares();   // BonusShares.cpp
     rhythmMovement();   // BonusShares.cpp
@@ -219,6 +244,8 @@ SkillDpsResult calc::CalcContext::runSteps() {
     angerBurst();   // Anger.cpp
     if (build.vendetta.cooldown > 0.0) vendettaSting();   // Vendetta.cpp
     projectileSpeedShares();   // BonusShares.cpp
+    redShoes();   // DefenceUses.cpp
+    deflectionSources();   // DefenceUses.cpp
     mobilitySkills();   // Speed.cpp
     ferocity();   // Buffs.cpp
     elementalAilments();   // Ailments.cpp
@@ -246,6 +273,9 @@ SkillDpsResult calc::CalcContext::runSteps() {
     ailmentsOnEnemy();   // Ailments.cpp
     if (ailments.contains("Numbed")) numbed();   // Ailments.cpp
     ailmentTypeCounts();   // Ailments.cpp
+    followerDebuffs();   // EnemyDebuffs.cpp
+    synergyShift();   // EnemyDebuffs.cpp
+    thrillBarrier();   // DefenceUses.cpp
     if (r.frostbiteRating > 0.0) condensedFrost();   // EnemyDebuffs.cpp, before First Flake's deemed rating
     if (r.frostbiteRating > 0.0) firstFlake();   // EnemyDebuffs.cpp
     weaponBaseDamage();   // Attacks.cpp
@@ -265,6 +295,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     spellSentries();   // Sentries.cpp
     if (isMain && flagSet("SpacetimeIllusion") && (s.tags & bit(SkillTag::Spell)) && !(s.tags & bit(SkillTag::Channeled)) && !sentry) spacetimeIllusion();   // SpacetimeIllusion.cpp
     triggeredCasts();   // Speed.cpp
+    if (s.is("Lightning Storm")) stormCooldown();   // Speed.cpp
     skillCosts();   // Context.cpp
     projectileCount();   // Projectiles.cpp
     projectileHits();   // Projectiles.cpp
@@ -274,7 +305,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
         projectiles *= batters();
     }
     bladeStay();   // Projectiles.cpp
-    stormAge();   // Projectiles.cpp
+    if (s.is("Lightning Storm")) stormStrikes();   // Projectiles.cpp
     sparkleHits();   // Projectiles.cpp
     if (s.projectiles.forkRollMax > 0.0) moonblades();   // Projectiles.cpp
     if (s.biteThreshold > 0.0 && s.spellParts.size() >= 2) houndsFangs();   // Projectiles.cpp
@@ -607,6 +638,18 @@ TOB_NOINLINE std::optional<SkillDpsResult> incarnationBlend(const BuildState& bu
     return r;
 }
 
+// Ice-Fire Radiance: "Regenerates 10% Life and Mana per second when entering Frostfire Rampage. The effect gradually falls off
+// to 0 within 3 s", on average over a cycle.
+static void frostfireRegen(SkillDpsResult& r, const ModDB& db, const EvalContext& character, double cycle) {
+    double percent = 0.0;
+    for (const Mod& m : db.mods())
+        if (m.stat == "FrostfireRegen" && db.applies(m, character)) percent += m.value * radianceIntegral(0.0, cycle, std::stod(m.group)) / cycle;
+    if (percent <= 0.0 || r.defences.cannotRestoreLife) return;
+    ModDB with = db;
+    with.add(calc::builtin("LifeRegenPct", ModType::Base, percent, "Ice-Fire Radiance"));
+    r.defences.lifeRegenPerSecond += lifeRegeneration(with, character, r.defences.maxLife) - lifeRegeneration(db, character, r.defences.maxLife);
+}
+
 TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& build) {
     const EvalContext character{0, 0, &build.config, "", nullptr};
     const ModDB& db = build.mods;
@@ -652,6 +695,7 @@ TOB_NOINLINE std::optional<SkillDpsResult> frostfireBlend(const BuildState& buil
         if (!setRadiance) out.config.vars["frostfire radiance"] = radianceOut * 100.0;
         blendResults(r, calculateMainOnly(out), 1.0 - uptime);
     }
+    frostfireRegen(r, db, character, cycle);
     calc::traitStat(r, "Frostfire Rampage uptime", calc::traitPercent(uptime), {{"One every", calc::traitSeconds(cycle)}});
     calc::traitStat(r, "Frostfire Rampage duration", calc::traitSeconds(duration));
     calc::traitStat(r, "Frostfire Rampage cooldown", calc::traitSeconds(cooldown));
@@ -931,7 +975,7 @@ SkillDpsResult calc::calculateMainOnly(const BuildState& build) {
 
 namespace calc {   // shared with the family files (CalcContext.h)
 
-SkillDpsResult calculateFiring(const BuildState& build) {
+static SkillDpsResult firingPasses(const BuildState& build) {
     SkillDpsResult r = calculateOnce(build);
     // Buffs gained on Critical Strike, and Numbing on crit, need the skill's crit chance and hit rate. Neither
     // depends on them, so a first pass finds both and a second uses them. ASSUMED: Keep It Up's -25% Critical Strike
@@ -945,14 +989,16 @@ SkillDpsResult calculateFiring(const BuildState& build) {
         numbOnCrit = numbOnCrit || m.stat == "InflictNumbedOnCrit" || m.stat == "ShadowNumbChance" ||
                      (m.stat == "NumbedOwnStacks" && m.group.starts_with("true body|")) ||   // True Body lands on uses
                      m.stat == "NumbedFromAgility" || m.stat.ends_with("BlessingSourceNonCrit") ||
-                     m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "DevourBlessings" || m.stat == "GodsBoon" ||
+                     m.stat == "BlessingCastBonus" || m.stat == "BlessingPeriodicConsume" || m.stat == "BlessingLostEvery" || m.stat == "BlessingGainLost" ||
+                     m.stat == "BlessingDurationOnMap" || m.stat == "DevourBlessings" || m.stat == "GodsBoon" ||
                      m.stat == "BlessingConsumePerCast" || m.stat == "BlessingLostPerBurst" || m.stat == "LeapBuffDamage" || m.stat == "BlessingVeryLucky" || m.stat == "MultistrikeMaxSpeed" ||
                      // Prophecy of Revelation's sources: on an ailing enemy, Regain, Mana spent, Warcries, chains.
                      (m.stat.find("BlessingSource") != std::string::npos && !m.group.empty()) ||
+                     m.stat == "ThrillOnAilment" || m.stat == "DeflectionOnReap" || m.stat == "ExcessToTemporaryMana" ||
                      m.stat == "BanquetLoss" || m.stat == "MysticMercurySource" ||   // Rosa's Mercury cycle counts attacks
-                     (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" ||
+                     (m.per && m.per->var == "hits recently") || m.stat == "LifeConsumedPerCast" || m.stat == "ManaCostToLife" || m.stat == "ManaCostToLifeShare" ||
                      (m.per && m.per->var == "mana consumed recently") ||
-                     m.stat == "StabInTheBack" ||
+                     m.stat == "StabInTheBack" || m.stat == "AttackHitsTaken" ||
                      m.stat == "BlurSourceReaping" ||   // Blur gained at the first pass's reaps a second   // its share of casts with Blur needs casts per second
                      m.stat == "AuraBuffGain" ||   // Cruelty's stacks come from uses a second
                      (m.per && m.per->var == "double damage hits recently") ||
@@ -1037,6 +1083,26 @@ SkillDpsResult calculateFiring(const BuildState& build) {
                                                   (1.0 - std::pow(1.0 - first.critChance, hits * secs)) * 100.0,
                                                   first.critChance * 100.0, hits));
     return second;
+}
+
+// Restoration Skills on an event Medium: cast no more often than its events (mediumEvents), and never without any.
+static void restorationEvents(SkillDpsResult& r, const BuildState& build) {
+    std::erase_if(r.defences.restorationSkills, [&](Defences::RestorationSkill& s) {
+        if (s.on != RestorationTrigger::On::Ready) return false;
+        const std::optional<double> events = mediumEvents(s.medium, r, build);
+        if (!events) return false;
+        r.mediumEventRates[s.medium] = *events;
+        if (*events <= 0.0 || 1.0 / *events > s.cooldown) r.mediumEventsShort = true;   // Full DPS pools every part's events
+        if (*events > 0.0) s.cooldown = std::max(s.cooldown, 1.0 / *events);
+        return *events <= 0.0;
+    });
+}
+
+SkillDpsResult calculateFiring(const BuildState& build) {
+    SkillDpsResult r = firingPasses(build);
+    chargeStartRates(r, build);   // DefenceStates.cpp
+    restorationEvents(r, build);
+    return r;
 }
 
 // Every DPS figure and rate times share (the time spent firing).
@@ -1231,12 +1297,22 @@ void blendShares(SkillDpsResult& r, const std::vector<std::pair<double, SkillDps
 
 static SkillDpsResult mainSkillDpsOnce(const BuildState& build);
 
+// The Brave's Dirge: "+30% additional damage for 2s upon entering Low Life" (owner, 2026-12-25: by the Life cycle). The share of the
+// time (0-1) within those seconds, from the Life swing; Config can set it.
+static constexpr const char* kLowLifeEntries = "entered low life uptime";
+static void lowLifeWindow(LifeLoad& load, const ModDB& db, const EvalContext& ctx) {
+    for (const Mod& m : db.mods())
+        if (m.per && m.per->var == kLowLifeEntries && !m.group.empty()) load.lowWindow = std::max(load.lowWindow, std::stod(m.group));
+    if (db.flag("NonFullLifeIsLow", ctx)) load.lowBelow = 95.0;
+}
+
 // Seething Silhouette's Life (owner, 2026-11-09, rulings 9, 15-17): Life swings under self-damage and Life costs, and
 // Regain gives it back (LifeSwing.cpp). Run when something takes Life (self-damage, "Consumes X% of current Life") or a
 // line reads it (Hysteria's Rage, "per 1% Missing Life", "per X Life consumed recently", a Life consumed threshold).
 static bool swingsLife(const ModDB& db) {
     auto readsLife = [](const std::string& var) {
-        return var == "missing life" || var == "life lost" || var == "life consumed recently" || var == "life points consumed recently";
+        return var == "missing life" || var == "life lost" || var == "life consumed recently" || var == "life points consumed recently" ||
+               var == kLowLifeEntries;
     };
     return std::ranges::any_of(db.mods(), [&](const Mod& m) {
         return m.stat == "SelfDamageCurrentLife" || m.stat == "RagePerDamageTaken" || m.stat == "RagePerLifeConsumed" ||
@@ -1275,6 +1351,7 @@ static LifeLoad berserkLifeLoad(const BuildState& build, const SkillDpsResult& p
     load.perCastShare = pass.lifeConsumedPerCast;
     load.perSecondShare = pass.lifeConsumedPerSecond;
     load.regains = hits || db.flag("PassiveLifeRegain", ctx);
+    lowLifeWindow(load, db, ctx);
     numbedRestore(load, db, ctx, pass, hits ? casts * std::max(1.0, pass.hitsPerCast) : 0.0);
     return load;
 }
@@ -1381,6 +1458,23 @@ struct ComboShares {
     double you = 1.0, spirit = 1.0;
 };
 } // namespace
+// Ancestral Hate: "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
+// for the share of the time the Spirit is out. ASSUMED: each of its casts is one use.
+// Its casts cost your Life too (owner's recordings, 2026-11-09), at their rate over the whole fight.
+TOB_NOINLINE static void spiritToll(Defences& d, const ModDB& db, const EvalContext& ctx, TagMask tags, const SkillDpsResult& spirit, double share) {
+    const double casts = spirit.castsPerSecond;
+    if (casts * share > 0.0)
+        for (const auto& [of, amount] : {std::pair{Defences::Loss::Of::Flat, spirit.lifeCostPerCast}, {Defences::Loss::Of::Current, spirit.lifeConsumedPerCast}})
+            if (amount > 0.0) d.losses.push_back({Defences::Loss::Pool::Life, of, amount, "Spirit", 0.0, 1.0 / (casts * share)});
+    if (!(tags & bit(SkillTag::Attack))) return;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "TakenPerSpiritUse" || !db.applies(m, ctx)) continue;
+        const auto bar = m.group.find('|');
+        const double percent = std::min(std::stod(m.group.substr(bar + 1)), m.value * casts * std::stod(m.group.substr(0, bar)));
+        scaleHitsTaken(d, 1.0 + percent / 100.0 * share);
+    }
+}
+
 TOB_NOINLINE static ComboShares sharedCombo(const SkillDpsResult::ComboPlan& you, const SkillDpsResult::ComboPlan& spirit) {
     auto usable = [](const SkillDpsResult::ComboPlan& p) {
         return !p.stages.empty() && !p.order.empty() && !p.chains.empty() && !p.countMultiplier.empty();
@@ -1519,8 +1613,29 @@ SkillDpsResult calculateMainSkillDps(const BuildState& build) {
     return r;
 }
 
+// Without a Berserk cycle: the Life swings under every loss and restore of Life the finished defences hold (your costs, your lines,
+// Regain, Regeneration), then the calculation runs again with the share of the time after a fall into Low Life. ASSUMED: one more
+// pass is enough (the damage does not change how often you lose Life); Tonics are not played.
+static SkillDpsResult withLowLifeEntries(const BuildState& build) {
+    SkillDpsResult r = mainSkillDpsOnce(build);
+    const bool reads = std::ranges::any_of(build.mods.mods(), [](const Mod& m) { return m.per && m.per->var == kLowLifeEntries; });
+    if (!reads || build.config.var(kLowLifeEntries)) return r;
+    const EvalContext character{0, 0, &build.config, "", nullptr};
+    LifeLoad load;
+    load.rates = &r.defences;
+    load.regains = !(build.main.tags & bit(SkillTag::Minion)) || build.mods.flag("PassiveLifeRegain", character);
+    lowLifeWindow(load, build.mods, character);
+    const double share = lifeSwing(r.defences, load).enteredShare;
+    if (share <= 0.0) return r;
+    BuildState on = build;
+    on.config.vars[kLowLifeEntries] = share;
+    r = mainSkillDpsOnce(on);
+    r.breakdown.add("Buffs", std::format("Entering Low Life: within its {:g} s {:.0f}% of the time", load.lowWindow, share * 100.0));
+    return r;
+}
+
 static SkillDpsResult mainSkillDpsCycled(const BuildState& build) {
-    if (!build.berserkCycle) return commandTimeline(build, mainSkillDpsOnce(build));
+    if (!build.berserkCycle) return commandTimeline(build, withLowLifeEntries(build));
     CycleLife life;
     SkillDpsResult r = berserkCycle(build, life);
     if (!life.known) return r;   // no line reads the Life swing
@@ -1558,6 +1673,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
             const LifeSwing& part = berserk ? life.berserk : life.building;
             for (const char* var : {"missing life", "life lost"})
                 if (!build.config.var(var)) s.config.vars[var] = part.missingPercent;
+            s.config.vars[kLowLifeEntries] = build.config.varOr(kLowLifeEntries, part.enteredShare);
             const LifeSwing& other = berserk ? life.building : life.berserk;
             const double seconds = berserk ? life.duration : life.buildUp, otherSeconds = berserk ? life.buildUp : life.duration;
             if (!build.config.var("life consumed recently") && life.maxLife > 0.0)
@@ -1592,7 +1708,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     bool ranged = rangedRage > 0.0 && (build.main.tags & bit(SkillTag::Ranged));   // the skill the Rage comes from
     auto rageFrom = [&](const BuildState& s, const SkillDpsResult& res) {
         // Starfall Wasteland: "Generates 15 Rage when using a Ranged Skill".
-        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond;
+        if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond * res.usedShare;
         if (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack))) return 0.0;
         double perUse = db.sum(ModType::Base, {"RagePerMeleeUse"}, character);
         if (s.main.tags & bit(SkillTag::Channeled))
@@ -1771,6 +1887,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
             if (swinging) {
                 for (const char* var : {"missing life", "life lost"})
                     if (!build.config.var(var)) s.config.vars[var] = life.missingPercent;
+                s.config.vars[kLowLifeEntries] = build.config.varOr(kLowLifeEntries, life.enteredShare);
                 if (!build.config.var("life consumed recently") && defences.maxLife > 0.0)
                     s.config.vars["life consumed recently"] =
                         recentAcrossCycle(life.consumedPerSecond, always ? 0.0 : seconds, other.consumedPerSecond, always ? 0.0 : otherSeconds) /
@@ -1802,6 +1919,11 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     SkillDpsResult r = uptime >= 1.0 ? playerBerserk
                        : uptime <= 0.0 ? buildingPass
                                        : mixResults({{uptime, 1.0, &playerBerserk}, {1.0 - uptime, 1.0, &buildingPass}});
+    for (Defences::Loss& l : r.defences.losses)   // your own uses over the build-up and Berserk
+        if (l.need == "Cast" || l.need == "Use") {
+            const double uses = r.castsPerSecond * (l.need == "Use" ? r.usedShare : 1.0);
+            l.every = uses > 0.0 ? 1.0 / uses : 0.0;
+        }
     if (burst) {
         r.burstCooldown = inBerserk.burstCooldown;
         r.burstCritCooldown = inBerserk.burstCritCooldown;
@@ -1817,6 +1939,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     }
     if (spirit) {
         r.seethingSpiritDps = uptime * spirit->dps;
+        spiritToll(r.defences, db, berserkCtx, build.seethingSpirit->main.tags, *spirit, uptime * spiritShare);
         auto shown = std::make_shared<SkillDpsResult>(*spirit);
         scaleDps(*shown, uptime);
         // Its own group on its Sheet (owner, ruling 14): the skill it casts and its rates.
@@ -1940,6 +2063,19 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build);
 // consumes them all, x(1 + Combo Finisher Amplification x points). Twin Blaze's Fire Snake recasts the Finisher (a
 // repeat, as Soaring's) and Barrage's extra beams hit the dummy in full, the Snake's recast firing them too (owner).
 // ASSUMED: each stage hits the dummy once (Starter 2's refractions and Serpent Bind's spread need other enemies).
+// Serpent Bind (tlidb hover, "+30% additional damage taken from this skill for 2s"), from Starter 1: on every stage that lands
+// within its 2 s. ASSUMED: Starter 1's own hit has the last combo's, and each stage lands as its cast ends.
+static std::vector<double> serpentBind(const std::vector<double>& times, double cycle) {
+    constexpr double kTaken = 1.30, kSeconds = 2.0;
+    std::vector<double> out(times.size(), 1.0);
+    double since = 0.0;   // s from Starter 1's hit to this stage's
+    for (std::size_t i = 0; i < times.size(); ++i) {
+        since += i > 0 ? times[i] : 0.0;
+        if ((i == 0 ? cycle : since) <= kSeconds + 1e-9) out[i] = kTaken;
+    }
+    return out;
+}
+
 static bool isSpellCombo(const BuildState& build) {
     const MainSkill& s = build.main;
     if (!(s.tags & bit(SkillTag::Combo)) || !(s.tags & bit(SkillTag::Spell)) || !s.attackComponents.empty()) return false;
@@ -2033,6 +2169,10 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     if (burstingFinisher) {
         bursts = finisherBursts(*burstingFinisher, total, times[finisherAt], starters);
         factors[finisherAt] *= bursts.multiplier;
+    }
+    if (build.mods.flag("SerpentBind", ctx)) {
+        const std::vector<double> bound = serpentBind(times, bursts.cycle);
+        for (std::size_t i = 0; i < factors.size(); ++i) factors[i] *= bound[i];
     }
     std::vector<MixPart> parts;
     for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({times[i] / bursts.cycle, factors[i], &results[i]});

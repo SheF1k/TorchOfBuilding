@@ -834,7 +834,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             if (m.type == ModType::Additional) durationMore *= 1.0 + db.effectiveValue(m, ctx) / 100.0;
             else durationInc += db.effectiveValue(m, ctx) / 100.0;
         }
-        durationInc *= durationMore;
+        durationInc *= durationMore * db.more({"EnemyDotDuration"}, ctx);   // a Netherrealm map's Rare monsters
         // Hammer of Ash: Quickfire: the Embers' explosions (the uses with a Demolisher Charge) leave a burning Terra for 3 s
         // (owner, 2026-12-23), on which Ignite takes effect faster (tlidb's Chinese card). ASSUMED: its damage comes that much
         // quicker over that much less time, and one Terra counts.
@@ -916,7 +916,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             v *= lo + (hi - lo) * rollShare(ctx);
         }
         // Damage over time that lasts a while after each cast (Melting Strike's 1 s): up that share of the time.
-        if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration);
+        if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration * db.more({"EnemyDotDuration"}, ctx));
         // Flame Focus: Blast: a Critical Strike's damage over time is additionally increased by 40% of Critical Strike Damage.
         // ASSUMED: all of it (150% base gives +60%), each strike's crit for its own second.
         if (const double share = base("SkillDotFromCrit") / 100.0; share > 0.0) {
@@ -996,6 +996,11 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
     // each Reap dealt" lengthen every reap by how many there were.
     std::vector<std::pair<const Mod*, double>> sources;   // source, reaps a second
     std::vector<ReapStream> streams;                       // their timing, for Blur gained on Reaping
+    // "When Reaping, +10% chance to Reap 2 times" (Sage's Ingredient): 1.1 reaps each time on average; Elixir Skill
+    // Effect scales the chance (owner, 2026-12-25). ASSUMED: the chances
+    // of two Elixirs add up, the second reap is as big as the first and counts as a recent one, and gains no Blur of its own.
+    const double reapsEach = 1.0 + std::clamp(base("ReapTwiceChance") / 100.0, 0.0, 1.0);
+    if (reapsEach > 1.0) r.breakdown.add("Reaping", std::format("{:.1f}% chance to Reap 2 times", (reapsEach - 1.0) * 100.0));
     for (const Mod& m : db.mods()) {
         if (m.stat != "ReapSource" || !db.applies(m, ctx)) continue;
         const std::string trigger = m.group.substr(0, m.group.find('|'));
@@ -1039,7 +1044,7 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                               .value_or(spendsChannel ? r.castsPerSecond / channelRounds : 0.0);
         const double rate = std::max(std::min(triggerRate, cooldownRate), burstRate);
         if (!std::isfinite(rate) || rate <= 0.0) continue;
-        sources.emplace_back(&m, rate);
+        sources.emplace_back(&m, rate * reapsEach);
         streams.push_back(rate == burstRate ? burst : ReapStream{rate});
     }
     // Reaps of the last 4 s, from every source (issue #11: Fire Swordsman's "+4% Reaping Duration for each recent

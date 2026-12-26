@@ -1,4 +1,6 @@
 #include "FollowerEditor.h"
+#include "Keywords.h"
+#include "Lang.h"
 #include "ModDps.h"
 #include "CheckColour.h"
 #include "HoverStyle.h"
@@ -100,10 +102,15 @@ bool reachesPlayer(const QString& line) {
     if (l.contains("allies") || l.contains("ally") || you.match(l).hasMatch()) return true;
     // A debuff on enemies, an Infiltration the follower inflicts (Blazing Meteor), or a buff it gives ("Spell Aggression
     // applied by the Follower").
+    if (l.startsWith("gains a type of elemental resonance")) return false;   // the follower's own (resonatesFully)
     if (l.contains("infiltration") && l.contains("inflict")) return true;
     if (l.contains("applied by the follower")) return true;
     // The follower's own reaps (Reaping Agony) deal damage to the dummy (owner, 2026-12-05, issue #11).
     if (l.startsWith("reaps ") && l.contains("damage over time")) return true;
+    // Armor cuts on "the target", and what a buff you have gains: Glacial Trajectory, Spell Overflow, more Stealth.
+    if (l.contains("synergy shift") || l.contains("armor to the target") || l.contains("projectile amplification gains") || l.contains("max mystic spread") ||
+        l.contains("max stealth stacks"))
+        return true;
     // "taken by the target" (Pain Amplification, owner 2026-12-05) is a debuff on the enemy too.
     return (l.contains("enem") || l.contains("the target")) && (l.contains("taken") || l.contains("inflict") || l.contains("take "));
 }
@@ -248,6 +255,12 @@ QString stackedDebuff(const QString& line, double cooldown) {
     static const QRegularExpression debuff(
         R"(^Inflicts (\d+) stacks? of debuff on enemies[^:]*: \+(\d+(?:\.\d+)?)% additional damage taken\. Lasts (\d+(?:\.\d+)?) ?s\. Stacks up to (\d+) times?\.?$)",
         QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression deflection(R"(^Allies gain (\d+) stack\(s\) of Deflection when you cast this skill$)", QRegularExpression::CaseInsensitiveOption);
+    if (const auto d = deflection.match(line.trimmed()); d.hasMatch() && cooldown > 0.0)   // Emergency Evasion: "you" is the follower
+        return QString("Gains %1 stack(s) of Deflection every %2 s").arg(d.captured(1), QString::number(cooldown, 'g', 6));
+    // Raging Warcry's debuff goes to the next 5 Attack hits of each cast, so the engine needs the time between casts.
+    if (cooldown > 0.0 && line.trimmed().endsWith("Loses 1 stack of debuff when hit by an attack"))
+        return QString("%1 every %2 s").arg(line.trimmed(), QString::number(cooldown, 'g', 6));
     const auto m = debuff.match(line.trimmed());
     if (!m.hasMatch()) return line;
     const double perCast = m.captured(1).toDouble(), value = m.captured(2).toDouble(), lasts = m.captured(3).toDouble();
@@ -274,6 +287,22 @@ std::vector<FollowerEditor::Candidate> mergeSameLines(const std::vector<Follower
 
 } // namespace
 
+// Origin Split Firebolt's Elemental Infiltration needs all three Resonances: an Ignite, a Lightning Critical Strike and Cold
+// Infiltration. It counts only when the follower's own skills have them all (owner, 2026-12-26). ASSUMED: any Lightning skill
+// of its crits often enough.
+static bool resonatesFully(const std::vector<FollowerEditor::Candidate>& lines, const nlohmann::json& skills) {
+    static const QRegularExpression ignites(R"(\+100% Ignite Chance|(?<!when )\binflicts? (?:\d+ stack\(s\) of )?Ignite\b)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression chills(R"(\binflicts Cold Infiltration\b)", QRegularExpression::CaseInsensitiveOption);
+    bool ignite = false, cold = false, lightning = false;
+    for (const FollowerEditor::Candidate& c : lines) {
+        ignite = ignite || ignites.match(c.text).hasMatch();
+        cold = cold || chills.match(c.text).hasMatch();
+        const nlohmann::json* own = card(skills, c.source.section(" / ", 0, 0).toStdString());
+        lightning = lightning || (own && hasTag(*own, "Lightning"));
+    }
+    return ignite && cold && lightning;
+}
+
 std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann::json& f, const nlohmann::json& followers,
                                                                   const nlohmann::json& skills) {
     std::vector<Candidate> out;
@@ -290,7 +319,13 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         if (!c) continue;
         const QString skill = qs(s.value("name", ""));
         const std::size_t first = out.size();
-        for (const QString& l : skillLines(*c)) out.push_back({skill, l, reachesPlayer(l)});
+        // Under "Casts this skill to grant allies a defensive effect:" the lines up to "Lasts 4s" are yours too (Frost Shield, Life Tonic).
+        bool forAllies = false;
+        for (const QString& l : skillLines(*c)) {
+            if (l.startsWith("Lasts ")) forAllies = false;
+            out.push_back({skill, l, forAllies || reachesPlayer(l)});
+            if (l.endsWith(":") && l.contains("allies")) forAllies = true;
+        }
         nlohmann::json mods = s.value("supports", nlohmann::json::array());
         const bool hasTempered = !s.value("tempered", "").empty();
         if (hasTempered) mods.push_back(s.value("tempered", ""));
@@ -311,16 +346,25 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         const double cooldown = cooldownSeconds(*c, modLines);
         for (std::size_t i = first; i < out.size(); ++i) {
             if (const QString held = stackedDebuff(out[i].text, cooldown); held != out[i].text)
-                out[i] = {out[i].source, held, reachesPlayer(held)};
+                out[i] = {out[i].source, held, reachesPlayer(held) || reachesPlayer(out[i].text)};
+            if (out[i].text.startsWith("Gains ") && out[i].text.contains(" of Deflection every ")) continue;   // its uses are in the rate
+            if (out[i].text.contains("Loses 1 stack of debuff when hit by an attack every ")) continue;   // the same
+            if (out[i].text.contains("Synergy Shift")) continue;   // its stacks outlast the skill's cooldown (synergyShift)
+            // ASSUMED: Adaptive Armor's bonuses always hold; unlike Potent Resistance, its text does not say "while this skill lasts".
+            if (out[i].text.startsWith("For each ") && out[i].text.contains(" Skill, grants ")) continue;
+            if (out[i].text.contains("if you are at Low Life. Interval")) continue;   // Life Tonic's heal, at once
             out[i].uptime = uptime;
             if (uptime < 1.0) out[i].duration = timing.duration, out[i].cooldown = timing.cooldown;
         }
     }
+    if (const bool full = resonatesFully(out, skills); !full)
+        for (Candidate& c : out)
+            if (c.text.contains("inflicts Elemental Infiltration")) c.preset = false;
     // A buff "for N s when this skill launches a Steep Strike" is up while one came in the last N s:
     // 1 - (1 - chance)^(uses in N s), each use its own chance.
     const auto bySkill = linesBySkill(out);
     const auto rates = useRates(bySkill, skills);
-    static const QRegularExpression onSteep(R"(for (\d+(?:\.\d+)?) ?s when this skill launches a Steep Strike$)",
+    static const QRegularExpression onSteep(R"(for (\d+(?:\.\d+)?) ?s when (?:this skill launches a Steep Strike|a Steep Strike from this skill hits an enemy)$)",
                                             QRegularExpression::CaseInsensitiveOption);
     for (Candidate& cand : out) {
         const auto m = onSteep.match(cand.text);
@@ -332,6 +376,31 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
         cand.duration = cand.cooldown = 0.0;   // by chance: averaged, not on a cycle
     }
     return out;
+}
+
+// Origin Black Hole's Synergy Shift comes from the follower's damage (owner, 2026-12-26): each stack lowers the Resistance of
+// the element that put it on, so the stacks are shared out by element, by how often each of its skills is used. ASSUMED: a
+// use counts the same whatever its hits; Physical damage puts on none. Empty when the follower deals no element.
+static QString synergyShift(const std::vector<FollowerEditor::Candidate>& lines, const nlohmann::json& skills) {
+    static const QRegularExpression deals(R"(\d+-\d+ (?:Attack|Spell|Hit|Persistent)? ?(Fire|Cold|Lightning|Erosion) Damage)",
+                                          QRegularExpression::CaseInsensitiveOption);
+    const auto bySkill = linesBySkill(lines);
+    const auto rates = useRates(bySkill, skills);
+    std::map<QString, double> uses;
+    double all = 0.0;
+    for (const auto& [skill, own] : bySkill) {
+        if (!rates.contains(skill)) continue;
+        for (const QString& l : own)
+            if (const auto m = deals.match(l); m.hasMatch()) {
+                uses[m.captured(1)] += rates.at(skill);
+                all += rates.at(skill);
+                break;
+            }
+    }
+    QStringList shares;
+    for (const auto& [element, rate] : uses)
+        if (all > 0.0 && rate > 0.0) shares << QString("%1% %2").arg(QString::number(rate / all * 100.0, 'g', 6), element);
+    return shares.isEmpty() ? QString() : "Synergy Shift from the follower's damage: " + shares.join(", ");
 }
 
 FollowerEditor::SlashCounts FollowerEditor::slashCounts(const nlohmann::json& f, const nlohmann::json& followers,
@@ -355,9 +424,9 @@ FollowerEditor::SlashCounts FollowerEditor::slashCounts(const nlohmann::json& f,
 // Amplification stacks. Each with the sources that give it.
 FollowerEditor::Effects FollowerEditor::effects(const nlohmann::json& f, const nlohmann::json& followers,
                                                 const nlohmann::json& skills) {
-    Effects out;
+    Effects out;   // not "when inflicting Wilt", which asks for the ailment
     static const QRegularExpression chance("\\+100% (Ignite|Trauma|Wilt) Chance", QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression inflicts("\\binflict(?:s|ing)? (?:\\d+ stack\\(s\\) of )?(Ignite|Trauma|Wilt|Numbed|Frostbite|Freeze)\\b",
+    static const QRegularExpression inflicts("(?<!when )\\binflict(?:s|ing)? (?:\\d+ stack\\(s\\) of )?(Ignite|Trauma|Wilt|Numbed|Frostbite|Freeze)\\b",
                                              QRegularExpression::CaseInsensitiveOption);
     for (const Candidate& c : candidates(f, followers, skills)) {
         for (const QRegularExpression* re : {&chance, &inflicts}) {
@@ -409,10 +478,14 @@ void FollowerEditor::writeLines(nlohmann::json& build, const nlohmann::json& fol
     nlohmann::json lines = nlohmann::json::array();
     const auto choices = f.value("line_choices", nlohmann::json::object());
     std::vector<Candidate> chosen;
-    for (const Candidate& c : candidates(f, followers, skills)) {
+    const std::vector<Candidate> every = candidates(f, followers, skills);
+    for (const Candidate& c : every) {
         const std::string key = (c.source + "|" + c.text).toStdString();
         if (choices.contains(key) ? choices[key].get<bool>() : c.preset) chosen.push_back(c);
     }
+    for (Candidate& c : chosen)
+        if (c.text.contains("gains Synergy Shift", Qt::CaseInsensitive))
+            if (const QString shift = synergyShift(every, skills); !shift.isEmpty()) c.text = shift;
     for (const Candidate& c : mergeSameLines(chosen)) {
         // A follower's reap is its own, not the player's: written "Follower reaps ..." for the engine.
         const std::string text = c.text.startsWith("Reaps ") ? "Follower reaps " + c.text.mid(6).toStdString() : c.text.toStdString();
@@ -440,10 +513,10 @@ QStringList FollowerEditor::problems(const nlohmann::json& build, const nlohmann
         const nlohmann::json* c = card(skills, s.value("name", ""));
         const auto tags = c ? c->value("tags", nlohmann::json::array()) : nlohmann::json::array();
         if (std::find(tags.begin(), tags.end(), type) == tags.end())
-            out << QString("%1 is not a %2 skill").arg(qs(s.value("name", "")), qs(type));
+            out << tr("%1 is not a %2 skill").arg(lang::skill(qs(s.value("name", ""))), lang::skill(qs(type)));
     }
     if (count > letter->value("slots", 0))
-        out << QString("%1 skills equipped, the letter has %2 Active Skill Slot(s)").arg(count).arg(letter->value("slots", 0));
+        out << tr("%1 skills equipped, the letter has %2 Active Skill Slot(s)").arg(count).arg(letter->value("slots", 0));
     return out;
 }
 
@@ -461,15 +534,58 @@ QString tileRarity(const std::string& r) {
     return r == "Magic" ? "magic" : r == "Rare" ? "rare" : r == "Legendary" ? "legendary" : r == "ULT" ? "vorax" : "base";
 }
 
-QString rarityName(const std::string& r) { return r == "ULT" ? QString("Ultimate") : qs(r); }
+QString rarityName(const std::string& r) { return r == "ULT" ? FollowerEditor::tr("Ultimate") : FollowerEditor::tr(r.c_str()); }
 
 // A named (ULT) letter's follower by its title, the others by type: "Witch Rat Follower".
 QString letterName(const nlohmann::json& l) {
-    return l.value("rarity", "") == "ULT" ? qs(l.value("title", "")) : qs(l.value("type", "")) + " Follower";
+    return lang::name(l.value("rarity", "") == "ULT" ? qs(l.value("title", "")) : qs(l.value("type", "")) + " Follower");
 }
 
 QString slotsText(int count) {
-    return count == 0 ? QString("no Skill Slot") : QString("%1 Skill Slot%2").arg(count).arg(count == 1 ? "" : "s");
+    return count == 0 ? FollowerEditor::tr("no Skill Slot") : count == 1 ? FollowerEditor::tr("1 Skill Slot") : FollowerEditor::tr("%1 Skill Slots").arg(count);
+}
+
+// --- In the running language: the build, the candidates' keys and the pools keep the English names and lines. ---
+
+// The words looked up by what the data holds: rarities, the Tartarus categories that are no tag, ailments.
+[[maybe_unused]] constexpr const char* kShownWords[] = {
+    QT_TRANSLATE_NOOP("FollowerEditor", "Normal"),    QT_TRANSLATE_NOOP("FollowerEditor", "Magic"),  QT_TRANSLATE_NOOP("FollowerEditor", "Rare"),
+    QT_TRANSLATE_NOOP("FollowerEditor", "Legendary"), QT_TRANSLATE_NOOP("FollowerEditor", "All"),    QT_TRANSLATE_NOOP("FollowerEditor", "Origin"),
+    QT_TRANSLATE_NOOP("FollowerEditor", "Ignite"),    QT_TRANSLATE_NOOP("FollowerEditor", "Trauma"), QT_TRANSLATE_NOOP("FollowerEditor", "Wilt"),
+    QT_TRANSLATE_NOOP("FollowerEditor", "Numbed"),    QT_TRANSLATE_NOOP("FollowerEditor", "Frostbite"), QT_TRANSLATE_NOOP("FollowerEditor", "Freeze")};
+QString wordShown(const QString& word) { return FollowerEditor::tr(word.toUtf8().constData()); }
+
+QString categoryShown(const QString& category) { return category == "All" || category == "Origin" ? wordShown(category) : lang::skill(category); }
+
+QStringList linesShown(QStringList lines) {
+    for (QString& l : lines) l = lang::text(l);
+    return lines;
+}
+
+// A candidate's line; three of them are the app's own words (stackedDebuff).
+QString candidateShown(const QString& line) {
+    static const QRegularExpression deflection(R"(^Gains (\d+) stack\(s\) of Deflection every (\S+) s$)"), taken(R"(^Enemies take \+(\S+)% additional damage$)");
+    if (const auto m = deflection.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Deflection every %2 s").arg(m.captured(1), m.captured(2));
+    if (const auto m = taken.match(line); m.hasMatch()) return FollowerEditor::tr("Enemies take +%1% additional damage").arg(m.captured(1));
+    static const QRegularExpression timed(R"(^(.*Loses 1 stack of debuff when hit by an attack) every (\S+) s$)", QRegularExpression::DotMatchesEverythingOption);
+    if (const auto m = timed.match(line); m.hasMatch()) return FollowerEditor::tr("%1 (every %2 s)").arg(lang::text(m.captured(1)), m.captured(2));
+    return lang::text(line);
+}
+
+// "Tartarus: Black Hole III / Blind (tempered)", or the letter's title.
+QString sourceShown(QString source) {
+    static const QString kTempered = " (tempered)";
+    const bool tempered = source.endsWith(kTempered);
+    if (tempered) source.chop(kTempered.size());
+    const qsizetype slash = source.indexOf(" / ");
+    if (slash < 0) return isTartarus(source.toStdString()) ? lang::skill(source) : lang::name(source);
+    const QString both = lang::skill(source.left(slash)) + " / " + lang::name(source.mid(slash + 3));
+    return tempered ? FollowerEditor::tr("%1 (tempered)").arg(both) : both;
+}
+
+QString sourcesShown(QStringList sources) {
+    for (QString& s : sources) s = sourceShown(s);
+    return sources.join(", ").toHtmlEscaped();
 }
 
 // The Tartarus panel's categories: the game's first, then any other tag the skills have (not the follower types).
@@ -517,13 +633,20 @@ void styleTartarus(QFrame* panel, QListWidget* categories, QPushButton* remove) 
 }
 
 QLabel* styled(const QString& text, const QString& style, double scale = 1.0) {
-    auto* l = new QLabel(text);
+    auto* l = new keywords::Label(text);
     l->setStyleSheet(style);
     if (scale != 1.0) {
         QFont f = l->font();
         f.setPointSizeF(f.pointSizeF() * scale);
         l->setFont(f);
     }
+    return l;
+}
+
+// A follower's or skill's name: no word of it is a keyword.
+QLabel* named(const QString& text, const QString& style, double scale) {
+    QLabel* l = styled(text, style, scale);
+    static_cast<keywords::Label*>(l)->setName();
     return l;
 }
 
@@ -560,15 +683,15 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     panel->setFixedWidth(540);
     auto* panelLayout = new QVBoxLayout(panel);
     auto* titleRow = new QHBoxLayout;
-    panelTitle_ = styled({}, "color: #ece5dc;", 1.3);
+    panelTitle_ = named({}, "color: #ece5dc;", 1.3);
     titleRow->addWidget(panelTitle_, 1);
-    auto* fromGame = new QPushButton("Import from Game...");
-    fromGame->setToolTip("Equip a Tartarus skill you price-checked in game while the app is open, with its supports");
+    auto* fromGame = new QPushButton(tr("Import from game..."));
+    fromGame->setToolTip(tr("Equip a Tartarus skill you price-checked in game while the app is open, with its supports"));
     connect(fromGame, &QPushButton::clicked, this, &FollowerEditor::importFromGame);
     titleRow->addWidget(fromGame);
     auto* close = new QPushButton(QString::fromUtf8("✕"));
     close->setFixedSize(30, 30);
-    close->setToolTip("Close");
+    close->setToolTip(tr("Close"));
     connect(close, &QPushButton::clicked, this, [this] { openSlot(-1); });
     titleRow->addWidget(close);
     panelLayout->addLayout(titleRow);
@@ -576,7 +699,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     auto* gridColumn = new QVBoxLayout(gridArea_);
     gridColumn->setContentsMargins(0, 0, 0, 0);
     tartarusSearch_ = new QLineEdit;
-    tartarusSearch_->setPlaceholderText("Search Tartarus skills by name, tag or affix");
+    tartarusSearch_->setPlaceholderText(tr("Search Tartarus skills by name, tag or affix"));
     tartarusSearch_->setClearButtonEnabled(true);
     connect(tartarusSearch_, &QLineEdit::textChanged, this, [this] {
         if (!updating_) refreshPanel();
@@ -586,11 +709,15 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     gridColumn->addLayout(gridRow, 1);
     categories_ = new QListWidget;
     categories_->setFixedWidth(116);
-    categories_->addItems(tartarusCategories(skills_));
+    for (const QString& category : tartarusCategories(skills_)) {
+        categories_->addItem(categoryShown(category));
+        categories_->item(categories_->count() - 1)->setData(Qt::UserRole, category);
+    }
+    if (!lang::english()) categories_->setFixedWidth(std::max(116, categories_->sizeHintForColumn(0) + 44));   // the words, their padding, the scroll bar
     categories_->setCurrentRow(0);
-    connect(categories_, &QListWidget::currentTextChanged, this, [this](const QString& text) {
-        if (updating_ || text.isEmpty()) return;
-        category_ = text;
+    connect(categories_, &QListWidget::currentItemChanged, this, [this](const QListWidgetItem* item) {
+        if (updating_ || !item) return;
+        category_ = item->data(Qt::UserRole).toString();
         refreshPanel();
     });
     gridRow->addWidget(categories_);
@@ -606,9 +733,9 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     gridScroll->setMinimumHeight(290);
     gridRow->addWidget(gridScroll, 1);
     panelLayout->addWidget(gridArea_, 1);
-    panelNote_ = styled(QString::fromUtf8("⚠ Max 1 Origin Tartarus Skill"), "color: #ddd;");
+    panelNote_ = styled(QString::fromUtf8("⚠ ") + tr("Max 1 Origin Tartarus Skill"), "color: #ddd;");
     panelLayout->addWidget(panelNote_);
-    remove_ = new QPushButton("Remove");
+    remove_ = new QPushButton(tr("Remove"));
     styleTartarus(panel, categories_, remove_);
     connect(remove_, &QPushButton::clicked, this, [this] { QTimer::singleShot(0, this, [this] { equip({}); }); });
     auto* removeRow = new QHBoxLayout;
@@ -641,7 +768,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     modScroll->setMinimumHeight(220);
     panelLayout->addWidget(modScroll, 1);
     auto* stackRow = new QHBoxLayout;
-    stacksLabel_ = styled("Projectile Amplification stacks", "color: #ddd;");
+    stacksLabel_ = styled(tr("Projectile Amplification stacks"), "color: #ddd;");
     stacks_ = new QSpinBox;
     stacks_->setRange(0, 200);
     stackRow->addWidget(stacksLabel_);
@@ -667,13 +794,13 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     // The follower's page.
     auto* info = new QVBoxLayout;
     // Change Follower above the name, big enough to find (owner, 2026-10-31).
-    auto* change = new QPushButton("Change Follower");
+    auto* change = new QPushButton(tr("Change Follower"));
     stylePrimaryButton(change);
     connect(change, &QPushButton::clicked, this, &FollowerEditor::changeFollower);
     auto* fromGameRow = new QHBoxLayout;
     fromGameRow->addWidget(change);
-    auto* followerFromGame = new QPushButton("Import from Game...");
-    followerFromGame->setToolTip("A follower (or Tartarus skill) you price-checked in game while the app is open");
+    auto* followerFromGame = new QPushButton(tr("Import from game..."));
+    followerFromGame->setToolTip(tr("A follower (or Tartarus skill) you price-checked in game while the app is open"));
     connect(followerFromGame, &QPushButton::clicked, this, &FollowerEditor::importFromGame);
     fromGameRow->addWidget(followerFromGame);
     fromGameRow->addStretch();
@@ -684,8 +811,8 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     plate->setObjectName("plate");
     auto* plateLayout = new QVBoxLayout(plate);
     plateLayout->setSpacing(0);
-    plateLayout->addWidget(styled("Follower", "color: #cfc6b8; background: transparent;", 1.4));
-    name_ = styled({}, {}, 1.6);
+    plateLayout->addWidget(styled(tr("Follower"), "color: #cfc6b8; background: transparent;", 1.4));
+    name_ = named({}, {}, 1.6);
     plateLayout->addWidget(name_);
     info->addWidget(plate);
     // Rarity and type; no level, which changes nothing here (owner, 2026-10-31).
@@ -708,12 +835,12 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
         connect(hex_[k], &HexButton::clicked, this, [this, k] { openSlot(slot_ == k ? -1 : k); });
     }
     auto* initialColumn = new QVBoxLayout;
-    initialHead_ = styled("Initial Skill", headStyle, 1.1);
+    initialHead_ = styled(tr("Initial Skill"), headStyle, 1.1);
     initialColumn->addWidget(initialHead_, 0, Qt::AlignLeft);
     initialColumn->addWidget(hex_[0], 0, Qt::AlignLeft);
     skillRow->addLayout(initialColumn);
     auto* slotColumn = new QVBoxLayout;
-    slotHead_ = styled("Skill Slot", headStyle, 1.1);
+    slotHead_ = styled(tr("Skill Slot"), headStyle, 1.1);
     slotColumn->addWidget(slotHead_, 0, Qt::AlignLeft);
     auto* slotHexes = new QHBoxLayout;
     slotHexes->setSpacing(16);
@@ -744,16 +871,17 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
     card_ = cardFrame;
     cardFrame->setObjectName("followerCard");
     roundHoverCard(cardFrame);
+    keywords::holdable(cardFrame);
     cardFrame->setFixedWidth(360);
     new QVBoxLayout(cardFrame);
     cardFrame->hide();
 
     // Affixes that reach you, in their own window.
     reachDialog_ = new QDialog(this);
-    reachDialog_->setWindowTitle("Affixes that reach you");
+    reachDialog_->setWindowTitle(tr("Affixes that reach you"));
     reachDialog_->resize(760, 640);
     auto* reach = new QVBoxLayout(reachDialog_);
-    reach->addWidget(new QLabel("<b>Affixes that reach you</b> (ticked: mentions allies or debuffs enemies)"));
+    reach->addWidget(new QLabel(tr("<b>Affixes that reach you</b> (ticked: mentions allies or debuffs enemies)")));
     lines_ = new QListWidget;
     lines_->setWordWrap(true);
     reach->addWidget(lines_, 2);
@@ -762,7 +890,7 @@ FollowerEditor::FollowerEditor(const nlohmann::json& followers, const nlohmann::
         follower()["line_choices"][item->data(Qt::UserRole).toString().toStdString()] = item->checkState() == Qt::Checked;
         apply();
     });
-    reach->addWidget(new QLabel("Extra affixes on you, one per row, as shown in game"));
+    reach->addWidget(new QLabel(tr("Extra affixes on you, one per row, as shown in game")));
     custom_ = new QPlainTextEdit;
     reach->addWidget(custom_, 1);
     connect(custom_, &QPlainTextEdit::textChanged, this, [this] {
@@ -818,9 +946,9 @@ void FollowerEditor::refresh() {
     const int slotCount = letter ? letter->value("slots", 0) : 0;
 
     const QPixmap face = letter ? followerImage(type) : QPixmap();
-    if (face.isNull()) portrait_->setText(letter ? qs(type) : QString("No follower"));
+    if (face.isNull()) portrait_->setText(letter ? lang::skill(qs(type)) : tr("No follower"));
     else portrait_->setPixmap(face.scaled(portrait_->size() - QSize(20, 20), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    name_->setText(letter ? letterName(*letter) : QString("No follower"));
+    name_->setText(letter ? letterName(*letter) : tr("No follower"));
     // The page in the follower's rarity colour (owner, 2026-10-31), as its tile: Normal grey, Magic teal, Rare purple,
     // Legendary gold, Ultimate red. Gold without a follower.
     struct Theme {
@@ -841,12 +969,12 @@ void FollowerEditor::refresh() {
                                      "radius:0.75, fx:0.5, fy:0.45, stop:0 rgba(%2, 200), stop:1 %3); }")
                                  .arg(theme.accent, theme.glow, theme.top));
     name_->setStyleSheet(QString("color: %1; background: transparent;").arg(theme.name));
-    info_->setText(letter ? QString("%1  |  %2").arg(rarityName(letter->value("rarity", "")), qs(type))
-                          : QString("Custom affixes only: see Affixes that reach you"));
+    info_->setText(letter ? QString("%1  |  %2").arg(rarityName(letter->value("rarity", "")), lang::skill(qs(type)))
+                          : tr("Custom affixes only: see Affixes that reach you"));
     QStringList letterText;
     if (letter)
         for (const auto& l : (*letter)["lines"]) letterText << qs(l.get<std::string>());
-    letterLines_->setText(letterText.join("\n"));
+    letterLines_->setText(linesShown(letterText).join("\n"));
     letterLines_->setVisible(!letterText.isEmpty());
     initialHead_->setVisible(letter != nullptr);
     slotHead_->setVisible(letter && slotCount > 0);
@@ -855,6 +983,7 @@ void FollowerEditor::refresh() {
         hex_[k]->setVisible(open);
         const std::string name = skillAt(k).value("name", "");
         hex_[k]->setSkill(qs(name), hexColour(name), followerSkillImage(name));
+        if (!name.empty()) hex_[k]->setShown(lang::skill(qs(name)));
         hex_[k]->setChecked(k == slot_);
     }
 
@@ -863,8 +992,8 @@ void FollowerEditor::refresh() {
     int ticked = 0, total = 0;
     for (const Candidate& c : candidates(f, followers_, skills_)) {
         const QString key = c.source + "|" + c.text;
-        const QString up = c.uptime < 1.0 ? QString("   (up %1% of the time)").arg(std::round(c.uptime * 1000.0) / 10.0) : QString();
-        auto* item = new QListWidgetItem(QString("%1   [%2]%3").arg(c.text, c.source, up));
+        const QString up = c.uptime < 1.0 ? "   " + tr("(up %1% of the time)").arg(std::round(c.uptime * 1000.0) / 10.0) : QString();
+        auto* item = new QListWidgetItem(QString("%1   [%2]%3").arg(candidateShown(c.text), sourceShown(c.source), up));
         item->setData(Qt::UserRole, key);
         item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
         const bool on = choices.contains(key.toStdString()) ? choices[key.toStdString()].get<bool>() : c.preset;
@@ -876,44 +1005,48 @@ void FollowerEditor::refresh() {
     QStringList custom;
     for (const auto& l : f.value("custom_lines", nlohmann::json::array())) custom << qs(l.get<std::string>());
     if (custom_->toPlainText() != custom.join('\n')) custom_->setPlainText(custom.join('\n'));
-    reachButton_->setText(QString("Affixes that reach you (%1 of %2 ticked%3)...")
+    reachButton_->setText(tr("Affixes that reach you (%1 of %2 ticked%3)...")
                               .arg(ticked)
                               .arg(total)
-                              .arg(custom.isEmpty() ? QString() : QString(", %1 extra").arg(custom.size())));
+                              .arg(custom.isEmpty() ? QString() : tr(", %1 extra").arg(custom.size())));
     QStringList shown;
     if (letter) {
         const Effects e = effects(f, followers_, skills_);
         for (auto it = e.ailments.begin(); it != e.ailments.end(); ++it)
-            shown << QString("<b>%1</b>: %2").arg(it.key(), it.value().join(", ").toHtmlEscaped());
+            shown << QString("<b>%1</b>: %2").arg(wordShown(it.key()), sourcesShown(it.value()));
         if (e.amplificationStacks > 0)
-            shown << QString("<b>Projectile Amplification</b>: %1 stacks: %2")
+            shown << tr("<b>Projectile Amplification</b>: %1 stacks: %2")
                          .arg(e.amplificationStacks)
-                         .arg(e.amplificationSources.join(", ").toHtmlEscaped());
+                         .arg(sourcesShown(e.amplificationSources));
     } else {
         // An older build file's follower: what it was saved with.
-        for (const auto& a : f.value("ailments", nlohmann::json::array())) shown << "<b>" + qs(a.get<std::string>()) + "</b>: as saved";
+        for (const auto& a : f.value("ailments", nlohmann::json::array())) shown << tr("<b>%1</b>: as saved").arg(wordShown(qs(a.get<std::string>())));
         if (f.contains("projectile_amplification_stacks"))
-            shown << QString("<b>Projectile Amplification</b>: %1 stacks, as saved").arg(f.value("projectile_amplification_stacks", 0));
+            shown << tr("<b>Projectile Amplification</b>: %1 stacks, as saved").arg(f.value("projectile_amplification_stacks", 0));
     }
-    effects_->setText("<b>On enemies and allies</b><br>" + (shown.isEmpty() ? QString("No ailments or Projectile Amplification.")
+    effects_->setText("<b>" + tr("On enemies and allies") + "</b><br>" + (shown.isEmpty() ? tr("No ailments or Projectile Amplification.")
                                                                             : shown.join("<br>")));
     refreshPanel();
     updating_ = wasUpdating;
 }
 
+// Whether a skill is one of this follower's type.
+bool FollowerEditor::ofType(const nlohmann::json& c) const {
+    const nlohmann::json* letter = build_ ? letterOf((*build_)["follower"], followers_) : nullptr;
+    return letter && hasTag(c, letter->value("type", "").c_str());
+}
+
 // Why the open slot cannot take this skill: another type's, already equipped, or a second Origin Tartarus skill.
 QString FollowerEditor::whyNot(int slot, const nlohmann::json& c) const {
     const nlohmann::json* letter = build_ ? letterOf((*build_)["follower"], followers_) : nullptr;
-    if (!letter) return "No follower";
-    const std::string type = letter->value("type", "");
-    const auto tags = c.value("tags", nlohmann::json::array());
-    if (std::find(tags.begin(), tags.end(), type) == tags.end()) return QString("Not a %1 skill").arg(qs(type));
+    if (!letter) return tr("No follower");
+    if (!ofType(c)) return tr("Not a %1 skill").arg(lang::skill(qs(letter->value("type", ""))));
     const std::string name = c.value("name", "");
     for (int k = 0; k < kSkills; ++k)
-        if (k != slot && skillAt(k).value("name", "") == name) return "Already equipped";
+        if (k != slot && skillAt(k).value("name", "") == name) return tr("Already equipped");
     if (isOrigin(name))
         for (int k = 1; k < kSkills; ++k)
-            if (k != slot && isOrigin(skillAt(k).value("name", ""))) return "Max 1 Origin Tartarus Skill";
+            if (k != slot && isOrigin(skillAt(k).value("name", ""))) return tr("Max 1 Origin Tartarus Skill");
     return {};
 }
 
@@ -932,14 +1065,18 @@ std::vector<FollowerEditor::Choice> FollowerEditor::tartarusChoices() const {
             QStringList text = skillLines(c);
             text << qs(name);
             for (const auto& t : tags) text << qs(t.get<std::string>());
-            if (!text.join(' ').contains(needle, Qt::CaseInsensitive)) continue;
+            QString all = text.join(' ');
+            if (!lang::english()) {   // either language finds it
+                all += ' ' + lang::skill(qs(name)) + ' ' + linesShown(skillLines(c)).join(' ');
+                for (const auto& t : tags) all += ' ' + lang::skill(qs(t.get<std::string>()));
+            }
+            if (!all.contains(needle, Qt::CaseInsensitive)) continue;
         }
-        out.push_back({qs(name), whyNot(slot_, c)});
+        out.push_back({qs(name), whyNot(slot_, c), ofType(c)});
     }
     // The ones this follower can take first, Origin Tartarus skills leading, as the game's grid.
     std::stable_sort(out.begin(), out.end(), [](const Choice& a, const Choice& b) {
-        const bool ua = !a.why.startsWith("Not a"), ub = !b.why.startsWith("Not a");
-        if (ua != ub) return ua;
+        if (a.fits != b.fits) return a.fits;
         const bool oa = a.name.startsWith("Origin"), ob = b.name.startsWith("Origin");
         if (oa != ob) return oa;
         return a.name < b.name;
@@ -958,7 +1095,7 @@ void FollowerEditor::refreshPanel() {
     const nlohmann::json entry = skillAt(slot_);
     const std::string name = entry.value("name", "");
     const nlohmann::json* c = card(skills_, name);
-    panelTitle_->setText(slot_ == 0 ? QString("Initial Skill: %1").arg(qs(name)) : QString("Tartarus"));
+    panelTitle_->setText(slot_ == 0 ? tr("Initial Skill: %1").arg(lang::skill(qs(name))) : tr("Tartarus"));
     gridArea_->setVisible(slot_ > 0);
     panelNote_->setVisible(slot_ > 0);
     remove_->setVisible(slot_ > 0 && !name.empty());
@@ -966,13 +1103,14 @@ void FollowerEditor::refreshPanel() {
     // The skills as hexes. The Initial Skill stays (owner): its panel shows only its supports.
     clearLayout(grid_);
     if (slot_ > 0) {
-        if (QList<QListWidgetItem*> found = categories_->findItems(category_, Qt::MatchExactly); !found.isEmpty())
-            categories_->setCurrentItem(found.first());
+        for (int k = 0; k < categories_->count(); ++k)
+            if (categories_->item(k)->data(Qt::UserRole) == category_) categories_->setCurrentRow(k);
         int i = 0;
         for (const Choice& choice : tartarusChoices()) {
             const std::string skill = choice.name.toStdString();
             auto* hex = new HexButton(60, false);
             hex->setSkill(choice.name, hexColour(skill), followerSkillImage(skill));
+            hex->setShown(lang::skill(choice.name));
             hex->setFixedSize(hex->sizeHint());
             hex->setCheckable(true);
             hex->setChecked(skill == name);
@@ -1001,8 +1139,8 @@ void FollowerEditor::refreshPanel() {
     // The slot's supports (drops, T1) and, for a Skill Slot, its tempered mod (T0; owner's screenshots).
     const int supportCount = c ? supportSlots(*c) : 0;
     std::vector<std::pair<QString, int>> tabs;
-    for (int s = 0; s < supportCount; ++s) tabs.emplace_back(QString("Support %1").arg(s + 1), s);
-    if (c && slot_ > 0) tabs.emplace_back("Tempered", 2);
+    for (int s = 0; s < supportCount; ++s) tabs.emplace_back(tr("Support %1").arg(s + 1), s);
+    if (c && slot_ > 0) tabs.emplace_back(tr("Tempered"), 2);
     bool same = modTabs_->count() == static_cast<int>(tabs.size());
     for (int i = 0; same && i < modTabs_->count(); ++i) same = modTabs_->tabText(i).startsWith(tabs[i].first);   // after it, its mod's DPS
     if (!same) {
@@ -1036,15 +1174,15 @@ void FollowerEditor::refreshPanel() {
             connect(row, &PickRow::clicked, this, [this, pick] { QTimer::singleShot(0, this, pick); });
             modRows_->insertWidget(modRows_->count() - 1, row);
         };
-        addRow(which == 2 ? "(not tempered)" : "(no support)", {}, {}, true, {}, current.empty(), {},
+        addRow(which == 2 ? tr("(Not tempered)") : tr("(No support)"), {}, {}, true, {}, current.empty(), {},
                [this, which] { pickMod(which, {}); });
         for (const auto& m : pool(followers_, name, which == 2 ? "temper" : "drop")) {
             const std::string mod = m.value("name", "");
-            QStringList text = {qs(mod)};
-            for (const auto& l : m["lines"]) text << qs(l.get<std::string>());
+            QStringList text = {lang::name(qs(mod))};
+            for (const auto& l : m["lines"]) text << lang::text(qs(l.get<std::string>()));
             const bool taken = which < 2 && mod == other && mod != current;
             addRow(text.join("\n"), which == 2 ? "T0" : "T1", tierColor(which == 2 ? 0 : 1), !taken,
-                   taken ? QString("Already on this skill") : QString(), mod == current, mod,
+                   taken ? tr("Already on this skill") : QString(), mod == current, mod,
                    [this, which, mod] { pickMod(which, qs(mod)); });
         }
     }
@@ -1225,7 +1363,7 @@ void FollowerEditor::chooseFollower(int letterIndex, const QString& initialSkill
 // Change Follower: the followers as tiles (type filter and search), then the chosen one's Initial Skill from its pool.
 QDialog* FollowerEditor::changeFollowerDialog() {
     auto* dialog = new QDialog(this);
-    dialog->setWindowTitle("Change Follower");
+    dialog->setWindowTitle(tr("Change Follower"));
     dialog->resize(980, 760);
     const nlohmann::json* current = build_ ? letterOf(follower(), followers_) : nullptr;
     int chosen = -1;
@@ -1236,9 +1374,10 @@ QDialog* FollowerEditor::changeFollowerDialog() {
     auto* layout = new QVBoxLayout(dialog);
     auto* filters = new QHBoxLayout;
     auto* type = new QComboBox;
-    type->addItems({"All types", "Lone Wolf", "Mammoth", "Witch Rat", "Lion Queen"});
+    type->addItem(tr("All types"));
+    for (const char* t : {"Lone Wolf", "Mammoth", "Witch Rat", "Lion Queen"}) type->addItem(lang::skill(t), QString(t));
     auto* search = new QLineEdit;
-    search->setPlaceholderText("Search followers");
+    search->setPlaceholderText(tr("Search followers"));
     search->setClearButtonEnabled(true);
     filters->addWidget(type);
     filters->addWidget(search, 1);
@@ -1262,7 +1401,7 @@ QDialog* FollowerEditor::changeFollowerDialog() {
     rowScroll->setWidget(rowHolder);
     layout->addWidget(rowScroll, 2);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    auto* none = buttons->addButton("No follower (custom affixes)", QDialogButtonBox::ResetRole);
+    auto* none = buttons->addButton(tr("No follower (custom affixes)"), QDialogButtonBox::ResetRole);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
@@ -1280,16 +1419,16 @@ QDialog* FollowerEditor::changeFollowerDialog() {
         for (std::size_t i = 0; i < followers_["letters"].size(); ++i) {
             const auto& l = followers_["letters"][i];
             const QString name = letterName(l), rarity = rarityName(l.value("rarity", ""));
-            if (type->currentIndex() > 0 && qs(l.value("type", "")) != type->currentText()) continue;
+            if (type->currentIndex() > 0 && qs(l.value("type", "")) != type->currentData().toString()) continue;
             const QString needle = search->text().trimmed();
-            if (!needle.isEmpty() && !(name + " " + rarity + " " + qs(l.value("type", ""))).contains(needle, Qt::CaseInsensitive)) continue;
+            if (!needle.isEmpty() && !QStringList{name, rarity, lang::skill(qs(l.value("type", ""))), qs(l.value("title", "")), qs(l.value("rarity", "")), qs(l.value("type", ""))}.join(' ').contains(needle, Qt::CaseInsensitive)) continue;
             auto* tile = new ItemTile;
             tile->setItem(static_cast<long long>(i) + 1, tileRarity(l.value("rarity", "")), followerImage(l.value("type", "")), name);
             tile->setDraggable(false);
             tile->setSelected(static_cast<int>(i) == letter);
             if (&l == current) tile->setCorner("E");
             QStringList tip = {name, QString("%1, %2").arg(rarity, slotsText(l.value("slots", 0)))};
-            for (const auto& a : l["lines"]) tip << qs(a.get<std::string>());
+            for (const auto& a : l["lines"]) tip << lang::text(qs(a.get<std::string>()));
             tile->setToolTip(tip.join("\n"));
             const int index = static_cast<int>(i);
             connect(tile, &ItemTile::clicked, dialog, [dialog, index, rebuild] {
@@ -1306,14 +1445,14 @@ QDialog* FollowerEditor::changeFollowerDialog() {
         grid->setTiles(tiles);
         clearLayout(rows, 1);
         const nlohmann::json* l = letter >= 0 ? &followers_["letters"][letter] : nullptr;
-        initialHead->setText(l ? QString("<b>Initial Skill</b> of %1 (%2, %3): it stays once chosen")
+        initialHead->setText(l ? tr("<b>Initial Skill</b> of %1 (%2, %3): it stays once chosen")
                                      .arg(letterName(*l), rarityName(l->value("rarity", "")), slotsText(l->value("slots", 0)))
-                               : QString("<b>Initial Skill</b>: choose a follower first"));
+                               : tr("<b>Initial Skill</b>: choose a follower first"));
         if (l)
             for (const auto& s : (*l)["skills"]) {
                 const QString skill = qs(s.get<std::string>());
-                QStringList text = {skill};
-                if (const nlohmann::json* c = card(skills_, s.get<std::string>())) text << skillLines(*c);
+                QStringList text = {lang::skill(skill)};
+                if (const nlohmann::json* c = card(skills_, s.get<std::string>())) text << linesShown(skillLines(*c));
                 auto* row = new PickRow;
                 row->setContent(text.join("\n"), {}, {}, true, {});
                 row->setSelected(skill == innate);
@@ -1368,14 +1507,14 @@ QString FollowerEditor::importSkill(const nlohmann::json& entry) {
                 apply();
                 return {};
             }
-        return QString("%1 is not a follower the app knows").arg(qs(entry.value("name", "")));
+        return tr("%1 is not a follower the app knows").arg(lang::name(qs(entry.value("name", ""))));
     }
-    if (!build_ || slot_ < 0) return "Open a skill slot first";
+    if (!build_ || slot_ < 0) return tr("Open a skill slot first");
     const std::string name = entry.value("name", "");
     if (slot_ == 0) {
-        if (skillAt(0).value("name", "") != name) return QString("The Initial Skill is %1, not %2").arg(qs(skillAt(0).value("name", "")), qs(name));
+        if (skillAt(0).value("name", "") != name) return tr("The Initial Skill is %1, not %2").arg(lang::skill(qs(skillAt(0).value("name", ""))), lang::skill(qs(name)));
     } else if (const nlohmann::json* c = card(skills_, name); !c) {
-        return QString("%1 is not a Tartarus skill the app knows").arg(qs(name));
+        return tr("%1 is not a Tartarus skill the app knows").arg(lang::skill(qs(name)));
     } else if (const QString why = whyNot(slot_, *c); !why.isEmpty()) {
         return why;
     }
@@ -1392,10 +1531,10 @@ QString FollowerEditor::importSkill(const nlohmann::json& entry) {
 void FollowerEditor::fillTile(ItemTile* tile, long long id, const nlohmann::json& entry) const {
     const std::string name = entry.value("name", "");
     if (const nlohmann::json* letter = letterOf(entry, followers_)) {
-        tile->setItem(id, "legendary", followerImage(letter->value("type", "")), qs(name));
+        tile->setItem(id, "legendary", followerImage(letter->value("type", "")), lang::name(qs(name)));
         return;
     }
-    tile->setItem(id, isOrigin(name) ? "legendary" : "crafted", followerSkillImage(name), qs(name));
+    tile->setItem(id, isOrigin(name) ? "legendary" : "crafted", followerSkillImage(name), lang::skill(qs(name)));
 }
 
 void FollowerEditor::showSkillCardFor(const nlohmann::json& entry, const QStringList& checks, const QRect& anchor) {
@@ -1406,17 +1545,17 @@ void FollowerEditor::showSkillCardFor(const nlohmann::json& entry, const QString
     if (!card_->isVisible()) return;
     if (follower) {
         const nlohmann::json letter = entry["letter"];
-        auto* head = styled(QString("%1 (%2), Initial Skill:").arg(qs(letter.value("title", "")), qs(letter.value("rarity", ""))),
+        auto* head = named(tr("%1 (%2), Initial Skill:").arg(lang::name(qs(letter.value("title", ""))), rarityName(letter.value("rarity", ""))),
                             "color: #f0a050; background: transparent;", 1.1);
         static_cast<QVBoxLayout*>(card_->layout())->insertWidget(0, head);
     }
     for (const QString& c : checks) {
-        auto* label = styled(QString("<span style='color:%1;'>Check: %2</span>").arg(checkcolour::name(), c.toHtmlEscaped()), "background: transparent;");
+        auto* label = styled(QString("<span style='color:%1;'>%2</span>").arg(checkcolour::name(), tr("Check: %1").arg(c.toHtmlEscaped())), "background: transparent;");
         label->setTextFormat(Qt::RichText);
         label->setWordWrap(true);
         card_->layout()->addWidget(label);
     }
-    card_->adjustSize();
+    fitHoverCard(card_);
 }
 
 // A Tartarus skill's card as the game's (owner's screenshots, 2026-10-31): its name (red for an Origin Tartarus skill),
@@ -1439,7 +1578,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
                              .arg(origin ? "#a8403a" : "#a87038", origin ? "#5e2420" : "#5e3a1e"));
     auto* v = static_cast<QVBoxLayout*>(layout);
     auto* head = new QHBoxLayout;
-    auto* title = styled(qs(name), QString("color: %1; background: transparent;").arg(origin ? "#ff6a5a" : "#f0a050"), 1.3);
+    auto* title = named(lang::skill(qs(name)), QString("color: %1; background: transparent;").arg(origin ? "#ff6a5a" : "#f0a050"), 1.3);
     title->setWordWrap(true);
     head->addWidget(title, 1);
     auto* icon = new QLabel;
@@ -1450,7 +1589,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
     v->addLayout(head);
     QStringList chips;
     for (const auto& t : c->value("tags", nlohmann::json::array()))
-        chips << QString("<span style='background:#3c3836; color:#d8d2c8;'>&nbsp;%1&nbsp;</span>").arg(qs(t.get<std::string>()).toHtmlEscaped());
+        chips << QString("<span style='background:#3c3836; color:#d8d2c8;'>&nbsp;%1&nbsp;</span>").arg(lang::skill(qs(t.get<std::string>())).toHtmlEscaped().replace(" ", "&nbsp;"));
     auto* tags = styled(chips.join(" "), "background: transparent;");
     tags->setTextFormat(Qt::RichText);
     tags->setWordWrap(true);
@@ -1458,10 +1597,10 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
     QStringList stats;
     const nlohmann::json statList = c->value("stats", nlohmann::json::object());
     for (const auto& [key, value] : statList.items())
-        stats << QString("%1 %2").arg(qs(key), value.is_string() ? qs(value.get<std::string>()) : qs(value.dump()));
+        stats << QString("%1 %2").arg(lang::skill(qs(key)), lang::skill(value.is_string() ? qs(value.get<std::string>()) : qs(value.dump())));
     if (!stats.isEmpty()) v->addWidget(styled(stats.join("\n"), "color: #d8d2c8; background: transparent;"));
     const std::string tempered = entry.value("tempered", "");
-    if (!tempered.empty()) v->addWidget(styled("<u>Tempered</u>", "color: #b48cf0; background: transparent;"));
+    if (!tempered.empty()) v->addWidget(styled("<u>" + tr("Tempered") + "</u>", "color: #b48cf0; background: transparent;"));
     auto addMod = [&](const std::string& mod, bool isTempered) {
         if (mod.empty()) return;
         auto* row = new QHBoxLayout;
@@ -1469,9 +1608,9 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
         box->setPixmap(tierBox(isTempered ? "T0" : "T1", tierColor(isTempered ? 0 : 1)));
         box->setStyleSheet("background: transparent;");
         row->addWidget(box, 0, Qt::AlignTop);
-        QStringList text = {QString("<u>%1</u>").arg(qs(mod).toHtmlEscaped())};
+        QStringList text = {QString("<u>%1</u>").arg(lang::name(qs(mod)).toHtmlEscaped())};
         if (const nlohmann::json* m = poolMod(followers_, name, mod, isTempered ? "temper" : "drop"))
-            for (const auto& l : (*m)["lines"]) text << QString("<span style='color:#a39a8c;'>%1</span>").arg(qs(l.get<std::string>()).toHtmlEscaped());
+            for (const auto& l : (*m)["lines"]) text << QString("<span style='color:#a39a8c;'>%1</span>").arg(keywords::html(lang::text(qs(l.get<std::string>()))));
         auto* label = styled(text.join("<br>"), "color: #6fd0e8; background: transparent;");
         label->setTextFormat(Qt::RichText);
         label->setWordWrap(true);
@@ -1481,16 +1620,16 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
     for (const auto& s : entry.value("supports", nlohmann::json::array()))
         if (s.is_string()) addMod(s.get<std::string>(), false);
     addMod(tempered, true);
-    v->addWidget(styled("Skill Details", "color: #d8d2c8; background: #3a3633; padding: 3px;"));
-    auto* details = styled(skillLines(*c).join("\n"), "color: #ece5dc; background: transparent;");
+    v->addWidget(styled(tr("Skill Details"), "color: #d8d2c8; background: #3a3633; padding: 3px;"));
+    auto* details = styled(linesShown(skillLines(*c)).join("\n"), "color: #ece5dc; background: transparent;");
     details->setWordWrap(true);
     v->addWidget(details);
     if (const std::string r = c->value("restriction", ""); !r.empty()) {
-        auto* restriction = styled(qs(r), "color: #a39a8c; background: transparent;");
+        auto* restriction = styled(lang::text(qs(r)), "color: #a39a8c; background: transparent;");
         restriction->setWordWrap(true);
         v->addWidget(restriction);
     }
-    card_->adjustSize();
+    fitHoverCard(card_);
     // Beside the hex, kept on its screen.
     QPoint at = anchor.topRight() + QPoint(10, 0);
     if (const QScreen* screen = QGuiApplication::screenAt(anchor.center())) {
@@ -1498,7 +1637,7 @@ void FollowerEditor::showCard(const std::string& name, const nlohmann::json& ent
         if (at.x() + card_->width() > area.right()) at.setX(anchor.left() - card_->width() - 10);
         at.setY(std::clamp(at.y(), area.top(), std::max(area.top(), area.bottom() - card_->height())));
     }
-    card_->move(at);
+    card_->move(keywords::place(card_, at, card_->size()));
     card_->show();
     card_->raise();
 }

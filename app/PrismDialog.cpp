@@ -1,4 +1,6 @@
 #include "PrismDialog.h"
+#include "Keywords.h"
+#include "Lang.h"
 #include "ModDps.h"
 #include "Searchable.h"
 #include "Theme.h"
@@ -54,53 +56,54 @@ QStringList splitLines(const QString& resolved) {
 
 PrismDialog::PrismDialog(const nlohmann::json& prisms, const nlohmann::json& prism, QWidget* parent)
     : QDialog(parent), prisms_(prisms), old_(prism.is_object() ? prism : nlohmann::json::object()) {
-    setWindowTitle(old_.empty() ? "Craft an Ethereal Prism" : "Ethereal Prism affixes");
+    setWindowTitle(old_.empty() ? tr("Craft an Ethereal Prism") : tr("Ethereal Prism affixes"));
     resize(820, 560);
     auto* layout = new QVBoxLayout(this);
     auto* form = new QFormLayout;
 
     rarity_ = new QComboBox;
-    rarity_->addItem("Rare (purple): slots 1 and 2", "rare");
-    rarity_->addItem("Legendary: slots 1, 2 and 3", "legendary");
-    form->addRow("Rarity", rarity_);
+    rarity_->addItem(tr("Rare (purple): slots 1 and 2"), "rare");
+    rarity_->addItem(tr("Legendary: slots 1, 2 and 3"), "legendary");
+    form->addRow(tr("Rarity"), rarity_);
 
     base_ = new QComboBox;
     makeSearchable(base_);
     const auto& bases = prisms_["base"];
     baseRoll_ = new RollEditor;
-    form->addRow("Base affix", base_);
+    form->addRow(tr("Base affix"), base_);
     form->addRow("", baseRoll_);
 
     area_ = new QComboBox;
-    area_->addItem("(none)", QString());
-    for (const auto& a : prisms_["area"]) area_->addItem(qs(a.get<std::string>()) + " (columns x rows)", qs(a.get<std::string>()));
+    area_->addItem(tr("(None)"), QString());
+    for (const auto& a : prisms_["area"]) area_->addItem(tr("%1 (columns x rows)").arg(qs(a.get<std::string>())), qs(a.get<std::string>()));
     auto* areaRow = new QHBoxLayout;
     areaRow->addWidget(area_, 1);
     areaDps_ = new ModDpsLabel;
     areaRow->addWidget(areaDps_);
-    form->addRow("Slot 1: area", areaRow);
+    form->addRow(tr("Slot 1: area"), areaRow);
     areaDps_->clearValue();
 
     slot2_ = new QComboBox;
     makeSearchable(slot2_);
-    slot2_->addItem("(none)", QString());
-    for (const auto& s : prisms_["slot2"]) slot2_->addItem(shortLabel(qs(s.get<std::string>())), qs(s.get<std::string>()));
+    slot2_->addItem(tr("(None)"), QString());
+    for (const auto& s : prisms_["slot2"]) slot2_->addItem(shortLabel(prismLine(qs(s.get<std::string>()))), qs(s.get<std::string>()));
     slot2Roll_ = new RollEditor;
-    form->addRow("Slot 2: effect in the area", slot2_);
+    form->addRow(tr("Slot 2: effect in the area"), slot2_);
     form->addRow("", slot2Roll_);
 
     slot3_ = new QComboBox;
     makeSearchable(slot3_);
     slot3Roll_ = new RollEditor;
-    form->addRow("Slot 3: legendary effect", slot3_);
+    form->addRow(tr("Slot 3: legendary effect"), slot3_);
     form->addRow("", slot3Roll_);
 
     extra_ = new QPlainTextEdit;
     extra_->setMaximumHeight(70);
-    form->addRow("Other affixes (uncrafted prisms)", extra_);
+    form->addRow(tr("Other affixes (uncrafted prisms)"), extra_);
     // Rows keep their own height (wrapped roll texts would share out a tall window's spare height as gaps).
     for (QWidget* roll : {static_cast<QWidget*>(baseRoll_), static_cast<QWidget*>(slot2Roll_), static_cast<QWidget*>(slot3Roll_)})
         roll->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    for (RollEditor* roll : {baseRoll_, slot2Roll_, slot3Roll_}) roll->showInLanguage();
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     layout->addLayout(form);
     layout->addStretch(1);
@@ -147,14 +150,17 @@ void PrismDialog::fillBases() {
     const bool legendary = rarity_->currentData().toString() == "legendary";
     const QSignalBlocker block(base_);
     base_->clear();
-    base_->addItem("(none / not crafted)", -1);
+    base_->addItem(tr("(None / not crafted)"), -1);
     const auto& bases = prisms_["base"];
     for (std::size_t i = 0; i < bases.size(); ++i) {
         const std::string kind = bases[i].value("kind", "");
         if (legendary && kind == "addition") continue;
-        QString label = kind == "replacement" ? "Replace core talent with " + qs(bases[i].value("core", ""))
-                        : kind == "addition" ? "Add to core talent: " + qs(bases[i]["lines"].dump()).remove(QRegularExpression("[\\[\\]\"]"))
-                                             : qs(bases[i].value("text", ""));
+        QStringList added;
+        if (kind == "addition")
+            for (const auto& l : bases[i]["lines"]) added << lang::line(qs(l.get<std::string>()));
+        QString label = kind == "replacement" ? tr("Replace core talent with %1").arg(lang::name(qs(bases[i].value("core", ""))))
+                        : kind == "addition" ? tr("Add to core talent: %1").arg(added.join(","))
+                                             : prismLine(qs(bases[i].value("text", "")));
         base_->addItem(shortLabel(label), static_cast<int>(i));
     }
     base_->setCurrentIndex(std::max(0, base_->findData(keep)));
@@ -168,11 +174,11 @@ void PrismDialog::fillSlot3() {
     const std::string core = b >= 0 && prisms_["base"][b].value("kind", "") == "replacement" ? prisms_["base"][b].value("core", "") : "";
     const QSignalBlocker block(slot3_);
     slot3_->clear();
-    slot3_->addItem("(none)", QString());
+    slot3_->addItem(tr("(None)"), QString());
     for (const auto& s : prisms_["slot3"]) {
         const std::string text = s.value("text", "");
         if (s.value("kind", "") == "mutation" && (core.empty() || text.find("[" + core + "]") == std::string::npos)) continue;
-        slot3_->addItem(shortLabel(qs(text)), qs(text));
+        slot3_->addItem(shortLabel(prismLine(qs(text))), qs(text));
     }
     slot3_->setCurrentIndex(std::max(0, slot3_->findData(keep)));
 }
@@ -261,12 +267,15 @@ nlohmann::json PrismDialog::prismOf(const Choice& c) const {
         }
     }
     // Named as in game: after the core talent a replacement brings, "Phantasmagoria" for the one that amplifies its
-    // Random Affixes (tlidb's Ethereal_Prism_Phantasmagoria), else plain "Ethereal Prism".
+    // Random Affixes (tlidb's Ethereal_Prism_Phantasmagoria), "Haze" for the ones that add to the core talent, else
+    // plain "Ethereal Prism".
     p["name"] = old_.value("name", "Ethereal Prism");
     if (b >= 0 && prisms_["base"][b].value("kind", "") == "replacement")
         p["name"] = "Ethereal Prism: " + prisms_["base"][b].value("core", "");
     else if (b >= 0 && prisms_["base"][b].value("kind", "") == "amplify")
         p["name"] = "Ethereal Prism: Phantasmagoria";
+    else if (b >= 0 && prisms_["base"][b].value("kind", "") == "addition")
+        p["name"] = "Ethereal Prism: Haze";
     else if (old_.value("name", "").rfind("Ethereal Prism: ", 0) == 0 && old_.value("base_text", "") != p.value("base_text", ""))
         p["name"] = "Ethereal Prism";
     return p;
@@ -337,7 +346,7 @@ ModDpsPass PrismDialog::modDpsPass() {
         Choice c = now;
         c.base = b;
         c.baseText = baseLines(b);
-        c.baseValues.clear();
+        c.baseValues = RollEditor::defaults(c.baseText);
         const std::string core = b >= 0 && prisms_["base"][b].value("kind", "") == "replacement" ? prisms_["base"][b].value("core", "") : "";
         for (const auto& s : prisms_["slot3"])
             if (s.value("kind", "") == "mutation" && qs(s.value("text", "")) == c.slot3 &&
@@ -363,7 +372,7 @@ ModDpsPass PrismDialog::modDpsPass() {
         const auto with = [&](const QString& text) {
             Choice c = now;
             (second ? c.slot2 : c.slot3) = text;
-            (second ? c.slot2Values : c.slot3Values).clear();
+            (second ? c.slot2Values : c.slot3Values) = RollEditor::defaults(text);
             return c;
         };
         if (!(second ? now.slot2 : now.slot3).isEmpty()) own(id, with({}), roll, rollOf(roll));
@@ -377,37 +386,64 @@ ModDpsValue PrismDialog::shownDps(const QString& id) const { return modDps_ ? mo
 // --- Prism inventory -----------------------------------------------------------------------------
 
 QString prismName(const nlohmann::json& prism) {
-    // A Phantasmagoria saved before it had its name: its base is "+75% to the effects of Random Affixes on this Prism".
+    // A Phantasmagoria or a Haze saved before it had its name goes by its base: "+75% to the effects of Random Affixes on
+    // this Prism", "Adds an additional effect to the Core Talent on the ...".
     const std::string name = prism.value("name", "Ethereal Prism");
-    if (name == "Ethereal Prism" && prism.value("base_text", "").find("to the effects of Random Affixes on this Prism") != std::string::npos)
-        return "Ethereal Prism: Phantasmagoria";
+    if (name == "Ethereal Prism") {
+        const std::string base = prism.value("base_text", "");
+        if (base.find("to the effects of Random Affixes on this Prism") != std::string::npos) return "Ethereal Prism: Phantasmagoria";
+        if (base.starts_with("Adds an additional effect to the Core Talent")) return "Ethereal Prism: Haze";
+    }
     return qs(name);
+}
+
+QString prismShown(const nlohmann::json& prism) {
+    const QString name = prismName(prism);
+    return name == "Ethereal Prism" ? PrismDialog::tr("Ethereal Prism") : lang::name(name);
+}
+
+QString prismLine(const QString& english) {
+    if (lang::english()) return english;
+    // A mutation as the prism names it, "... Talent Panel: [Effortless Command] +1000 Max Energy": the game text has the parts.
+    static const QRegularExpression named(R"(^(.*: )\[([^\]]+)\]\s*(.*)$)");
+    QStringList out;
+    for (const QString& part : english.split(" | ")) {
+        QString shown = lang::text(part);
+        if (const auto m = named.match(part); shown == part && m.hasMatch())
+            if (QString lead = lang::line(m.captured(1) + "1"); lead.endsWith('1') && !lead.startsWith(m.captured(1)))
+                shown = lead.chopped(1) + "[" + lang::name(m.captured(2)) + "] " + lang::line(m.captured(3));
+        out << shown;
+    }
+    const QString whole = lang::text(english);   // two parts that are one line together
+    return whole.count(" | ") < out.size() - 1 ? whole : out.join(" | ");
 }
 
 QStringList prismSummary(const nlohmann::json& prism) {
     QStringList out;
-    out << QString("%1 prism").arg(prism.value("rarity", "legendary") == "rare" ? "Rare" : "Legendary");
-    out << "Effect Area: " + (prism.contains("area") ? qs(prism.value("area", "")) : QString("none"));
-    if (prism.value("amplify", false)) out << "Base: " + qs(prism.value("base_text", ""));
-    for (const auto& l : prism.value("core_replace", nlohmann::json::array())) out << "Replaces the core talent: " + qs(l.get<std::string>());
-    for (const auto& l : prism.value("core_add", nlohmann::json::array())) out << "Core talent gains: " + qs(l.get<std::string>());
-    if (prism.contains("slot2")) out << qs(prism.value("slot2", ""));
-    if (prism.contains("slot3")) out << savedSlot3(prism, "slot3");
-    for (const auto& l : prism.value("lines", nlohmann::json::array())) out << qs(l.get<std::string>());
+    out << (prism.value("rarity", "legendary") == "rare" ? PrismDialog::tr("Rare prism") : PrismDialog::tr("Legendary prism"));
+    out << PrismDialog::tr("Effect Area: %1").arg(prism.contains("area") ? qs(prism.value("area", "")) : PrismDialog::tr("none"));
+    if (prism.value("amplify", false)) out << PrismDialog::tr("Base: %1").arg(prismLine(qs(prism.value("base_text", ""))));
+    for (const auto& l : prism.value("core_replace", nlohmann::json::array()))
+        out << PrismDialog::tr("Replaces the core talent: %1").arg(lang::line(qs(l.get<std::string>())));
+    for (const auto& l : prism.value("core_add", nlohmann::json::array()))
+        out << PrismDialog::tr("Core talent gains: %1").arg(lang::line(qs(l.get<std::string>())));
+    if (prism.contains("slot2")) out << prismLine(qs(prism.value("slot2", "")));
+    if (prism.contains("slot3")) out << prismLine(savedSlot3(prism, "slot3"));
+    for (const auto& l : prism.value("lines", nlohmann::json::array())) out << prismLine(qs(l.get<std::string>()));
     return out;
 }
 
 PrismInventoryDialog::PrismInventoryDialog(const nlohmann::json& prisms, nlohmann::json& inventory, bool inverse,
                                            const QString& installed, bool canInstall, QWidget* parent)
     : QDialog(parent), prisms_(prisms), inventory_(inventory), inverse_(inverse), canInstall_(canInstall) {
-    setWindowTitle(inverse ? "Select the Inverse Image" : "Select the Prism");
+    setWindowTitle(inverse ? tr("Select the Inverse Image") : tr("Select the Prism"));
     resize(1000, 560);
     setStyleSheet(QString("QDialog { background: %1; } QLabel { color: %2; }")
                       .arg(theme::current().window.name(), theme::current().text.name()));
     auto* layout = new QVBoxLayout(this);
-    auto* note = new QLabel(installed.isEmpty() ? QString("Pick %1 and press Install, then click a talent to place it.")
-                                                      .arg(inverse ? "an Inverse Image" : "a prism")
-                                                : installed);
+    auto* note = new QLabel(!installed.isEmpty() ? installed
+                            : inverse ? tr("Pick an Inverse Image and press Install, then click a talent to place it.")
+                                      : tr("Pick a prism and press Install, then click a talent to place it."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto* scroll = new QScrollArea;
@@ -420,8 +456,8 @@ PrismInventoryDialog::PrismInventoryDialog(const nlohmann::json& prisms, nlohman
     scroll->setWidget(cards_);
     layout->addWidget(scroll, 1);
     auto* buttons = new QHBoxLayout;
-    auto* craft = new QPushButton(inverse ? "Add an Inverse Image..." : "Craft a new prism...");
-    auto* close = new QPushButton("Close");
+    auto* craft = new QPushButton(inverse ? tr("Add an Inverse Image...") : tr("Craft a new prism..."));
+    auto* close = new QPushButton(tr("Close"));
     buttons->addWidget(craft);
     buttons->addStretch(1);
     buttons->addWidget(close);
@@ -451,7 +487,7 @@ void PrismInventoryDialog::showCards() {
         delete item;
     }
     if (inventory_.empty()) {
-        auto* empty = new QLabel(inverse_ ? "No Inverse Images yet. Add one to install it." : "No prisms yet. Craft one to install it.");
+        auto* empty = new QLabel(inverse_ ? tr("No Inverse Images yet. Add one to install it.") : tr("No prisms yet. Craft one to install it."));
         empty->setStyleSheet(QString("QLabel { color: %1; font-size: 15px; }").arg(theme::current().muted.name()));
         row->addWidget(empty);
     }
@@ -469,22 +505,22 @@ void PrismInventoryDialog::showCards() {
                                     "x2:0, y2:1, stop:0 %2, stop:0.35 #2a2622, stop:1 #1d1b1f); }")
                                 .arg(border, top));
         auto* v = new QVBoxLayout(card);
-        auto* title = new QLabel(inverse_ ? QString("Inverse Image") : prismName(prism));
+        auto* title = new QLabel(inverse_ ? lang::name("Inverse Image") : prismShown(prism));
         title->setWordWrap(true);
         title->setStyleSheet(QString("QLabel { color: %1; font-size: 18px; font-weight: bold; }").arg(ink));
         v->addWidget(title);
-        const QStringList lines = inverse_ ? QStringList{"Prism"} + inverseSummary(prism) : prismSummary(prism);
+        const QStringList lines = inverse_ ? QStringList{tr("Prism")} + inverseSummary(prism) : prismSummary(prism);
         for (int k = 0; k < lines.size(); ++k) {
-            auto* l = new QLabel((k >= 2 ? "◆ " : "") + lines[k]);
+            auto* l = new keywords::Label((k >= 2 ? "◆ " : "") + lines[k]);
             l->setWordWrap(true);
             l->setStyleSheet(k == 1 ? "QLabel { color: #8fd0ff; }" : k == 0 ? "QLabel { color: #b8bcc4; }" : "QLabel { color: #e0e2e6; }");
             v->addWidget(l);
         }
         v->addStretch(1);
         auto* actions = new QHBoxLayout;
-        auto* edit = new QPushButton("Edit");
-        auto* drop = new QPushButton("Delete");
-        auto* install = new QPushButton("Install");
+        auto* edit = new QPushButton(tr("Edit"));
+        auto* drop = new QPushButton(tr("Delete"));
+        auto* install = new QPushButton(tr("Install"));
         install->setObjectName(QString("install%1").arg(i));
         install->setEnabled(canInstall_);
         install->setStyleSheet(QString("QPushButton { color: #1b1b1b; font-weight: bold; padding: 6px 18px; border: none; "
@@ -530,31 +566,35 @@ void PrismInventoryDialog::showCards() {
 
 namespace {
 const char* kInverseKeys[] = {"micro", "medium", "legendary"};
-const char* kInverseNames[] = {"Micro", "Medium", "Legendary Medium"};
 const int kInverseMax[] = {200, 100, 50};   // Tempered ranges (owner): -100 up to these
 } // namespace
 
+// The game text has the line with its minus sign only ("-#% all reflected ...").
+QString reflectedLine(int i, double value) {
+    static const char* const kinds[] = {"Micro", "Medium", "Legendary Medium"};
+    const QString line = lang::line(QString("-100% all reflected %1 Talent Effects").arg(kinds[i]));
+    return QString(line).replace("-100%", QString("%1%2%").arg(value >= 0 ? "+" : "").arg(value));
+}
+
 QStringList inverseSummary(const nlohmann::json& inverse) {
-    QStringList out{"Effect Area: 3x3",
-                    "Reflects all Talents within the range to the mirrored area. All Talents within the reflected area "
-                    "have no prerequisites."};
-    for (int i = 0; i < 3; ++i) {
-        const double v = inverse.value(kInverseKeys[i], -100.0);
-        out << QString("%1%2% all reflected %3 Talent Effects").arg(v >= 0 ? "+" : "").arg(v).arg(kInverseNames[i]);
-    }
+    QStringList out{PrismDialog::tr("Effect Area: %1").arg("3x3"),
+                    lang::text("Reflects all Talents within the range to the mirrored area. All Talents within the reflected area "
+                               "have no prerequisites.")};
+    for (int i = 0; i < 3; ++i) out << reflectedLine(i, inverse.value(kInverseKeys[i], -100.0));
     return out;
 }
 
 InverseDialog::InverseDialog(const nlohmann::json& inverse, QWidget* parent)
     : QDialog(parent), old_(inverse.is_object() ? inverse : nlohmann::json::object()) {
-    setWindowTitle("Inverse Image affixes");
+    setWindowTitle(tr("Inverse Image affixes"));
     resize(560, 260);
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(new QLabel("Reflected talents' effect: -100% (nothing) unless the affix is Tempered."));
+    layout->addWidget(new QLabel(tr("Reflected talents' effect: -100% (nothing) unless the affix is Tempered.")));
+    const QString reflected[] = {tr("Reflected Micro talents"), tr("Reflected Medium talents"), tr("Reflected Legendary Medium talents")};
     auto* form = new QFormLayout;
     for (int i = 0; i < 3; ++i) {
         auto* row = new QHBoxLayout;
-        tempered_[i] = new QCheckBox("Tempered");
+        tempered_[i] = new QCheckBox(tr("Tempered"));
         effect_[i] = new QSlider(Qt::Horizontal);
         effect_[i]->setRange(-100, kInverseMax[i]);
         auto* value = new QLabel;
@@ -564,7 +604,7 @@ InverseDialog::InverseDialog(const nlohmann::json& inverse, QWidget* parent)
         effect_[i]->setValue(static_cast<int>(saved));
         effect_[i]->setEnabled(tempered_[i]->isChecked());
         auto show = [this, i, value] {
-            value->setText(QString("%1%2%  (-100 to %3)").arg(effect_[i]->value() >= 0 ? "+" : "").arg(effect_[i]->value()).arg(kInverseMax[i]));
+            value->setText(tr("%1%2%  (-100 to %3)").arg(effect_[i]->value() >= 0 ? "+" : "").arg(effect_[i]->value()).arg(kInverseMax[i]));
         };
         show();
         connect(effect_[i], &QSlider::valueChanged, value, show);
@@ -577,7 +617,7 @@ InverseDialog::InverseDialog(const nlohmann::json& inverse, QWidget* parent)
         row->addWidget(value);
         effectDps_[i] = new ModDpsLabel;
         row->addWidget(effectDps_[i]);
-        form->addRow(QString("Reflected %1 talents").arg(kInverseNames[i]), row);
+        form->addRow(reflected[i], row);
     }
     layout->addLayout(form);
     layout->addStretch(1);

@@ -23,7 +23,8 @@ void CalcContext::channelling() {
     const double baseMaxChannel = base("BaseMaxChanneledStacks") > 0.0 ? base("BaseMaxChanneledStacks") : 5.0;
     maxChannel = channelled ? baseMaxChannel + base("MaxChanneledStacks") : 0.0;
     // Min is capped at Max - 1; the rest is excess (owner: +5 Min with Max 5 is 1 excess), read by "excess stack" lines.
-    const double rawMinChannel = channelled ? std::max(0.0, base("MinChanneledStacks")) : 0.0;
+    // Charged Pummel: Connected: the Max bonus is the Min bonus too, and the skill takes no other.
+    const double rawMinChannel = channelled ? std::max(0.0, base(flagSet("MaxChannelBonusToMin") ? "MaxChanneledStacks" : "MinChanneledStacks")) : 0.0;
     const double minChannel = std::min(rawMinChannel, std::max(0.0, maxChannel - 1.0));
     cfg.vars["excess min channeled stacks"] = rawMinChannel - minChannel;
     // Immolate (owner, 2026-12-05): a Beam that keeps its stacks at max, like any kept-stack skill.

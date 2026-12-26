@@ -7,23 +7,15 @@
 #include "StatRows.h"
 #include "Theme.h"
 
-#include <QAction>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMenu>
 #include <QPushButton>
 #include <QSettings>
 #include <QShortcut>
 #include <QTimer>
 
-void MainWindow::addAutoDpsSetting(QMenu* settingsMenu) {
+void MainWindow::startAutoDps() {
     autoDps_ = QSettings().value("autoUpdateDps", true).toBool();
-    QAction* setting = settingsMenu->addAction("Auto-update DPS");
-    setting->setObjectName("settingAutoDps");
-    setting->setCheckable(true);
-    setting->setChecked(autoDps_);
-    setting->setToolTip("Work the results out again after every change; off, they wait for Recalculate (F5)");
-    connect(setting, &QAction::toggled, this, &MainWindow::setAutoDps);
     auto* key = new QShortcut(QKeySequence(Qt::Key_F5), this);
     connect(key, &QShortcut::activated, this, [this] {
         if (loaded_) updateResults();
@@ -38,9 +30,9 @@ QWidget* MainWindow::makeStaleBar() {
     staleText_ = new QLabel;
     staleText_->setObjectName("staleText");
     staleText_->setWordWrap(true);
-    recalcButton_ = new QPushButton("Recalculate");
+    recalcButton_ = new QPushButton(tr("Recalculate"));
     recalcButton_->setObjectName("recalculate");
-    recalcButton_->setToolTip("Work the results out for the build as it is now (F5)");
+    recalcButton_->setToolTip(tr("Work the results out for the build as it is now (F5)"));
     connect(recalcButton_, &QPushButton::clicked, this, [this] {
         if (loaded_) updateResults();
     });
@@ -53,7 +45,7 @@ QWidget* MainWindow::makeStaleBar() {
 
 void MainWindow::showStaleBar() {
     staleBar_->setVisible(!autoDps_);
-    staleText_->setText(resultsStale_ ? "Out of date: the build changed" : "Auto-update DPS is off");
+    staleText_->setText(resultsStale_ ? tr("Out of date: the build changed") : tr("Auto-update DPS is off"));
     staleText_->setStyleSheet(resultsStale_ ? checkcolour::css() + "; font-weight: bold;" : "color: " + theme::current().muted.name() + ";");
     recalcButton_->setEnabled(resultsStale_);
 }
@@ -68,7 +60,7 @@ void MainWindow::setAutoDps(bool on) {
 void MainWindow::showStale(bool stale) {
     if (stale == resultsStale_) return;
     resultsStale_ = stale;
-    for (StatRows* rows : {output_, dpsRows_, defenceStats_}) rows->setDimmed(stale);
+    for (StatRows* rows : {output_, dpsParts_, dpsRows_, defenceStats_}) rows->setDimmed(stale);
     if (stale) {
         // Left out rather than shown wrong: the Energy (no slot locked, none counted in the support picker), the levels with
         // "+X Skill Level" modifiers and the loadouts' DPS.

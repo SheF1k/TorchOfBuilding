@@ -1,8 +1,10 @@
 #include "BuildLinks.h"
 #include "Theme.h"
+#include "Wording.h"
 
 #include "ShareCode.h"
 
+#include <QCoreApplication>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDialog>
@@ -38,6 +40,7 @@ namespace {
 
 // A share code is at most 256K characters (ShareCode.cpp); a reply past this is not one, so the download stops.
 constexpr qint64 kMaxReplyBytes = 300 * 1024;
+constexpr qint64 kMaxPriceBytes = 4 * 1024 * 1024;   // the whole price list: 48 KB on 2026-12-25
 constexpr const char* kPrivacyUrl = "https://github.com/tlidpscalc/TorchOfBuilding/blob/main/PRIVACY.md";
 
 QNetworkAccessManager& network() {
@@ -54,20 +57,20 @@ QNetworkRequest request(const QString& path) {
 
 // One finished reply: its body, or why it failed ("reason" from TLI Companion's JSON errors when it gave one).
 void finish(QNetworkReply* reply, QObject* context,
-            std::function<void(bool ok, const QByteArray& body, const QString& error)> done) {
-    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
-        if (got > kMaxReplyBytes) reply->abort();
+            std::function<void(bool ok, const QByteArray& body, const QString& error)> done, qint64 most = kMaxReplyBytes) {
+    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply, most](qint64 got, qint64) {
+        if (got > most) reply->abort();
     });
     QPointer<QObject> alive(context);
-    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, alive, done = std::move(done)] {
+    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, alive, most, done = std::move(done)] {
         reply->deleteLater();
         if (!alive) return;
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QByteArray body = reply->bytesAvailable() <= kMaxReplyBytes ? reply->readAll() : QByteArray();
+        const QByteArray body = reply->bytesAvailable() <= most ? reply->readAll() : QByteArray();
         if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) return done(true, body, {});
         const nlohmann::json json = nlohmann::json::parse(body.toStdString(), nullptr, false);
-        QString error = status == 404   ? QString("there is no build at that link (removed by its author, or a wrong id)")
-                        : status == 429 ? QString("too many requests to TLI Companion; try again in a minute")
+        QString error = status == 404   ? QCoreApplication::translate("BuildLinks", "There is no build at that link (removed by its author, or a wrong id)")
+                        : status == 429 ? QCoreApplication::translate("BuildLinks", "Too many requests to TLI Companion; try again in a minute")
                                         : reply->errorString();
         if (status != 404 && status != 429 && json.is_object() && json.contains("error") && json["error"].is_string()) {
             error = QString::fromStdString(json["error"].get<std::string>());
@@ -75,7 +78,7 @@ void finish(QNetworkReply* reply, QObject* context,
                 error += " (" + QString::fromStdString(json["reason"].get<std::string>()) + ")";
         }
         if (status) error += QString(" [HTTP %1]").arg(status);
-        done(false, {}, error);
+        done(false, {}, wording::capital(error));
     });
 }
 
@@ -129,7 +132,7 @@ void createLink(QObject* context, const QString& code, const QString& title, con
                const nlohmann::json reply = nlohmann::json::parse(bytes.toStdString(), nullptr, false);
                Created link{text(reply, "id"), text(reply, "url"), text(reply, "deleteKey"),
                             reply.is_object() && reply.value("created", false)};
-               if (ok && (link.id.isEmpty() || link.url.isEmpty())) return done(false, {}, "TLI Companion's reply had no link");
+               if (ok && (link.id.isEmpty() || link.url.isEmpty())) return done(false, {}, QCoreApplication::translate("BuildLinks", "TLI Companion's reply had no link"));
                if (ok && !link.deleteKey.isEmpty()) QSettings().setValue("buildLinks/" + link.id, link.deleteKey);
                done(ok, link, error);
            });
@@ -144,14 +147,30 @@ void removeLink(QObject* context, const QString& id, std::function<void(bool ok,
     });
 }
 
+void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<int, double>& prices, const QString& error)> done) {
+    finish(network().get(request("/api/public/v1/prices")), context,
+           [done = std::move(done)](bool ok, const QByteArray& body, const QString& error) {
+               std::map<int, double> prices;
+               if (!ok) return done(false, prices, error.contains("[HTTP 404]") ? QCoreApplication::translate("UpgradesPage", "TLI Companion has no prices now") : error);
+               const nlohmann::json reply = nlohmann::json::parse(body.toStdString(), nullptr, false);
+               if (reply.is_object() && reply.value("currency", nlohmann::json()) == "FE" && reply.contains("items") && reply["items"].is_array())
+                   for (const auto& item : reply["items"]) {
+                       if (!item.is_object() || !item.contains("id") || !item.contains("price")) continue;
+                       const auto &id = item["id"], &price = item["price"];
+                       if (id.is_number_integer() && price.is_number() && price.get<double>() > 0.0) prices[id.get<int>()] = price.get<double>();
+                   }
+               done(!prices.empty(), prices, prices.empty() ? QCoreApplication::translate("UpgradesPage", "TLI Companion's reply had no prices") : QString());
+           }, kMaxPriceBytes);
+}
+
 std::optional<nlohmann::json> importDialog(QWidget* parent) {
     QDialog dialog(parent);
     dialog.setObjectName("importCodeDialog");
-    dialog.setWindowTitle("Import share code or link");
+    dialog.setWindowTitle(QCoreApplication::translate("BuildLinks", "Import share code or link"));
     auto* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel(enabled() ? "Paste a share code (it starts with TOB1:) or a TLI Companion build link "
-                                             "(tlicompanion.com/b/...)"
-                                           : "Paste a share code (it starts with TOB1:)"));
+    layout->addWidget(new QLabel(enabled() ? QCoreApplication::translate("BuildLinks", "Paste a share code (it starts with TOB1:) or a TLI Companion build link "
+                                             "(tlicompanion.com/b/...)")
+                                           : QCoreApplication::translate("BuildLinks", "Paste a share code (it starts with TOB1:)")));
     auto* box = new QPlainTextEdit;
     box->setObjectName("importCodeText");
     const QString clip = QGuiApplication::clipboard()->text().trimmed();
@@ -174,13 +193,14 @@ std::optional<nlohmann::json> importDialog(QWidget* parent) {
         const QString pasted = box->toPlainText();
         if ((result = sharecode::decode(pasted))) return dialog.accept();
         const QString id = enabled() ? linkId(pasted) : QString();
-        if (id.isEmpty()) return fail("That is not a TorchOfBuilding share code" + QString(enabled() ? " or build link." : "."));
+        if (id.isEmpty()) return fail(enabled() ? QCoreApplication::translate("BuildLinks", "That is not a TorchOfBuilding share code or build link.")
+                                                   : QCoreApplication::translate("BuildLinks", "That is not a TorchOfBuilding share code."));
         ok->setEnabled(false);
-        status->setText("Fetching the build from TLI Companion...");
+        status->setText(QCoreApplication::translate("BuildLinks", "Fetching the build from TLI Companion..."));
         fetchCode(&dialog, id, [&, fail](bool fetched, const QString& codeOrError) {
-            if (!fetched) return fail("Could not open the link: " + codeOrError);
+            if (!fetched) return fail(QCoreApplication::translate("BuildLinks", "Could not open the link: %1").arg(codeOrError));
             if ((result = sharecode::decode(codeOrError))) return dialog.accept();
-            fail("The link did not hold a TorchOfBuilding build this version can read.");
+            fail(QCoreApplication::translate("BuildLinks", "The link did not hold a TorchOfBuilding build this version can read."));
         });
     });
     dialog.resize(560, 280);
@@ -192,15 +212,15 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     const QString code = sharecode::encode(build);
     QDialog dialog(parent);
     dialog.setObjectName("shareLinkDialog");
-    dialog.setWindowTitle("Share as link");
+    dialog.setWindowTitle(QCoreApplication::translate("BuildLinks", "Share as link"));
     auto* layout = new QVBoxLayout(&dialog);
     auto* intro = new QLabel(
-        "<p>This uploads the build to <b>TLI Companion</b> (tlicompanion.com), a site run by another developer, and "
+        QCoreApplication::translate("BuildLinks", "<p>This uploads the build to <b>TLI Companion</b> (tlicompanion.com), a site run by another developer, and "
         "gives you a short link to post. <b>Anyone with the link can see the build</b>, on TLI Companion's viewer and in "
         "any tool that imports links.</p>"
         "<p>The whole build file is uploaded, as in a share code (with your Config, notes and dummy runs, if any), plus "
         "the title and name below. Nothing else, and no API key or install id. "
-        "<a href='" + QString(kPrivacyUrl) + "'>Privacy</a></p>");
+        "<a href='%1'>Privacy</a></p>").arg(kPrivacyUrl));
     intro->setWordWrap(true);
     intro->setOpenExternalLinks(true);
     layout->addWidget(intro);
@@ -211,9 +231,9 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     auto* author = new QLineEdit;
     author->setObjectName("shareLinkAuthor");
     author->setMaxLength(40);
-    author->setPlaceholderText("optional, shown with the build");
-    form->addRow("Title", title);
-    form->addRow("Your name", author);
+    author->setPlaceholderText(QCoreApplication::translate("BuildLinks", "Optional, shown with the build"));
+    form->addRow(QCoreApplication::translate("BuildLinks", "Title"), title);
+    form->addRow(QCoreApplication::translate("BuildLinks", "Your name"), author);
     layout->addLayout(form);
     auto* link = new QLineEdit;
     link->setObjectName("shareLinkUrl");
@@ -226,13 +246,13 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     layout->addWidget(status);
 
     auto* row = new QHBoxLayout;
-    auto* make = new QPushButton("Create link");
+    auto* make = new QPushButton(QCoreApplication::translate("BuildLinks", "Create link"));
     make->setObjectName("shareLinkCreate");
-    auto* copy = new QPushButton("Copy link");
-    auto* open = new QPushButton("Open in browser");
-    auto* remove = new QPushButton("Remove link");
+    auto* copy = new QPushButton(QCoreApplication::translate("BuildLinks", "Copy link"));
+    auto* open = new QPushButton(QCoreApplication::translate("BuildLinks", "Open in browser"));
+    auto* remove = new QPushButton(QCoreApplication::translate("BuildLinks", "Remove link"));
     remove->setObjectName("shareLinkRemove");
-    auto* close = new QPushButton("Close");
+    auto* close = new QPushButton(QCoreApplication::translate("BuildLinks", "Close"));
     for (QPushButton* b : {copy, open, remove}) b->hide();
     row->addWidget(make);
     row->addWidget(copy);
@@ -247,10 +267,10 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
     auto shown = std::make_shared<QString>();   // the link's id, once made
     QObject::connect(make, &QPushButton::clicked, &dialog, [=, &dialog] {
         make->setEnabled(false);
-        status->setText("Uploading...");
+        status->setText(QCoreApplication::translate("BuildLinks", "Uploading..."));
         createLink(&dialog, code, title->text(), author->text(), [=](bool ok, const Created& made, const QString& error) {
             if (!ok) {
-                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>No link made: " + error.toHtmlEscaped() + "</span>");
+                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>" + QCoreApplication::translate("BuildLinks", "No link made: %1").arg(error.toHtmlEscaped()) + "</span>");
                 make->setEnabled(true);
                 return;
             }
@@ -258,7 +278,7 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
             link->setText(made.url);
             link->show();
             QGuiApplication::clipboard()->setText(made.url);
-            status->setText(made.created ? "Link made and copied." : "This build was shared before: here is its link, copied.");
+            status->setText(made.created ? QCoreApplication::translate("BuildLinks", "Link made and copied.") : QCoreApplication::translate("BuildLinks", "This build was shared before: here is its link, copied."));
             make->hide();
             title->setEnabled(false);
             author->setEnabled(false);
@@ -271,11 +291,11 @@ void shareDialog(QWidget* parent, const nlohmann::json& build) {
         remove->setEnabled(false);
         removeLink(&dialog, *shown, [=](bool ok, const QString& error) {
             if (!ok) {
-                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>Not removed: " + error.toHtmlEscaped() + "</span>");
+                status->setText("<span style='color:" + theme::css(theme::current().error) + "'>" + QCoreApplication::translate("BuildLinks", "Not removed: %1").arg(error.toHtmlEscaped()) + "</span>");
                 remove->setEnabled(true);
                 return;
             }
-            status->setText("Link removed: it no longer opens anywhere.");
+            status->setText(QCoreApplication::translate("BuildLinks", "Link removed: it no longer opens anywhere."));
             for (QPushButton* b : {copy, open, remove}) b->hide();
             link->hide();
         });

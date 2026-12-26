@@ -41,6 +41,15 @@ build's DPS, breakdown, Sheet and Config reads compared bit for bit, at 17 digit
   out: the results panel and the Sheet's Hero Trait Effects both list `SkillDpsResult::traitStats`.
   A legendary's (The Three Saints' levels) go in `gearStats`, shown the same way.
 
+The Mana section of the Sheet is filled after the skill's steps finish. It shows flat
+Mana regeneration per second from the base rate and equipped sources. Both regeneration rows show only when a line in
+use changes them. Instant restoration rows show a rate ceiling
+per source, based on the selected skill's events and the source's interval. Config can supply
+`eligible mana restoration hits per second` or `eligible mana restoration uses per second` for a different cadence.
+The percentage rates stay in percent per second. Focus Blessing's regen enters that rate while the Blessing is active.
+Mana Regeneration Speed scales both regeneration rates. Instant restoration has its own rows and interval caps.
+These recovery rates do not limit the casts used for DPS.
+
 ## Rules for the order
 1. `varResolver` comes before everything that queries the ModDB: it sets `ctx` and `resolver`, which every query
    (`base`, `flagSet`, `db.sum`, ...) uses.
@@ -81,15 +90,18 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `nightFeather` (Buffs.cpp): writes Config "night feather", "night feather at max"; built-in mods. after `tangleCount` (tangled, r.tangles)
 - `blessingSources` (Blessings.cpp): writes Config "divine realm active", "hits recently", "inside divine realm", "outside divine realm"; agilityBonus, agilityToTenacity, castsPerSecond, critChance, desecrationMax, fixedMax, focusBonus, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility
 - `characterTiming` (Context.cpp): writes Config "skill effect duration scale"; character, characterRecovery
-- `blessingCounts` (Blessings.cpp): writes built-in mods; agility, focus, tenacity. after `blessingSources` (agilityToTenacity, castsPerSecond, critChance, fixedMax, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility); `characterTiming` (characterRecovery); `tangleCount` (tangled); `nightFeather` (Config "night feather at max"). Its devouring (New God) is in NewGod.cpp, as is `fervor`'s
+- `blessingCounts` (Blessings.cpp): writes built-in mods; agility, focus, tenacity. after `blessingSources` (agilityToTenacity, castsPerSecond, critChance, fixedMax, hasReaping, hitsPerSecond, kUnbounded, maxAgility, maxFocus, maxTenacity, nonCrits, tenacityToAgility); `characterTiming` (characterRecovery); `tangleCount` (tangled); `nightFeather` (Config "night feather at max"). A Netherrealm map's losses of Blessings and Fervor are in StackLoss.cpp. Its devouring (New God) is in NewGod.cpp, as is `fervor`'s
 - `blessingEffects` (Blessings.cpp): writes Config "agility blessing max highest", "agility equals focus blessing", "focus blessing max highest", "highest blessing", "tenacity blessing max highest", "tenacity blessing on enemy", "total blessing"; built-in mods; r.defences; blessingsConsumed. after `blessingCounts` (agility, focus, tenacity); `blessingSources` (desecrationMax, maxAgility, maxFocus, maxTenacity); `applyElixirs` (elixirs)
+- `defenceStates` (DefenceStates.cpp): writes Config "stack of fortitude"; r.defences (Tenacity Blessing, Fortitude, Energy Shield Charge). after `blessingEffects` (defenceMods, tenacity). The charge's starts take their rates from the finished result (`chargeStartRates`, called by `calculateFiring`)
 - `fervor` (Buffs.cpp): writes Config "additional beams", "fervor", "fervor rating", "metres moved recently"; built-in mods
 - `channelling` (Channelling.cpp): writes Config "additional max channeled stacks", "channeled stacks", "excess min channeled stacks", "seconds channeling"; built-in mods; barrageWaves, channelRounds, channelled, maxChannel, spendsChannel
 - `galeSeconds` (Channelling.cpp, Howling Gale): Config gale seconds, a Cold Start ramp. after `channelling`
+- `tides` (Tides.cpp): writes Config "channeled stack bonuses", "loud song state" (Loud Song, or Bard with [Ceaseless Tide]); built-in mods
 - `blur` (Buffs.cpp): writes Config "blur", "blur rating", "jumps"; built-in mods; jumps, r.blurCycle, r.blurRating, r.blurRefreshed. after `blessingSources` (hasReaping)
 - `stackBuffs` (Buffs.cpp): writes Config "feline stimulant", "feline stimulant at max", "pure heart is active"; built-in mods
 - `leapBuff` (Buffs.cpp): built-in mods (Leap Attack's buff, whole on the leap that consumes a Demolisher Charge). reads the first pass's casts a second.
 - `valkyriesHymn` (Buffs.cpp): built-in mods (Valkyrie's Hymn); Config valkyrie's hymn stacks. before the damage it scales.
+- `stealth` (Buffs.cpp, if): writes Config "stealth stacks"; built-in mods. before every step that reads Movement Speed
 - `playerBuffs` (Buffs.cpp): writes Config "attack aggression", "spell aggression", "torment"; built-in mods. after `movementAndStacks` (stalker, stalkerStacks); `stackBuffs` (Config "feline stimulant at max")
 - `bonusShares` (BonusShares.cpp): writes built-in mods. after `movementAndStacks` (movementSpeed)
 - `hasten` (Buffs.cpp): writes Config "hasten"; built-in mods
@@ -116,10 +128,12 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `mysticMercury` (Rosa.cpp, if): writes Config "infiltration effects", "realm of mercury uptime"; built-in mods; r.realmUptime, r.manaCycle; rosaManaPerSecond (the Mana cycle's Mana consumed a second, read by `skillCosts`). after `blessingEffects` (r.defences); `infiltrationEffects` (infiltrations, infiltrationsSet); `damageRolls` (trinity)
 - `lowestAttributeDirge` (Dirges.cpp): writes built-in mods
 - `mysticSpread` (Buffs.cpp): writes built-in mods
-- `crowdControl` (EnemyDebuffs.cpp): writes Config "blinded", "dazzling bloom cast", "crowd control types", "marked", "paralyzed", "slowed", "taunted", "weakened"; built-in mods. after `blur` (Config blur); `ignite` (Config ignited: Blinding Bracers)
+- `crowdControl` (EnemyDebuffs.cpp): writes Config "blinded", "dazzling bloom cast", "crowd control types", "marked", "paralyzed", "slowed", "taunted", "weakened"; built-in mods (`barbarianIntimidation`, `controlInTurn`: Paralysis and Weaken in turn). after `blur` (Config blur); `ignite` (Config ignited: Blinding Bracers)
 - `ailmentsOnEnemy` (Ailments.cpp): writes ailments. after `collectConversions` (conversions); `elementalAilments` (noElementalAilments)
 - `numbed` (Ailments.cpp, if): writes Config "numbed", "numbed stacks"; built-in mods. after `ailmentsOnEnemy` (ailments)
 - `ailmentTypeCounts` (Ailments.cpp): writes Config "affected by ailments", "ailment types", "ailment types without freeze", "elemental ailment types". after `frostbite` (Config frostbitten, Config frozen); `ignite` (Config ignited, minionAilments); `ailmentsOnEnemy` (ailments)
+- `followerDebuffs` (EnemyDebuffs.cpp): writes Config "traumatized", "follower fearless warcry stacks"; built-in mods (Armor Break, Raging Warcry). after `ailmentTypeCounts` (ailments), `crowdControl` (Config paralyzed); reads the first pass's "hits per second"
+- `synergyShift` (EnemyDebuffs.cpp): writes Config "synergy shift stacks"; built-in mods (Penetration as an enemy debuff)
 - `firstFlake` (EnemyDebuffs.cpp, if): writes Config "frostbite rating"; r.frostbiteRating. after `frostbite` (Config frostbite rating, r.frostbiteRating); `ailmentTypeCounts` (ailments)
 - `troopsAndMagi` (Troops.cpp, branch)
   - `troopMods` (Troops.cpp): writes command, levelFactor, magus, troopDb, troopTags
@@ -135,7 +149,7 @@ last. Worked out from the code with a script; a step's helpers are counted with 
   - `troopHits` (Troops.cpp): writes Config "troop life lost"; r.averageHit, r.critChance, r.critHitRatio, r.critMultiplier, r.doubleDamageChance, r.tripleDamageChance, r.dps, r.hitDps, r.sheetRanges; critShare, perTroop, sheetCritChance, sheetCritMultiplier, sheetHit, yourCritDamage, yourRating. after `frostbite` (Config frostbitten); `firstFlake` (r.frostbiteRating); `collectConversions` (conversions); `damageRolls` (duringMultistrike, trinity); `magusTraits` (enhancedChance); `troopMods` (levelFactor, troopDb, troopTags); `mobilitySkills` (loopShare); `enemySide` (mainStatPerPoint, physicalTakenAsLightning); `troopRotation` (n); `euphoria` (perSecond, skillDbs); `sentryCounts` (sentries, sentry)
   - `troopAilments` (Troops.cpp): writes r.ailments, r.dps. after `magusTraits` (enhancedChance); `troopMods` (levelFactor, troopTags); `enemySide` (mainStatPerPoint); `troopRotation` (n); `troopHits` (perSecond, skillDbs)
   - `troopSheet` (Troops.cpp): writes r.castsPerSecond. after `troopAilments` (perSecond, r.dps, skillDbs); `troopMods` (command, levelFactor, magus, troopDb, troopTags); `troopHits` (critShare, perTroop, sheetCritChance, sheetCritMultiplier, sheetHit, yourCritDamage, yourRating); `magusTraits` (enhancedChance, magusCtx, worldWithin); `troopRotation` (n, speeds); `troopUses` (recasts)
-- `castRate` (Speed.cpp): writes Config "explosions recently"; r.castsPerSecond; castInc, castMore. after `troopSheet` (r.castsPerSecond); `channelling` (channelRounds, spendsChannel); `mobilitySkills` (loopShare)
+- `castRate` (Speed.cpp, with `tangleBreakpoint`: Spell Tangles on whole frames): writes Config "explosions recently"; r.castsPerSecond; castInc, castMore. after `troopSheet` (r.castsPerSecond); `channelling` (channelRounds, spendsChannel); `mobilitySkills` (loopShare)
 - `fixedCooldownCasts` (Speed.cpp): writes r.castsPerSecond (a support's set cooldown, Freezing Point: cast on it with no casting action, else capped by it). after `castRate` (r.castsPerSecond)
 - `blessingTriggers` (Blessings.cpp): writes r.castsPerSecond; BlessingTriggerTiming, triggerInc, triggerMore, triggerTiming. after `blessingSources` (maxAgility, maxFocus, maxTenacity)
 - `skillBuffStacks` (Buffs.cpp): writes Config "skill buff stacks"; terraCastRate
@@ -146,10 +160,12 @@ last. Worked out from the code with a script; a step's helpers are counted with 
 - `spellSentries` (Sentries.cpp): writes r.castsPerSecond. after `eruptions` (r.castsPerSecond); `castRate` (castInc, castMore); `sentryCounts` (sentries, sentry)
 - `spacetimeIllusion` (SpacetimeIllusion.cpp, if): writes built-in mods; r.castsPerSecond. after `spellSentries` (r.castsPerSecond); `castRate` (castInc); `sentryCounts` (sentry)
 - `triggeredCasts` (Speed.cpp): writes r.castsPerSecond. after `spacetimeIllusion` (r.castsPerSecond); `sentryCounts` (sentry). A main skill not cast by hand (`s.neverByHand`) has no casts of its own (`castRate`); `triggeredMainCasts` adds the Mobility skill's triggers from Config "mobility casts per second", which `handMobilityDps` (SkillDps.cpp, around the whole calculation) sets from the Mobility skill's own pass
+- `stormCooldown` (Speed.cpp, Lightning Storm): writes r.castsPerSecond, r.openingCasts, r.openingGap; waitsForCooldown. after `triggeredCasts`
 - `skillCosts` (Context.cpp): writes Config "life consumed recently", "life points consumed recently", "mana consumed recently". after `triggeredCasts` (r.castsPerSecond); `mysticMercury` (rosaManaPerSecond)
 - `projectileCount` (Projectiles.cpp): writes Config "own projectile quantity", "unfired bolts"; r.doubleDamageChance, r.projectiles, r.quadrupleShare, r.tripleDamageChance, r.unfiredBolts; laterHit, multipleDamage, partProjectileHits, projectiles. after `triggeredCasts` (r.castsPerSecond); `tangleCount` (r.tangles); `castRate` (castInc); `escapistBombs` (throwsBombs)
 - `projectileHits` (Projectiles.cpp): writes r.hitsPerCast. after `numbed` (Config numbed); `movementAndStacks` (jumps); `projectileCount` (laterHit, projectiles)
 - `convergeExplosions` (Projectiles.cpp, if Violent Blast): r.hitsPerCast, projectiles. after `triggeredCasts` (one more cast for each that crits); `projectileHits`
+- `stormStrikes` (Projectiles.cpp, Lightning Storm): writes r.hitsPerCast, r.barrageWaves (the strikes, for the Dummy); projectiles. after `projectileHits`; `stormCooldown` (r.castsPerSecond); `tangleCount` (r.tangles)
 - `castWaves` (Channelling.cpp): writes built-in mods (damage increase per wave); r.barrageWaves, r.hitsPerCast; barrageWaves, projectiles (Blizzard's waves a cast, each a hit, and their timing for the Dummy). after `projectileHits` (r.hitsPerCast); `projectileCount` (projectiles); `channelling` (channelled); `castRate` (castInc, castMore)
 - `shadowAttacks` (ShadowStrike.cpp, if): writes r.hitsPerCast. after `projectileCount` (projectiles)
 - `ailmentDefs` (Ailments.cpp): writes AilmentDef, explosion, fight, kAilments

@@ -136,7 +136,7 @@ void unpack(QObject* context, const QString& zip, const QString& folder, const Q
         tar->deleteLater();
         const QString root = packageRoot(folder);
         if (status != QProcess::NormalExit || code != 0 || root.isEmpty())
-            return done(false, {}, "could not unpack the download (" + QString::fromLocal8Bit(tar->readAllStandardError()).trimmed() + ")");
+            return done(false, {}, "Could not unpack the download (" + QString::fromLocal8Bit(tar->readAllStandardError()).trimmed() + ")");
         done(true, writeSwapScript(root, install, QCoreApplication::applicationPid(),
                                    QFileInfo(QCoreApplication::applicationFilePath()).fileName()), {});
     });
@@ -192,7 +192,7 @@ void check(QObject* context, Found found) {
         if (!alive) return;
         if (reply->error() != QNetworkReply::NoError) return found(false, nullptr, reply->errorString());
         const auto list = nlohmann::json::parse(reply->readAll().toStdString(), nullptr, false);
-        if (list.is_discarded()) return found(false, nullptr, "the release list could not be read");
+        if (list.is_discarded()) return found(false, nullptr, QCoreApplication::translate("Updater", "The release list could not be read"));
         const auto best = newestOf(list);
         found(true, best ? &*best : nullptr, {});
     });
@@ -210,12 +210,12 @@ void prepare(QObject* context, const Release& release, const QString& install, P
     QObject::connect(sumReply, &QNetworkReply::finished, sumReply, [=] {
         sumReply->deleteLater();
         if (!alive) return;
-        if (sumReply->error() != QNetworkReply::NoError) return done(false, {}, "checksum: " + sumReply->errorString());
+        if (sumReply->error() != QNetworkReply::NoError) return done(false, {}, "Checksum: " + sumReply->errorString());
         const QString expected = QString::fromLatin1(sumReply->readAll()).trimmed().section(QRegularExpression("\\s+"), 0, 0).toLower();
         auto* file = new QFile(zip);
         if (!file->open(QIODevice::WriteOnly)) {
             delete file;
-            return done(false, {}, "cannot write " + zip);
+            return done(false, {}, "Cannot write " + zip);
         }
         QNetworkReply* zipReply = network().get(request(release.zipUrl));
         QObject::connect(zipReply, &QNetworkReply::readyRead, zipReply, [zipReply, file] { file->write(zipReply->readAll()); });
@@ -226,8 +226,8 @@ void prepare(QObject* context, const Release& release, const QString& install, P
             file->close();
             delete file;
             if (!alive) return;
-            if (zipReply->error() != QNetworkReply::NoError) return done(false, {}, "download: " + zipReply->errorString());
-            if (expected.isEmpty() || sha256Of(zip) != expected) return done(false, {}, "the download does not match its checksum");
+            if (zipReply->error() != QNetworkReply::NoError) return done(false, {}, "Download: " + zipReply->errorString());
+            if (expected.isEmpty() || sha256Of(zip) != expected) return done(false, {}, QCoreApplication::translate("Updater", "The download does not match its checksum"));
             unpack(alive.data(), zip, folder, install, done);
         });
     });
@@ -273,11 +273,11 @@ void run(QWidget* window, bool manual, std::function<bool()> closeForUpdate) {
     }
     check(window, [window, manual, closeForUpdate](bool ok, const Release* newer, const QString& error) {
         if (!ok) {
-            if (manual) QMessageBox::warning(window, "Check for updates", "Could not check for updates: " + error);
+            if (manual) QMessageBox::warning(window, QCoreApplication::translate("Updater", "Check for updates"), QCoreApplication::translate("Updater", "Could not check for updates: %1").arg(error));
             return;
         }
         if (!newer) {
-            if (manual) QMessageBox::information(window, "Check for updates", "TorchOfBuilding " TOB_VERSION " is the newest version.");
+            if (manual) QMessageBox::information(window, QCoreApplication::translate("Updater", "Check for updates"), QCoreApplication::translate("Updater", "TorchOfBuilding %1 is the newest version.").arg(TOB_VERSION));
             return;
         }
         if (!manual && QSettings().value("update/skip").toString() == newer->version) return;
@@ -289,9 +289,9 @@ namespace {
 
 // Downloads and applies `release` from the dialog, with a progress window; the app closes once it is ready.
 void applyUpdate(QWidget* window, const Release& release, std::function<bool()> closeForUpdate) {
-    auto* bar = new QProgressDialog("Downloading TorchOfBuilding " + release.version + "...", "Cancel", 0, 100, window);
+    auto* bar = new QProgressDialog(QCoreApplication::translate("Updater", "Downloading TorchOfBuilding %1...").arg(release.version), QCoreApplication::translate("Updater", "Cancel"), 0, 100, window);
     bar->setObjectName("updateProgress");
-    bar->setWindowTitle("Update");
+    bar->setWindowTitle(QCoreApplication::translate("Updater", "Update"));
     bar->setAttribute(Qt::WA_DeleteOnClose);
     bar->setMinimumDuration(0);
     bar->setAutoClose(false);
@@ -301,7 +301,7 @@ void applyUpdate(QWidget* window, const Release& release, std::function<bool()> 
     prepare(bar, release, installDir(),
             [window, live, closeForUpdate](bool ok, const QString& script, const QString& error) {
                 if (live) live->close();
-                if (!ok) return void(QMessageBox::warning(window, "Update", "The update was not applied: " + error));
+                if (!ok) return void(QMessageBox::warning(window, QCoreApplication::translate("Updater", "Update"), QCoreApplication::translate("Updater", "The update was not applied: %1").arg(error)));
                 // The window keeps the build to reopen and closes; the script starts only if it really closed.
                 if (closeForUpdate()) startHidden(script);
             },
@@ -314,9 +314,9 @@ void showUpdate(QWidget* window, const Release& release, std::function<bool()> c
     auto* dialog = new QDialog(window);
     dialog->setObjectName("updateDialog");
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle("Update available");
+    dialog->setWindowTitle(QCoreApplication::translate("Updater", "Update available"));
     auto* layout = new QVBoxLayout(dialog);
-    layout->addWidget(new QLabel(QString("<b>TorchOfBuilding %1</b> is available (you have %2).").arg(release.version, TOB_VERSION)));
+    layout->addWidget(new QLabel(QCoreApplication::translate("Updater", "<b>TorchOfBuilding %1</b> is available (you have %2).").arg(release.version, TOB_VERSION)));
     auto* notes = new QTextBrowser;
     notes->setMarkdown(release.notes);
     notes->setOpenExternalLinks(true);
@@ -324,13 +324,13 @@ void showUpdate(QWidget* window, const Release& release, std::function<bool()> c
     // A copy from a release zip in a folder it may write updates itself; anything else gets the download page.
     const bool inPlace = isPackaged() && writable(installDir());
     if (!inPlace)
-        layout->addWidget(new QLabel(isPackaged() ? "This folder cannot be written to: download the new version from its page."
-                                                  : "Download the new version from its page."));
+        layout->addWidget(new QLabel(isPackaged() ? QCoreApplication::translate("Updater", "This folder cannot be written to: download the new version from its page.")
+                                                  : QCoreApplication::translate("Updater", "Download the new version from its page.")));
     auto* buttons = new QDialogButtonBox;
-    QPushButton* update = buttons->addButton(inPlace ? "Update now" : "Open download page", QDialogButtonBox::AcceptRole);
+    QPushButton* update = buttons->addButton(inPlace ? QCoreApplication::translate("Updater", "Update now") : QCoreApplication::translate("Updater", "Open download page"), QDialogButtonBox::AcceptRole);
     update->setObjectName("updateNow");
-    QPushButton* skip = buttons->addButton("Skip this version", QDialogButtonBox::DestructiveRole);
-    buttons->addButton("Later", QDialogButtonBox::RejectRole);
+    QPushButton* skip = buttons->addButton(QCoreApplication::translate("Updater", "Skip this version"), QDialogButtonBox::DestructiveRole);
+    buttons->addButton(QCoreApplication::translate("Updater", "Later"), QDialogButtonBox::RejectRole);
     layout->addWidget(buttons);
     QObject::connect(skip, &QPushButton::clicked, dialog, [dialog, release] {
         QSettings().setValue("update/skip", release.version);

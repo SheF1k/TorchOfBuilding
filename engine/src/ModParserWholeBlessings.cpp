@@ -141,6 +141,43 @@ TOB_NOINLINE void addBlessingSpendRules(std::vector<Rule>& r) {
                      }});
 }
 
+// What a Netherrealm map takes from your stacks, in the game's own words (mechanics/StackLoss.cpp; owner, 2026-12-25). "for you" is
+// the map's wording: the same line on an item has none.
+static void addMapStackLossRules(std::vector<Rule>& r) {
+    r.push_back(Rule{re(R"(^you lose (\d+) stacks? of (?:(focus|agility|tenacity) )?blessing every ([\d.]+) ?s\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingLostEvery", ModType::Base, std::stod(m[1].str()));
+                         mod.group = (m[2].matched ? capitalised(m[2].str()) : std::string()) + "|" + m[3].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^every (\d+) stack(?:s|\(s\))? of (focus|agility|tenacity) blessing(?: or (focus|agility|tenacity) blessing)? removes (\d+) stack(?:s|\(s\))? of (?:this|focus|agility|tenacity) blessing\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingGainLost", ModType::Base, std::stod(m[4].str()) / std::max(1.0, std::stod(m[1].str())));
+                         mod.group = capitalised(m[2].str()) + (m[3].matched ? "," + capitalised(m[3].str()) : std::string());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^([+-][\d.]+)% (?:(focus|agility|tenacity) )?blessing duration for you\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("BlessingDurationOnMap", ModType::Base, std::stod(m[1].str()));
+                         if (m[2].matched) mod.group = capitalised(m[2].str());
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    r.push_back(Rule{re(R"(^unable to gain fervor for ([\d.]+) ?s after losing it\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("FervorGainWait", ModType::Base, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // On top of Blur's own 10 a second.
+    r.push_back(Rule{re(R"(^you lose ([\d.]+) blur rating every second\.?$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("BlurRatingPerSecond", ModType::Base, -std::stod(m[1].str())));
+                         return true;
+                     }});
+}
+
 // Numbed and Ignite stacks, Blur from moving, Blessing sources and consumption.
 TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
     // Profane and Repentance, buffs on the player (tlidb hovers; CalcContext::repentanceAndProfane says when they are up).
@@ -247,9 +284,7 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          static const Re kOffDummy = re(
                              R"(^(on defeat|on taking damage|when taking (?:\w+ )?damage|when blocking|)"
                              R"(if you have blocked recently|after taking a hit.*|)"
-                             R"(every [\d.]+ ?s if you have blocked recently|)"
-                             // ASSUMED: a dummy test has no Barrier unless a skill grants one; the Config can set stacks.
-                             R"(every [\d.]+ ?s when having barrier)$)");
+                             R"(every [\d.]+ ?s if you have blocked recently)$)");
                          // Sources that need something else in the build; SkillDps checks it.
                          static const std::vector<std::pair<Re, const char*>> kNeeds = {
                              {re(R"(^upon inflicting damage to a frostbitten enemy$)"), "Frostbite"},
@@ -310,6 +345,14 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          if (rxMatch(trigger, kPerMetre)) {
                              Mod mod = blessingSource(name + "BlessingSource", {}, chance, stacks);
                              mod.conditions.push_back({"moved recently"});
+                             out.push_back(std::move(mod));
+                             return true;
+                         }
+                         // A Barrier, up on a build with a source of it (owner, 2026-12-25; load/Config.cpp).
+                         static const Re kBarrier = re(R"(^every ([\d.]+) ?s when having barrier$)");
+                         if (rxMatch(trigger, tm, kBarrier)) {
+                             Mod mod = blessingSource(name + "BlessingSource", "every " + tm[1].str(), chance, stacks);
+                             mod.conditions.push_back({"barrier is active"});
                              out.push_back(std::move(mod));
                              return true;
                          }
@@ -457,6 +500,7 @@ TOB_NOINLINE void addNumbedAndBlessingRules(std::vector<Rule>& r) {
                          out.push_back(std::move(mod));
                          return true;
                      }});
+    addMapStackLossRules(r);
     addBlessingSpendRules(r);
 }
 
@@ -1092,6 +1136,12 @@ TOB_NOINLINE void addDesecrationAndRatingRules(std::vector<Rule>& r) {
                                         std::stod(m[1].str()));
                          if (m[2].str() == "when you use attack skills") mod.requiredTags = bit(SkillTag::Attack);
                          if (m[3].matched) mod.conditions.push_back({"fervor"});
+                         if (m[0].str().find("and energy shield") != std::string::npos) {   // the defences' (Defence.cpp setLosses)
+                             Mod shield = mod;
+                             shield.stat = "PoolLoss";
+                             shield.group = perSecond ? "shield|current|Time|1" : "shield|current|Use|0";
+                             out.push_back(std::move(shield));
+                         }
                          out.push_back(std::move(mod));
                          return true;
                      }});

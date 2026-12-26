@@ -1,6 +1,8 @@
 // Build tests: legendaries, Vorax grafts and Pantheon's Elegy.
 #include "build_fixtures.h"
 
+#include <regex>
+
 using namespace tob;
 using namespace buildtest;
 using Catch::Approx;
@@ -116,6 +118,62 @@ TEST_CASE("Every gear legendary has a gear type") {
             ++lines;
         }
     CHECK(lines == 5);
+}
+
+// A craftable lower tier (affix_tiers.json) never has a bigger number than the same affix's tier 0 (gear_types.json), and
+// never beats a better tier there in every number (chest armor's Elemental Resistance; owner, 2026-12-25).
+// Tiers past 7 are not craftable, and in "for every N" lines a bigger N is weaker.
+TEST_CASE("No craftable lower affix tier beats a better one") {
+    std::ifstream tin(std::string(TOB_DATA_DIR) + "/json/affix_tiers.json");
+    const nlohmann::json tiers = nlohmann::json::parse(tin);
+    std::ifstream gin(std::string(TOB_DATA_DIR) + "/json/gear_types.json");
+    const nlohmann::json gearTypes = nlohmann::json::parse(gin);
+    // Each "(a–b)" or lone number of a text as {a, b}, without signs: "(-8–-5)%" is weaker than "(-20–-16)%".
+    auto numbers = [](const std::string& text) {
+        static const std::regex number(R"(\(-?(\d+(?:\.\d+)?)–-?(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?))");
+        std::vector<std::pair<double, double>> out;
+        for (std::sregex_iterator it(text.begin(), text.end(), number), end; it != end; ++it) {
+            const std::smatch& m = *it;
+            out.emplace_back(std::stod(m[m[3].matched ? 3 : 1].str()), std::stod(m[m[3].matched ? 3 : 2].str()));
+        }
+        return out;
+    };
+    std::vector<std::string> stronger;
+    std::set<std::string> kept;
+    for (const auto& [type, sides] : tiers.items())
+        for (const auto& [side, rows] : sides.items())
+            for (const auto& row : rows) {
+                const std::string tier = row.at("tier"), text = row.at("text");
+                kept.insert(type + " " + tier + " " + text);
+                if (tier == "0+" || !row.value("crafted", true) || text.find("for every") != std::string::npos)
+                    continue;
+                for (const auto& top : gearTypes.at(type).at(side))
+                    if (top.at("family") == row.at("family") && top.at("tier") == "0") {
+                        const auto low = numbers(text), best = numbers(top.at("text"));
+                        for (std::size_t i = 0; i < low.size() && i < best.size(); ++i)
+                            if (low[i].first > best[i].first || low[i].second > best[i].second) {
+                                stronger.push_back(type + " T" + tier + " " + text);
+                                break;
+                            }
+                    } else if (top.at("family") == row.at("family") && top.at("tier") != "0+" &&
+                               std::stoi(top.at("tier").get<std::string>()) < std::stoi(tier)) {
+                        const auto low = numbers(text), better = numbers(top.at("text"));
+                        if (low.size() == better.size() && std::ranges::equal(low, better, [](const auto& a, const auto& b) {
+                                return a.first > b.first && a.second > b.second;
+                            }))
+                            stronger.push_back(type + " T" + tier + " " + text);
+                    }
+            }
+    CAPTURE(stronger);
+    CHECK(stronger.empty());
+    // True lower tiers stay: a Scepter's Intelligence has T2 to T12, from the two tables together.
+    std::set<std::string> intelligence;
+    for (const auto* table : {&gearTypes, &tiers})
+        for (const auto& row : table->at("Scepter").at("prefixes"))
+            if (row.value("family", 0) == 1093400) intelligence.insert(row.at("tier"));
+    for (int tier = 2; tier <= 12; ++tier) CHECK(intelligence.contains(std::to_string(tier)));
+    // A bigger number that is weaker stays.
+    CHECK(kept.contains("DEX Shield 3 +1% Attack Speed and Movement Speed for every (9–10)% of Attack or Spell Block"));
 }
 
 TEST_CASE("Pantheon's Elegy: a Dirge stands for its lines, and a Corroded one adds its line") {
@@ -617,7 +675,7 @@ TEST_CASE("Legendary rulings of 2026-11-05: named effects") {
     CHECK(strike({range, evasion, gray, lucky}) == Approx(even + spread / 4.0));
     CHECK(strike({range, evasion, gray, reap}) == Approx(even - spread / 4.0));
     CHECK(strike({range, "+1000 gear Evasion", gray, reap}) == Approx(strike({range, "+1000 gear Evasion"})));   // no Extremity
-    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").inert);
+    CHECK(parseModLine("While having Extremity, gains Lucky Evading and -10% Evade Upper Limit when dealing Max Damage. Lasts 8s").mods.at(0).stat == "EvasionLucky");
     // Power of Conviction reads your Evasion: +1% per 600, up to +200%.
     const SkillDpsResult some = run("Test Strike", {"+60000 gear Evasion", "Power of Conviction"});
     const double steps = std::floor(some.defences.evasion / 600.0);

@@ -5,6 +5,7 @@
 #include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/Constants.h"
+#include "tob/Defence.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
 
@@ -12,6 +13,7 @@
 #include <atomic>
 #include <exception>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
@@ -218,9 +220,20 @@ std::vector<nlohmann::json> tickedSkills(const nlohmann::json& skills, const std
     return out;
 }
 
+// While it lives, this thread's loads share `passes` (FullDps.h).
+struct SharedPasses {
+    NumbedPasses* was = tNumbedPasses;
+    explicit SharedPasses(NumbedPasses& passes) { tNumbedPasses = &passes; }
+    ~SharedPasses() { tNumbedPasses = was; }
+    SharedPasses(const SharedPasses&) = delete;
+    SharedPasses& operator=(const SharedPasses&) = delete;
+};
+
 // The parts, each worked out side by side. `mainResult`: the main skill's when the caller has it. `noMain`, when given,
-// is set when the build has no main skill as loaded (the result is then not worth anything).
-FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const SkillDpsResult* mainResult, bool* noMain) {
+// is set when the build has no main skill as loaded, or `look` said no to its defences (the result is then not worth
+// anything).
+FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const SkillDpsResult* mainResult, bool* noMain,
+                      const std::function<bool(const Defences&)>& look = {}) {
     FullDpsResult out;
     nlohmann::json copiesNamed;   // two copies of a skill are two parts, each with its own supports
     const nlohmann::json& build = *withCopiesNamed(data, file, copiesNamed);
@@ -231,17 +244,26 @@ FullDpsResult fullDps(const GameData& data, const nlohmann::json& file, const Sk
     out.parts.resize(first + ticked.size());
     std::vector<std::optional<BuildState>> loaded(out.parts.size());
     std::vector<std::function<void()>> jobs;
+    NumbedPasses passes;
+    std::atomic<bool> stop{false};
     if (first) out.parts[0] = {main, 0.0, true, mainResult ? *mainResult : SkillDpsResult{}};
     if (!mainResult && (first || noMain))
         jobs.push_back([&] {
+            const SharedPasses shared(passes);
             BuildState state = loadBuild(data, build);
             if (noMain) *noMain = state.main.name.empty();
-            if (!first || (noMain && *noMain)) return;
+            stop = noMain && *noMain;
+            if (stop && look) look(calculateDefences(state));
+            if (!first || stop) return;
             out.parts[0].result = calculateMainSkillDps(state);
+            // The finished defences, as the Main tab shows them: Tenacity, Fortitude and buffs are only known here.
+            if (look && !look(out.parts[0].result.defences) && noMain) stop = *noMain = true;
             loaded[0] = std::move(state);
         });
     for (std::size_t k = 0; k < ticked.size(); ++k)
         jobs.push_back([&, k] {
+            if (stop) return;
+            const SharedPasses shared(passes);
             const nlohmann::json& skill = ticked[k];
             const std::string name = skill.value("name", "");
             nlohmann::json other = build;
@@ -269,11 +291,24 @@ FullDpsResult calculateFullDps(const GameData& data, const nlohmann::json& build
 
 void useOneThread() { tOneThread = true; }
 
+Defences buildDefences(const GameData& data, const nlohmann::json& build) {
+    const DpsOnly dpsOnly;
+    const BuildState state = loadBuild(data, build);
+    return state.main.name.empty() ? calculateDefences(state) : calculateMainSkillDps(state).defences;
+}
+
 double buildDps(const GameData& data, const nlohmann::json& build) {
     const DpsOnly dpsOnly;   // a number only: no sheet (DpsOnly.h)
     bool noMain = false;
     const FullDpsResult r = fullDps(data, build, nullptr, &noMain);
     return noMain ? 0.0 : r.dps;
+}
+
+double buildDps(const GameData& data, const nlohmann::json& build, const std::function<bool(const Defences&)>& look) {
+    const DpsOnly dpsOnly;
+    bool noMain = false, wanted = true;
+    const FullDpsResult r = fullDps(data, build, nullptr, &noMain, [&](const Defences& d) { return wanted = look(d); });
+    return !wanted ? std::numeric_limits<double>::quiet_NaN() : noMain ? 0.0 : r.dps;
 }
 
 } // namespace tob

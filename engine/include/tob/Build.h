@@ -295,6 +295,19 @@ struct FilledValue {
     std::string field, name, used, reason;
 };
 
+// What casts a Restoration Skill (owner, 2026-12-25): you, at Low Life, or its trigger, when the trigger's own condition is met.
+struct RestorationTrigger {
+    enum class On {
+        Life,     // Life under `below` %, with no Restoration Skill active: by hand, Activation Medium: Life and Rejuvenation
+        Shield,   // Energy Shield under `below` %
+        Severe,   // a Severe Injury
+        Ready,    // whenever it can be, whatever your Life: Perpetual Motion, Elite, Boss, Preparation and the event Media
+    };
+    On on = On::Life;
+    double below = 100.0;
+    std::string medium;   // the Activation Medium (or Preparation) that casts it, if any
+};
+
 struct BuildState {
     ModDB mods;
     Config config;
@@ -337,6 +350,9 @@ struct BuildState {
         bool specialBottle = false;        // the Special Scent Bottle's skill (Licorice Tincture Blend's Ingredient)
         double duration = 3.0;             // "Lasts for 3s", before Skill Effect Duration
         double cooldown = 0.0;
+        // A Tonic: "Restores 60% Max Life within 2s" (0: none), and what casts it.
+        double restoresLife = 0.0, restoresWithin = 0.0;
+        RestorationTrigger restoresOn;
         std::vector<Mod> effects;          // the Elixir Effect's lines and Ingredients' base effects, at full value
         std::vector<Mod> fixedEffects;     // Ingredients' effects "not affected by the effects of Elixir Skills"
         double huskProgress = 0.0, huskInterval = 0.0;                 // Husk: progress per Critical Strike
@@ -412,6 +428,16 @@ struct BuildState {
         std::vector<double> supportMultipliers;   // 1.1 for "110.0%"
     };
     std::vector<SealedSkill> sealedSkills;
+    // Each skill that summons Synthetic Troops (Modules too) or Spirit Magi, active or passive, with tlidb's Minion stats at its
+    // level, for their defences (MinionDefence.h).
+    struct Summon {
+        std::string name;
+        TagMask tags = 0;
+        bool magus = false;
+        int level = 0, count = 1;
+        double life = 0.0, shield = 0.0, armor = 0.0, resistance = 0.0;   // resistance: %, the same to every type
+    };
+    std::vector<Summon> summons;
     struct Enemy {
         double resistance = 30.0;
         double armorPhysical = 50.0;
@@ -474,6 +500,9 @@ struct BuildState {
         NumbedCycle cycle;       // its stacks over time, when its trigger's beat leaves gaps (Ailments.cpp numbCycle)
     };
     std::vector<PublishedNumbed> fullDpsNumbed;
+    // The tags of the other skills you use, all together: those ticked for Full DPS, and the build's main skill when another
+    // part is worked out. Not a Summon's, which its minions use.
+    TagMask otherUsedTags = 0;
     struct Magi {
         // A Spirit Magus with an Empower Skill's Growth (Nourishment of Life), which drops when it runs out (owner,
         // 2026-11-04): this state is the build with it down, and the DPS is averaged over the time up and down. An average

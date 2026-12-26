@@ -199,7 +199,7 @@ constexpr StatWords kFlatStats[] = {
     {"max mana", "MaxMana", ModType::Base},
     {"max energy shield", "MaxEnergyShield", ModType::Base},
     {"gear energy shield", "GearEnergyShield", ModType::Base},
-    // tlidb Armor and Evade. Gear Armor and gear Evasion have no local % lines, so they add like flat lines.
+    // tlidb Armor and Evade. Gear Armor and gear Evasion add like flat lines; an item's own % is GearArmorPct and GearEvasionPct (load/Gear.cpp).
     {"armor", "Armor", ModType::Base},
     {"gear armor", "Armor", ModType::Base},
     {"evasion", "Evasion", ModType::Base},

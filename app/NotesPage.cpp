@@ -141,11 +141,11 @@ void NotesEdit::insertFromMimeData(const QMimeData* source) {
 const std::vector<std::pair<QString, QString>>& NotesPage::colours() {
     // Contrast on the light window (#efefef) and the dark one (#252526): amber 3.1 / 4.3, red 3.8 / 3.5, green 3.1 / 4.3,
     // blue 3.7 / 3.6, purple 3.8 / 3.5 (the window check measures them).
-    static const std::vector<std::pair<QString, QString>> list = {{"Amber", checkcolour::kName},
-                                                                  {"Red", "#d64541"},
-                                                                  {"Green", "#2f9a55"},
-                                                                  {"Blue", "#3a7bd5"},
-                                                                  {"Purple", "#a05cc8"}};
+    static const std::vector<std::pair<QString, QString>> list = {{QT_TR_NOOP("Amber"), checkcolour::kName},
+                                                                  {QT_TR_NOOP("Red"), "#d64541"},
+                                                                  {QT_TR_NOOP("Green"), "#2f9a55"},
+                                                                  {QT_TR_NOOP("Blue"), "#3a7bd5"},
+                                                                  {QT_TR_NOOP("Purple"), "#a05cc8"}};
     return list;
 }
 
@@ -200,9 +200,9 @@ NotesPage::NotesPage(QWidget* parent) : QWidget(parent) {
 
     auto* bar = new QHBoxLayout;
     bar->setSpacing(2);
-    bold_ = button("B", "Bold (Ctrl+B)", "notesBold", true);
-    italic_ = button("I", "Italic (Ctrl+I)", "notesItalic", true);
-    underline_ = button("U", "Underline (Ctrl+U)", "notesUnderline", true);
+    bold_ = button("B", tr("Bold (Ctrl+B)"), "notesBold", true);
+    italic_ = button("I", tr("Italic (Ctrl+I)"), "notesItalic", true);
+    underline_ = button("U", tr("Underline (Ctrl+U)"), "notesUnderline", true);
     QFont f = bold_->font();
     f.setBold(true);
     bold_->setFont(f);
@@ -214,11 +214,11 @@ NotesPage::NotesPage(QWidget* parent) : QWidget(parent) {
     underline_->setFont(f);
     for (QToolButton* b : {bold_, italic_, underline_}) bar->addWidget(b);
     bar->addSpacing(8);
-    QToolButton* plain = button("A", "Default colour", "notesColourDefault", false);
+    QToolButton* plain = button("A", tr("Default colour"), "notesColourDefault", false);
     bar->addWidget(plain);
     connect(plain, &QToolButton::clicked, this, [this] { format([this] { changeFormat(edit_, [](QTextCharFormat& c) { c.clearForeground(); }); }); });
     for (const auto& [name, hex] : colours()) {
-        QToolButton* b = button("A", name + " text", "notesColour" + name, false);
+        QToolButton* b = button("A", tr("%1 text").arg(tr(name.toUtf8())), "notesColour" + name, false);
         // Each colour on the paper it is written on.
         theme::onChange(b, [b, hex] {
             b->setStyleSheet(QString("QToolButton { color: %1; background: %2; font-weight: bold; }").arg(hex, theme::current().paper.name()));
@@ -229,9 +229,9 @@ NotesPage::NotesPage(QWidget* parent) : QWidget(parent) {
         });
     }
     bar->addSpacing(8);
-    bullets_ = button(QString::fromUtf8("• List"), "Bullet list", "notesBullets", true);
+    bullets_ = button(QString::fromUtf8("• ") + tr("List"), tr("Bullet list"), "notesBullets", true);
     bar->addWidget(bullets_);
-    QToolButton* clear = button("Clear", "Clear formatting: plain text, no list", "notesClear", false);
+    QToolButton* clear = button(tr("Clear"), tr("Clear formatting: plain text, no list"), "notesClear", false);
     bar->addWidget(clear);
     bar->addStretch(1);
     layout->addLayout(bar);
@@ -319,11 +319,10 @@ void NotesPage::setTab(const QString& key, const QString& title) {
     if (!key_.isEmpty()) cursors_[key_] = edit_->textCursor().position();
     key_ = key;
     title_ = title;
-    heading_->setText(title.isEmpty() ? "Notes" : "Notes for the " + title + " tab");
+    heading_->setText(title.isEmpty() ? tr("Notes") : tr("Notes for the %1 tab").arg(title));
     edit_->setPlaceholderText(title.isEmpty() ? QString()
-                                              : "Notes for the " + title +
-                                                    " tab: what to pick here and why. They are saved with the build, "
-                                                    "go with it when it is shared, and are the same in every loadout.");
+                                              : tr("Notes for the %1 tab: what to pick here and why. They are saved with the build, "
+                                                   "go with it when it is shared, and are the same in every loadout.").arg(title));
     edit_->setReadOnly(key.isEmpty());
     load(false);
 }
@@ -407,6 +406,6 @@ void NotesPage::showOthers() {
             if (const auto it = (*build_)["notes"].find(key.toStdString());
                 key != key_ && it != (*build_)["notes"].end() && it->is_string() && !it->get<std::string>().empty())
                 others << title;
-    others_->setText(others.isEmpty() ? QString() : "Notes on other tabs too: " + others.join(", "));
+    others_->setText(others.isEmpty() ? QString() : tr("Notes on other tabs too: %1").arg(others.join(", ")));
     others_->setVisible(!others.isEmpty());
 }

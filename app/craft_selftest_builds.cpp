@@ -1,5 +1,5 @@
 // The Crafter self-check, area "builds" (craft_selftest.h).
-// Whole builds: every build file through all the tabs, loadouts, share codes, the Upgrades tab.
+// Whole builds: every build file through all the tabs, loadouts, share codes.
 #include "craft_selftest.h"
 
 #include "FollowerEditor.h"
@@ -232,7 +232,7 @@ void checkLoadoutBar(const tob::GameData& game, const CraftData& data, const nlo
         for (int r = 0; r < table->rowCount(); ++r)
             std::printf("      %s | %s | %s | %s\n", qPrintable(table->item(r, 0)->text()), qPrintable(table->item(r, 1)->text()),
                         qPrintable(table->item(r, 2)->text()), qPrintable(table->item(r, 3)->text()));
-        check(table->item(2, 2)->text() == "active" && table->item(0, 3)->text() == "the same" &&
+        check(table->item(2, 2)->text() == "Active" && table->item(0, 3)->text() == "The same" &&
                   table->item(1, 2)->text().startsWith("-100.00%") && table->item(1, 3)->text().contains("gear") &&
                   table->item(1, 3)->text().contains("slates"),
               "Edit Loadouts shows each one's DPS change against the active one and what differs");
@@ -253,28 +253,6 @@ void checkLoadoutBar(const tob::GameData& game, const CraftData& data, const nlo
               build["slates"].size() == loaded["slates"].size() && build["equipped"] == loaded["equipped"],
           "deleting a loadout keeps every item and slate");
     if (dialog) dialog->hide();
-}
-
-// Upgrades tab on the Myth build: stat weights and part worth fill in, best first.
-void checkUpgradesTab(const Selftest& self) {
-    const tob::GameData& game = self.game;
-    const std::filesystem::path& dataDir = self.dataDir;
-    const nlohmann::json myth = readJson(dataDir / "builds" / "youga_myth_test.json");
-    UpgradesPage page(game);
-    page.setBuild(&myth);
-    page.calculate();
-    if (const char* shot = env("TOB_UPGRADES_SHOT")) {
-        page.resize(520, 900);
-        page.show();
-        for (int k = 0; k < 3; ++k) QApplication::processEvents();
-        page.grab().save(shot);
-    }
-    const QStringList weights = page.weightRows(), parts = page.partRows();
-    std::printf("    top weight: %s\n    top part: %s\n", qPrintable(weights.value(0)), qPrintable(parts.value(0)));
-    bool witch = false;
-    for (const QString& p : parts) witch = witch || (p.startsWith("Witch of the Night | Pactspirit") && p.endsWith("x1.635"));
-    check(!weights.isEmpty() && weights.size() == static_cast<qsizetype>(tob::defaultUpgradeLines().size()) && witch,
-          "the Upgrades tab weighs the default lines and each part (Witch of the Night x1.635)");
 }
 
 // Share codes: a build survives the round trip, line breaks in a pasted code are ignored, junk is refused.
@@ -336,7 +314,7 @@ void checkLoadingTwice(const Selftest& self) {
     FollowerEditor followers(data.followers, game.skills);
     SkillsEditor skillTabs(game.skills, game.traits);
     GearEditor gearTabs(data);
-    UpgradesPage upgrades(game);
+    UpgradesPage upgrades(game, data, {});
     auto load = [&](nlohmann::json& b, bool keepView) {
         heroTab.setBuild(&b);
         talents.setBuild(&b);
@@ -372,7 +350,6 @@ void checkLoadingTwice(const Selftest& self) {
 } // namespace
 
 void selftestBuilds(const Selftest& self) {
-    checkUpgradesTab(self);
     checkShareCodes(self);
     checkEveryTab(self);
     checkLoadingTwice(self);

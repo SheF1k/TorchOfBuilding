@@ -109,7 +109,7 @@ CraftDialog::ModPick CraftDialog::graftPick(int slot, const QString& legendary, 
 
 // A random line's text with option `option` rolled, corroded as the line is now (addLegendaryChoice).
 QString CraftDialog::choiceText(const ChoiceRow& c, int option) const {
-    const nlohmann::json* l = legendaryData(ss(legendary_->itemText(legendary_->currentIndex())));
+    const nlohmann::json* l = legendaryData(ss(legendaryKey()));
     if (!l || option < 0) return {};
     const nlohmann::json variants = l->value("variants", nlohmann::json::object());
     const nlohmann::json options = variants.value(c.group, nlohmann::json::array());
@@ -125,7 +125,7 @@ QString CraftDialog::choiceText(const ChoiceRow& c, int option) const {
 // The item with the pick's mod in place of what it replaces.
 nlohmann::json CraftDialog::itemWith(const ItemNow& now, const ModPick& pick) const {
     nlohmann::json out = now.item;
-    const QString resolved = RollEditor::resolve(pick.text, pick.values);
+    const QString resolved = RollEditor::resolve(pick.text, pick.values.empty() ? RollEditor::defaults(pick.text) : pick.values);
     nlohmann::json added = nlohmann::json::array();
     for (const QString& part : resolved.split(" | "))
         if (!part.trimmed().isEmpty()) added.push_back(ss(part.trimmed()));

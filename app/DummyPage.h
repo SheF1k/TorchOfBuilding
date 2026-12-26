@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Preferences.h"
 #include "tob/Dummy.h"
 #include "tob/SkillDps.h"
 
@@ -38,6 +39,9 @@ public:
     void setResults(std::vector<tob::SkillDpsResult> results);
     // The build file the results come from (Cold Start recalculates it with its combat states built up over time).
     void setBuild(const tob::GameData* data, nlohmann::json build);
+    // The Settings' Dummy defaults changed: what changed is set here too, what did not stays as picked. A run being
+    // played is left alone.
+    void takeDefaults(const prefs::Dummy& before, const prefs::Dummy& now);
     void recount();   // starts a run
     void stop();      // "Stop recounting": the run ends where it is
     std::function<void()> beforeRun;   // the window brings the results up to date first (Auto-update DPS off)
@@ -50,6 +54,7 @@ public:
     double shownMana() const;   // the Mana the hexagon shows now (negative: full)
     int chartPoints() const;
     int timelineRows() const;
+    QStringList timelineNames() const;   // as shown
     const tob::DummyReport& report() const { return report_; }
     const tob::DummyRun& currentRun() const { return run_; }
 

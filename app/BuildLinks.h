@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <optional>
 
 #include <QString>
@@ -39,6 +40,11 @@ void createLink(QObject* context, const QString& code, const QString& title, con
 // Removes a link this install made (its delete key is kept in the settings).
 void removeLink(QObject* context, const QString& id, std::function<void(bool ok, const QString& error)> done);
 QString deleteKey(const QString& id);   // "" when this install did not make it
+
+// The Auction House prices TLI Companion shares (tlicompanion.com/api, "Price API"): the median FE price of each item, by the
+// game's item id, for the Upgrades tab's crafting cost. A plain GET with no key, only once the player ticks Crafting cost
+// there; "Prices: tlicompanion.com" is shown beside them, as it asks.
+void fetchPrices(QObject* context, std::function<void(bool ok, const std::map<int, double>& prices, const QString& error)> done);
 
 // Import / Share -> Import share code or link: a pasted code is read at once, a link is fetched first. The build,
 // or nothing when cancelled.

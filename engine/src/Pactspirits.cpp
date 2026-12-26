@@ -1,5 +1,7 @@
 #include "tob/Pactspirits.h"
 
+#include "ParserRegex.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -108,8 +110,8 @@ std::string resolveRolls(const std::string& text, const nlohmann::json& values) 
 
 // Star Trail boosts the branch's Micro Fates including its Undetermined slots. Several copies add.
 // ASSUMED: no in-game rounding (the displayed line still has at most four decimal places).
-const std::regex& microFateBoostPattern() {
-    static const std::regex re(R"(^\+?(\d+(?:\.\d+)?)% for the effects of Micro Fates in the same Pact Branch$)");
+const parser::Re& microFateBoostPattern() {
+    static const parser::Re re(R"(^\+?(\d+(?:\.\d+)?)% for the effects of Micro Fates in the same Pact Branch$)");
     return re;
 }
 
@@ -208,13 +210,13 @@ void writeLines(nlohmann::json& page, const nlohmann::json& pacts, const nlohman
         double microBoost = 0.0;
         for (const auto& f : branchFates)
             for (const auto& l : fateLines(fates, f))
-                if (std::smatch m; std::regex_match(l, m, microFateBoostPattern())) microBoost += number(m[1].str());
+                if (std::smatch m; parser::rxMatch(l, m, microFateBoostPattern())) microBoost += number(m[1].str());
         auto addFate = [&](const nlohmann::json& f, Lines& to) {
             if (!active(f)) return;
             const auto* fate = fateNamed(fates, f.value("name", ""));
             const bool isMicro = fate && fate->value("slot", "") == "micro";
             for (const auto& l : fateLines(fates, f)) {
-                if (std::regex_match(l, microFateBoostPattern())) continue;
+                if (parser::rxMatch(l, microFateBoostPattern())) continue;
                 to.push_back(isMicro && microBoost > 0.0 ? scaleNumbers(l, 1.0 + microBoost / 100.0) : l);
             }
         };

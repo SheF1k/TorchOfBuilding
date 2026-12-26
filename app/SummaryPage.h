@@ -69,6 +69,7 @@ public:
     bool sectionHidden(const QString& tab) const;
     void setSectionCollapsed(const QString& tab, bool on);
     void setSectionHidden(const QString& tab, bool on);
+    void resetSections();   // folded and hidden as in a fresh install
     void showAllSections();
 
 signals:
@@ -88,8 +89,8 @@ private:
     QWidget* buildContent();   // the sections at scale_, in columns_ columns
     int px(double v) const { return static_cast<int>(v * scale_ + 0.5); }   // a size at scale_
     void hideCards();
-    // A section: its title (a link to `tab`) over its content.
-    QVBoxLayout* section(QVBoxLayout* column, const QString& title, const QString& tab, const QString& linkColour = {});
+    // A section: its tab's name (a link to it) over its content.
+    QVBoxLayout* section(QVBoxLayout* column, const QString& tab, const QString& linkColour = {});
     void addHero(QVBoxLayout* column);
     void addSkills(QVBoxLayout* column);
     void addFollower(QVBoxLayout* column);

@@ -14,6 +14,7 @@ Usage:
     python tlidb_scraper.py talentids                # just the talent boards' ids -> item_ids.json "talents"
     python tlidb_scraper.py --delay 6 canvas         # Noble/Magnificent support tiers -> skills.json "tiers"
     python tlidb_scraper.py minions                  # Synthetic Troop minion skills + stat table -> data/json/minions.json
+    python tlidb_scraper.py keywords                 # keywords and their hover cards -> data/json/keywords.json (run last)
 """
 
 from __future__ import annotations
@@ -24,7 +25,9 @@ import re
 import sys
 import time
 import urllib.robotparser
+from collections import Counter
 from dataclasses import dataclass, field
+from html import unescape
 from pathlib import Path
 
 import requests
@@ -532,6 +535,11 @@ def parse_legendary(slug: str, html: str) -> dict:
     if slug in RANDOM_REPEATS:
         entry["random_repeats"] = True
     pick_one_pair(entry)
+    alternatives = [ids for card in cards if (card_header(card) or "Normal") == "Normal"
+                    for div in card.select(".tierParent div")
+                    if len(ids := [int(m["data-modifier-id"]) // 10 for m in div.find_all("span", recursive=False)
+                                   if m.has_attr("data-modifier-id")]) > 1]
+    pick_alternatives(entry, alternatives)
     return entry
 
 
@@ -580,6 +588,45 @@ def pick_one_pair(entry: dict) -> None:
     entry["lines"] = [l for l in entry["lines"] if not any(l["id"] in pair for pair in ids)]
     entry["random_at"] = {group: at}
     entry["pair_ids"] = {group: ids}   # the game log names the pair by its lines' ids (app/GameLog.cpp)
+
+
+# What the Crafter calls each line of pick_alternatives, in the card's order.
+ALTERNATIVE_LINES = {
+    "Royal_Cycle": ["Fire Damage Line", "Lightning Damage Line", "Cold Damage Line"],
+    "Revered_Light": ["Beam Line"],
+    "Imperious_Verdict": ["Focus Skill Level Line", "Max Life or Energy Shield Line", "Focus Skill Slot Line"],
+    "Iron_and_Bloom": ["Multistrike Count Line"],
+    "Mind_Infusion": ["Triggered Skill Line"],
+}
+
+
+def pick_alternatives(entry: dict, alternatives: list[list[int]]) -> None:
+    """Fixed lines tlidb puts together, a line break apart, are alternatives: the item has one of them (owner's in-game
+    cards, 2026-12-25: all five of ALTERNATIVE_LINES; the ones of PICK_ONE_PAIRS were ruled so before). A Royal Cycle's
+    read the same and differ in what they become when corroded. Each becomes one line that rolls one of them.
+    An Imperious Verdict's three roll separately (owner, same day)."""
+    by_id = {l["id"]: l for l in entry["lines"]}
+    alternatives = [ids for ids in alternatives if all(i in by_id for i in ids)]   # not pick_one_pair's
+    if not alternatives:
+        return
+    names = ALTERNATIVE_LINES.get(entry["slug"], [])
+    if len(names) != len(alternatives):
+        print(f"{entry['name']}: name its {len(alternatives)} alternative lines in ALTERNATIVE_LINES")
+        names = [f"Random Line {k + 1}" for k in range(len(alternatives))]
+    gone = {i for ids in alternatives for i in ids}
+    order = []
+    for name, ids in zip(names, alternatives):
+        group = f"<{name}>"
+        lines = [by_id[i] for i in ids]
+        entry["variants"][group] = [l["text"] for l in lines]
+        entry["variants"][group + " Corroded"] = [l.get("corroded", l["text"]) for l in lines]
+        at = entry["lines"].index(lines[0])
+        entry.setdefault("random_at", {})[group] = sum(1 for l in entry["lines"][:at] if l["id"] not in gone)
+        entry.setdefault("pair_ids", {})[group] = [[i] for i in ids]
+        order.append(group)
+    if len(entry.get("random_order", []) + order) > 1:
+        entry["random_order"] = entry.get("random_order", []) + order
+    entry["lines"] = [l for l in entry["lines"] if l["id"] not in gone]
 
 
 def cmd_bulk(f: Fetcher, kind: str, dry_run: bool) -> None:
@@ -1388,6 +1435,220 @@ def cmd_minions(f: Fetcher) -> None:
     write_json("minions.json", {"synthetic_troop": stats, "spirit_magus": magi[0][1], "troops": troops, "skills": minion_skills})
 
 
+NETHERREALM_PLANES = [("Glacial_Abyss", 1000), ("Blistering_Lava_Sea", 1100), ("Steel_Forge", 1200),
+                      ("Thunder_Wastes", 1300), ("Voidlands", 1400), ("Deep_Space", 2000)]
+NETHERREALM_TIMEMARKS = ["TM1", "TM2", "TM3", "TM4", "TM5", "TM6", "TM7", "TM7-1", "TM7-2", "TM8", "TM8-1", "TM8-2",
+                         "Profound TM8", "Deep Space"]
+
+
+def _map_levels(f: Fetcher, slug: str) -> list[int]:
+    """A map's monster level at each Timemark (NETHERREALM_TIMEMARKS), 0 where it does not appear; [] when the page is no
+    Netherrealm map's. A page lists a map's levels from its first Timemark up to 88 or 89, then the later Timemarks
+    again and other modes' stages. Every map has 84-90 at TM7-1 to Deep Space, so the run is lined up by its 88."""
+    for table in parse_tables(f.get(slug)):
+        if "base_level" not in table["columns"]:
+            continue
+        levels = [int("".join(row["base_level"]["text"]) or 0) for row in table["rows"]]
+        if levels and set(levels) == {90}:   # Deep Space's own maps
+            return [0] * 13 + [90]
+        run = levels[:1]
+        for level in levels[1:]:
+            if level <= run[-1] or level > 88:
+                break
+            run.append(level)
+        if run and run[-1] == 88:
+            return [0] * (12 - len(run)) + run + [89, 90]
+    return []
+
+
+def _netherrealm_pictures(f: Fetcher, pictures: dict[str, str]) -> None:
+    """The Compasses' and Probes' pictures (file under data/icons -> url; the game's art, kept out of git)."""
+    from io import BytesIO
+    from PIL import Image
+
+    todo = {file: url for file, url in pictures.items() if f.refresh or not (ICON_DIR / file).exists()}
+    print(f"  {len(pictures)} pictures, {len(todo)} to download (about {len(todo) * IMAGE_DELAY / 60:.0f} min)", flush=True)
+    for file, url in todo.items():
+        time.sleep(IMAGE_DELAY)
+        resp = f._session.get(url, timeout=30)
+        if resp.status_code != 200:   # run again later: what is saved is skipped
+            print(f"  {resp.status_code} for {url}, stopping", file=sys.stderr)
+            return
+        (ICON_DIR / file).parent.mkdir(parents=True, exist_ok=True)
+        Image.open(BytesIO(resp.content)).convert("RGBA").save(ICON_DIR / file)
+
+
+def add_activities(items: list[dict]) -> None:
+    """The activity each Compass puts in the stage ("Outlaw" for every Compass with "A TOWER Transport Vehicle is parked
+    in the stage"): the game takes one Compass of an activity on a map (owner, 2026-12-25). General Compasses (Plunder,
+    Novel, Boss ...) get none. It is named after the plainest Compass with that line."""
+    names: dict[str, str] = {}
+    for item in items:
+        item.pop("activity", None)
+        first = item["lines"][0] if item["lines"] else ""
+        if item["kind"] != "Compass" or "%" in first or not re.search(r"\b(?:the|this) stage\b(?!s)|\bon this map\b", first, re.I):
+            continue
+        name = re.sub(r" (?:Compass|Astrolabe)\b.*$", "", item["name"])
+        names[first] = min(names.get(first, name), name, key=len)
+        item["activity"] = first
+    for item in items:
+        if "activity" in item:
+            item["activity"] = names[item["activity"]]
+
+
+def cmd_netherrealm(f: Fetcher) -> None:
+    """netherrealm.json: planes with their maps' monster levels per Timemark, and what each Compass and Probe does.
+    The plane ids 1000 and 2000 are from the owner's game log (SpAreaId); 1100-1400 are in its list too, ASSUMED to be in
+    tlidb's order."""
+    planes, pictures = [], {}
+    for slug, game_id in NETHERREALM_PLANES:
+        maps = []
+        for table in parse_tables(f.get(slug)):
+            if table["columns"] != ["level_id"]:
+                continue
+            for row in table["rows"]:
+                name = " ".join(row["level_id"]["text"])
+                if name.startswith("Supreme Showdown") or ": Plane " in name:
+                    continue
+                levels = _map_levels(f, name.replace(" ", "_").replace("'", ""))
+                if levels and name not in [m["name"] for m in maps]:
+                    maps.append({"name": name, "levels": levels})
+        planes.append({"name": slug.replace("_", " "), "game_id": game_id, "maps": maps})
+
+    items = []
+    for page, kind in (("Compass", "Compass"), ("Season_Compass", "Season Compass"), ("Probe", "Probe")):
+        soup = BeautifulSoup(f.get(page), "html.parser")
+        for mod in soup.select('[data-src="map_modifier"]'):
+            card = mod.find_parent(class_="flex-grow-1")
+            name = card.find("a").get_text(" ", strip=True)
+            lines = [ln for div in mod.find_all("div", recursive=False) for ln in text_lines(div)]
+            item = {"name": name, "kind": kind, "lines": lines or text_lines(mod)}
+            img = card.parent.select_one("img[src]")
+            if img:
+                item["image"] = "netherrealm/" + re.sub(r"\.\w+$", "", img["src"].rsplit("/", 1)[-1]) + ".png"
+                pictures[item["image"]] = img["src"]
+            if item not in items:
+                items.append(item)
+    add_activities(items)
+    write_json("netherrealm.json", {
+        "_comment": "tlidb: Netherrealm maps' monster levels by Timemark (0: not there), Compasses and Probes "
+                    "(scraper: netherrealm)",
+        "timemarks": NETHERREALM_TIMEMARKS, "planes": planes, "items": items})
+    _netherrealm_pictures(f, pictures)
+
+
+# Words tlidb links on fewer lines than KEYWORD_SHARE asks for, but which mean the same wherever they stand.
+KEYWORD_ALWAYS = {"Elemental", "Nearby", "nearby", "Shadow", "Shadows"}
+# Words that link now and then but usually mean something else: "Damage Penetrates 5% Elemental Resistance" is not a
+# Projectile's Penetrate, "+4% Elemental Resistance" is no aura skill (the game links its "Elemental"), "Burst" alone is one
+# skill's explosion, "Phantoms", "Consume" and "replicate" are map events, "Elegy", "Grudge" and "Stalker" mostly parts of
+# items' names, "effective" and "excess" plain words.
+KEYWORD_NEVER = {"Penetrates", "Elemental Resistance", "Max Elemental", "Burst", "Phantoms", "Consume", "Consuming", "replicate",
+                 "Elegy", "Grudge", "Stalker", "effective", "excess"}
+KEYWORD_SHARE = 0.2
+FOLLOWER_MODS = range(1601000, 1601200)   # Tartarus supports' ids
+_KEYWORD_LINK = re.compile(r'<e id=(\d+) class="Hyperlink" data-hover="([^"]+)"[^>]*>(.*?)</e>', re.S)
+_KEYWORD_CARD = "/cache/en/Torchlight_Hyperlink_hover/"
+
+
+def _keyword_lines(html: str) -> list[tuple[str, list[tuple[int, int, int]]]]:
+    """A page's lines of text, each with its keyword links as (start, end, keyword id)."""
+    html = re.sub(r"<(script|style|head)\b.*?</\1>", "", html, flags=re.S)
+    html = _KEYWORD_LINK.sub(lambda m: f"\x01{m[1]}\x02{re.sub('<[^>]+>', '', m[3])}\x03", html)
+    html = re.sub(r"\s+", " ", html)
+    html = re.sub(r"<(?:/?(?:div|p|li|ul|td|tr|th|h\d|table|a|option|button)\b|br|hr)[^>]*>", "\n", html)
+    out = []
+    for raw in unescape(re.sub(r"<[^>]+>", "", html)).split("\n"):
+        text, links = "", []
+        for part in re.split(r"(\x01\d+\x02.*?\x03)", re.sub(r" +", " ", raw).strip()):
+            if m := re.fullmatch(r"\x01(\d+)\x02(.*?)\x03", part):
+                word = m[2].strip()
+                links.append((len(text), len(text) + len(word), int(m[1])))
+                part = word
+            text += part
+        if text:
+            out.append((text, links))
+    return out
+
+
+def _strings(data) -> list[str]:
+    if isinstance(data, str):
+        return [data]
+    if isinstance(data, dict):
+        data = data.values()
+    return [s for x in data for s in _strings(x)] if not isinstance(data, (int, float, bool, type(None))) else []
+
+
+def _words_pattern(words) -> re.Pattern:
+    """Any of the words, whole, the longest first."""
+    return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(words, key=len, reverse=True))) + r")(?!\w)")
+
+
+def cmd_keywords(f: Fetcher) -> None:
+    """The game's keywords (the cyan words that open a card of their own) from the data-hover links on every page cached so
+    far, so run it after the other commands. The app's texts are kept without their links, so a word is taken as a keyword
+    by how it stands on tlidb: `forms` are the wordings that link to it on at least KEYWORD_SHARE of the distinct lines they
+    stand on ("enemies" links on 5 of 764 and is no keyword; "Ignite" on most). Only words the app's data uses are kept,
+    with the keywords their own cards name."""
+    lines: dict[str, tuple[str, list[tuple[int, int, int]]]] = {}
+    cards: dict[int, tuple[float, str]] = {}   # id -> the newest page's link
+    for path in sorted(RAW_DIR.glob("*.html")):
+        html = path.read_text(encoding="utf-8")
+        for m in _KEYWORD_LINK.finditer(html):
+            if m[2].startswith(_KEYWORD_CARD) and cards.get(int(m[1]), (0.0, ""))[0] < path.stat().st_mtime:
+                cards[int(m[1])] = (path.stat().st_mtime, m[2])
+        for text, links in _keyword_lines(html):
+            key = re.sub(r"[\d.]+", "#", text)   # one line at its many rolls counts once
+            if len(links) >= len(lines.get(key, ("", []))[1]):
+                lines[key] = (text, links)
+    meaning: dict[str, Counter] = {}
+    for text, links in lines.values():
+        for start, end, word in links:
+            meaning.setdefault(text[start:end], Counter())[word] += 1
+    meaning.pop("", None)
+    pattern = _words_pattern(meaning)
+    linked, plain = Counter(), Counter()
+    for text, links in lines.values():
+        if text in meaning:   # a title or a list entry on its own says nothing
+            continue
+        for m in pattern.finditer(text):
+            inside = any(m.start() < end and start < m.end() for start, end, _ in links)
+            (linked if inside else plain)[m[0]] += 1
+    # A Tartarus support that shares its name with a skill ("Haunt"): on gear and skills the name is the skill's.
+    skills = set(json.loads((JSON_DIR / "skills.json").read_text(encoding="utf-8")))
+    forms = {w for w in meaning
+             if w not in KEYWORD_NEVER and (w in KEYWORD_ALWAYS or linked[w] >= KEYWORD_SHARE * (linked[w] + plain[w]))
+             and not (w in skills and meaning[w].most_common(1)[0][0] in FOLLOWER_MODS)}
+    used = Counter()
+    for path in JSON_DIR.glob("*.json"):
+        if path.name not in ("item_ids.json", "images.json", "affix_stats.json", "keywords.json"):
+            used.update(pattern.findall("\n".join(_strings(json.loads(path.read_text(encoding="utf-8"))))))
+    by_id: dict[int, list[str]] = {}
+    for w in forms:
+        by_id.setdefault(meaning[w].most_common(1)[0][0], []).append(w)
+    todo = [i for i, words in by_id.items() if any(used[w] for w in words)]
+    out: dict[int, dict] = {}
+    while todo:
+        word = todo.pop()
+        if word in out or word not in cards:
+            continue
+        soup = BeautifulSoup(f.get(cards[word][1]), "html.parser")
+        title, body = soup.select_one(".card-title"), soup.select_one(".card-text")
+        text = text_lines(body) if body else []
+        if not title or not text:
+            print(f"  keyword {word} has no text", file=sys.stderr)
+            continue
+        name = title.get_text(" ", strip=True)
+        out[word] = {"id": word, "name": name, "forms": sorted(by_id.get(word, [])), "lines": text}
+        todo += [int(e["id"]) for e in body.select("e.Hyperlink") if e.get("id")]
+    words = [out[i] for i in sorted(out)]
+    print(f"  {len(words)} keywords, {sum(len(w['forms']) for w in words)} wordings")
+    write_json("keywords.json", {
+        "_comment": "The game's keywords with the text of their cards, from tlidb's hover cards (scraper `keywords`). "
+                    "forms: the wordings that open the card.",
+        "keywords": words})
+
+
 def cmd_skilltypes(f: Fetcher) -> None:
     """Marks each skill in skills.json "active" or "passive" from tlidb's Active Skill and Passive Skill index
     pages (each row's own link; links inside a row, such as a Spirit Magus's minion skills, are not rows)."""
@@ -1645,6 +1906,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("skilltypes")
     sub.add_parser("modules")
     sub.add_parser("minions")
+    sub.add_parser("netherrealm")
+    sub.add_parser("keywords")
     sub.add_parser("images")
     ic = sub.add_parser("icons"); ic.add_argument("--size", type=int, default=96, help="icon size in px (default 96)")
     args = ap.parse_args(argv)
@@ -1684,6 +1947,10 @@ def main(argv: list[str] | None = None) -> int:
         cmd_modules(f)
     elif args.cmd == "minions":
         cmd_minions(f)
+    elif args.cmd == "netherrealm":
+        cmd_netherrealm(f)
+    elif args.cmd == "keywords":
+        cmd_keywords(f)
     elif args.cmd == "slates":
         cmd_slates(f)
     elif args.cmd == "prisms":

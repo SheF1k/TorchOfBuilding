@@ -139,7 +139,7 @@ void HeroEditor::revivalAsks(int i, ModDpsPass& pass) {
     }
     const auto add = [&](QComboBox* box, int k, const QString& text, const char* what) {
         nlohmann::json picked = none;
-        if (!text.isEmpty()) picked["revival"] = {{"text", text.toStdString()}, {"values", nlohmann::json::array()}};
+        if (!text.isEmpty()) picked["revival"] = {{"text", text.toStdString()}, {"values", RollEditor::defaults(text)}};
         const QString label = box->itemText(k);
         ModDpsAsk ask = memoryAsk(i, QString("memory %1 %2 %3").arg(i).arg(what, label), picked, false, now);
         if (k == box->currentIndex()) ask.key = now;

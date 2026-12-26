@@ -1,6 +1,7 @@
 #include "GameItemsDialog.h"
 
 #include "CheckColour.h"
+#include "Preferences.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -14,12 +15,12 @@
 GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItemsShelf shelf, std::function<QString()> logState,
                                  std::function<void()> chooseFolder, QWidget* parent)
     : QDialog(parent), items_(items), shelf_(std::move(shelf)), logState_(std::move(logState)) {
-    setWindowTitle("Import from Game");
+    setWindowTitle(tr("Import from game"));
     resize(760, 560);
     auto* layout = new QVBoxLayout(this);
-    auto* intro = new QLabel("The " + shelf_.what + " you price-checked in game while the app is open, newest first. In game, "
+    auto* intro = new QLabel(tr("The %1 you price-checked in game while the app is open, newest first. In game, "
                              "open its Price Check, tick every row (on each tab) and press Search. Tick the ones to add to "
-                             "the build. The list is kept until the app closes.");
+                             "the build. The list is kept until the app closes.").arg(shelf_.what));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto* logRow = new QHBoxLayout;
@@ -27,8 +28,7 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
     log_->setWordWrap(true);
     log_->setTextFormat(Qt::RichText);
     logRow->addWidget(log_, 1);
-    auto* folder = new QPushButton("Game folder...");
-    folder->setToolTip("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)");
+    auto* folder = folder_ = new QPushButton;   // only while something is missing (refresh); after that it is in Settings
     connect(folder, &QPushButton::clicked, this, [this, chooseFolder] {
         if (chooseFolder) chooseFolder();
         refresh();
@@ -36,7 +36,7 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
     logRow->addWidget(folder, 0, Qt::AlignTop);
     layout->addLayout(logRow);
 
-    empty_ = new QLabel("No " + shelf_.what + " price-checked yet.");
+    empty_ = new QLabel(tr("No %1 price-checked yet.").arg(shelf_.what));
     empty_->setAlignment(Qt::AlignCenter);
     layout->addWidget(empty_);
     grid_ = new TileGrid;
@@ -51,12 +51,12 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
     popup_->hide();
 
     auto* buttons = new QHBoxLayout;
-    all_ = new QPushButton("Tick all");
-    clear_ = new QPushButton("Clear list");
-    clear_->setToolTip("Forget the price-checked " + shelf_.what + " (the build keeps the ones already added)");
+    all_ = new QPushButton(tr("Tick all"));
+    clear_ = new QPushButton(tr("Clear list"));
+    clear_->setToolTip(tr("Forget the price-checked %1 (the build keeps the ones already added)").arg(shelf_.what));
     add_ = new QPushButton(shelf_.addText);
     stylePrimaryButton(add_);
-    auto* close = new QPushButton("Close");
+    auto* close = new QPushButton(tr("Close"));
     buttons->addWidget(all_);
     buttons->addWidget(clear_);
     buttons->addStretch(1);
@@ -70,7 +70,7 @@ GameItemsDialog::GameItemsDialog(std::vector<PriceCheckedItem>& items, GameItems
         for (int i : tileItem_) pick(i, every);
     });
     connect(clear_, &QPushButton::clicked, this, [this] {
-        if (QMessageBox::question(this, "Clear list", "Forget the price-checked " + shelf_.what + " in the list?") != QMessageBox::Yes)
+        if (QMessageBox::question(this, tr("Clear list"), tr("Forget the price-checked %1 in the list?").arg(shelf_.what)) != QMessageBox::Yes)
             return;
         std::erase_if(items_, [this](const PriceCheckedItem& i) { return i.kind == shelf_.kind; });
         picked_.clear();
@@ -96,6 +96,11 @@ void GameItemsDialog::refresh() {
     const QString state = logState_ ? logState_() : QString();
     log_->setText(state);
     log_->setVisible(!state.isEmpty());
+    folder_->setVisible(!state.isEmpty());
+    const bool watching = prefs::watchGameLog();
+    folder_->setText(watching ? tr("Game folder...") : tr("Turn on"));
+    folder_->setToolTip(watching ? tr("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)")
+                                 : tr("Read price checks from the game's log while the app is open"));
     picked_.resize(items_.size(), false);
     tiles_.clear();
     tileItem_.clear();
@@ -112,8 +117,8 @@ void GameItemsDialog::refresh() {
             tile->setPick(true, picked_[static_cast<std::size_t>(i)]);
             if (!entry.notes.isEmpty()) tile->setTint(checkcolour::colour());
         }
-        tile->setCaption(entry.time + (entry.added ? "  added" : ""));
-        tile->setToolTip(entry.item.is_null() ? "Can't read this price check: " + entry.notes.join("; ") : QString());
+        tile->setCaption(entry.time + (entry.added ? tr("  added") : ""));
+        tile->setToolTip(entry.item.is_null() ? tr("Can't read this price check: %1").arg(entry.notes.join("; ")) : QString());
         connect(tile, &ItemTile::clicked, this, [this, i] { pick(i, !picked_[static_cast<std::size_t>(i)]); });
         connect(tile, &ItemTile::hovered, this, [this, tile, i] {
             const PriceCheckedItem& e = items_[static_cast<std::size_t>(i)];
@@ -125,7 +130,7 @@ void GameItemsDialog::refresh() {
             }
             if (!shelf_.card) return;
             ItemCard card = shelf_.card(e.item);
-            for (const QString& n : e.notes) card.notes << checkcolour::span("Check: " + n.toHtmlEscaped());
+            for (const QString& n : e.notes) card.notes << checkcolour::span(tr("Check: %1").arg(n.toHtmlEscaped()));
             popup_->showCard(card, anchor);
         });
         connect(tile, &ItemTile::left, this, [this] { hideCards(); });
@@ -160,7 +165,7 @@ int GameItemsDialog::shown() const { return static_cast<int>(tiles_.size()); }
 void GameItemsDialog::updateButtons() {
     const std::size_t n = picked().size();
     add_->setEnabled(n > 0);
-    add_->setText(n > 1 ? QString("Add %1 to inventory").arg(n) : shelf_.addText);
+    add_->setText(n > 1 ? tr("Add %1 to inventory").arg(n) : shelf_.addText);
     all_->setEnabled(!tiles_.empty() && !shelf_.single);
     clear_->setEnabled(!tiles_.empty());
 }

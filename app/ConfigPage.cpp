@@ -1,5 +1,6 @@
 #include "ConfigPage.h"
 
+#include "Lang.h"
 #include "PassThread.h"
 #include "PositionBox.h"
 #include "Theme.h"
@@ -99,9 +100,9 @@ struct EnemySetting {
     const char* label;
 };
 constexpr EnemySetting kEnemySettings[] = {
-    {"enemy:resistance", "resistance", "Enemy Elemental and Erosion Resistance (%)"},
-    {"enemy:armor_physical", "armor_physical", "Enemy Armor mitigation, Physical (%)"},
-    {"enemy:armor_non_physical", "armor_non_physical", "Enemy Armor mitigation, non-Physical (%)"},
+    {"enemy:resistance", "resistance", QT_TRANSLATE_NOOP("ConfigPage", "Enemy Elemental and Erosion Resistance (%)")},
+    {"enemy:armor_physical", "armor_physical", QT_TRANSLATE_NOOP("ConfigPage", "Enemy Armor mitigation, Physical (%)")},
+    {"enemy:armor_non_physical", "armor_non_physical", QT_TRANSLATE_NOOP("ConfigPage", "Enemy Armor mitigation, non-Physical (%)")},
 };
 
 const EnemySetting* enemySetting(const std::string& name) {
@@ -152,6 +153,7 @@ void candidateNames(const BuildState& base, std::set<std::string>& flags, std::s
         if (const auto f = kByStat.find(m.stat); f != kByStat.end()) flags.insert(f->second.begin(), f->second.end());
         if (const auto v = kVarsByStat.find(m.stat); v != kVarsByStat.end()) vars.insert(v->second.begin(), v->second.end());
     }
+    if (flags.erase("loud song state") > 0) flags.insert("loud song");   // the engine works it out from this one (Tides.cpp)
     flags.insert({"damage cap", "damage cap per window", "not nearby the enemy", "not in proximity of the enemy"});
     if (base.mobility) flags.insert("used mobility skill recently");
 }
@@ -189,10 +191,10 @@ QString shortDps(double v) {
     return QString::number(v, 'f', i == 0 ? 1 : 3) + kSuffix[i];
 }
 
-// "+4.6%", "no change" or "-"; `change` is the share (0.046), NaN when it could not be worked out.
+// "+4.6%", "No change" or "-"; `change` is the share (0.046), NaN when it could not be worked out.
 QString changeText(double change) {
     if (!std::isfinite(change)) return QString::fromUtf8("–");
-    if (std::abs(change) < 0.0005) return "no change";
+    if (std::abs(change) < 0.0005) return ConfigPage::tr("No change");
     return QString("%1%2%").arg(change > 0 ? "+" : "−").arg(std::abs(change) * 100.0, 0, 'f', std::abs(change) < 0.1 ? 1 : 0);
 }
 
@@ -219,6 +221,7 @@ QLabel#configBoxTitle { color: @strong; font-weight: 600; padding: 6px 10px; bor
 QFrame#configRow { border: none; border-top: 1px solid @border; background: transparent; }
 QFrame#configRow[highlight="true"] { background: @gold34; }
 QLabel#configLabel { color: @text; background: transparent; }
+QLabel#configNote { color: @check; background: transparent; }
 QPushButton#segment { color: @muted; background: @alternate; border: 1px solid @border; border-radius: 0px;
     padding: 2px 0; min-height: 18px; }
 QPushButton#segment:hover { color: @strong; border-color: @gold150; }
@@ -260,14 +263,14 @@ QLabel#parsedDps { background: transparent; font-weight: 600; }
         {"@gold0", theme::css(t.gold, 0)},             {"@border", theme::css(t.border)},
         {"@strong", theme::css(t.textStrong)},         {"@window", theme::css(t.window)},
         {"@muted", theme::css(t.muted)},               {"@error", theme::css(t.error)},
-        {"@text", theme::css(t.text)},                 {"@base", theme::css(t.base)},
+        {"@check", theme::css(t.check)}, {"@text", theme::css(t.text)}, {"@base", theme::css(t.base)},
         {"@gold", theme::css(t.gold)},                 {"@rspx", QString("%1px").arg(theme::radiusSmall())},
         {"@rpx", QString("%1px").arg(theme::radius())}};
     for (const auto& [name, value] : tokens) s.replace(name, value);
     return s;
 }
 
-constexpr const char* kHoverHint = "Hover an option to see what changing it does to the DPS.";
+QString hoverHint() { return ConfigPage::tr("Hover an option to see what changing it does to the DPS."); }
 
 } // namespace
 
@@ -280,19 +283,28 @@ ConfigRow::ConfigRow(std::string name, ConfigEntry entry, QWidget* parent)
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 3, 6, 3);
     layout->setSpacing(5);
-    label_ = new QLabel(entry_.label);
+    label_ = new QLabel(configLabelShown(name_, entry_.label));
     label_->setObjectName("configLabel");
     label_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     label_->setWordWrap(true);
-    layout->addWidget(label_, 1);
+    note_ = new QLabel;
+    note_->setObjectName("configNote");
+    note_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    note_->setWordWrap(true);
+    note_->hide();
+    auto* words = new QVBoxLayout;
+    words->setSpacing(0);
+    words->addWidget(label_);
+    words->addWidget(note_);
+    layout->addLayout(words, 1);
     auto* control = new QWidget;
     control->setFixedWidth(110);
     auto* controlLayout = new QHBoxLayout(control);
     controlLayout->setContentsMargins(0, 0, 0, 0);
     controlLayout->setSpacing(0);
     if (entry_.kind == ConfigKind::Flag) {
-        off_ = new QPushButton("Off");
-        on_ = new QPushButton("On");
+        off_ = new QPushButton(ConfigPage::tr("Off"));
+        on_ = new QPushButton(ConfigPage::tr("On"));
         for (QPushButton* b : {off_, on_}) {
             b->setObjectName("segment");
             b->setCheckable(true);
@@ -347,7 +359,7 @@ ConfigRow::ConfigRow(std::string name, ConfigEntry entry, QWidget* parent)
     layout->addWidget(reset_);
     delta_ = new QLabel;
     delta_->setObjectName("delta");
-    delta_->setFixedWidth(56);
+    delta_->setFixedWidth(std::max(56, lang::english() ? 0 : delta_->fontMetrics().horizontalAdvance(ConfigPage::tr("No change")) + 4));
     delta_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     layout->addWidget(delta_);
 }
@@ -396,6 +408,13 @@ void ConfigRow::setHighlighted(bool on) {
     repolish(this);
 }
 
+void ConfigRow::setNote(const QString& text) {
+    note_->setText(text);
+    note_->setVisible(!text.isEmpty());
+}
+
+QString ConfigRow::note() const { return note_->text(); }
+
 void ConfigRow::enterEvent(QEnterEvent* event) {
     QFrame::enterEvent(event);
     emit hovered(this, true);
@@ -421,17 +440,17 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     topLayout->setSpacing(10);
     search_ = new QLineEdit;
     search_->setObjectName("configSearch");
-    search_->setPlaceholderText("Search configurations");
+    search_->setPlaceholderText(tr("Search configurations"));
     search_->setClearButtonEnabled(true);
     topLayout->addWidget(search_);
-    showAllButton_ = new QPushButton("Show all configurations");
+    showAllButton_ = new QPushButton(tr("Show all configurations"));
     showAllButton_->setObjectName("showAll");
     showAllButton_->setCheckable(true);
     showAllButton_->setCursor(Qt::PointingHandCursor);
     topLayout->addWidget(showAllButton_);
     topLayout->addStretch(1);
     layout->addWidget(top);
-    hoverLine_ = new QLabel(kHoverHint);
+    hoverLine_ = new QLabel(hoverHint());
     hoverLine_->setObjectName("hoverLine");
     hoverLine_->setTextFormat(Qt::RichText);
     hoverLine_->setWordWrap(true);
@@ -505,11 +524,11 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     auto* extraLayout = new QVBoxLayout(extraBox_);
     extraLayout->setContentsMargins(0, 0, 0, 8);
     extraLayout->setSpacing(0);
-    auto* extraTitle = new QLabel("Custom modifiers");
+    auto* extraTitle = new QLabel(tr("Custom modifiers"));
     extraTitle->setObjectName("configBoxTitle");
     extraLayout->addWidget(extraTitle);
-    auto* hint = new QLabel("One affix per row, as shown in game; they count like any other source. Beside each line: "
-                            "the DPS it gives (the build with it against without it). A line starting with # or / is a comment.");
+    auto* hint = new QLabel(tr("One affix per row, as shown in game; they count like any other source. Beside each line: "
+                               "the DPS it gives (the build with it against without it). A line starting with # or / is a comment."));
     hint->setObjectName("configHint");
     hint->setWordWrap(true);
     hint->setContentsMargins(10, 4, 10, 4);
@@ -552,7 +571,10 @@ ConfigPage::ConfigPage(QWidget* parent) : QWidget(parent) {
     connect(search_, &QLineEdit::textChanged, this, &ConfigPage::applyFilter);
     connect(showAllButton_, &QPushButton::toggled, this, [this](bool on) {
         showAll_ = on;
-        if (state_) rebuildRows(shownOptions(options(*state_, reads_, used_)));
+        if (state_) {
+            rebuildRows(shownOptions(options(*state_, reads_, used_)));
+            showNotes();
+        }
     });
     hoverTimer_ = new QTimer(this);
     hoverTimer_->setSingleShot(true);
@@ -642,13 +664,30 @@ std::vector<ConfigPage::Option> ConfigPage::options(const BuildState& state, con
 std::vector<ConfigPage::Option> ConfigPage::shownOptions(std::vector<Option> all) const {
     std::erase_if(all, [](const Option& o) { return o.name == kPositionVar; });
     if (showAll_) return all;
-    std::erase_if(all, [this](const Option& o) {
+    const bool lost = fervorLost();
+    std::erase_if(all, [this, lost](const Option& o) {
         if (o.entry.advanced) return true;
+        if (lost && (o.name == "fervor" || o.name == "low life")) return false;   // the note and the switch it names
         if (o.overridden || enemySetting(o.name)) return false;
         const auto tested = matters_.find(o.name);
         return tested != matters_.end() && !tested->second;
     });
     return all;
+}
+
+bool ConfigPage::fervorLost() const {
+    if (!state_) return false;
+    const tob::EvalContext character{0, 0, &state_->config, "", nullptr};
+    return state_->mods.flag("LosesFervor", character) &&
+           std::ranges::none_of(state_->mods.mods(), [&](const Mod& m) {
+               return m.stat == "FixedFervorRating" && state_->mods.applies(m, character);
+           });
+}
+
+void ConfigPage::showNotes() {
+    const bool lost = fervorLost();
+    for (ConfigRow* row : rows_)
+        if (row->name() == "fervor") row->setNote(lost ? tr("Lost: this build \"%1\"").arg(lang::line("Loses Fervor at Low Life")) : QString());
 }
 
 void ConfigPage::showPosition() {
@@ -675,6 +714,7 @@ void ConfigPage::showOptions(const std::vector<Option>& list) {
     } else {
         for (std::size_t i = 0; i < list.size(); ++i) rows_[i]->setValue(list[i].value, list[i].overridden);
     }
+    showNotes();
 }
 
 void ConfigPage::showStaleRows() {
@@ -726,7 +766,7 @@ void ConfigPage::showBuild() {
 
 void ConfigPage::rebuildRows(const std::vector<Option>& shown) {
     hoverRow_ = nullptr;
-    hoverLine_->setText(kHoverHint);
+    hoverLine_->setText(hoverHint());
     for (ConfigRow* row : rows_) {
         row->hide();
         row->deleteLater();
@@ -751,6 +791,7 @@ void ConfigPage::applyFilter() {
     std::map<ConfigGroup, int> visible;
     for (ConfigRow* row : rows_) {
         const bool match = text.isEmpty() || row->entry().label.contains(text, Qt::CaseInsensitive) ||
+                           configLabelShown(row->name(), row->entry().label).contains(text, Qt::CaseInsensitive) ||
                            QString::fromStdString(row->name()).contains(text, Qt::CaseInsensitive);
         row->setVisible(match);
         visible[row->entry().group] += match ? 1 : 0;
@@ -760,9 +801,10 @@ void ConfigPage::applyFilter() {
         box->setVisible(visible[group] > 0);
         boxes.push_back(box);
     }
-    const bool extra = text.isEmpty() || QString("custom modifiers").contains(text, Qt::CaseInsensitive);
+    const auto has = [&](const QStringList& words) { return words.join(' ').contains(text, Qt::CaseInsensitive); };
+    const bool extra = text.isEmpty() || has(QStringList{"custom modifiers", tr("Custom modifiers")});
     extraBox_->setVisible(extra);
-    positionBox_->setVisible(text.isEmpty() || QString("position distance to the dummy (m)").contains(text, Qt::CaseInsensitive));
+    positionBox_->setVisible(text.isEmpty() || has(positionBox_->words() << "position distance to the dummy (m)"));
     columns_->setBoxes(std::move(boxes));
 }
 
@@ -817,7 +859,7 @@ void ConfigPage::rowHovered(ConfigRow* row, bool in) {
         row->setDelta({}, 0.0);
         hoverRow_ = nullptr;
         hoverTimer_->stop();
-        hoverLine_->setText(kHoverHint);
+        hoverLine_->setText(hoverHint());
     }
 }
 
@@ -837,7 +879,7 @@ std::vector<Variant> variantsFor(const std::string& name, const ConfigEntry& e, 
     std::vector<Variant> out;
     if (e.kind == ConfigKind::Flag) {
         const bool on = value.value_or(0.0) > 0.5;
-        out.push_back({on ? "On → Off" : "Off → On", on ? 0.0 : 1.0});
+        out.push_back({on ? ConfigPage::tr("On → Off") : ConfigPage::tr("Off → On"), on ? 0.0 : 1.0});
         return out;
     }
     const auto v = value && std::isfinite(*value) && std::abs(*value) < 1e15 ? value : std::nullopt;
@@ -846,7 +888,7 @@ std::vector<Variant> variantsFor(const std::string& name, const ConfigEntry& e, 
         if (*v - e.step >= 0.0 || name.starts_with("enemy:"))
             out.push_back({QString("%1 → %2").arg(number(*v), number(*v - e.step)), *v - e.step});
     }
-    if (overridden) out.push_back({"engine's value", std::nullopt});
+    if (overridden) out.push_back({ConfigPage::tr("Engine's value"), std::nullopt});
     if (wide) {
         const double base = v.value_or(0.0);
         if (base != 0.0 && base - e.step > 0.0) out.push_back({{}, 0.0});
@@ -923,10 +965,10 @@ void ConfigPage::showHover() {
         const auto it = dpsCache_.find(std::hash<std::string>{}(b.dump()));
         return it == dpsCache_.end() ? std::nullopt : std::optional(it->second);
     };
-    const QString title = "<b>" + hoverRow_->entry().label.toHtmlEscaped() + "</b>";
+    const QString title = "<b>" + configLabelShown(hoverRow_->name(), hoverRow_->entry().label).toHtmlEscaped() + "</b>";
     const std::vector<Variant> variants = variantsOf(*hoverRow_);
     if (variants.empty()) {
-        hoverLine_->setText(title + ": the calculation works this out itself; type a value to set it.");
+        hoverLine_->setText(tr("%1: the calculation works this out itself; type a value to set it.").arg(title));
         return;
     }
     const std::optional<double> base = cached(*build_);
@@ -946,7 +988,7 @@ void ConfigPage::showHover() {
                      .arg(v.what.toHtmlEscaped(), std::isfinite(*dps) ? shortDps(*dps) : QString("–"), changeColour(change),
                           changeText(change));
     }
-    QString line = title + (base ? QString(" &nbsp;(now %1 DPS)").arg(shortDps(*base)) : QString()) + " &nbsp;•&nbsp; " +
+    QString line = title + (base ? " &nbsp;" + tr("(now %1 DPS)").arg(shortDps(*base)) : QString()) + " &nbsp;•&nbsp; " +
                    parts.join(" &nbsp;•&nbsp; ");
     hoverLine_->setText(line);
     hoverRow_->setDelta(pending && !std::isfinite(first) ? QString::fromUtf8("…") : changeText(first), first);
@@ -1204,12 +1246,12 @@ void ConfigPage::showParsedLines() {
             const double gain = at < lineGain_.size() ? lineGain_[at] : std::numeric_limits<double>::quiet_NaN();
             QString shown, colour = changeColour(gain);
             if (tob::commentLine(text)) {
-                shown = "comment";
+                shown = tr("Comment");
                 colour = theme::current().muted.name();
             } else if (!parsed.ok && !named(text)) {
-                shown = "unsupported";
+                shown = tr("Unsupported");
                 colour = theme::current().error.name();
-            } else if (std::isinf(gain)) shown = "all of it";
+            } else if (std::isinf(gain)) shown = tr("All of it");
             else if (std::isnan(gain)) shown = linesBusy_ ? QString::fromUtf8("…") : QString::fromUtf8("–");
             else shown = std::abs(gain) < 0.0005 ? QString("0%") : changeText(gain);
             row->setText(QString("<span style='color:%1'>%2</span>").arg(colour, shown));

@@ -29,10 +29,14 @@ QPixmap followerImage(const std::string& type);     // the type's head icon: "Wi
 QPixmap followerSkillImage(const std::string& name);   // a Tartarus skill: "Origin Tartarus: Ice Shot III"
 QPixmap heroImage(const std::string& treeSlug);        // the hero's portrait for a trait tree: "The_Ultimate_One"
 QPixmap heroTraitImage(const std::string& treeSlug, const std::string& name);   // a trait's icon in its tree
+QPixmap mapItemImage(const std::string& file);        // a Compass or Probe, by its "image" in netherrealm.json
 QPixmap memoryImage(const std::string& name);          // "Memory of Origin"
 // A Scent Bottle Ingredient ("Razor Leaf"): icons/ingredients/<name>.png, cut from the owner's game screenshots (tlidb
 // has none).
 QPixmap ingredientImage(const std::string& name);
+// What crafting takes, by its game item id (100300 Flame Elementium, 200028 Precious Ember): icons/currency/<id>.png
+// (tools/scraper/currency_icons.py, from tlidb).
+QPixmap currencyImage(int id);
 // The Nether King slate's moving cell: frames of its ~21 s loop side by side, 7 to a row, 160 px each
 // (tools/art/netherking_from_clip.py, from the owner's recording); null when not made.
 QPixmap netherKingCellLoop();

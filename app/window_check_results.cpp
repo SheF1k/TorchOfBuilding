@@ -1,16 +1,19 @@
-// The window check's results area: the numbers Calcs shows, and the search boxes of the Sheet and the Affixes tab.
+// The window check's results area: the numbers Calcs shows, the Sheet's search box and Main's list of affixes left out.
 #include "window_check.h"
 
 #include "MainWindow.h"
 
 #include <QApplication>
-#include <QComboBox>
+#include <QDialog>
+#include <QDir>
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTreeWidget>
@@ -19,7 +22,7 @@
 #include <functional>
 #include <utility>
 
-// Opens a results tab; the Sheet, Calcs and Affixes are filled as they are opened.
+// Opens a results tab; the Sheet and Calcs are filled as they are opened.
 static void openResults(MainWindow& w, const QString& title) {
     if (auto* tabs = w.findChild<QTabWidget*>("resultTabs"))
         for (int i = 0; i < tabs->count(); ++i)
@@ -116,27 +119,47 @@ static void checkSearches(MainWindow& w, const std::function<void(bool, const QS
         sheetSearch->clear();
         check(visibleLeaves().second == 0, "clearing the Sheet search shows every row again");
     }
-    openResults(w, "Affixes");
-    QLineEdit* lineSearch = windowcheck::searchBox(w, "Search affixes");
-    QTableWidget* table = lineSearch ? lineSearch->parentWidget()->findChild<QTableWidget*>() : nullptr;
-    if (lineSearch && table) {
-        for (QComboBox* c : lineSearch->parentWidget()->findChildren<QComboBox*>()) c->setCurrentText("All");
-        const int all = table->rowCount();
-        lineSearch->setText("Spell Damage");
-        bool every = table->rowCount() > 0;
-        for (int r = 0; r < table->rowCount(); ++r)
-            every = every && (table->item(r, 1)->text().contains("Spell Damage", Qt::CaseInsensitive) ||
-                              table->item(r, 2)->text().contains("Spell Damage", Qt::CaseInsensitive) ||
-                              table->item(r, 3)->text().contains("Spell Damage", Qt::CaseInsensitive));
-        check(every && table->rowCount() < all,
-              QString("Affixes search keeps %1 of %2 affixes, all matching").arg(table->rowCount()).arg(all));
-    } else {
-        check(false, "the Affixes tab has a search box");
-    }
     openResults(w, "Main");
 }
 
-// The Crit max hit button: off at the start, and it turns the Max hit column to crits and back.
+// Main's note of affixes left out: there only when some are, and its link lists them with their source and reason.
+static void checkUnsupported(windowcheck::Run& run) {
+    MainWindow& w = run.w;
+    auto settle = [&w] {
+        windowcheck::wait(50);
+        while (w.recalculationWaits()) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    };
+    auto note = [&w]() -> QLabel* {
+        for (QLabel* l : w.findChildren<QLabel*>())
+            if (l->isVisibleTo(&w) && l->text().contains("href='unsupported'")) return l;
+        return nullptr;
+    };
+    openResults(w, "Main");
+    run.check(!note(), "no note of affixes left out while every affix is read");
+    const QString before = run.box->toPlainText(), line = "+5% Unreadable Line";
+    run.box->setPlainText(before + "\n" + line);
+    settle();
+    QLabel* label = note();
+    run.check(label && label->text().contains("1 affix is"), "an affix that is not read gives Main its note");
+    if (label) {
+        emit label->linkActivated("unsupported");
+        auto* dialog = w.findChild<QDialog*>("unsupportedAffixes");
+        auto* table = dialog ? dialog->findChild<QTableWidget*>() : nullptr;
+        run.check(table && table->rowCount() == 1 && table->item(0, 0)->text() == line && !table->item(0, 1)->text().isEmpty() &&
+                      !table->item(0, 2)->text().isEmpty(),
+                  "its link lists the affix with its source and reason");
+        if (const QString dir = qEnvironmentVariable("TOB_RESULTS_SHOTS"); dialog && !dir.isEmpty()) {
+            w.grab().save(QDir(dir).filePath("note.png"));
+            dialog->grab().save(QDir(dir).filePath("unsupported.png"));
+        }
+        if (dialog) dialog->close();
+    }
+    run.box->setPlainText(before);
+    settle();
+    run.check(!note(), "the note goes once the affix does");
+}
+
+// The Max hit (crit) button: off at the start, and it turns the Max hit column to crits and back.
 static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
     auto* button = w.findChild<QPushButton*>("maxHitCrit");
     check(button && !button->isChecked(), "Max hit shows a normal hit by default");
@@ -155,6 +178,11 @@ static void checkMaxHitButton(MainWindow& w, const std::function<void(bool, cons
           "the button turns Max hit to hits that crit");
     button->click();
     check(grid() == normal, "and back to normal hits");
+    // Her Module's Minions are immune to damage (Modularization: Sever).
+    const QString all = normal.join('\n');
+    check(all.contains("Your Minions: the biggest hit each survives") && all.contains("Ratlin Stormer Captain<") && all.contains(">Immune<"),
+          "your Minions' Life and max hits show under yours");
+    check(all.contains("They take 4.3 % of each hit on you, and live through that part"), "and that they live through what they take for you");
 }
 
 // The hero trait's figures: the same rows on Main and in the Sheet (the check's build is a Sage: her Elixirs' uptimes).
@@ -180,10 +208,41 @@ static void checkTraitStats(MainWindow& w, const std::function<void(bool, const 
     check(heading && all, QString("the hero trait's %1 figures are on Main and in the Sheet").arg(sheetRows.size()));
 }
 
+// Main gives the DPS and the Defences half its height each: more Full DPS skills make the DPS list scroll, and take
+// nothing from the Defences (owner, 2026-12-24: five skills left them two rows).
+static void checkMainHalves(MainWindow& w, const std::function<void(bool, const QString&)>& check) {
+    openResults(w, "Main");
+    auto* list = w.findChild<QScrollArea*>("dpsList");
+    auto* button = w.findChild<QPushButton*>("maxHitCrit");
+    auto* parts = list ? list->widget()->findChild<QFrame*>("statRows") : nullptr;   // the first in the list
+    if (!list || !button || !parts) return check(false, "Main has its DPS list and Defences");
+    QWidget* defences = button->parentWidget();
+    const int before = defences->height();
+    const bool shown = !parts->isHidden();
+    std::vector<QFrame*> extra;
+    for (int i = 0; i < 12; ++i) {   // as twelve more skills would be
+        extra.push_back(new QFrame);
+        extra.back()->setFixedHeight(28);
+        parts->layout()->addWidget(extra.back());
+    }
+    parts->show();
+    windowcheck::wait(50);
+    const int after = defences->height();
+    if (const QString dir = qEnvironmentVariable("TOB_RESULTS_SHOTS"); !dir.isEmpty()) w.grab().save(QDir(dir).filePath("main.png"));
+    const int half = defences->parentWidget()->height() / 2;
+    check(before == after && after >= half - 20 && list->verticalScrollBar()->maximum() > 0,
+          QString("twelve more Full DPS skills leave the Defences their half (%1 px, then %2, of %3)").arg(before).arg(after).arg(2 * half));
+    for (QFrame* f : extra) delete f;
+    parts->setVisible(shown);
+    windowcheck::wait(50);
+}
+
 void windowcheck::results(Run& run) {
+    checkMainHalves(run.w, run.check);
     checkTraitStats(run.w, run.check);
     checkMaxHitButton(run.w, run.check);
     checkCalcsNumbers(run.w, run.check);
     checkSearches(run.w, run.check);
+    checkUnsupported(run);
     checkHiddenTabs(run);
 }

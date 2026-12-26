@@ -7,6 +7,7 @@
 #include "LoadoutBar.h"
 #include "MainWindow.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
@@ -24,7 +25,7 @@
 void windowcheck::autodps(Run& run) {
     MainWindow& w = run.w;
     const Check& check = run.check;
-    auto* setting = w.findChild<QAction*>("settingAutoDps");
+    auto* setting = windowcheck::setting(w, "settingAutoDps");
     auto* bar = w.findChild<QWidget*>("staleBar");
     auto* text = w.findChild<QLabel*>("staleText");
     auto* button = w.findChild<QPushButton*>("recalculate");

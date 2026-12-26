@@ -2,6 +2,8 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "CastAverage.h"
+#include "Restoration.h"
 
 namespace tob::calc {
 
@@ -25,6 +27,11 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
     for (const auto& e : build.elixirs) {
         const EvalContext ectx{e.tags, 0, &cfg, e.name, nullptr};
         double progress = db.sum(ModType::Base, {"ElixirChargingProgress"}, ectx);
+        // Every Elixir Skill's card: "Defeating a Normal/Magic/Rare/Boss enemy grants 1/3/6/100 Charging Progress". ASSUMED: Normal ones.
+        if (const double defeats = cfg.varOr("enemies defeated per second", 0.0); defeats > 0.0) {
+            progress += defeats;
+            breakdown.add("Buffs", std::format("{}: +{:g} Charging Progress per second (enemies defeated)", e.name, defeats));
+        }
         // Tumbleweed Seed (owner, 2026-12-07): progress for every N m moved, at most once an interval; nothing while
         // standing still. Config "constantly moving" moves the whole fight at the Movement Speed (6.5 m/s base);
         // "metres moved per second" sets the pace.
@@ -91,6 +98,28 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             else if (m.type == ModType::Additional) more *= 1.0 + v / 100.0;
         }
         const double scale = (1.0 + increased / 100.0) * more;
+        // A Tonic: "This skill's Restoration Effect and Duration are also affected by Elixir Effect and Duration" (tlidb).
+        // ASSUMED: the bonuses add up, one charge at most without lines for more, and it starts the fight with all of them.
+        if (e.restoresLife > 0.0 && !db.flag("NoRestorationSkills", ectx)) {
+            auto sum = [&](ModType type, const char* stat) { return db.sum(type, {stat}, ectx) / 100.0; };
+            const double effect = 1.0 + increased / 100.0 + sum(ModType::Increased, "RestorationEffect");
+            RestorationHeal heal{e.name, e.restoresLife * effect * more * db.more({"RestorationEffect"}, ectx)};
+            const double lasts = 1.0 + (db.sum(ModType::Increased, {"SkillEffectDuration", "ElixirDuration", "RestorationDuration"}, ectx)) / 100.0;
+            heal.seconds = db.flag("RestorationInstant", ectx) ? 0.0 : e.restoresWithin * std::max(0.0, lasts) * db.more({"SkillEffectDuration", "ElixirDuration"}, ectx);
+            heal.every = casts[i] > 0.0 ? 1.0 / casts[i] : 0.0;
+            for (const Mod& m : db.mods())
+                if (m.stat == "SevereChargingProgress" && db.applies(m, ectx)) {
+                    heal.severeCharge += m.value / (15.0 * (1.0 - std::clamp(db.sum(ModType::Base, {"ElixirChargeRefund"}, ectx) / 100.0, 0.0, 0.95)));
+                    heal.severeEvery = std::stod(m.group);
+                }
+            heal.charges = 1.0 + db.sum(ModType::Base, {"MaxRestorationCharges"}, ectx);
+            heal.trigger = e.restoresOn;
+            heal.cooldown = std::max(e.cooldown, db.sum(ModType::Base, {"PrepareInterval"}, ectx));
+            heal.atLowLife = effect > 0.0 ? 1.0 + sum(ModType::Increased, "RestorationEffectAtLow") / effect : 1.0;
+            heal.sticky = db.flag("RestorationSticky", ectx);
+            heal.moreTaken = db.sum(ModType::Base, {"RestorationMoreTaken"}, ectx);
+            out.push_back(heal.mod());
+        }
         breakdown.add("Buffs", std::format("{}: {:.2f} casts/s, lasts {:.2f} s, up {:.0f}% of the time, Elixir Skill Effect "
                                            "+{:.1f}% x{:.3f} additional = x{:.3f}{}", e.name, casts[i], duration,
                                            uptime * 100.0, increased, more, scale, e.scentBottle ? " (Basic Scent Bottle)" : e.specialBottle ? " (Special Scent Bottle)" : ""));
@@ -101,6 +130,15 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
         for (Mod m : e.effects) {
             // Razor Leaf's copy for your minions: given to them, your own copy is theirs already.
             if (m.stat == "CritHitDamage" && (m.requiredTags & bit(SkillTag::Minion)) && db.flag("ElixirsToMinions", character)) continue;
+            if (m.stat == "ElixirTakenLess") {   // Resilient Moss: the limit on the scaled effect, then its share of the time
+                m.value = -std::min(std::stod(m.group), m.value * scale) * uptime;
+                m.stat = "IncomingDamage";
+                m.type = ModType::Additional;
+                m.group.clear();
+                if (db.flag("ElixirsToMinions", character)) m.requiredTags |= bit(SkillTag::Minion);
+                out.push_back(std::move(m));
+                continue;
+            }
             // An on/off effect given as a percent of the time: no Elixir Skill Effect.
             m.value *= m.stat == "InflictAllInfiltrations" ? uptime : scale * uptime;
             if (db.flag("ElixirsToMinions", character)) m.requiredTags |= bit(SkillTag::Minion);
@@ -123,6 +161,15 @@ std::vector<Mod> elixirEffects(const BuildState& build, Config& cfg, Breakdown& 
             bottleUptime = uptime;
         }
         downtime *= 1.0 - uptime;
+    }
+    // Mad Doctor's Silver-Plated Lung: Injury Buffer from each Elixir's cast, falling to 0. ASSUMED: the casts come evenly.
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "CastEffect" || !m.group.ends_with("|elixir") || !db.applies(m, character) || totalCasts <= 0.0) continue;
+        Mod given = m;
+        given.stat = m.group.substr(0, m.group.find('|'));
+        given.value *= castAverage(std::stod(m.group.substr(given.stat.size() + 1)), m.group.find("|fades|") != std::string::npos, 1.0 / totalCasts);
+        given.group.clear();
+        out.push_back(std::move(given));
     }
     // "While an Elixir Skill is active": on when one is up at least half of the time (ASSUMED).
     if (!cfg.flags.contains("elixir skill active")) cfg.flags["elixir skill active"] = downtime <= 0.5;

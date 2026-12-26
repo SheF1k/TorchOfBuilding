@@ -367,7 +367,7 @@ void checkLawOfGreed(const CraftData& data, const nlohmann::json& ids) {
         int here = 0;
         for (int i = 0; i < box->count(); ++i) here += box->itemData(i).toString().contains("per stack of Max Spell Burst") ? 1 : 0;
         offered = std::max(offered, here);
-        corrodes = corrodes || (here == 3 && box->count() == 7);   // "(none)" and the six lines
+        corrodes = corrodes || (here == 3 && box->count() == 7);   // "(None)" and the six lines
     }
     check(offered == 3 && corrodes && graft.item()["lines"].dump().find("+47% Projectile Speed per stack") != std::string::npos,
           "a Vorax limb can graft any of Law of Greed's lines, and keeps the one it has");

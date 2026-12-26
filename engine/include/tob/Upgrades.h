@@ -1,6 +1,7 @@
 #pragma once
 
-
+#include <atomic>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -11,6 +12,7 @@
 namespace tob {
 
 struct GameData;
+struct Defences;
 
 // Upgrade finder: what a modifier line would add to the build's DPS, and what each part of the build is
 // worth (DPS with it against DPS without it). Both re-run the normal calculation on a changed copy of the
@@ -32,6 +34,12 @@ struct Contribution {
 
 // Full DPS of a build file: the main skill and the skills marked "full_dps" (0 when it has no main skill).
 double buildDps(const GameData& data, const nlohmann::json& build);
+// A build file's defences as the Main tab shows them: with what its main skill's calculation finds (Blessing stacks,
+// Fortitude, buffs), which calculateDefences alone does not know.
+Defences buildDefences(const GameData& data, const nlohmann::json& build);
+// The DPS, for a caller that needs those defences too: `look` gets them once the main skill is worked out, and the other
+// Full DPS skills are left out (the DPS is NaN) when it returns false.
+double buildDps(const GameData& data, const nlohmann::json& build, const std::function<bool(const Defences&)>& look);
 // From now on this thread works builds out on its own: Full DPS starts no helper threads for it. For the workers of a pass
 // that already runs a build on every core.
 void useOneThread();
@@ -40,7 +48,9 @@ void useOneThread();
 std::vector<std::string> defaultUpgradeLines();
 
 // DPS with each line added to the build's extra modifiers, best first.
-std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines);
+// `cancel` set: stops, with the lines worked out so far.
+std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines,
+                                    const std::atomic<bool>* cancel = nullptr);
 
 // Whether a support can support a skill. The rule in support_rules.json decides first (from tli-dps-calc's
 // CC0 tables: the skill's tags against the support's needs and excludes; owner 2026-12-03: these rules win over the
@@ -72,6 +82,6 @@ std::string skillFamily(const nlohmann::json& skillData, const std::string& name
 
 // DPS without each item, non-main skill, main-skill support, Pactspirit, follower, Hero Memory, talent page and
 // slate, most valuable first.
-std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build);
+std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build, const std::atomic<bool>* cancel = nullptr);
 
 } // namespace tob

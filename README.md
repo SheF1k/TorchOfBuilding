@@ -57,7 +57,7 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
 Get the latest zip from the [Releases page](https://github.com/tlidpscalc/TorchOfBuilding/releases), unzip it
 anywhere and run `TorchOfBuilding.exe` (Windows 10 or 11, 64-bit). No installer is needed.
 
-The app looks for a new version once a day (**Settings → Check for updates on start**) and on
+The app looks for a new version once a day (**Settings → General → Check for updates on start**) and on
 **Help → Check for updates**. Updating keeps your builds: new builds are saved in `Documents\TorchOfBuilding`,
 outside the app's folder. Example builds are in `data\builds` (**File → Open**).
 
@@ -76,7 +76,7 @@ The log stays on your PC. Anything the import could not read is listed on the ta
 * **Help → Report a bug** sends a report as a public
   [GitHub issue](https://github.com/tlidpscalc/TorchOfBuilding/issues), with your build and a picture of the
   window if you tick them. You can also open an issue yourself.
-* **Settings → Share builds to improve the calculator** (off unless you say yes) sends saved and imported builds
+* **Settings → Privacy → Share builds to improve the calculator** (off unless you say yes) sends saved and imported builds
   with the affix lines the calculator cannot read yet.
 
 [PRIVACY.md](PRIVACY.md) shows you what data is being collected so you can decide to opt-in.
@@ -90,6 +90,14 @@ Questions, build talk and new versions on the [TorchOfBuilding Discord](https://
 
 What changed in each version: [PATCH_NOTES.txt](tools/release/PATCH_NOTES.txt), also on each
 [release](https://github.com/tlidpscalc/TorchOfBuilding/releases).
+
+## Upgrade sets from the command line
+
+`tob_coverage data --upgrades request.json` runs the Upgrades tab's search on options you list yourself, so another
+tool can use it without the app. It reads one JSON object (a build, the changes to try as JSON Patches of that build,
+rules, `max_changes`, `seconds`; `-` reads the standard input) and prints the best sets as JSON, with each change's
+gain alone and what the set loses without it. `--threads <n>` sets the threads (1 without it). The fields are at the
+top of [`tools/coverage/upgrades_json.h`](tools/coverage/upgrades_json.h).
 
 ## Building from source
 

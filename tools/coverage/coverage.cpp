@@ -2,15 +2,23 @@
 // parser and writes a Markdown summary plus a ranked list of unsupported wordings.
 //
 // Usage: tob_coverage <data dir> <output.md>
+// One build: <data dir> --build <build.json> prints text; with --json alone after it, one JSON object (json_report.h).
+// Many builds, one a line on the standard input: <data dir> --serve (serve.h).
+// Upgrade sets from options given as JSON: <data dir> --upgrades <request.json | -> [--threads <n>] (upgrades_json.h).
 // Pinned DPS (ctest "DPS pinned: <build>"): --check-dps <build.json> <baselines.json> compares one build's main skill
 // DPS with its pinned value, and buildDps with the full calculation (pinned or not); --pin-dps <baselines.json> writes every build's current DPS (only when a change is meant).
 
+#include "tob/MinionDefence.h"
 #include "tob/Build.h"
 #include "tob/GameData.h"
 #include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
+
+#include "json_report.h"
+#include "serve.h"
+#include "upgrades_json.h"
 
 #include <nlohmann/json.hpp>
 
@@ -21,10 +29,12 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <regex>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -275,9 +285,7 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
             continue;
         }
         if (l.inert) continue;
-        std::set<std::string> stats;
-        for (const tob::Mod& m : tob::parseModLine(l.line).mods)
-            if (!tob::isModelledStat(m.stat)) stats.insert(m.stat);
+        const std::set<std::string> stats = coverage::unusedStats(l.line);
         if (stats.empty()) continue;
         std::string list;
         for (const std::string& s : stats) list += (list.empty() ? "" : ", ") + s;
@@ -315,13 +323,30 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
               << ", block " << d.attackBlock << "% attack " << d.spellBlock << "% spell at " << d.blockRatio << "%\n";
     std::cout << "  EHP pool " << d.ehpPool << "\n";
     std::cout << "  Mana before Life " << d.manaBeforeLife * 100 << "%\n";
+    std::cout << "  Recovery a second with half missing: Life " << d.lifeRecovery(0.5) << ", Energy Shield " << d.shieldRecovery(0.5)
+              << ", Mana " << d.manaRecovery << " against " << d.manaSpent << " spent\n";
+    if (!d.losses.empty())
+        std::cout << "  Own costs a second with half left: Life " << d.lifeLoss(0.5) << ", Energy Shield " << d.shieldLoss(0.5) << "\n";
+    for (const tob::Defences::RestorationSkill& s : d.restorationSkills)
+        std::cout << "  " << s.name << ": restores " << s.life << " Life over " << s.seconds << " s under " << s.below << "% Life (x" << s.atLowLife
+                  << " at Low Life), a charge every " << s.every << " s\n";
     for (const auto& [name, e] : {std::pair{"physical", d.physicalEhp}, {"fire", d.fireEhp}, {"cold", d.coldEhp},
                                   {"lightning", d.lightningEhp}, {"erosion", d.erosionEhp}})
         std::cout << "  " << name << ": taken x" << e.taken << ", max hit " << e.maxHit << ", attack EHP " << e.attackEhp
                   << ", spell EHP " << e.spellEhp << ", DoT EHP " << e.dotEhp << "\n";
-    if (const tob::HitSurvival s = tob::hitSurvival(d); d.injuryBuffer > 0.0 || d.enemyHitEvery > 0.0)
+    if (const tob::HitSurvival s = tob::hitSurvival(d); d.injuryBuffer > 0.0 || d.held > 0.0 || d.enemyHitEvery > 0.0)
         std::cout << "  Injury Buffer " << d.injuryBuffer << "%: hits survived after mitigation " << s.impact << " on impact, " << s.full
                   << " in full, " << s.repeated << " every " << d.enemyHitEvery << " s\n";
+    for (const tob::MinionDefences& m : tob::minionDefences(b, d)) {
+        std::cout << "  Minions of " << m.skill << " (" << m.count << ", Lv. " << m.level << "): Life " << m.maxLife << ", Energy Shield " << m.maxEnergyShield
+                  << ", Armor " << m.armor << " (" << m.armorReduction * 100 << "%), Life a second " << m.lifePerSecond << ", max hits";
+        for (const auto& t : m.types) std::cout << " " << t.maxHit;
+        if (m.transferred > 0.0) {
+            std::cout << "; takes " << m.transferred * 100 << "% of hits on you, dies to one of";
+            for (const double hit : m.yourHit) std::cout << " " << hit;
+        }
+        std::cout << "\n";
+    }
     for (const tob::Defences::Seal& seal : d.seals)
         std::cout << "  seal " << seal.skill << ": " << seal.percent << "% of " << (seal.life ? "Life" : "Mana") << "\n";
     for (const tob::AilmentDps& a : r.ailments) std::cout << "  ailment " << a.name << ": " << a.dps << "\n";
@@ -369,15 +394,7 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
             tob::EvalContext mctx = ctx;
             if (!m.skillScope.empty()) mctx.skillName = m.skillScope;
             if (m.damageTypes) mctx.damageTypes = m.damageTypes;
-            std::string when;
-            for (const tob::Condition& c : m.conditions)
-                when += " [" + (c.var.empty() ? (c.negate ? "not " : "") + c.flag
-                                              : c.var + " >= " + std::to_string(c.atLeast)) + "]";
-            if (m.per) when += " [per " + m.per->var + "]";
-            if (m.requiredTags) when += " [" + tob::tagMaskToString(m.requiredTags) + "]";
-            if (!m.skillScope.empty()) when += " (" + m.skillScope + ")";
-            if (!m.group.empty()) when += " {" + m.group + "}";
-            if (!m.effectStat.empty()) when += " <" + m.effectStat + ">";
+            const std::string when = coverage::modWhen(m);
             const bool applies = b.mods.applies(m, mctx);
             std::cout << "  MOD " << (applies ? "yes" : "NO ") << " " << m.stat << " " << tob::toString(m.type) << " "
                       << (applies ? b.mods.effectiveValue(m, mctx) : m.value) << "  " << m.source << when << "\n";
@@ -410,6 +427,60 @@ int reportBuild(const std::string& dataDir, const std::string& buildFile, const 
         }
     }
     return 0;
+}
+
+// --build <build.json> --json. Nothing is written to the standard output until the whole report is ready.
+int jsonBuild(const std::string& dataDir, const std::string& buildFile) {
+    try {
+        std::ifstream in(buildFile);
+        if (!in) throw std::runtime_error("cannot open " + buildFile);
+        const nlohmann::json build = nlohmann::json::parse(in);
+        const tob::GameData data = tob::GameData::load(dataDir);
+        std::cout << coverage::dumpReport(coverage::buildReport(data, build, TOB_VERSION)) << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+// --serve. Only a data set that does not load ends it early; a bad request gets an error line (serve.h).
+int serveBuilds(const std::string& dataDir) {
+    try {
+        const tob::GameData data = tob::GameData::load(dataDir);
+        coverage::serve(data, std::cin, std::cout, TOB_VERSION);
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+// --upgrades <request.json | -> [--threads <n>]: nothing is written to the standard output until the sets are found.
+int upgrades(const std::string& dataDir, const std::string& requestFile, int threads) {
+    try {
+        std::ifstream file;
+        if (requestFile != "-") {
+            file.open(requestFile);
+            if (!file) throw std::runtime_error("cannot open " + requestFile);
+        }
+        std::istream& in = requestFile == "-" ? std::cin : file;
+        const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        const nlohmann::json request = coverage::parseUpgradeRequest(text);
+        const tob::GameData data = tob::GameData::load(dataDir);
+        std::cout << coverage::dumpReport(coverage::upgradeReport(data, request, threads, TOB_VERSION)) << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "tob_coverage: " << e.what() << "\n";
+        return 1;
+    }
+}
+
+// --threads <n>, 1 to 256; 0 for anything else.
+int threadCount(const std::string& text) {
+    if (text.empty() || text.size() > 3 || text.find_first_not_of("0123456789") != std::string::npos) return 0;
+    const int n = std::stoi(text);
+    return n <= 256 ? n : 0;
 }
 
 // --parse <lines.txt>: one line of text per row -> "status <tab> stats <tab> line" (status ok, inert or fail).
@@ -544,6 +615,16 @@ int main(int argc, char** argv) {
     if (argc == 4 && std::string(argv[2]) == "--pin-dps") return pinDps(argv[1], argv[3]);
     if (argc == 3 && std::string(argv[1]) == "--parse") return parseLines(argv[2]);
     if (argc == 3 && std::string(argv[1]) == "--parse-vars") return parseLines(argv[2], true);
+    if (argc >= 3 && std::any_of(argv + 2, argv + argc, [](const char* a) { return std::string(a) == "--json"; })) {
+        if (argc == 5 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--json") return jsonBuild(argv[1], argv[3]);
+        std::cerr << "tob_coverage: use <data dir> --build <build.json> --json, with no other option (the JSON already holds "
+                     "what --stat inert, all and sheet print)\n";
+        return 2;
+    }
+    if (argc == 3 && std::string(argv[2]) == "--serve") return serveBuilds(argv[1]);
+    if (argc == 4 && std::string(argv[2]) == "--upgrades") return upgrades(argv[1], argv[3], 1);
+    if (argc == 6 && std::string(argv[2]) == "--upgrades" && std::string(argv[4]) == "--threads" && threadCount(argv[5]) > 0)
+        return upgrades(argv[1], argv[3], threadCount(argv[5]));
     if (argc == 4 && std::string(argv[2]) == "--build") return reportBuild(argv[1], argv[3]);
     if (argc == 6 && std::string(argv[2]) == "--build" && std::string(argv[4]) == "--stat" && std::string(argv[5]) == "impact") {
         // The main skill, then each other Full DPS part loaded as calculateFullDps loads it.
@@ -578,7 +659,10 @@ int main(int argc, char** argv) {
         return reportBuild(argv[1], argv[3], argv[5]);
     if (argc < 3 || std::string(argv[2]).starts_with("--")) {   // an unknown option is not an output file name
         std::cerr << "usage: tob_coverage <data dir> <output.md>\n"
-                     "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n";
+                     "       tob_coverage <data dir> --build <build.json> [--stat <name> | --stat inert | --stat all | --stat sheet | --stat config]\n"
+                     "       tob_coverage <data dir> --build <build.json> --json\n"
+                     "       tob_coverage <data dir> --serve\n"
+                     "       tob_coverage <data dir> --upgrades <request.json | -> [--threads <n>]\n";
         return 2;
     }
     const std::string dir = std::string(argv[1]) + "/json/";

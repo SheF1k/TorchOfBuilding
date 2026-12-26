@@ -123,9 +123,9 @@ ModDpsPass SlateEditor::modDpsPass() {
 // "Sort by DPS%" (a tester's request, 2026-12-22), kept between runs.
 QPushButton* SlateEditor::makeCraftSort() {
     const bool kept = !QCoreApplication::organizationName().isEmpty();   // not from the self-check
-    craftSort_ = new QPushButton("Sort by DPS%");
+    craftSort_ = new QPushButton(tr("Sort by DPS%"));
     craftSort_->setCheckable(true);
-    craftSort_->setToolTip("Lists the talents by the DPS each would add, best first");
+    craftSort_->setToolTip(tr("Lists the talents by the DPS each would add, best first"));
     craftSort_->setChecked(kept && QSettings().value("slateSortByDps", false).toBool());
     craftSort_->setVisible(modDps_->active());
     theme::onChange(craftSort_, [b = craftSort_] { b->setStyleSheet(theme::colouredButton(theme::current().gain)); });

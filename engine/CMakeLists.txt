@@ -13,6 +13,8 @@ add_library(tob_engine_objects OBJECT
     src/ModParserLine.cpp
     src/ModParserPreprocess.cpp
     src/ModParserRaw.cpp
+    src/ModParserRecovery.cpp
+    src/ModParserDefenceLines.cpp
     src/ModParserRulesOffence.cpp
     src/ModParserRulesDefence.cpp
     src/ModParserRulesAilments.cpp
@@ -29,10 +31,13 @@ add_library(tob_engine_objects OBJECT
     src/FullDps.cpp
     src/Defence.cpp
     src/HitSurvival.cpp
+    src/MinionDefence.cpp
     src/Dummy.cpp
     src/DummyColdStart.cpp
     src/DummyChance.cpp
     src/Upgrades.cpp
+    src/UpgradeSets.cpp
+    src/Netherrealm.cpp
     src/Loadouts.cpp
     src/Pactspirits.cpp
     src/SkillCopies.cpp
@@ -40,7 +45,10 @@ add_library(tob_engine_objects OBJECT
     src/mechanics/Anger.cpp
     src/mechanics/Attacks.cpp
     src/mechanics/Blessings.cpp
+    src/mechanics/DefenceStates.cpp
+    src/mechanics/DefenceUses.cpp
     src/mechanics/NewGod.cpp
+    src/mechanics/StackLoss.cpp
     src/mechanics/Chains.cpp
     src/mechanics/BonusShares.cpp
     src/mechanics/Buffs.cpp
@@ -74,6 +82,7 @@ add_library(tob_engine_objects OBJECT
     src/load/Config.cpp
     src/load/Filled.cpp
     src/load/Follower.cpp
+    src/load/CastEffects.cpp
     src/load/Gear.cpp
     src/load/Hero.cpp
     src/load/Minions.cpp
@@ -98,4 +107,6 @@ target_precompile_headers(tob_engine_objects PRIVATE
 
 # What everything else links: the files above and their settings, passed on through the libraries that use it.
 add_library(tob_engine INTERFACE)
-target_link_libraries(tob_engine INTERFACE tob_engine_objects $<TARGET_OBJECTS:tob_engine_objects>)
+# With GCC the precompiled header (.gch) is listed among the objects too, and the linker can't read it.
+target_link_libraries(tob_engine INTERFACE tob_engine_objects
+    "$<FILTER:$<TARGET_OBJECTS:tob_engine_objects>,EXCLUDE,\\.gch$>")

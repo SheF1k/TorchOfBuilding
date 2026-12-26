@@ -35,6 +35,25 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Shackles of Malice: Defile: "When the supported skill hits a target, +43% additional Curse Effect for the target
         // for 4s": the dummy is hit all fight, so always up (owner, 2026-12-04: its own multiplier on the curse).
         {re(R"(^when the supported skill hits a target, (.+) for the target for [\d.]+ ?s$)"), "$1"},
+        // A follower's debuffs on the enemy it keeps hitting, up all fight: Berserking Blade's Physical Damage taken and the Armor
+        // cuts. "with Trauma / Paralysis" asks the enemy for it, whoever inflicts it. ASSUMED: the follower crits often enough
+        // for its "lands a Critical Strike"; its Steep Strikes' uptime is the editor's.
+        {re(R"(^\+?([\d.]+)% additional physical damage taken by the target for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target physical taken $1 with $2"},
+        {re(R"(^the target takes \+?([\d.]+)% additional physical damage for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target physical taken $1 with $2"},
+        {re(R"(^-([\d.]+)% armor to the target for [\d.]+ ?s when this skill hits an enemy with (trauma|paralysis)$)"),
+         "follower target armor cut $1 with $2"},
+        {re(R"(^-([\d.]+)% armor to the target for [\d.]+ ?s when (?:this skill lands a critical strike|a steep strike from this skill hits an enemy)$)"),
+         "follower target armor cut $1"},
+        {re(R"(^\+?([\d.]+)% crowd control effects taken by the target for [\d.]+ ?s when this skill hits an enemy$)"), "+$1% crowd control effects"},
+        {re(R"(^casts this skill to unleash a warcry: \+?([\d.]+)% additional attack damage(?: and ailment damage dealt by attacks)?(?: for allies)? for each warcry skill cast\. stacks up to (\d+) times?(?:\(s\))?$)"),
+         "follower fearless warcry $1 at most $2"},
+        // Star Stalker follows the Elite you fight, so you stand to gain its Euphoria for as long as it lasts (the editor's uptime).
+        {re(R"(^casts this skill to fire 1 projectile forward\. .*allies gain euphoria: (.+)$)"), "$1"},
+        // Bond of Archery's own card line.
+        {re(R"(^casts this skill to place 1 sentry(?:\(?ies\)?)? that lasts [\d.]+ ?s\. \+?(\d+) to max sentry quantity for this unit and you while the sentries last\.?$)"),
+         "max sentry quantity +$1"},
         // Pain Amplification, a follower support (owner, 2026-12-05, issue #11: it applies): "+12% additional Damage Over Time
         // taken by the target for 8s", a debuff on the dummy, up all fight while the follower keeps using the skill.
         // ASSUMED: its "Clears 10 Affliction when this skill deals damage. Interval: 2s" is left out; the player's own
@@ -95,6 +114,11 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Their Infiltration on the enemy (ASSUMED: the minions hit the dummy, with Sever's -99% damage too).
         {re(R"(^inflicts (fire|cold|lightning) infiltration when minions summoned by this skill deal \w+ damage$)"),
          "inflicts $1 infiltration when this skill hits"},
+        // Vigilant Guard (ModParserWholeMinions.cpp).
+        {re(R"(^gains vigilance while holding a shield$)"),
+         "vigilance with a shield held"},
+        // Selena's [Ceaseless Tide], before its "while" is taken for a condition.
+        {re(R"(^deemed to be in the loud song state while in the bard state$)"), "the loud song state also counts in bard"},
         {re(R"(^any increase/decrease on max spell burst stacks is also applied to max terra charge stacks, up to \+(\d+)$)"),
          "max spell burst also raises max terra charge stacks by at most $1"},
         {re(R"(^when casting a main terra skill, summons 1 crimson shade inside the terra skill's area for every (\d+) stacks? of max spell burst(?:\. interval: [\d.]+ ?s)?$)"),
@@ -443,7 +467,7 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         {re(R"(^(?:upon inflicting damage, )?deem this enemy to be at low life for [\d.]+ ?s\. this effect's cooldown for the same enemy: [\d.]+ ?s$)"),
          "deems the enemy at low life"},
         // "For every type of crowd control effect the enemy has, you and your Minions deal 0.4% additional damage to them".
-        {re(R"(^for every type of crowd control effect the enemy has, you and your minions deal ([\d.]+)% additional damage to them$)"),
+        {re(R"(^for every type of crowd control effect the enemy has, you and your minions deal \+?([\d.]+)% additional damage to them$)"),
          "crowd control step any $1"},
         // Crowd Control and Intimidated sources (owner, 2026-11-01: a chance keeps them up on the dummy).
         {re(R"(^adds intimidated when you or minions deal damage$)"), "inflicts intimidated"},
@@ -544,6 +568,26 @@ const std::vector<std::pair<Re, std::string>>& wholeRewrites() {
     return kWhole;
 }
 
+// What starts the Energy Shield Charge at once, with its interval, before ". Interval: X s" is split off: "energy shield charge
+// started by <what> every X s" (ModParserRulesDefence.cpp addShieldChargeRules).
+TOB_NOINLINE std::string shieldChargeStarts(const std::string& s) {
+    static const std::vector<std::pair<Re, const char*>> kStarts = {
+        {re(R"(^upon inflicting damage, energy shield starts charging immediately\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "hit"},
+        {re(R"(^immediately starts charging energy shield on attack critical strike\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "crit"},
+        {re(R"(^immediately starts charging energy shield when tangle casts a skill\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "tangle"},
+        {re(R"(^when consuming spell burst, immediately starts charging energy shield\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "spellburst"},
+        {re(R"(^when reaping, immediately starts charging energy shield\. interval: ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"), "reaping"},
+    };
+    // Those with no interval: every reap starts it.
+    if (s == "when reaping, energy shield starts charging immediately") return "energy shield charge started by reaping every 0 s";
+    if (s == "when reaping, energy shield starts charging immediately and cannot be interrupted within 2 s")
+        return "energy shield charge started by reaping every 0 s and kept 2 s";
+    std::smatch m;
+    for (const auto& [pattern, need] : kStarts)
+        if (rxMatch(s, m, pattern)) return std::string("energy shield charge started by ") + need + " every " + m[1].str() + " s";
+    return s;
+}
+
 // Labels, spacing, and lines with triggers and intervals (gear, hero traits, skills), up to taking the interval off.
 TOB_NOINLINE void rewriteTriggerLines(std::string& s, ParseResult& result) {
     // Keyword labels some items put in front of a line: "[Beacon] +2 Max Spell Burst".
@@ -569,6 +613,7 @@ TOB_NOINLINE void rewriteTriggerLines(std::string& s, ParseResult& result) {
     s = rxReplace(s, kSentryDemolisher, "sentry demolisher interval $1");
     // Fallen Starlight: "Consumes 4% of current Mana when casting a Main Skill. Interval: 0.03s": the interval caps the uses
     // it takes Mana on (Mana consumed recently).
+    s = shieldChargeStarts(s);
     static const Re kManaEvery = re(R"(^(consumes [\d.]+% of current mana (?:on skill use|when casting a main skill|when you use attack skills))\. interval: ([\d.]+) ?s$)");
     s = rxReplace(s, kManaEvery, "$1 every $2 s");
     // Activation Media whose interval is the trigger's rate (owner, 2026-11-22): Root Attack uses the skill every interval
@@ -898,6 +943,16 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
         result.playerBuff = true;
         result.effectStat = "OriginEffect";
     }
+    // Gear: "Origin of Thunder gains an additional effect: +12% additional Lightning Damage for you and your Minions" (and
+    // Fire, Ice, Rock, Erosion): one more line of that Origin, so only while you have it (originFlag, load/Skills.cpp).
+    // Scaled as the Origin is, like Plague Source's (owner, 2026-12-25).
+    static const Re kNamedOriginExtra =
+        re(R"(^origin of (thunder|fire|ice|rock|erosion) gains an additional effect: (\+?[\d.]+% additional [a-z]+ damage)$)");
+    if (std::smatch om; rxMatch(s, om, kNamedOriginExtra)) {
+        s = om[2].str() + " while affected by origin of " + om[1].str();
+        result.playerBuff = true;
+        result.effectStat = "OriginEffect";
+    }
     // Plague Source: "Origin of Spirit Magus provided by the supported skill gains an additional effect: +4.6% additional
     // Erosion Damage": one more line of the Origin, on you, scaled as the Origin is (owner, 2026-12-07). Lines for the Magi
     // (Wicked's "... for all Spirit Magi") stay as they are.
@@ -943,6 +998,9 @@ TOB_NOINLINE void rewriteWordings(std::string& s, ParseResult& result) {
     // Elementalist (Prophecy of Revelation): "If you have dealt Fire Damage recently, 0.6% additional ...".
     static const Re kLeadingDealt = re(R"(^if you have dealt (\w+) damage recently, (.+)$)");
     s = rxReplace(s, kLeadingDealt, "$2 if you have dealt $1 damage recently");
+    // Forlorn Crystal's Armor threshold is inclusive.
+    static const Re kArmorNoLowerThan = re(R"(^(.* resistance) when armor is no lower than (\d+)$)");
+    s = rxReplace(s, kArmorNoLowerThan, "$1 when having at least $2 armor");
     // Crossed Lightning: "When having at least 240 Dexterity, +44% additional damage": the trailing form.
     static const Re kLeadingHavingAtLeast =
         re(R"(^when having at least (\d+) (strength|dexterity|intelligence|max life|max mana|max energy shield), (.+)$)");

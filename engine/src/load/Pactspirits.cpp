@@ -30,19 +30,19 @@ void LoadContext::pactspiritLines() {
     for (const auto& p : pacts) {
         if (!p.is_object()) continue;
         // Copies: a range-for over value()'s temporary would read a dead object.
-        const nlohmann::json fates = p.value("fates", nlohmann::json::object());
-        const nlohmann::json open = p.value("undetermined", nlohmann::json::object()).value("slots", nlohmann::json::array());
+        const nlohmann::json& fates = obj(p, "fates");
+        const nlohmann::json& open = arr(obj(p, "undetermined"), "slots");
         for (const auto& fate : fates) count(fate);
         for (const auto& fate : open) count(fate);
         for (const auto& l : arr(p, "lines")) counted = counted || normalizeText(l.get<std::string>()).ends_with("for every unique kismet installed");
     }
     if (counted) b.config.vars.try_emplace("unique kismets installed", static_cast<double>(kismets.size()));
-    static const std::regex kCooldownLine(R"(^\s*cooldown: ?[\d.]+ ?s\.?\s*$)", std::regex::icase);
+    static const Re kCooldownLine(R"(^\s*cooldown: ?[\d.]+ ?s\.?\s*$)", Re::NoCase);
     for (const auto& p : pacts) {
         nlohmann::json lines = nlohmann::json::array();
         for (const auto& l : arr(p, "lines")) {
             const std::string line = l.get<std::string>();
-            if (std::regex_match(line, kCooldownLine) && !lines.empty())
+            if (rxMatch(line, kCooldownLine) && !lines.empty())
                 lines.back() = lines.back().get<std::string>() + " " + line;
             else lines.push_back(line);
         }

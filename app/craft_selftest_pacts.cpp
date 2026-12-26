@@ -6,6 +6,7 @@
 #include "FollowerEditor.h"
 #include "GameLog.h"
 #include "PactEditor.h"
+#include "PactGives.h"
 #include "Theme.h"
 
 #include "tob/Build.h"
@@ -19,6 +20,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTabBar>
 
 #include <cmath>
@@ -60,6 +62,89 @@ void checkFollowerLines(const nlohmann::json& followers, const nlohmann::json& s
                     "Follower reaps 0.1s of Damage Over Time when dealing Damage Over Time. The effect has a 1s Recovery Time "
                     "against the same target") != wl.end(),
           "a follower's Reaping Agony is written as the follower's own reap");
+    // Debuffs on "the target" and what your buffs gain reach the player; an ailment asked for is not one inflicted.
+    nlohmann::json mammoth = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                            {"innate", {{"name", "Tartarus: Nether Grasp III"}}},
+                                            {"skills", {{{"name", "Origin Tartarus: Berserking Blade III"}, {"supports", {"Armor Penetration", "Transmutation"}}},
+                                                        {{"name", "Origin Tartarus: Spiral Strike III"}}}}}}};
+    FollowerEditor::writeLines(mammoth, followers, skills);
+    const auto& ml = mammoth["follower"]["player_lines"];
+    const auto holds = [&](const char* part) {
+        return std::ranges::any_of(ml, [&](const nlohmann::json& l) { return (l.is_string() ? l.get<std::string>() : l.value("text", "")).find(part) != std::string::npos; });
+    };
+    check(holds("+30% additional Physical Damage taken by the target") && holds("-15% Armor to the target for 4s when this skill hits an enemy with Trauma") &&
+              holds("when a Steep Strike from this skill hits an enemy"),
+          "Berserking Blade's Physical Damage taken and Armor cuts reach the player");
+    check(std::ranges::find(mammoth["follower"]["ailments"], "Wilt") == mammoth["follower"]["ailments"].end(), "\"when inflicting Wilt\" is not an ailment the follower inflicts");
+    // Elemental Infiltration: an Ignite on Split Firebolt, a Cold skill inflicting Cold Infiltration and a Lightning skill make all three Resonances.
+    const auto resonance = [&](const std::vector<std::string>& innate, const std::vector<std::string>& bolt) {
+        std::string cold, coldMod;   // a Cold skill whose drop pool can inflict Cold Infiltration
+        for (const auto& [skill, pools] : followers["mods"].items())
+            if (cold.empty() && skill.starts_with("Tartarus: ") && skill.ends_with(" III"))
+                for (const auto& m : pools["drop"])
+                    for (const auto& l : m["lines"])
+                        if (l.get<std::string>().find("nflicts Cold Infiltration") != std::string::npos) cold = skill, coldMod = m.value("name", "");
+        nlohmann::json lioness = {{"follower", {{"letter", {{"title", "Leonora Golden-Mane Bastion"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                                {"innate", {{"name", innate.at(0)}}},
+                                                {"skills", {{{"name", "Origin Tartarus: Split Firebolt III"}, {"supports", bolt}}, {{"name", cold}, {"supports", {coldMod}}}}}}}};
+        FollowerEditor::writeLines(lioness, followers, skills);
+        return std::ranges::any_of(lioness["follower"]["player_lines"], [](const nlohmann::json& l) {
+            return (l.is_string() ? l.get<std::string>() : l.value("text", "")).find("inflicts Elemental Infiltration") != std::string::npos;
+        });
+    };
+    check(resonance({"Tartarus: Lightning Storm III"}, {"Additional Ignite"}), "Elemental Infiltration counts when the follower has all three Resonances");
+    check(!resonance({"Tartarus: Lightning Storm III"}, {}) && !resonance({"Tartarus: Ice Lances III"}, {"Additional Ignite"}),
+          "Elemental Infiltration stays off without an Ignite or a Lightning skill");
+    // Synergy Shift: the follower's elements, by its skills' uses (Black Hole itself is Physical).
+    const auto shift = [&](const char* innate, const char* other) {
+        nlohmann::json rat = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                            {"innate", {{"name", innate}}},
+                                            {"skills", {{{"name", "Origin Tartarus: Black Hole III"}}, {{"name", other}}}}}}};
+        FollowerEditor::writeLines(rat, followers, skills);
+        for (const auto& l : rat["follower"]["player_lines"])
+            if (l.is_string() && l.get<std::string>().starts_with("Synergy Shift from")) return l.get<std::string>();
+        return std::string();
+    };
+    check(shift("Tartarus: Frost Terra III", "Tartarus: Ice Lances III") == "Synergy Shift from the follower's damage: 100% Cold",
+          "Synergy Shift lowers the one element the follower deals");
+    const std::string both = shift("Tartarus: Lightning Storm III", "Tartarus: Ice Lances III");
+    check(both.find("% Cold, ") != std::string::npos && both.ends_with("% Lightning"), "Synergy Shift's stacks are shared by two elements");
+    nlohmann::json roar = {{"follower", {{"letter", {{"title", "Witch Rat Follower"}, {"rarity", "Legendary"}, {"slots", 2}}},
+                                         {"innate", {{"name", "Tartarus: Nether Grasp III"}}},
+                                         {"skills", {{{"name", "Origin Tartarus: Raging Warcry III"}}}}}}};
+    FollowerEditor::writeLines(roar, followers, skills);
+    check(std::ranges::any_of(roar["follower"]["player_lines"], [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().ends_with("hit by an attack every 4 s"); }),
+          "Raging Warcry's debuff carries the time between its casts");
+    // Breakthrough: Adaptive Armor's lines are always up; Frost Shield's own are up 4 s of 6 s.
+    nlohmann::json lion = {{"follower", {{"letter", {{"title", "Leonora Golden-Mane Bastion"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                         {"innate", {{"name", "Tartarus: Ice Lances III"}}},
+                                         {"skills", {{{"name", "Origin Tartarus: Frost Shield III"}, {"tempered", "Breakthrough"}}}}}}};
+    FollowerEditor::writeLines(lion, followers, skills);
+    const auto& ll = lion["follower"]["player_lines"];
+    check(std::count_if(ll.begin(), ll.end(), [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("For each "); }) == 4,
+          "Adaptive Armor's four lines reach the player, always up");
+    const auto shared = [](const nlohmann::json& list, const std::string& text) {
+        return std::ranges::find_if(list, [&](const nlohmann::json& l) { return (l.is_string() ? l.get<std::string>() : l.value("text", "")) == text; });
+    };
+    const auto shieldMax = shared(ll, "-10% Max Elemental and Erosion Resistance");
+    check(shieldMax != ll.end() && shieldMax->is_object() && std::abs(shieldMax->value("uptime", 0.0) - 4.0 / 6.0) < 1e-9 &&
+              shared(ll, "Lasts 4s") == ll.end(),
+          "Frost Shield's effect on allies reaches the player, 4 s of 6 s");
+    // Emergency Evasion: a stack of Deflection each time the follower uses its skill, always up.
+    nlohmann::json frigid = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                           {"innate", {{"name", "Tartarus: Frigid Transmission III"}, {"supports", {"Emergency Evasion"}}}}}}};
+    FollowerEditor::writeLines(frigid, followers, skills);
+    const auto& fl = frigid["follower"]["player_lines"];
+    check(std::ranges::any_of(fl, [](const nlohmann::json& l) { return l.is_string() && l.get<std::string>().starts_with("Gains 1 stack(s) of Deflection every "); }),
+          "Emergency Evasion gives the player Deflection at the follower's own pace");
+    nlohmann::json tonic = {{"follower", {{"letter", {{"title", "Selene Blade of the Silver Moon"}, {"rarity", "ULT"}, {"slots", 2}}},
+                                          {"innate", {{"name", "Tartarus: Life Tonic III"}}}}}};
+    FollowerEditor::writeLines(tonic, followers, skills);
+    const auto& tl = tonic["follower"]["player_lines"];
+    const auto heals = shared(tl, "Restores 3% Max Life per second while the skill lasts"),
+               atOnce = shared(tl, "Restores 30% Max Life when casting this skill if you are at Low Life. Interval: 10 s");
+    check(heals != tl.end() && heals->is_object() && std::abs(heals->value("uptime", 0.0) - 4.0 / 6.0) < 1e-9 && atOnce != tl.end() && atOnce->is_string(),
+          "Life Tonic heals the player: its regeneration for 4 s of 6 s, its Low Life heal in full");
     // GRosa2_Mana's Selene (owner, 2026-12-05): Tactical Synergy on both Charging Warcry (3 s of 4 s) and Shadow Dash
     // (3 s cooldown) is one buff, always up; Shadow Dash's debuff stacks refresh on each cast, so its 5 stacks hold.
     nlohmann::json selene = {
@@ -270,6 +355,31 @@ void checkPactKeepsFates(const CraftData& data, const nlohmann::json& youga) {
     check(other && now.value("name", "") == other->data(Qt::UserRole).toString().toStdString() && now["fates"] == fates &&
               now["undetermined"] == undetermined && now.value("level", 0) == 6 && !now.contains("active") && fateLine,
           "changing a portrait's Pactspirit keeps its Fates and Undetermined Fate (level 6, chain whole)");
+}
+
+// Settings > Default roll (owner, 2026-12-24): a Fate newly put in a slot starts there; one already there keeps its rolls,
+// and one saved with none stays at its top.
+void checkFateDefaultRoll(const CraftData& data, const nlohmann::json& youga) {
+    nlohmann::json b = pactHoverBuild(youga);
+    nlohmann::json& witch = b["pactspirits"][1];
+    witch["undetermined"] = {{"variant", "1 Micro"}, {"slots", {{{"name", "Micro Fate: Fire Resistance"}, {"values", nlohmann::json::array()}}}}};
+    defaultroll::setPercent(50);
+    PactEditor page(data.pactspirits, data.fates);
+    page.setBuild(&b);
+    page.select({1, PactEditor::Part::Extra, 0});
+    auto has = [&](const char* text) {
+        PactEditor::writeLines(b, data.pactspirits, data.fates);
+        for (const auto& l : b["pactspirits"][1].value("lines", nlohmann::json::array()))
+            if (l.get<std::string>() == text) return true;
+        return false;
+    };
+    const bool top = has("+7% Fire Resistance");
+    auto* fates = page.findChild<QListWidget*>("fateInventory");
+    for (int i = 0; fates && i < fates->count(); ++i)
+        if (fates->item(i)->data(Qt::UserRole).toString() == "Micro Fate: Cold Resistance") emit fates->itemClicked(fates->item(i));
+    const bool half = has("+6% Cold Resistance");
+    defaultroll::setPercent(100);
+    check(top && half && has("+6% Cold Resistance"), "a new Fate starts at the default roll and keeps it; a saved one stays as it was");
 }
 
 // The Undetermined Fate's nodes switch off and on by themselves while the major node stays on (owner, 2026-12-02): a
@@ -538,6 +648,7 @@ void checkPactspirits(const Selftest& self) {
                   "activating the major node activates the whole chain again");
         }
         if (const char* shot = env("TOB_PACT_SHOT")) {
+            theme::apply("game", theme::Shape::Soft);   // as a fresh install shows it
             emit pactInventory->itemClicked(pactTile("Kitty Express"));   // on the third portrait, still picked
             shown.toggleActive({0, Part::Node, 4});   // the first Pactspirit's chain off from Micro 5 on, for the picture
             shown.select({2, Part::Portrait, 0});
@@ -738,12 +849,112 @@ void checkFollowerTab(const Selftest& self) {
     }
 }
 
+// The panel's card of what a Pactspirit gives: every stat once, added up over its nodes, with where it comes from; it
+// stays while a node is picked.
+void checkPactGives(const CraftData& data) {
+    const PactGives::Groups groups = {{"Medium nodes", {"+24% Attack Damage", "+2 to Max Feline Stimulant stacks"}},
+                                      {"Micro nodes", {"+12% Attack Damage", "+12% Attack Damage", "+5% additional damage"}},
+                                      {"Undetermined slot", {"+5% additional damage", "+6% damage"}}};
+    const auto totals = PactGives::totals(groups);
+    auto named = [&](const QString& name) -> const PactGives::Total* {
+        for (const auto& t : totals)
+            if (t.name == name) return &t;
+        return nullptr;
+    };
+    const auto* attack = named("Attack Damage");
+    const auto* damage = named("Damage");
+    check(attack && attack->value == "+48%" && attack->from == "Medium nodes: +24%\nMicro nodes: +24%" && damage && damage->value == "+6%",
+          "What a Pactspirit gives: a stat is shown once, added up, with where it comes from");
+    check(std::none_of(totals.begin(), totals.end(), [](const auto& t) { return t.line.contains("+10% additional"); }) &&
+              std::any_of(totals.begin(), totals.end(), [](const auto& t) { return t.name.isEmpty() && t.line.startsWith("+2 to Max"); }),
+          "What a Pactspirit gives: \"additional\" lines are not added up, and a sentence stays whole");
+
+    // Every battle Pactspirit: no line of its nodes is lost on the way to the card, and each says where it comes from.
+    std::string lost;
+    for (const auto& [name, pact] : data.pactspirits.items()) {
+        if (pact.value("type", "") == "Drop") continue;
+        nlohmann::json page;
+        page["pactspirits"].push_back({{"name", name}, {"kind", "pact"}, {"level", 6}});
+        std::vector<PactEditor::Groups> all;
+        PactEditor::writeLines(page, data.pactspirits, data.fates, &all);
+        QStringList nodes;
+        for (std::size_t i = 1; i < all[0].size(); ++i) nodes << all[0][i].second;
+        const auto shown = PactGives::totals({all[0].begin() + 1, all[0].end()});
+        if (nodes.isEmpty() || static_cast<qsizetype>(shown.size()) != PactEditor::summed(nodes).size() ||
+            std::any_of(shown.begin(), shown.end(), [](const auto& t) { return t.from.isEmpty(); }))
+            lost += " " + name + ",";
+    }
+    check(lost.empty(), "What a Pactspirit gives: every node line of every Pactspirit is on the card" + lost);
+
+    nlohmann::json page;
+    page["pactspirits"].push_back({{"name", "Kitty Express"}, {"kind", "pact"}, {"level", 6}});
+    PactEditor tab(data.pactspirits, data.fates);
+    tab.setBuild(&page);
+    auto* card = tab.findChild<QScrollArea*>("pactGives");
+    auto texts = [&](bool valuesOnly) {
+        QStringList out;
+        for (const QLabel* l : card->widget()->findChildren<QLabel*>())
+            if (!valuesOnly || l->property("part") == "value") out << l->text();
+        return out;
+    };
+    const QStringList before = texts(true);
+    tab.select({0, PactEditor::Part::Node, 0});
+    const bool stays = card->isVisibleTo(&tab) && texts(true) == before && tab.findChild<QLabel*>("slotTitle")->text() == "Micro node 1";
+    tab.toggleActive({0, PactEditor::Part::Major, 0});
+    const bool off = texts(false).contains("Major node (deactivated)");
+    tab.toggleActive({0, PactEditor::Part::Major, 0});
+    check(before.contains("+48%") && stays && off && !texts(false).contains("Major node (deactivated)") && texts(true) == before,
+          "What a Pactspirit gives: the card stays while a node is picked and says when the major node is off");
+    check(card->minimumHeight() <= 90, "What a Pactspirit gives: the card scrolls in a short window");
+    tab.select({1, PactEditor::Part::Portrait, 0});
+    check(!card->isVisibleTo(&tab), "What a Pactspirit gives: an empty portrait shows no card");
+}
+
+// What the Upgrades tab asks of the Pactspirit page (fateSpots, newFate, put, linesOfFate, summed) against the lines
+// the engine writes: a Micro Fate put in a node and in an Undetermined slot, then taken out.
+void checkFateSpots(const CraftData& data, const nlohmann::json& youga) {
+    const auto lines = [&](nlohmann::json& b) {
+        PactEditor::writeLines(b, data.pactspirits, data.fates);
+        QStringList out;
+        for (const auto& l : b["pactspirits"][1]["lines"]) out << QString::fromStdString(l.get<std::string>());
+        return out;
+    };
+    const auto fate = std::find_if(data.fates.begin(), data.fates.end(),
+                                   [](const nlohmann::json& f) { return f.value("name", "") == "Micro Fate: Block Ratio"; });
+    nlohmann::json b = youga;
+    nlohmann::json& pact = b["pactspirits"][1];
+    pact["undetermined"] = {{"variant", "1 Micro"}};
+    pact["fates"].erase("1");
+    const QStringList before = lines(b);
+    const nlohmann::json entry = PactEditor::newFate(*fate);
+    const QStringList gives = PactEditor::linesOfFate(data.fates, entry);
+    bool ok = !gives.isEmpty() && entry.value("name", "") == "Micro Fate: Block Ratio";
+    int tried = 0;
+    for (const PactEditor::FateSpot& spot : PactEditor::fateSpots(pact, data.pactspirits)) {
+        const bool extra = spot.part == PactEditor::Part::Extra;
+        if (!extra && spot.index != 1) continue;
+        ++tried;
+        PactEditor::put(pact, spot, entry);
+        const QStringList with = lines(b);
+        for (const QString& l : gives) ok = ok && with.count(l) > before.count(l);
+        for (const QString& l : spot.own) ok = ok && with.count(l) < before.count(l);
+        ok = ok && (extra || !spot.own.isEmpty());
+        PactEditor::put(pact, spot, nullptr);
+        ok = ok && lines(b) == before;
+    }
+    check(ok && tried == 2 && PactEditor::summed({"+12% Attack Damage", "+12% Attack Damage"}) == QStringList{"+24% Attack Damage"},
+          "the Fate slots the Upgrades tab fills give the lines the engine writes");
+}
+
 } // namespace
 
 void selftestPacts(const Selftest& self) {
+    checkPactGives(self.data);
     const nlohmann::json youga = readJson(self.dataDir / "builds" / "youga_ultimate_one.json");
     checkPactspirits(self);
+    checkFateDefaultRoll(self.data, youga);
     checkPactKeepsFates(self.data, youga);
+    checkFateSpots(self.data, youga);
     checkPactNodeAlone(self.game, self.data, youga);
     checkPactUndeterminedSwitch(self.game, self.data, youga);
     checkPactDpsLines(self.game, self.data, youga);

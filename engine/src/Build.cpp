@@ -6,17 +6,24 @@
 #include "tob/Talents.h"
 
 #include <algorithm>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <mutex>
 #include <optional>
 #include <regex>
 #include <set>
+#include <shared_mutex>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
 
 namespace tob {
+
+using parser::Re;
+using parser::rxMatch;
+using parser::rxReplace;
+using parser::rxSearch;
 
 // Helpers of loading a build that its steps share (LoadContext.h declares the ones the steps' files call).
 namespace load {
@@ -37,8 +44,8 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
         // Weakness Infiltration's "+30% Infiltration Effect taken by enemies" is one too, and a copy on another skill
         // (a Module's minions) stacks with the main skill's (owner, 2026-10-28).
         // Damage taken "from the supported skill" (Tendonslicer's debuff, owner 2026-11-22) stays the supported skill's.
-        const bool fromSupported = normalizeText(text).find("from the supported skill") != std::string::npos;
-        const bool enemyDebuff = ((m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken") && !fromSupported) ||
+        const bool enemyDebuff = ((m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken") &&
+                                  normalizeText(text).find("from the supported skill") == std::string::npos) ||
                                  m.stat == "InflictEnhancedMark" ||
                                  (m.stat.ends_with("InfiltrationEffect") && text.find("taken by enemies") != std::string::npos);
         if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff) m.skillScope = o.scope;
@@ -50,6 +57,10 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
             // A support's line for "Origin of Spirit Magus provided by the supported skill" is part of that skill's Origin
             // (owner, 2026-12-07), so what scales only that Origin (Friend of Spirit Magi) scales it too (owner, 2026-12-10).
             if (m.effectStat == "OriginEffect" && m.effectScope.empty()) m.effectScope = o.scope;
+            // "Origin of Thunder gains an additional effect": part of Summon Thunder Magus' Origin, wherever the line is.
+            for (const Condition& c : m.conditions)
+                for (const auto& [origin, summon] : kOriginSummons)
+                    if (c.flag == std::string(kOriginFlag) + origin) m.effectScope = summon;
         } else if (!o.effectStat.empty()) {
             m.effectStat = o.effectStat;
             m.effectScope = o.effectScope;
@@ -71,9 +82,9 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
 // Stacks gained on defeat (owner, 2026-11-01): the dummy is never defeated, so each is a Config number of stacks held,
 // 0 unless set, up to the line's cap. Eternity's stacks, as tlidb's hover texts give them (each "for each stack").
 bool addOnDefeatStacks(BuildState& b, const std::string& text, const std::string& source, const LineOptions& o) {
-    static const std::regex kLine(R"(^\+?[\d.]+% chance to gain \d+ stacks?(?:\(s\))? of (eternal \w+) (?:on defeat|upon defeating an elite))"
+    static const Re kLine(R"(^\+?[\d.]+% chance to gain \d+ stacks?(?:\(s\))? of (eternal \w+) (?:on defeat|upon defeating an elite))"
                                   R"((?:\. stacks up to (\d+) times?(?:\(s\))?|, up to (\d+) stacks?)$)",
-                                  std::regex::icase);
+                                  Re::NoCase);
     static const std::map<std::string, std::vector<std::string>> kEffects = {
         {"eternal guard", {"+0.4% Defense", "+0.4% Max Life", "+0.4% Max Mana"}},
         {"eternal morale", {"+4% damage", "+1% Attack and Cast Speed", "+0.2% Skill Effect Duration"}},
@@ -82,7 +93,7 @@ bool addOnDefeatStacks(BuildState& b, const std::string& text, const std::string
         {"eternal shadow", {"+1% Skill Area", "+0.25% Movement Speed", "+1% Projectile Speed"}},
     };
     std::smatch m;
-    if (!std::regex_match(text, m, kLine)) return false;
+    if (!rxMatch(text, m, kLine)) return false;
     const std::string name = normalizeText(m[1].str());
     const auto effects = kEffects.find(name);
     if (effects == kEffects.end()) return false;
@@ -110,27 +121,27 @@ void addLines(BuildState& b, const nlohmann::json& lines, const std::string& sou
     // Rat King's Megagon Dice: "Randomly triggers one of the following effects every 5 s for 5 s", then the effects,
     // each its own line with no number ("Lucky Critical Strike"). Each is up 1/N of the time (owner, 2026-11-01), or
     // less when the effect lasts shorter than the interval; its lines count at that share.
-    static const std::regex kRandom(R"(^randomly triggers one of the following effects every ([\d.]+) ?s for ([\d.]+) ?s$)",
-                                    std::regex::icase);
-    static const std::regex kNumbered(R"(^\s*[-+(\d])");
+    static const Re kRandom(R"(^randomly triggers one of the following effects every ([\d.]+) ?s for ([\d.]+) ?s$)",
+                                    Re::NoCase);
+    static const Re kNumbered(R"(^\s*[-+(\d])");
     for (std::size_t i = 0; i < lines.size(); ++i) {
         const std::string text = lines[i].get<std::string>();
         std::smatch m;
         // Illusory Chimera (owner, 2026-11-06): one affix, its buffs sharing the time equally. They follow the header in the one line,
         // as the game logs it, or on lines of their own.
-        static const std::regex kTurns(R"(^gains the following buffs by turns\. each buff lasts for [\d.]+ ?s:(.*)$)", std::regex::icase);
-        static const std::regex kTurnBuff(R"(^\+[\d.]+% additional \w+ damage$)", std::regex::icase);
-        if (std::regex_match(text, m, kTurns)) {
-            static const std::regex kOneBuff(R"(\+[^+]+)");
+        static const Re kTurns(R"(^gains the following buffs by turns\. each buff lasts for [\d.]+ ?s:(.*)$)", Re::NoCase);
+        static const Re kTurnBuff(R"(^\+[\d.]+% additional \w+ damage$)", Re::NoCase);
+        if (rxMatch(text, m, kTurns)) {
+            static const Re kOneBuff(R"(\+[^+]+)");
             const std::string joined = m[1].str();
             std::vector<std::string> buffs;
-            for (std::sregex_iterator it(joined.begin(), joined.end(), kOneBuff), end; it != end; ++it) {
+            for (std::sregex_iterator it(joined.begin(), joined.end(), kOneBuff.regex()), end; it != end; ++it) {
                 std::string buff = it->str();
                 while (!buff.empty() && (buff.back() == ' ' || buff.back() == '|')) buff.pop_back();
                 buffs.push_back(std::move(buff));
             }
             if (buffs.empty())
-                while (i + 1 < lines.size() && std::regex_match(lines[i + 1].get<std::string>(), kTurnBuff)) buffs.push_back(lines[++i].get<std::string>());
+                while (i + 1 < lines.size() && rxMatch(lines[i + 1].get<std::string>(), kTurnBuff)) buffs.push_back(lines[++i].get<std::string>());
             addLine(b, text, source, o);
             LineOptions shared = o;
             if (!buffs.empty()) shared.multiplier *= 1.0 / static_cast<double>(buffs.size());
@@ -144,12 +155,12 @@ void addLines(BuildState& b, const nlohmann::json& lines, const std::string& sou
                     m.group = "turns: " + source;
             continue;
         }
-        if (!std::regex_match(text, m, kRandom)) {
+        if (!rxMatch(text, m, kRandom)) {
             if (!addOnDefeatStacks(b, text, source, o)) addLine(b, text, source, o);
             continue;
         }
         std::size_t end = i + 1;
-        while (end < lines.size() && !std::regex_search(lines[end].get<std::string>(), kNumbered)) ++end;
+        while (end < lines.size() && !rxSearch(lines[end].get<std::string>(), kNumbered)) ++end;
         const double effects = static_cast<double>(end - i - 1);
         const double every = std::stod(m[1].str()), lasts = std::stod(m[2].str());
         b.lines.push_back({source, text, true, true, ""});
@@ -179,9 +190,9 @@ const nlohmann::json& obj(const nlohmann::json& j, const char* key) {
 
 // A worn legendary's name: "craft" {"kind": "legendary", "legendary": {"name"}}, else the item's own name.
 std::string wornLegendary(const nlohmann::json& item) {
-    const nlohmann::json craft = item.value("craft", nlohmann::json::object());
+    const nlohmann::json& craft = obj(item, "craft");
     if (!craft.is_object() || craft.value("kind", "") != "legendary") return {};
-    const nlohmann::json legendary = craft.value("legendary", nlohmann::json::object());
+    const nlohmann::json& legendary = obj(craft, "legendary");
     return legendary.is_object() && !legendary.value("name", "").empty() ? legendary.value("name", "") : item.value("name", "");
 }
 
@@ -212,15 +223,15 @@ nlohmann::json levelText(const nlohmann::json& card, int level) {
     // Electric Overload's buff on two lines ("The supported skill gains a buff on Critical Strike. The buff lasts 2 s." and
     // "Buffs grant +10% additional Lightning Damage to this skill"): one line in the form its other cards use,
     // "... gains a buff on Critical Strike: <effect> for 2 s".
-    static const std::regex kCritBuff(R"(^(.*gains a buff on Critical Strike)\. The buff lasts ([\d.]+) ?s\.?$)");
-    static const std::regex kGrant(R"(^Buffs grant (.+?)(?: to this skill)?$)");
+    static const Re kCritBuff(R"(^(.*gains a buff on Critical Strike)\. The buff lasts ([\d.]+) ?s\.?$)");
+    static const Re kGrant(R"(^Buffs grant (.+?)(?: to this skill)?$)");
     for (std::size_t i = 0; i + 1 < text.size(); ++i) {
         if (!text[i].is_string() || !text[i + 1].is_string()) continue;
         const std::string& line = text[i].get_ref<const std::string&>();
         if (line.find("gains a buff on Critical Strike. The buff lasts") == std::string::npos) continue;   // the regex only then
         const std::string next = text[i + 1].get<std::string>();
         std::smatch cm, gm;
-        if (std::regex_match(line, cm, kCritBuff) && std::regex_match(next, gm, kGrant)) {
+        if (rxMatch(line, cm, kCritBuff) && rxMatch(next, gm, kGrant)) {
             text[i] = cm[1].str() + ": " + gm[1].str() + " for " + cm[2].str() + " s";
             text.erase(i + 1);
         }
@@ -241,9 +252,9 @@ bool firstCore(BuildState& b, const std::string& name, const std::string& source
 // slate's "Precise: Fearless gains an additional base effect: +3.5% chance to deal Double Damage"): the Aura's line, added
 // with its own lines when it is in use, so Aura Effect scales it like them. ASSUMED for the base effect (2026-12-04).
 bool auraExtra(BuildState& b, const GameData& data, const std::string& line, const std::string& source) {
-    static const std::regex kAuraExtra(R"(^(.+?) gains an additional (?:base )?effect: (.+)$)", std::regex::icase);
+    static const Re kAuraExtra(R"(^(.+?) gains an additional (?:base )?effect: (.+)$)", Re::NoCase);
     std::smatch am;
-    if (!std::regex_match(line, am, kAuraExtra) || !data.skill(am[1].str())) return false;
+    if (!rxMatch(line, am, kAuraExtra) || !data.skill(am[1].str())) return false;
     b.auraExtras.emplace(looseKey(am[1].str()), am[2].str());
     b.lines.push_back({source, line, true, false, "added to " + am[1].str() + "'s lines while it is in use"});
     return true;
@@ -315,6 +326,8 @@ void load::LoadContext::run() {
     centralizedLoading();   // Skills.cpp
     naturesPartyNumbed();   // Minions.cpp
     otherSkillsHits();   // Skills.cpp
+    otherUsedTags();   // Skills.cpp
+    minionStats();   // Minions.cpp
 }
 
 // Skill levels are read at load, but Sealed Life is known only once the seals are worked out (Defence.cpp). A Skill Level
@@ -337,7 +350,7 @@ BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
                                                              "low energy shield"};
     static constexpr std::array<std::string_view, 4> kResistances{"fire resistance", "cold resistance", "lightning resistance",
                                                                   "erosion resistance"};
-    const nlohmann::json config = build.value("config", nlohmann::json::object());
+    const nlohmann::json& config = obj(build, "config");
     auto named = [&](std::string_view flag) {
         for (const char* list : {"flags", "flags_off"})
             if (config.is_object() && config.contains(list) && config[list].is_array())
@@ -374,8 +387,8 @@ BuildState loadBuild(const GameData& data, const nlohmann::json& file) {
 // "Howling Wind:Gale(Inactive)"); two worn copies of one legendary both work. Pantheon's Elegy is the exception: a
 // grafted Dirge works beside a worn Pantheon's Elegy with another god's Dirge.
 std::vector<bool> inactiveGrafts(const nlohmann::json& items, const nlohmann::json& item) {
-    const nlohmann::json craft = item.value("craft", nlohmann::json::object());
-    const nlohmann::json organ = craft.is_object() ? craft.value("organ", nlohmann::json::object()) : nlohmann::json::object();
+    const nlohmann::json& craft = obj(item, "craft");
+    const nlohmann::json organ = craft.is_object() ? obj(craft, "organ") : nlohmann::json::object();
     if (!organ.is_object() || !organ.contains("lines")) return {};
     const std::string from = organ.value("legendary", "");
     bool worn = false;
@@ -409,14 +422,14 @@ namespace {
 // (6–7) s"; "(-25–-15)% additional", "+(7–11)% additional").
 // Kept by line (cards' lines, a few hundred): the regex ran on every medium line of every load.
 std::string mediumLineShape(const std::string& line) {
-    static const std::regex kNumber(R"([+-]?\(\s*[+-]?[\d.]+\s*(?:–|-)\s*[+-]?[\d.]+\s*\)|[+-]?[\d.]+)");
-    static std::mutex mutex;
+    static const Re kNumber(R"([+-]?\(\s*[+-]?[\d.]+\s*(?:–|-)\s*[+-]?[\d.]+\s*\)|[+-]?[\d.]+)");
+    static std::shared_mutex mutex;
     static std::unordered_map<std::string, std::string> shapes;
     {
-        const std::lock_guard lock(mutex);
+        const std::shared_lock lock(mutex);
         if (const auto it = shapes.find(line); it != shapes.end()) return it->second;
     }
-    std::string shape = std::regex_replace(line, kNumber, "#");
+    std::string shape = rxReplace(line, kNumber, "#");
     const std::lock_guard lock(mutex);
     return shapes.try_emplace(line, std::move(shape)).first->second;
 }
@@ -490,7 +503,7 @@ std::vector<MediumLine> mediumTemplate(const nlohmann::json& card, const nlohman
         const bool duration = line.find("Duration") != std::string::npos;
         return !((cooldown && bonus != "cooldown") || (duration && !cooldown && bonus != "duration"));
     };
-    const auto lineTiers = sup.value("line_tiers", nlohmann::json::array());
+    const auto& lineTiers = arr(sup, "line_tiers");
     if (lineTiers.is_array() && !lineTiers.empty()) {
         for (std::size_t g = 0; g < groups.size(); ++g) {
             std::string tier = g < lineTiers.size() && lineTiers[g].is_string() ? lineTiers[g].get<std::string>() : "";
@@ -532,15 +545,15 @@ std::vector<MediumLine> mediumTemplate(const nlohmann::json& card, const nlohman
 double canvasStarDamage(int stars) { return kCanvasStarDamage[std::clamp(stars, 1, 5)]; }
 
 std::vector<std::string> activationMediumLines(const nlohmann::json& card, const nlohmann::json& sup) {
-    static const std::regex kRange(R"(\(\s*(-?[\d.]+)\s*(?:–|-)\s*(-?[\d.]+)\s*\))");
-    const auto values = sup.value("values", nlohmann::json::array());
+    static const Re kRange(R"(\(\s*(-?[\d.]+)\s*(?:–|-)\s*(-?[\d.]+)\s*\))");
+    const auto& values = arr(sup, "values");
     std::size_t next = 0;
     std::vector<std::string> lines;
     for (const MediumLine& ml : mediumTemplate(card, sup)) {
         const std::string& line = ml.text;
         std::string out;
         std::size_t last = 0;
-        for (auto it = std::sregex_iterator(line.begin(), line.end(), kRange); it != std::sregex_iterator(); ++it) {
+        for (auto it = std::sregex_iterator(line.begin(), line.end(), kRange.regex()); it != std::sregex_iterator(); ++it) {
             const std::smatch& m = *it;
             const double lo = std::stod(m[1].str()), hi = std::stod(m[2].str());
             const double v = next < values.size() ? values[next].get<double>() : std::max(lo, hi);

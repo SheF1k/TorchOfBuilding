@@ -273,11 +273,12 @@ void CalcContext::starfall() {
 // the card's 5 s; the next cast comes a cast time later. With 2 or more blades every blade's tick takes the Shotgun falloff,
 // the first too (the clip's 3 blades: about 25% each; the owner: maybe a game bug, Config "whirlwind blade shotgun bug").
 // ASSUMED: no hit on the way back.
-// Lightning Storm: Surging Thunder (owner, 2026-12-08): "+X% additional damage for every S s duration, stacks up to N"
-// counts each storm's own age, from 0 at its cast. A storm strikes every 0.5 s for its 5 s (its card), Skill Duration
-// lengthening it; its strikes' bonus is averaged. ASSUMED: the first strike lands at the cast (age 0).
-void CalcContext::stormAge() {
-    if (!s.is("Lightning Storm")) return;
+// Lightning Storm (owner's test, 2026-12-26): a storm strikes every 0.5 s for its 5 s, 10 hits; Skill Duration makes it more,
+// Cast Speed changes nothing, and each new storm strikes beside the ones still there, up to the card's 40.
+// Surging Thunder (owner, 2026-12-08): "+X% additional damage for every S s duration, stacks up to N" counts each storm's own
+// age, from 0 at its cast. A storm's strikes share its cast's crit roll (owner, the same day), as
+// Blizzard's waves do. ASSUMED: the first strike lands at the cast (age 0); past 40 the oldest storm goes.
+void CalcContext::stormStrikes() {
     double per = 0.0, step = 0.0, cap = 0.0;
     for (const Mod& m : db.mods()) {
         if (m.stat != "StormAgeDamage" || !db.applies(m, ctx)) continue;
@@ -287,18 +288,24 @@ void CalcContext::stormAge() {
         step = std::stod(m.group.substr(0, slash));
         cap = std::stod(m.group.substr(slash + 1));
     }
-    if (per <= 0.0 || step <= 0.0) return;
-    constexpr double kStrikeEvery = 0.5, kLasts = 5.0;
-    const double lasts = kLasts * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0);
+    constexpr double kStrikeEvery = 0.5, kLasts = 5.0, kMaxStorms = 40.0;
+    double lasts = kLasts * std::max(0.0, 1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) *
+                   db.more({"SkillEffectDuration"}, ctx);
+    if (const double up = r.castsPerSecond * lasts; up > kMaxStorms) lasts *= kMaxStorms / up;
     double sum = 0.0;
     int strikes = 0;
     for (double age = 0.0; age < lasts - 1e-9; age += kStrikeEvery, ++strikes)
-        sum += 1.0 + per / 100.0 * std::min(cap, std::floor(age / step + 1e-9));
+        sum += 1.0 + (step > 0.0 ? per / 100.0 * std::min(cap, std::floor(age / step + 1e-9)) : 0.0);
     if (strikes == 0) return;
-    const double factor = sum / strikes;
-    r.hitsPerCast *= factor;
-    r.breakdown.add("Hits", std::format("Surging Thunder: x{:.3f}, averaged over a {:.2f} s storm's {} strikes", factor, lasts,
-                                        strikes));
+    r.hitsPerCast *= sum;
+    projectiles *= strikes;   // hits landing a cast, for ailments and on-hit effects
+    // The Dummy lands them one by one, as a Barrage's waves.
+    r.barrageWaves.fixed = strikes;
+    r.barrageWaves.gap = kStrikeEvery;
+    r.barrageWaves.bonus = step > 0.0 ? per / 100.0 * kStrikeEvery / step : 0.0;
+    r.breakdown.add("Hits", std::format("A storm strikes every {:g} s for {:.3g} s: {} hits a cast, {:.3g} storms at once", kStrikeEvery, lasts,
+                                        strikes, r.castsPerSecond * lasts));
+    if (per > 0.0) r.breakdown.add("Hits", std::format("Surging Thunder: x{:.3f} on average over a storm's strikes", sum / strikes));
 }
 
 // Sparkle's hits on the dummy from so many metres away, at a Projectile Speed (1 = its own), fitted on the owner's clips

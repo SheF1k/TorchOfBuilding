@@ -97,6 +97,18 @@ SupportFit fitFromText(const nlohmann::json& skillData, const nlohmann::json& ca
             for (const auto& t : c.value("tags", nlohmann::json::array())) k.insert(lower(t.get<std::string>()));
         return k;
     }();
+    // Skills refused by name on a later line of the card: Activation Medium: Tangle's "Cannot support ... Scorching Pulse, Lightning
+    // Storm, and Whirlwind Blade" (owner, 2026-12-26).
+    for (std::size_t i = 1; i < desc[0].size(); ++i) {
+        if (!desc[0][i].is_string()) continue;
+        const std::string& line = desc[0][i].get_ref<const std::string&>();
+        if (!line.starts_with("Cannot support ")) continue;
+        const auto refused = skillTypes(line.substr(std::strlen("Cannot support ")));
+        if (std::ranges::find(refused, lower(skill)) != refused.end()) {
+            if (reason) *reason = "it cannot support " + skill;
+            return SupportFit::DoesNotFit;
+        }
+    }
     std::string text = desc[0][0].get<std::string>();
     SupportFit result = SupportFit::Unknown;
     // Sentences: "Supports Empower Skills. Cannot support Summon Skills."
@@ -309,10 +321,12 @@ std::vector<std::string> defaultUpgradeLines() {
     };
 }
 
-std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines) {
+std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& build, const std::vector<std::string>& lines,
+                                    const std::atomic<bool>* cancel) {
     const double base = buildDps(data, build);
     std::vector<StatWeight> out;
     for (const std::string& line : lines) {
+        if (cancel && *cancel) break;
         StatWeight w;
         w.line = line;
         const ParseResult pr = parseModLine(line, "Upgrade");
@@ -328,10 +342,11 @@ std::vector<StatWeight> statWeights(const GameData& data, const nlohmann::json& 
     return out;
 }
 
-std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build) {
+std::vector<Contribution> contributions(const GameData& data, const nlohmann::json& build, const std::atomic<bool>* cancel) {
     const double base = buildDps(data, build);
     std::vector<Contribution> out;
     auto add = [&](std::string group, std::string name, const nlohmann::json& changed) {
+        if (cancel && *cancel) return;
         Contribution c;
         c.group = std::move(group);
         c.name = std::move(name);

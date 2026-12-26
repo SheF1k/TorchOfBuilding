@@ -144,9 +144,15 @@ void HexButton::dropEvent(QDropEvent* e) {
 }
 
 void HexButton::setSkill(const QString& name, const QColor& color, const QPixmap& icon) {
-    name_ = name;
+    name_ = shown_ = name;
     color_ = color;
     icon_ = icon;
+    setToolTip(name);
+    update();
+}
+
+void HexButton::setShown(const QString& name) {
+    shown_ = name;
     setToolTip(name);
     update();
 }
@@ -250,7 +256,7 @@ void HexButton::paintEvent(QPaintEvent*) {
     bold.setBold(true);
     p.setFont(bold);
     p.setPen(onDark_ ? QColor(235, 240, 250) : palette().color(QPalette::WindowText));
-    const QString label = empty ? (locked_ ? "Locked" : "Select skill") : name_;
+    const QString label = empty ? (locked_ ? tr("Locked") : tr("Select skill")) : shown_;
     p.drawText(QRectF(0, y, width(), fm.height()), Qt::AlignHCenter | Qt::AlignTop,
                QFontMetrics(bold).elidedText(label, Qt::ElideRight, width() - 4));
     y += fm.height() + 2;
@@ -415,7 +421,7 @@ void SkillBoard::paintEvent(QPaintEvent*) {
         p.setFont(f);
         p.setPen(QColor(170, 190, 215));
         const QRectF box(width() - 190, 10, 175, 20);
-        p.drawText(box, Qt::AlignRight, "Energy");
+        p.drawText(box, Qt::AlignRight, tr("Energy"));
         f.setPointSizeF(f.pointSizeF() * 1.5);
         f.setBold(true);
         p.setFont(f);

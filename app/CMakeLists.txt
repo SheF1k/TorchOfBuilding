@@ -1,7 +1,7 @@
 if(DEFINED ENV{QT_DIR})
     list(APPEND CMAKE_PREFIX_PATH "$ENV{QT_DIR}")
 endif()
-find_package(Qt6 6.5 QUIET COMPONENTS Widgets Network)
+find_package(Qt6 6.5 QUIET COMPONENTS Widgets Network OPTIONAL_COMPONENTS LinguistTools)
 if(NOT Qt6_FOUND)
     message(WARNING "Qt6 not found: skipping the desktop app. Set QT_DIR / CMAKE_PREFIX_PATH or use -DTOB_BUILD_APP=OFF.")
     return()
@@ -29,6 +29,10 @@ add_library(tob_app_ui STATIC
     DpsStrip.h
     DpsStrip.cpp
     CheckColour.h
+    Preferences.h
+    Preferences.cpp
+    BuildFiles.h
+    BuildFiles.cpp
     ModDps.h
     ModDps.cpp
     CraftModDps.cpp
@@ -55,20 +59,31 @@ add_library(tob_app_ui STATIC
     Effects.h
     HoverStyle.h
     HoverStyle.cpp
+    KeywordNames.h
+    KeywordNames.cpp
+    Keywords.h
+    Keywords.cpp
+    Lang.h
+    Lang.cpp
     Theme.h
     Theme.cpp
     StatRows.h
+    Wording.h
+    Wording.cpp
     StatRows.cpp
     GameLog.h
     GameLog.cpp
     PriceCheck.h
     PriceCheck.cpp
+    MapLog.h
+    MapLog.cpp
     GameLogWatcher.h
     GameLogWatcher.cpp
     GameItemsDialog.h
     GameItemsDialog.cpp
     PactEditor.h
     PactEditor.cpp
+    PactGives.cpp
     FollowerEditor.h
     FollowerEditor.cpp
     Searchable.h
@@ -81,8 +96,37 @@ add_library(tob_app_ui STATIC
     SkillPicker.cpp
     GameImages.h
     GameImages.cpp
+    PassThread.h
+    PassThread.cpp
+    CraftCost.h
+    CraftCost.cpp
+    UpgradeOptions.h
+    UpgradeOptions.cpp
+    UpgradeMoreOptions.cpp
+    UpgradeMoreCards.h
+    UpgradeMoreCards.cpp
+    UpgradeTalents.h
+    UpgradeTalents.cpp
+    UpgradeCard.h
+    UpgradeCard.cpp
+    UpgradeRules.h
+    UpgradeRules.cpp
+    NetherrealmPanel.h
+    NetherrealmPanel.cpp
+    NetherrealmPage.h
+    NetherrealmPage.cpp
     UpgradesPage.h
     UpgradesPage.cpp
+    EngineWords.h
+    EngineWordTables.h
+    EngineWords.cpp
+    EngineWordsSheet.cpp
+    EngineWordsCalcs.cpp
+    EngineWordsUpgrades.cpp
+    EngineWordsDummy.cpp
+    EngineWordsNetherrealm.cpp
+    TraitWords.h
+    TraitWords.cpp
     ShareCode.h
     ShareCode.cpp
     ShareIds.h
@@ -113,8 +157,7 @@ add_library(tob_app_main OBJECT
     ConfigCatalog.cpp
     ConfigPage.h
     ConfigPage.cpp
-    PassThread.h
-    PassThread.cpp
+    ConfigWords.cpp
     PositionBox.h
     PositionBox.cpp
     DefenceGlance.h
@@ -123,9 +166,14 @@ add_library(tob_app_main OBJECT
     DummyPage.cpp
     SummaryPage.h
     SummaryPage.cpp
+    SettingsDialog.h
+    SettingsDialog.cpp
     Feedback.h
     Feedback.cpp
+    TranslationReport.h
+    TranslationReport.cpp
     MainWindowAutoDps.cpp
+    MainWindowSettings.cpp
     MainWindowFeedback.cpp
     MainWindowGameItems.cpp
     BuildLinks.h
@@ -144,15 +192,23 @@ add_library(tob_app_main OBJECT
     window_check_config.cpp
     window_check_dummy.cpp
     window_check_import.cpp
+    window_check_language.cpp
+    window_check_language.h
+    window_check_language_results.cpp
     window_check_loadouts.cpp
+    window_check_netherrealm.cpp
     window_check_notes.cpp
     window_check_reload.cpp
     window_check_autodps.cpp
     window_check_results.cpp
+    window_check_settings.cpp
     window_check_start.cpp
     window_check_summary.cpp
     window_check_themes.cpp
     window_check_undo.cpp
+    window_check_upgrades.cpp
+    window_check_wording.cpp
+    window_check_keywords.cpp
 )
 target_link_libraries(tob_app_main PUBLIC tob_app_ui Qt6::Network)
 target_precompile_headers(tob_app_main PRIVATE ${TOB_APP_PCH})
@@ -187,6 +243,42 @@ qt_add_resources(TorchOfBuilding app_icon PREFIX "/" FILES
 # The same code linked to another file, only for the checks (not shipped, not built unless asked for).
 add_executable(tob_app_linkcheck EXCLUDE_FROM_ALL)
 target_link_libraries(tob_app_linkcheck PRIVATE tob_app_main)
+
+# The app's words in other languages (Lang.h): app/lang/<code>.ts, edited with Qt Linguist, built into both. After a change
+# to a tr() text: cmake --build --preset msvc-release --target tob_lupdate, then translate what is new in the .ts.
+set(TOB_LANGUAGES zh_CN ru)
+if(Qt6LinguistTools_FOUND)
+    list(TRANSFORM TOB_LANGUAGES REPLACE "(.+)" "${CMAKE_CURRENT_SOURCE_DIR}/lang/\\1.ts" OUTPUT_VARIABLE tob_ts)
+    qt_add_lrelease(TS_FILES ${tob_ts} QM_FILES_OUTPUT_VARIABLE tob_qm)
+    # Qt's own words (the buttons of its dialogs), from the Qt installed.
+    foreach(code ${TOB_LANGUAGES})
+        set(qt_words "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${code}.qm")
+        if(EXISTS "${qt_words}")
+            list(APPEND tob_qm "${qt_words}")
+        endif()
+    endforeach()
+    foreach(qm ${tob_qm})
+        get_filename_component(alias "${qm}" NAME)
+        set_source_files_properties("${qm}" PROPERTIES QT_RESOURCE_ALIAS "${alias}")
+    endforeach()
+    foreach(app TorchOfBuilding tob_app_linkcheck)
+        qt_add_resources(${app} app_lang PREFIX "/lang" FILES ${tob_qm})
+    endforeach()
+    # No guesses: lupdate would give a new text the words another window has for the same English one ("Active", 2026-12-26).
+    # Only the translated files: a tr() elsewhere is not in the .ts until its tab's turn comes.
+    add_custom_target(tob_lupdate COMMAND Qt6::lupdate -no-obsolete -locations none -disable-heuristic sametext -disable-heuristic similartext
+        Keywords.cpp SettingsDialog.cpp TranslationReport.cpp GearView.cpp Editors.cpp NewItemWizard.cpp CraftDialog.cpp CraftBoard.cpp
+        CraftUndo.cpp DpsStrip.cpp ModDps.cpp Searchable.cpp SkillBoard.cpp SkillCard.cpp SkillPicker.cpp
+        MainWindow.cpp MainWindowAutoDps.cpp MainWindowFeedback.cpp MainWindowGameItems.cpp MainWindowLinks.cpp MainWindowUpdate.cpp
+        DefenceGlance.cpp LoadoutBar.cpp GameItemsDialog.cpp BuildLinks.cpp Feedback.cpp Updater.cpp
+        HeroEditor.cpp HeroBoard.cpp TraitWords.cpp TalentEditor.cpp PrismDialog.cpp SlateEditor.cpp SlateModDps.cpp PactEditor.cpp PactGives.cpp FollowerEditor.cpp ConfigCatalog.cpp ConfigPage.cpp ConfigWords.cpp PositionBox.cpp
+        NotesPage.cpp SummaryPage.cpp EngineWordsSheet.cpp EngineWordsCalcs.cpp EngineWordsUpgrades.cpp EngineWordsDummy.cpp
+        NetherrealmPage.cpp NetherrealmPanel.cpp EngineWordsNetherrealm.cpp
+        DummyPage.cpp UpgradesPage.cpp UpgradeCard.cpp UpgradeRules.cpp UpgradeMoreCards.cpp -ts ${tob_ts}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
+else()
+    message(WARNING "Qt LinguistTools not found: the app's own words stay in English.")
+endif()
 set_target_properties(tob_app_linkcheck PROPERTIES WIN32_EXECUTABLE ON)
 
 # Headless crafter check (not shipped): QT_QPA_PLATFORM=offscreen tob_craft_selftest <data dir> [area ...], one file per
@@ -195,6 +287,7 @@ qt_add_executable(tob_craft_selftest
     craft_selftest.h
     craft_selftest.cpp
     craft_selftest_builds.cpp
+    craft_selftest_keywords.cpp
     craft_selftest_gear.cpp
     craft_selftest_hero.cpp
     craft_selftest_import.cpp
@@ -205,6 +298,8 @@ qt_add_executable(tob_craft_selftest
     craft_selftest_slates.cpp
     craft_selftest_talents.cpp
     craft_selftest_undo.cpp
+    craft_selftest_upgrades.cpp
+    craft_selftest_moreupgrades.cpp
 )
 target_link_libraries(tob_craft_selftest PRIVATE tob_app_ui)
 target_precompile_headers(tob_craft_selftest PRIVATE ${TOB_APP_PCH})

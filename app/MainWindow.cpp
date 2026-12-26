@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 
+#include "BuildFiles.h"
+#include "Preferences.h"
 #include "ConfigPage.h"
 #include "Effects.h"
 
@@ -11,11 +13,15 @@
 #include "PactEditor.h"
 #include "FollowerEditor.h"
 #include "GameImages.h"
+#include "KeywordNames.h"
+#include "Keywords.h"
+#include "Lang.h"
 #include "HoverStyle.h"
 #include "SkillBoard.h"
 #include "ShareCode.h"
 #include "ShareIds.h"
 #include "DummyPage.h"
+#include "NetherrealmPage.h"
 #include "UpgradesPage.h"
 #include "LoadoutBar.h"
 #include "NotesPage.h"
@@ -26,8 +32,12 @@
 #include "GameItemsDialog.h"
 #include "CheckColour.h"
 #include "Theme.h"
+#include "Wording.h"
 #include "StatRows.h"
+#include "TraitWords.h"
+#include "EngineWords.h"
 
+#include "tob/MinionDefence.h"
 #include "tob/HitSurvival.h"
 #include "tob/ModParser.h"
 #include "tob/SkillDps.h"
@@ -64,7 +74,6 @@
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QDateTime>
-#include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
@@ -103,9 +112,7 @@
 #include <cmath>
 #include <limits>
 #include <QEvent>
-#include <filesystem>
 #include <functional>
-#include <fstream>
 #include <future>
 #include <map>
 #include <set>
@@ -149,13 +156,7 @@ QString findDataDir() {
     return {};
 }
 
-// Where unsaved changes are autosaved: the app's data folder, or TOB_SETTINGS_DIR (dev runs, kept apart from the
-// owner's own settings; main.cpp puts QSettings there too).
-QString autosavePath() {
-    const QString dev = qEnvironmentVariable("TOB_SETTINGS_DIR");
-    const QString dir = dev.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : dev;
-    return QDir(dir).filePath("autosave.json");
-}
+QString autosavePath() { return QDir(prefs::dataFolder()).filePath("autosave.json"); }   // where unsaved changes go
 
 nlohmann::json readJsonFile(const QString& path) {
     QFile in(path);
@@ -184,6 +185,8 @@ struct TreeNode {
 };
 
 constexpr int kValueRole = Qt::UserRole;
+// The row's text and value as the engine wrote them, which the app may show in another language (EngineWords.h).
+constexpr int kEnglishRole = Qt::UserRole + 1, kEnglishValueRole = Qt::UserRole + 2;
 
 // Paints the Sheet and Calcs trees like the in-game character sheet: group names as muted captions beside a thin rule,
 // stats as rounded dark rows with the value right-aligned in bold, and their sources as lighter lines beside a guide.
@@ -333,27 +336,40 @@ QTreeWidget* makeSheetTree() {
 
 // Refills a tree whose top rows are group captions. Rows the user expanded stay expanded across refills (by
 // their path of texts); on the first fill the groups in `openGroups` start open (every group when empty).
-void fillTree(QTreeWidget* tree, const std::vector<TreeNode>& groups, const QSet<QString>& openGroups) {
+// Every row starts with a capital letter (Wording.h).
+void capitalRows(std::vector<TreeNode>& nodes) {
+    for (TreeNode& n : nodes) {
+        n.text = wording::capital(n.text);
+        capitalRows(n.kids);
+    }
+}
+
+void fillTree(QTreeWidget* tree, std::vector<TreeNode> groups, const QSet<QString>& openGroups) {
+    capitalRows(groups);
     const bool first = !tree->property("filled").toBool();
     QSet<QString> open;
     std::function<void(const QTreeWidgetItem*, const QString&)> remember = [&](const QTreeWidgetItem* item, const QString& path) {
         if (item->isExpanded()) open.insert(path);
-        for (int i = 0; i < item->childCount(); ++i) remember(item->child(i), path + "\n" + item->child(i)->text(0));
+        for (int i = 0; i < item->childCount(); ++i) remember(item->child(i), path + "\n" + item->child(i)->data(0, kEnglishRole).toString());
     };
-    for (int g = 0; g < tree->topLevelItemCount(); ++g) remember(tree->topLevelItem(g), tree->topLevelItem(g)->text(0));
+    for (int g = 0; g < tree->topLevelItemCount(); ++g) remember(tree->topLevelItem(g), tree->topLevelItem(g)->data(0, kEnglishRole).toString());
     const int scroll = tree->verticalScrollBar()->value();
     tree->setUpdatesEnabled(false);
     tree->clear();
     std::function<void(QTreeWidgetItem*, const TreeNode&, const QString&)> build =
         [&](QTreeWidgetItem* parent, const TreeNode& node, const QString& path) {
-            auto* item = new QTreeWidgetItem(parent, {node.text});
-            item->setData(0, kValueRole, node.value);
-            item->setToolTip(0, node.value.isEmpty() ? node.text : node.text + ": " + node.value);
+            const QString text = wording::capital(enginewords::shown(node.text)), value = enginewords::shown(node.value);
+            auto* item = new QTreeWidgetItem(parent, {text});
+            item->setData(0, kValueRole, value);
+            item->setData(0, kEnglishRole, node.text);
+            item->setData(0, kEnglishValueRole, node.value);
+            item->setToolTip(0, value.isEmpty() ? text : text + ": " + value);
             for (const TreeNode& kid : node.kids) build(item, kid, path + "\n" + kid.text);
             item->setExpanded(open.contains(path));
         };
     for (const TreeNode& g : groups) {
-        auto* group = new QTreeWidgetItem(tree, {g.text});
+        auto* group = new QTreeWidgetItem(tree, {wording::capital(enginewords::shown(g.text))});
+        group->setData(0, kEnglishRole, g.text);
         for (const TreeNode& kid : g.kids) build(group, kid, g.text + "\n" + kid.text);
         group->setExpanded(first ? openGroups.isEmpty() || openGroups.contains(g.text) : open.contains(g.text));
     }
@@ -363,12 +379,13 @@ void fillTree(QTreeWidget* tree, const std::vector<TreeNode>& groups, const QSet
 }
 
 // Shows only the rows that match the tree's search text (its "search" property; case-insensitive, in a row's text or
-// value), with the rows above them, opened so the match shows, and everything under a matching row. The rows that
+// value, as shown or in English), with the rows above them, opened so the match shows, and everything under a matching row. The rows that
 // were open before a search are open again once it is cleared.
 void filterTree(QTreeWidget* tree) {
     const QString text = tree->property("search").toString().trimmed();
     std::function<QString(const QTreeWidgetItem*)> pathOf = [&](const QTreeWidgetItem* item) {
-        return item->parent() ? pathOf(item->parent()) + "\n" + item->text(0) : item->text(0);
+        const QString own = item->data(0, kEnglishRole).toString();
+        return item->parent() ? pathOf(item->parent()) + "\n" + own : own;
     };
     std::function<void(QTreeWidgetItem*, const std::function<void(QTreeWidgetItem*)>&)> each =
         [&](QTreeWidgetItem* item, const std::function<void(QTreeWidgetItem*)>& f) {
@@ -397,8 +414,9 @@ void filterTree(QTreeWidget* tree) {
             tree->setProperty("searched", true);
         }
         auto matches = [&](const QTreeWidgetItem* item) {
-            return item->text(0).contains(text, Qt::CaseInsensitive) ||
-                   item->data(0, kValueRole).toString().contains(text, Qt::CaseInsensitive);
+            for (const int role : {int(Qt::DisplayRole), kValueRole, kEnglishRole, kEnglishValueRole})
+                if (item->data(0, role).toString().contains(text, Qt::CaseInsensitive)) return true;
+            return false;
         };
         // Returns whether the item or a row under it matches; `shown` is true under a matching row.
         std::function<bool(QTreeWidgetItem*, bool)> visit = [&](QTreeWidgetItem* item, bool shown) {
@@ -434,13 +452,24 @@ QWidget* withSearch(QTreeWidget* tree, const QString& hint) {
 // A stat's sources nested by kind: "Talents: Goddess_of_Knowledge" goes under a "Talents" row, with that kind's total
 // (a sum, or a product for additional bonuses, where sources naming the same bucket, "+50% additional (tangle damage
 // enhancement)", add up first). Sources without a kind ("Base") stay directly under the stat.
-std::vector<TreeNode> nestSources(const std::vector<tob::SheetSource>& sources) {
+// Where a source's kind ends ("Gear: Helmet"): its first ": " outside brackets, or -1.
+qsizetype kindEnd(const QString& text) {
+    int depth = 0;
+    for (qsizetype i = 0; i + 1 < text.size(); ++i) {
+        if (text[i] == '(') ++depth;
+        else if (text[i] == ')') --depth;
+        else if (depth == 0 && text[i] == ':' && text[i + 1] == ' ') return i;
+    }
+    return -1;
+}
+
+std::vector<TreeNode> nestSources(const tob::GameData& data, const std::vector<tob::SheetSource>& sources) {
     std::vector<TreeNode> out;
     std::map<QString, std::size_t> kinds;
     for (const tob::SheetSource& src : sources) {
-        const QString text = QString::fromStdString(src.source).replace('_', ' ');
+        const QString text = wording::source(data, QString::fromStdString(src.source).replace('_', ' '));
         const QString value = QString::fromStdString(src.value);
-        const int colon = text.indexOf(": ");
+        const qsizetype colon = kindEnd(text);
         if (colon < 0) {
             out.push_back({text, value, {}});
             continue;
@@ -561,8 +590,17 @@ private:
     bool clicked_ = false;
 };
 
+nlohmann::json emptyBuild() {
+    return {{"schema", 1},
+            {"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}},
+            {"items", nlohmann::json::array()},
+            {"config", {{"flags", nlohmann::json::array()}, {"vars", nlohmann::json::object()}}}};
+}
+
+} // namespace
+
 // The chosen theme and App style (Theme.h): the palette and style sheet, and the title bars (dark themes dark).
-void applyTheme(const QString& id, theme::Shape shape) {
+void MainWindow::applyTheme(const QString& id, theme::Shape shape) {
     static TitleBarFilter* filter = [] {
         auto* f = new TitleBarFilter(qApp);
         qApp->installEventFilter(f);
@@ -575,52 +613,6 @@ void applyTheme(const QString& id, theme::Shape shape) {
     for (QWidget* w : QApplication::topLevelWidgets())
         if (w->isVisible() && (w->windowType() == Qt::Window || w->windowType() == Qt::Dialog)) setTitleBarDark(w, g_darkTitleBars);
 }
-
-// View > Theme (the colours: Game first, the default on a fresh install) and View > App style (the shapes: Soft, rounded, the default; Square,
-// sharp): one checkable action each, remembered between runs, applied at once.
-void addThemeMenu(QMenu* view) {
-    QMenu* themes = view->addMenu("Theme");
-    themes->setObjectName("themeMenu");
-    QMenu* shapes = view->addMenu("App style");
-    shapes->setObjectName("appStyleMenu");
-    auto* themeGroup = new QActionGroup(themes);
-    auto* shapeGroup = new QActionGroup(shapes);
-    for (const theme::Tokens& t : theme::all()) {
-        QAction* a = themes->addAction(t.name);
-        a->setObjectName("theme_" + t.id);
-        a->setCheckable(true);
-        a->setChecked(t.id == theme::saved());
-        themeGroup->addAction(a);
-        QObject::connect(a, &QAction::triggered, themes, [id = t.id] {
-            theme::save(id);
-            applyTheme(id, theme::shape());
-        });
-    }
-    for (const theme::Shape s : {theme::Shape::Soft, theme::Shape::Square}) {
-        QAction* a = shapes->addAction(theme::shapeName(s));
-        a->setObjectName("appStyle_" + theme::shapeId(s));
-        a->setCheckable(true);
-        a->setChecked(s == theme::savedShape());
-        a->setToolTip(s == theme::Shape::Soft ? "Rounded shapes: soft corners and pills" : "Sharp, boxy blocks: square corners");
-        shapeGroup->addAction(a);
-        QObject::connect(a, &QAction::triggered, shapes, [s] {
-            theme::saveShape(s);
-            applyTheme(theme::current().id, s);
-        });
-    }
-    view->setToolTipsVisible(true);
-    shapes->setToolTipsVisible(true);
-    applyTheme(theme::saved(), theme::savedShape());
-}
-
-nlohmann::json emptyBuild() {
-    return {{"schema", 1},
-            {"skills", {{"main", ""}, {"active", nlohmann::json::array()}, {"passive", nlohmann::json::array()}}},
-            {"items", nlohmann::json::array()},
-            {"config", {{"flags", nlohmann::json::array()}, {"vars", nlohmann::json::object()}}}};
-}
-
-} // namespace
 
 // The tables the Hero page reads with the crafting data besides tlidb's: the owner's hand-kept Hero Memory tiers seen
 // in game that tlidb lacks, where the game draws linked trait trees (from the owner's screenshots) and each tree's
@@ -696,7 +688,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     DataFiles files = startReading(dataDir_);
     // The toolbar: File, Undo and Redo, then Import / Share, View and Help as drop-downs (the build's name is in the
     // window title).
-    auto* toolbar = addToolBar("Build");
+    auto* toolbar = addToolBar(tr("Build"));
     toolbar->setMovable(false);
     auto dropDown = [toolbar](const QString& text) {
         auto* button = new QToolButton;
@@ -708,16 +700,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         toolbar->addWidget(button);
         return menu;
     };
-    QMenu* file = dropDown("File");
-    QAction* newAction = file->addAction("New");
-    QAction* open = file->addAction("Open...");
+    QMenu* file = dropDown(tr("File"));
+    QAction* newAction = file->addAction(tr("New"));
+    QAction* open = file->addAction(tr("Open..."));
     // Recent builds: the last ten opened or saved, newest first.
-    recentMenu_ = file->addMenu("Recent");
+    recentMenu_ = file->addMenu(tr("Recent"));
     connect(recentMenu_, &QMenu::aboutToShow, this, &MainWindow::fillRecentMenu);
     file->addSeparator();
-    QAction* save = file->addAction("Save");
-    QAction* saveAs = file->addAction("Save as...");
-    QAction* reload = file->addAction("Reload");
+    QAction* save = file->addAction(tr("Save"));
+    QAction* saveAs = file->addAction(tr("Save as..."));
+    QAction* reload = file->addAction(tr("Reload"));
     // A drop-down's actions are only in a hidden menu: on the window too, so their shortcuts work.
     addActions({newAction, open, save, saveAs});
     newAction->setShortcut(QKeySequence::New);
@@ -733,35 +725,38 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     });
     // Undo / Redo of build edits. A text box being typed in keeps Ctrl+Z for its own text (UndoKeyFilter).
     qApp->installEventFilter(new UndoKeyFilter(this));
-    undoAction_ = toolbar->addAction("Undo");
-    redoAction_ = toolbar->addAction("Redo");
+    undoAction_ = toolbar->addAction(tr("Undo"));
+    redoAction_ = toolbar->addAction(tr("Redo"));
+    undoAction_->setObjectName("undo");
     undoAction_->setShortcut(QKeySequence::Undo);
     redoAction_->setShortcut(QKeySequence::Redo);
-    undoAction_->setToolTip("Undo the last change to the build (Ctrl+Z)");
-    redoAction_->setToolTip("Redo the change undone last (Ctrl+Y)");
+    undoAction_->setToolTip(tr("Undo the last change to the build (Ctrl+Z)"));
+    redoAction_->setToolTip(tr("Redo the change undone last (Ctrl+Y)"));
     connect(undoAction_, &QAction::triggered, this, [this] { undoRedo(false); });
     connect(redoAction_, &QAction::triggered, this, [this] { undoRedo(true); });
     updateHistoryActions();
     // Import / Share: the character from the game's log, and share codes (the whole build as one line of text, to
     // paste in a chat).
-    QMenu* share = dropDown("Import / Share");
+    QMenu* share = dropDown(tr("Import / Share"));
     share->setToolTipsVisible(true);
-    QAction* gameImport = share->addAction("Import from game...");
-    QAction* importCode = share->addAction("Import share code or link...");
-    importCode->setToolTip("Open a build from a share code or a TLI Companion build link");
+    QAction* gameImport = share->addAction(tr("Import from game..."));
+    gameImport->setObjectName("gameImport");
+    QAction* importCode = share->addAction(tr("Import share code or link..."));
+    importCode->setObjectName("importCode");
+    importCode->setToolTip(tr("Open a build from a share code or a TLI Companion build link"));
     share->addSeparator();
-    QAction* copyCode = share->addAction("Copy share code");
-    copyCode->setToolTip("Copy this build as a share code (paste it in a chat; Import share code reads it back)");
-    QAction* shareLink = share->addAction("Share as link...");
+    QAction* copyCode = share->addAction(tr("Copy share code"));
+    copyCode->setToolTip(tr("Copy this build as a share code (paste it in a chat; Import share code reads it back)"));
+    QAction* shareLink = share->addAction(tr("Share as link..."));
     shareLink->setObjectName("shareLink");
-    shareLink->setToolTip("Upload this build to TLI Companion and get a short link to post (asks first)");
+    shareLink->setToolTip(tr("Upload this build to TLI Companion and get a short link to post (asks first)"));
     shareLink->setVisible(buildlinks::enabled());
     connect(shareLink, &QAction::triggered, this, [this] { if (loaded_) buildlinks::shareDialog(this, sharedBuild(data_, craftData_, dataDir_, build_)); });
     connect(copyCode, &QAction::triggered, this, [this] {
         if (!loaded_) return;
         const QString code = sharecode::encode(sharedBuild(data_, craftData_, dataDir_, build_));   // with its DPS and ids now
         QGuiApplication::clipboard()->setText(code);
-        statusBar()->showMessage(QString("Share code copied (%1 characters)").arg(code.size()), 5000);
+        statusBar()->showMessage(tr("Share code copied (%1 characters)").arg(code.size()), 5000);
     });
     connect(importCode, &QAction::triggered, this, [this] {
         if (!confirmDiscard()) return;
@@ -773,10 +768,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     });
     // The character from the game's own log: the game writes it there on login. The dialog picks which tabs to
     // replace and holds the game folder setting.
-    gameImport->setToolTip("Replace the ticked parts of the build (hero, talents, slates, Pactspirits, skills, gear) with "
-                           "your character's, read from the game's log (log in to the character first)");
+    gameImport->setToolTip(tr("Replace the ticked parts of the build (hero, talents, slates, Pactspirits, skills, gear) with "
+                           "your character's, read from the game's log (log in to the character first)"));
     connect(gameImport, &QAction::triggered, this, [this] { openGameImport(); });
-    addThemeMenu(dropDown("View"));   // View > Theme, View > App style
+    applyTheme(theme::saved(), theme::savedShape());
     // The results' rich text (the DPS rows, the build's summary) takes the theme's colours when written: again on a switch.
     theme::onChange(this, [this] {
         recalculate();
@@ -788,38 +783,25 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                     tabs->setTabIcon(i, importCheckIcon());
                 }
     });
-    // Settings: performance options, animations that can be switched off (on by default; remembered between runs).
-    QMenu* settingsMenu = dropDown("Settings");
-    settingsMenu->setToolTipsVisible(true);
-    settingsMenu->addSection("Performance");
-    addAutoDpsSetting(settingsMenu);
-    QAction* talentEffects = settingsMenu->addAction("Talent page effects");
-    talentEffects->setObjectName("settingTalentEffects");
-    talentEffects->setCheckable(true);
-    talentEffects->setChecked(effects::talentPage());
-    talentEffects->setToolTip("Sparks drifting over the Talents tab, as in game");
-    connect(talentEffects, &QAction::toggled, this, [](bool on) { effects::setTalentPage(on); });
-    QAction* slateAnimations = settingsMenu->addAction("Slate animations");
-    slateAnimations->setObjectName("settingSlateAnimations");
-    slateAnimations->setCheckable(true);
-    slateAnimations->setChecked(effects::slateAnimations());
-    slateAnimations->setToolTip("Drifting nebulae, twinkling stars and moving cells on the slate board; off shows a still frame");
-    connect(slateAnimations, &QAction::toggled, this, [](bool on) { effects::setSlateAnimations(on); });
+    QAction* settings = toolbar->addAction(tr("Settings"));
+    settings->setObjectName("openSettings");
+    connect(settings, &QAction::triggered, this, &MainWindow::openSettings);
     // Help: the patch notes (also shown once when a new version first opens), the read-me and About (the fan-made notice).
-    QMenu* help = dropDown("Help");
-    connect(help->addAction("Patch notes"), &QAction::triggered, this, [this] { showTextFile("PATCH_NOTES.txt", "Patch notes"); });
-    connect(help->addAction("Read me"), &QAction::triggered, this, [this] { showTextFile("README.txt", "Read me"); });
-    connect(help->addAction("About TorchOfBuilding"), &QAction::triggered, this, [this] {
-        QMessageBox::about(this, "About TorchOfBuilding",
-                           "<h3>TorchOfBuilding " TOB_VERSION "</h3>"
-                           "<p>An offline build planner and DPS calculator for Torchlight Infinite.</p>"
+    QMenu* help = dropDown(tr("Help"));
+    connect(help->addAction(tr("Patch notes")), &QAction::triggered, this, [this] { showTextFile("PATCH_NOTES.txt", tr("Patch notes")); });
+    connect(help->addAction(tr("Read me")), &QAction::triggered, this, [this] { showTextFile("README.txt", tr("Read me")); });
+    connect(help->addAction(tr("About TorchOfBuilding")), &QAction::triggered, this, [this] {
+        QMessageBox::about(this, tr("About TorchOfBuilding"),
+                           "<h3>TorchOfBuilding " TOB_VERSION "</h3>" +
+                           tr("<p>An offline build planner and DPS calculator for Torchlight Infinite.</p>"
                            "<p>TorchOfBuilding is a free, fan-made tool. It is not made, endorsed or supported by XD Inc., "
                            "the developer and publisher of Torchlight Infinite. Torchlight Infinite, its names and its art "
-                           "belong to XD Inc.</p>");
+                           "belong to XD Inc.</p>"));
     });
-    addFeedbackMenus(settingsMenu, help);   // Report a bug, build sharing (MainWindowFeedback.cpp)
-    addUpdateMenus(settingsMenu, help);     // Check for updates (MainWindowUpdate.cpp)
-    addLinkMenus(settingsMenu);             // torchofbuilding:// links (MainWindowLinks.cpp)
+    addFeedbackMenus(help);   // Report a bug (MainWindowFeedback.cpp)
+    addUpdateMenus(help);     // Check for updates (MainWindowUpdate.cpp)
+    startLinks();             // torchofbuilding:// links (MainWindowLinks.cpp)
+    startAutoDps();           // Settings > Auto-update DPS (MainWindowAutoDps.cpp)
 
     recalcTimer_ = new QTimer(this);
     recalcTimer_->setSingleShot(true);
@@ -830,10 +812,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     });
     qApp->installEventFilter(clicks);
     lastInputClicked_ = [clicks] { return clicks->clicked(); };
-    // Unsaved changes are written aside every minute, and offered back after a crash.
+    // Unsaved changes are written aside every minute (Settings > Builds), and offered back after a crash.
     autosaveTimer_ = new QTimer(this);
-    const int autosaveMs = qEnvironmentVariableIntValue("TOB_AUTOSAVE_MS");   // dev: a shorter interval for the UI test
-    autosaveTimer_->setInterval(autosaveMs > 0 ? autosaveMs : 60 * 1000);
+    setAutosaveInterval();
     connect(autosaveTimer_, &QTimer::timeout, this, &MainWindow::writeAutosave);
     autosaveTimer_->start();
 
@@ -846,68 +827,45 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     editTabs->setObjectName("editTabs");   // an update reopens on the same tabs (MainWindowUpdate.cpp)
     editTabs->setMinimumWidth(420);
 
-    // Right: results and line report.
+    // The results.
     output_ = new StatRows;
-    auto* linesPage = new QWidget;
-    auto* linesLayout = new QVBoxLayout(linesPage);
-    lineFilter_ = new QComboBox;
-    lineFilter_->addItems({"Unsupported", "All", "Used", "No DPS effect"});
-    lineSearch_ = new QLineEdit;
-    lineSearch_->setPlaceholderText("Search affixes, sources and reasons");
-    lineSearch_->setClearButtonEnabled(true);
-    auto* lineBar = new QHBoxLayout;
-    lineBar->addWidget(lineFilter_);
-    lineBar->addWidget(lineSearch_, 1);
-    linesLayout->addLayout(lineBar);
-    lines_ = new QTableWidget(0, 4);
-    lines_->setHorizontalHeaderLabels({"Status", "Source", "Affix", "Reason"});
-    lines_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    lines_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    lines_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    lines_->setWordWrap(true);
-    linesLayout->addWidget(lines_);
-    connect(lineFilter_, &QComboBox::currentIndexChanged, this, &MainWindow::showLines);
-    connect(lineSearch_, &QLineEdit::textChanged, this, &MainWindow::showLines);
+    output_->onLink = [this](const QString&) { showUnsupported(); };
     sheet_ = makeSheetTree();
+    sheet_->setObjectName("sheetTree");
     calcs_ = makeSheetTree();
+    calcs_->setObjectName("calcsTree");
     auto* resultTabs = resultTabs_ = new QTabWidget;
     resultTabs->setObjectName("resultTabs");
-    // Main: DPS and Defences at a glance.
+    // Main: DPS and Defences at a glance, half the height each however many skills count (owner, 2026-12-24).
     auto* mainPage = new QWidget;
     auto* mainLayout = new QVBoxLayout(mainPage);
     mainLayout->setContentsMargins(0, 0, 0, 0);
-    auto heading = [mainLayout](const QString& text) {
+    auto heading = [](const QString& text) {
         auto* label = new QLabel(text);
         QFont f = label->font();
         f.setBold(true);
         f.setPointSizeF(f.pointSizeF() * 1.15);
         label->setFont(f);
         label->setContentsMargins(6, 6, 6, 0);
-        mainLayout->addWidget(label);
+        return label;
     };
-    heading("DPS");
-    // The headline part is as tall as its text; the picked skill's rows take the rest.
-    output_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // as tall as its rows
-    mainLayout->addWidget(output_);
-    dpsSkill_ = new QComboBox;
-    dpsSkill_->setObjectName("dpsSkill");
-    dpsSkill_->setToolTip("The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked "
-                          "\"Full DPS\" on the Skills tab");
-    dpsSkill_->hide();
-    mainLayout->addWidget(dpsSkill_);
-    dpsRows_ = new StatRows;
-    mainLayout->addWidget(StatRows::scrolling(dpsRows_), 1);
+    auto* dpsHalf = new QWidget;
+    auto* dpsLayout = new QVBoxLayout(dpsHalf);
+    dpsLayout->setContentsMargins(0, 0, 0, 0);
+    dpsLayout->addWidget(heading(tr("DPS")));
+    output_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // the headline: as tall as its text
+    dpsLayout->addWidget(output_);
+    dpsLayout->addWidget(makeDpsList(), 1);
+    mainLayout->addWidget(dpsHalf, 1);
     // "Defences" with the button that turns its Max hit column to hits that crit (owner, 2026-12-22); normal hits by default.
     auto* defenceHead = new QHBoxLayout;
     defenceHead->setContentsMargins(0, 0, 6, 0);
-    mainLayout->addLayout(defenceHead);
-    heading("Defences");
-    defenceHead->addWidget(mainLayout->itemAt(mainLayout->count() - 1)->widget());
+    defenceHead->addWidget(heading(tr("Defences")));
     defenceHead->addStretch(1);
-    maxHitCrit_ = new QPushButton("Crit max hit");
+    maxHitCrit_ = new QPushButton(tr("Max hit (crit)"));
     maxHitCrit_->setObjectName("maxHitCrit");
     maxHitCrit_->setCheckable(true);
-    maxHitCrit_->setToolTip("Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit");
+    maxHitCrit_->setToolTip(tr("Show the biggest hit you survive when it is a Critical Strike; off shows a normal hit"));
     auto styleButton = [button = maxHitCrit_] {
         const theme::Tokens& t = theme::current();
         button->setStyleSheet(QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: %4px; padding: 3px 12px; }"
@@ -926,12 +884,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     auto* defenceLayout = new QVBoxLayout(defencePage);
     defenceLayout->setContentsMargins(0, 0, 0, 0);
     defenceLayout->setSpacing(0);
+    defenceLayout->addLayout(defenceHead);
     defences_ = new DefenceGlance;
     defenceLayout->addWidget(defences_);
     defenceStats_ = new StatRows;
     defenceLayout->addWidget(StatRows::scrolling(defenceStats_), 1);
     mainLayout->addWidget(defencePage, 1);
-    resultTabs->addTab(mainPage, "Main");
+    resultTabs->addTab(mainPage, tr("Main"));
     // The Sheet and Calcs show one skill: the main skill, or one ticked "Full DPS" on the Skills tab.
     auto withSkillPicker = [this](QWidget* page, QComboBox*& picker, const QString& name) {
         auto* wrap = new QWidget;
@@ -939,16 +898,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         v->setContentsMargins(0, 4, 0, 0);
         picker = new QComboBox;
         picker->setObjectName(name);
-        picker->setToolTip("The skill this shows: the main skill or a skill ticked \"Full DPS\" on the Skills tab");
+        picker->setToolTip(tr("The skill this shows: the main skill or a skill ticked \"Full DPS\" on the Skills tab"));
         picker->hide();
         v->addWidget(picker);
         v->addWidget(page, 1);
         return wrap;
     };
-    resultTabs->addTab(withSkillPicker(withSearch(sheet_, "Search stats and sources (e.g. Spell Damage, Helmet)"), sheetSkill_,
+    resultTabs->addTab(withSkillPicker(withSearch(sheet_, tr("Search stats and sources (e.g. Spell Damage, Helmet)")), sheetSkill_,
                                        "sheetSkill"),
-                       "Sheet");
-    resultTabs->addTab(withSkillPicker(withSearch(calcs_, "Search the calculation"), calcsSkill_, "calcsSkill"), "Calcs");
+                       tr("Sheet"));
+    resultTabs->addTab(withSkillPicker(withSearch(calcs_, tr("Search the calculation")), calcsSkill_, "calcsSkill"), tr("Calcs"));
     for (QComboBox* picker : {sheetSkill_, calcsSkill_, dpsSkill_})
         connect(picker, &QComboBox::currentIndexChanged, this, [this, picker](int index) {
             if (updating_ || index < 0) return;
@@ -959,9 +918,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             }
             showSkillDetails();
         });
-    resultTabs->addTab(linesPage, "Affixes");
+    lang::loadGameText(dataDir_);   // before the Netherrealm tab lists its maps
     addAnalysisTabs(resultTabs);
-    // The Sheet, Calcs and Affixes are slow to fill, so each is filled only while it is open.
+    // The Sheet and Calcs are slow to fill, so each is filled only while it is open.
     connect(resultTabs, &QTabWidget::currentChanged, this, &MainWindow::showOpenResults);
 
     // Like Path of Building: results in a narrow panel on the left, the editors take the rest. The
@@ -978,8 +937,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setCentralWidget(splitter);
 
     if (dataDir_.isEmpty()) {
-        output_->setHtml("<h2>Game data not found</h2><p>Could not find <code>data/json</code> next to the program "
-                         "or above the working directory.</p>");
+        output_->setHtml(tr("<h2>Game data not found</h2><p>Could not find <code>data/json</code> next to the program "
+                         "or above the working directory.</p>"));
         return;
     }
     try {
@@ -987,8 +946,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         craftData_ = files.editors.get();
         setSkillIconDir(QDir(dataDir_).filePath("icons"));
         loadGameImages(dataDir_);
+        keywords::load(dataDir_, gameNames(data_, craftData_, dataDir_));
     } catch (const std::exception& e) {
-        output_->setHtml("<h2>Could not load game data</h2><p>" + html(e.what()) + "</p>");
+        output_->setHtml("<h2>" + tr("Could not load game data") + "</h2><p>" + html(e.what()) + "</p>");
         return;
     }
 
@@ -1011,22 +971,22 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     heroEditor_->setDpsFunction(dpsOf);
     talentEditor_ = new TalentEditor(data_.boards, craftData_.prisms);
     talentEditor_->setDpsFunction(dpsOf);
-    editTabs->addTab(withBanner(heroEditor_, GamePart::Hero), "Hero");
-    editTabs->addTab(withBanner(talentEditor_, GamePart::Talents), "Talents");
+    editTabs->addTab(withBanner(heroEditor_, GamePart::Hero), tr("Hero"));
+    editTabs->addTab(withBanner(talentEditor_, GamePart::Talents), tr("Talents"));
     slateEditor_ = new SlateEditor(craftData_.slates);
     slateEditor_->setDpsFunction(dpsOf);
-    editTabs->addTab(withBanner(slateEditor_, GamePart::Slates), "Slates");
+    editTabs->addTab(withBanner(slateEditor_, GamePart::Slates), tr("Slates"));
     pactEditor_ = new PactEditor(craftData_.pactspirits, craftData_.fates);
     pactEditor_->setDpsFunction(dpsOf);
-    editTabs->addTab(withBanner(pactEditor_, GamePart::Pacts), "Pactspirits");
+    editTabs->addTab(withBanner(pactEditor_, GamePart::Pacts), tr("Pactspirits"));
     followerEditor_ = new FollowerEditor(craftData_.followers, data_.skills);
     followerEditor_->setDpsFunction(dpsOf);
-    editTabs->addTab(followerEditor_, "Follower");
-    editTabs->addTab(withBanner(skillsEditor_, GamePart::Skills), "Skills");
-    editTabs->addTab(withBanner(gearEditor_, GamePart::Gear), "Gear");
+    editTabs->addTab(followerEditor_, tr("Follower"));
+    editTabs->addTab(withBanner(skillsEditor_, GamePart::Skills), tr("Skills"));
+    editTabs->addTab(withBanner(gearEditor_, GamePart::Gear), tr("Gear"));
     configPage_->setDpsFunction(dpsOf);
     loadouts_->setDpsFunction(dpsOf);
-    editTabs->addTab(configPage_, "Config");
+    editTabs->addTab(configPage_, tr("Config"));
     addSummaryTab(editTabs, dpsOf);
     addNotesTab(resultTabs, editTabs);
     connect(skillsEditor_, &SkillsEditor::changed, this, [this] { buildEdited(); });
@@ -1053,7 +1013,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     if (QSettings().value("patchNotesSeen").toString() != TOB_VERSION && qEnvironmentVariableIsEmpty("TOB_SHOT") &&
         qEnvironmentVariableIsEmpty("TOB_UITEST")) {
         QSettings().setValue("patchNotesSeen", TOB_VERSION);
-        QTimer::singleShot(0, this, [this] { showTextFile("PATCH_NOTES.txt", "Patch notes"); });
+        QTimer::singleShot(0, this, [this] { showTextFile("PATCH_NOTES.txt", tr("Patch notes")); });
     }
     if (!resumeAfterUpdate() && autosave.is_object() && autosave.contains("build") && qEnvironmentVariableIsEmpty("TOB_SHOT") &&
         (qEnvironmentVariableIsEmpty("TOB_UITEST") || qEnvironmentVariableIsSet("TOB_UITEST_RECOVER")))
@@ -1069,7 +1029,7 @@ void MainWindow::showTextFile(const QString& file, const QString& title) {
         path = QDir(dataDir_).filePath(QString("../tools/release/") + (file == "README.txt" ? "ALPHA_README.txt" : file));
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        QMessageBox::information(this, title, file + " was not found next to TorchOfBuilding.exe.");
+        QMessageBox::information(this, title, tr("%1 was not found next to TorchOfBuilding.exe.").arg(file));
         return;
     }
     QDialog dialog(this);
@@ -1093,6 +1053,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         return;
     }
     event->accept();
+    prefs::keepWindow(*this);
     feedback::markRunning(false);   // a clean exit: no crash report offered next time
     // A talent, Pactspirit or inventory slate hover's DPS work uses the game data.
     if (talentEditor_) talentEditor_->waitForDps();
@@ -1111,14 +1072,15 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 
 bool MainWindow::confirmDiscard() {
     if (!dirty_) return true;
-    const auto answer = QMessageBox::question(this, "Unsaved changes", "Save the changes to this build first?",
+    const auto answer = QMessageBox::question(this, tr("Unsaved changes"), tr("Save the changes to this build first?"),
                                               QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
     if (answer == QMessageBox::Save) return saveBuild();
     if (answer == QMessageBox::Discard) removeAutosave();
     return answer == QMessageBox::Discard;
 }
 
-// The app opens on a fresh new build (owner, 2026-11-10; it opened Mia's second Sage setup before).
+// The app opens on a fresh new build (owner, 2026-11-10; it opened Mia's second Sage setup before), or on the last one
+// opened or saved when Settings > General says so (owner, 2026-12-24).
 // Dev: TOB_OPEN=<build.json> opens that build instead. The TOB_SHOT and TOB_UITEST hooks open Mia_Sage_2 (else the
 // owner's Youga) unless TOB_OPEN says otherwise: their checks are written against a full build. TOB_UITEST_FRESH checks
 // the plain start, so it opens as the app does.
@@ -1132,10 +1094,12 @@ void MainWindow::openStartBuild() {
     if (!openPath.isEmpty() && QFileInfo::exists(openPath)) loadBuildPath(openPath);
     else if (devHook && QFileInfo::exists(example)) loadBuildPath(example);
     else if (devHook && QFileInfo::exists(youga)) loadBuildPath(youga);
+    else if (const QString last = lastBuild(); !devHook && prefs::reopenLast() && !last.isEmpty()) loadBuildPath(last);
     else if (!devHook && !shipped.isEmpty()) {
         loadBuildPath(shipped);
         setProperty("startBuild", QFileInfo(shipped).fileName());   // the window check reads it
-    } else newBuild();
+    }
+    if (!loaded_) newBuild();   // also when the last build could not be read
 }
 
 // A package can name the build it opens on (owner, 2026-11-20: a tester package opening on the Gale Slash build):
@@ -1155,7 +1119,7 @@ void MainWindow::newBuild() {
     setBuild(emptyBuild());
 }
 
-// The game's log: UE_game.log in the folder set with "Game folder..." (the game's install folder, or its Logs folder).
+// The game's log: UE_game.log in the folder set in Settings (the game's install folder, or its Logs folder).
 QString MainWindow::gameLogPath(bool ask) {
     QSettings settings;
     auto logIn = [](const QString& dir) {
@@ -1171,14 +1135,14 @@ QString MainWindow::gameLogPath(bool ask) {
 bool MainWindow::chooseGameFolder() {
     QSettings settings;
     const QString start = settings.value("gameLogDir", "C:/Program Files (x86)/Steam/steamapps/common/Torchlight Infinite").toString();
-    const QString dir = QFileDialog::getExistingDirectory(this, "Torchlight Infinite folder (or its Saved/Logs folder)", start);
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Torchlight Infinite folder (or its Saved/Logs folder)"), start);
     if (dir.isEmpty()) return false;
     settings.setValue("gameLogDir", dir);
     const bool ok = !gameLogPath(false).isEmpty();
     if (!ok)
-        QMessageBox::warning(this, "Game folder",
-                             "No UE_game.log in that folder or in its UE_game/TorchLight/Saved/Logs folder. Pick the game's "
-                             "install folder, or the Logs folder itself.");
+        QMessageBox::warning(this, tr("Game folder"),
+                             tr("No UE_game.log in that folder or in its UE_game/TorchLight/Saved/Logs folder. Pick the game's "
+                             "install folder, or the Logs folder itself."));
     return ok;
 }
 
@@ -1193,22 +1157,22 @@ struct GamePartInfo {
 
 // The parts in tab order: the Hero part goes before Skills, whose trait supports it places.
 static const std::vector<std::pair<int, GamePartInfo>> kGameParts = {
-    {3, {"Hero", "hero, trait picks and Hero Memories"}},
-    {2, {"Talents", "character level and talent pages (with their Ethereal Prisms)"}},
-    {5, {"Slates", "slates and their places on the board"}},
-    {4, {"Pactspirits", "battle Pactspirits and their Fates"}},
-    {1, {"Skills", "skills and supports"}},
-    {0, {"Gear", "worn gear (the items it replaces stay in the inventory)"}},
+    {3, {"Hero", QT_TRANSLATE_NOOP("MainWindow", "hero, trait picks and Hero Memories")}},
+    {2, {"Talents", QT_TRANSLATE_NOOP("MainWindow", "character level and talent pages (with their Ethereal Prisms)")}},
+    {5, {"Slates", QT_TRANSLATE_NOOP("MainWindow", "slates and their places on the board")}},
+    {4, {"Pactspirits", QT_TRANSLATE_NOOP("MainWindow", "battle Pactspirits and their Fates")}},
+    {1, {"Skills", QT_TRANSLATE_NOOP("MainWindow", "skills and supports")}},
+    {0, {"Gear", QT_TRANSLATE_NOOP("MainWindow", "worn gear (the items it replaces stay in the inventory)")}},
 };
 
 // One section from the game's log. Each replaces only its own part of the build and lists only its own warnings.
 MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& text) {
     PartImport r;
-    const QString noCharacter = "Nothing for this part in the game's log. Log in to the character (the game rewrites the "
-                                "log each time it starts), then import again.";
+    const QString noCharacter = QT_TR_NOOP("Nothing for this part in the game's log. Log in to the character (the game rewrites the "
+                                "log each time it starts), then import again.");
     QStringList done, notes, reminders;
     auto addNotes = [&notes](const std::vector<std::string>& list) {
-        for (const auto& n : list) notes << QString::fromStdString(n);
+        for (const auto& n : list) notes << wording::capital(QString::fromStdString(n));
     };
 
     if (part == GamePart::Gear) {
@@ -1220,13 +1184,13 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
             // the same until the game restarts. At the next start the record stopped at "+functions+...", with no
             // "+bag" at all: any login record (GetPlayerData) without gear is a cut one.
             r.failure = text.find("GetPlayerData") != std::string::npos
-                            ? "The game's log cut the gear (it writes only so much of a character, and what it leaves out "
-                              "stays the same until the game restarts). Restart the game, log in and import again."
+                            ? QT_TR_NOOP("The game's log cut the gear (it writes only so much of a character, and what it leaves out "
+                              "stays the same until the game restarts). Restart the game, log in and import again.")
                             : noCharacter;
             return r;
         }
         if (craftData_.itemIds.is_null()) {
-            r.failure = "data/json/item_ids.json is missing (made by the scraper's `ids` command).";
+            r.failure = QT_TR_NOOP("data/json/item_ids.json is missing (made by the scraper's `ids` command).");
             return r;
         }
         std::vector<std::pair<std::string, nlohmann::json>> items;
@@ -1238,7 +1202,7 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
             }
             addNotes(imported.notes);
         }
-        done << QString("%1 of %2 worn items (equipped; the items they replace stay in the inventory)")
+        done << tr("%1 of %2 worn items (equipped; the items they replace stay in the inventory)")
                     .arg(gearEditor_->importItems(items, energy)).arg(worn.size());
     } else if (part == GamePart::Slates) {
         std::vector<std::string> slateNotes;
@@ -1247,12 +1211,13 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
             gamelog::importSlates(text, data_.boards, craftData_.itemIds, craftData_.slates, build.value("slates", nlohmann::json::array()), slateNotes);
         addNotes(slateNotes);
         if (slates.empty()) {
-            r.failure = notes.isEmpty() ? noCharacter : "No slate read: " + notes.join("; ");
+            r.failure = notes.isEmpty() ? noCharacter : QT_TR_NOOP("No slate read");
+            r.detail = notes.join("; ");
             return r;
         }
         build["slates"] = slates;
         setBuild(build, true);   // the Slates tab fills in what Sparks of Moth Fire and the like copy
-        done << QString("%1 slates").arg(slates.size());
+        done << tr("%1 slates").arg(slates.size());
     } else if (part == GamePart::Pacts) {
         // The game's Pactspirit ids are not on tlidb: the owner's table names them.
         nlohmann::json servants;
@@ -1264,14 +1229,15 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
         for (const auto& p : pacts) found += p.is_object() ? 1 : 0;
         addNotes(pactNotes);
         if (found == 0) {
-            r.failure = notes.isEmpty() ? noCharacter : "No battle Pactspirit read: " + notes.join("; ");
+            r.failure = notes.isEmpty() ? noCharacter : QT_TR_NOOP("No battle Pactspirit read");
+            r.detail = notes.join("; ");
             return r;
         }
         nlohmann::json build = loaded_ ? build_ : emptyBuild();
         addNotes(gamelog::applyPacts(build, pacts));
         PactEditor::writeLines(build, craftData_.pactspirits, craftData_.fates);
         setBuild(build, true);
-        done << QString("%1 battle Pactspirits with their Fates").arg(found);
+        done << tr("%1 battle Pactspirits with their Fates").arg(found);
         // The pact notes say when the log cut the page (owner, 2026-10-28, replacing the standing reminder).
     } else {
         const gamelog::Character all = gamelog::importCharacter(text, data_.skills, data_.boards, data_.traits,
@@ -1285,17 +1251,17 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
             // (the Hero part runs first, before an import of both has the skill).
             only.ingredients = all.ingredients;
             addNotes(all.skillNotes);
-            if (all.skills.is_object()) done << "skills";
+            if (all.skills.is_object()) done << tr("skills");
             for (const auto& [slot, names] : only.ingredients)
-                if (!names.empty() && all.skills.is_object()) done << QString("%1 Scent Bottle Ingredients").arg(names.size());
+                if (!names.empty() && all.skills.is_object()) done << tr("%1 Scent Bottle Ingredients").arg(names.size());
             // Tiers, rolls and a medium's bonus come from the log; the skill notes name what was not read (owner,
             // 2026-10-28, replacing the standing reminder).
         } else if (part == GamePart::Talents) {
             only.talents = all.talents;
             only.level = all.level;
             addNotes(all.talentNotes);
-            if (all.level > 0) done << QString("level %1").arg(all.level);
-            if (all.talents.is_array()) done << QString("%1 talent pages").arg(all.talents.size());
+            if (all.level > 0) done << tr("level %1").arg(all.level);
+            if (all.talents.is_array()) done << tr("%1 talent pages").arg(all.talents.size());
             // The log lists only a page's first 30 talents; the talent notes name a cut page's doubtful cells, and only
             // when points are missing (owner, 2026-10-28, replacing the standing reminder).
         } else {
@@ -1312,12 +1278,12 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
                 if (active.is_array() && slot <= static_cast<int>(active.size()) && active[slot - 1].is_object())
                     only.ingredients[slot] = names;
             addNotes(all.heroNotes);
-            if (all.traits.is_object()) done << "hero and traits";
+            if (all.traits.is_object()) done << tr("hero and traits");
             int memories = all.baseMemory.contains("memory") ? 1 : 0;
             for (const auto& m : all.memories) memories += m.is_object() ? 1 : 0;
-            if (memories > 0) done << QString("%1 Hero Memories").arg(memories);
+            if (memories > 0) done << tr("%1 Hero Memories").arg(memories);
             for (const auto& [slot, names] : only.ingredients)
-                if (!names.empty()) done << QString("%1 Scent Bottle Ingredients").arg(names.size());
+                if (!names.empty()) done << tr("%1 Scent Bottle Ingredients").arg(names.size());
         }
         if (done.isEmpty()) {
             r.failure = noCharacter;
@@ -1346,49 +1312,50 @@ MainWindow::PartImport MainWindow::importPart(GamePart part, const std::string& 
 // summary is a warning with the checks in bold amber ("check this again", not an error: owner, 2026-12-04), and they
 // stay on each tab in a banner, the tab's title marked, until dismissed.
 void MainWindow::openGameImport() {
-    const QString title = "Import from game";
+    const QString title = tr("Import from game");
     QDialog dialog(this);
     dialog.setWindowTitle(title);
     auto* layout = new QVBoxLayout(&dialog);
-    auto* intro = new QLabel("Reads your character from the game's log: log in to the character first (the game writes "
+    auto* intro = new QLabel(tr("Reads your character from the game's log: log in to the character first (the game writes "
                              "it to the log at login and rewrites the log each time it starts). Each ticked part replaces "
-                             "that tab's part of the build.");
+                             "that tab's part of the build."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
 
     auto* folderRow = new QHBoxLayout;
     auto* logLabel = new QLabel;
     logLabel->setWordWrap(true);
-    auto showLog = [this, logLabel] {
+    auto* folder = new QPushButton(tr("Game folder..."));   // only until it is set: then it is in Settings
+    auto showLog = [this, logLabel, folder] {
         const QString path = gameLogPath(false);
-        logLabel->setText(path.isEmpty() ? "<span style='color:" + theme::css(theme::current().error) + "'>Game folder not set.</span>"
-                                         : "Log: " + QDir::toNativeSeparators(path).toHtmlEscaped());
+        folder->setVisible(path.isEmpty());
+        logLabel->setText(path.isEmpty() ? "<span style='color:" + theme::css(theme::current().error) + "'>" + tr("Game folder not set.") + "</span>"
+                                         : tr("Log: ") + QDir::toNativeSeparators(path).toHtmlEscaped());
     };
-    showLog();
     folderRow->addWidget(logLabel, 1);
-    auto* folder = new QPushButton("Game folder...");
-    folder->setToolTip("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)");
+    folder->setToolTip(tr("Where Torchlight Infinite is installed (or its Saved\\Logs folder, with UE_game.log)"));
     connect(folder, &QPushButton::clicked, &dialog, [this, showLog] {
         chooseGameFolder();
         showLog();
     });
     folderRow->addWidget(folder, 0, Qt::AlignTop);
     layout->addLayout(folderRow);
+    showLog();
 
-    auto* box = new QGroupBox("Import");
+    auto* box = new QGroupBox(tr("Import"));
     auto* boxes = new QVBoxLayout(box);
     QSettings settings;
     const QStringList saved = settings.value("gameImportParts").toStringList();
     std::vector<std::pair<GamePart, QCheckBox*>> checks;
     for (const auto& [id, info] : kGameParts) {
-        auto* check = new QCheckBox(QString("%1 - %2").arg(info.tab, info.what));
+        auto* check = new QCheckBox(QString("%1 - %2").arg(tr(info.tab), tr(info.what)));
         check->setChecked(saved.isEmpty() || saved.contains(info.tab));
         boxes->addWidget(check);
         checks.push_back({static_cast<GamePart>(id), check});
     }
     auto* allRow = new QHBoxLayout;
-    auto* all = new QPushButton("Tick all");
-    auto* none = new QPushButton("Untick all");
+    auto* all = new QPushButton(tr("Tick all"));
+    auto* none = new QPushButton(tr("Untick all"));
     allRow->addWidget(all);
     allRow->addWidget(none);
     allRow->addStretch(1);
@@ -1397,7 +1364,7 @@ void MainWindow::openGameImport() {
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     QPushButton* importButton = buttons->button(QDialogButtonBox::Ok);
-    importButton->setText("Import");
+    importButton->setText(tr("Import"));
     auto updateButton = [&checks, importButton] {
         importButton->setEnabled(std::ranges::any_of(checks, [](const auto& c) { return c.second->isChecked(); }));
     };
@@ -1408,15 +1375,15 @@ void MainWindow::openGameImport() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
-    dialog.resize(560, 0);
+    dialog.resize(560, layout->totalHeightForWidth(560));   // the intro takes more lines in some languages
     if (dialog.exec() != QDialog::Accepted) return;
 
     QStringList ticked;
     std::vector<GamePart> parts;
-    for (const auto& [part, check] : checks)
-        if (check->isChecked()) {
-            parts.push_back(part);
-            ticked << check->text().section(" - ", 0, 0);
+    for (std::size_t i = 0; i < checks.size(); ++i)
+        if (checks[i].second->isChecked()) {
+            parts.push_back(checks[i].first);
+            ticked << kGameParts[i].second.tab;
         }
     settings.setValue("gameImportParts", ticked);
 
@@ -1424,7 +1391,7 @@ void MainWindow::openGameImport() {
     if (path.isEmpty()) return;
     QFile file(path);   // the game keeps the log open; reading alongside it is fine
     if (!file.open(QIODevice::ReadOnly)) {
-        QMessageBox::warning(this, title, "Cannot read " + path);
+        QMessageBox::warning(this, title, tr("Cannot read %1").arg(path));
         return;
     }
     // The game appends to its log across sessions; testers have had logs of 3 GB, which do not fit in memory twice
@@ -1435,7 +1402,7 @@ void MainWindow::openGameImport() {
     const qint64 start = std::max<qint64>(0, size - kMaxLogBytes);
     std::string text;
     if (!file.seek(start)) {
-        QMessageBox::warning(this, title, "Cannot read " + path);
+        QMessageBox::warning(this, title, tr("Cannot read %1").arg(path));
         return;
     }
     text.resize(static_cast<std::size_t>(size - start));
@@ -1452,7 +1419,7 @@ void MainWindow::openGameImport() {
     int checkCount = 0;
     for (GamePart part : parts) {
         const auto info = std::ranges::find_if(kGameParts, [part](const auto& p) { return p.first == static_cast<int>(part); });
-        const QString tab = info->second.tab;
+        const QString tab = info->second.tab, shownTab = tr(info->second.tab);   // an upload's notes stay English
         // A log the importer does not expect (another folder's, an old one) must not take the app down: that part is
         // left out with the reason.
         PartImport r;
@@ -1460,20 +1427,22 @@ void MainWindow::openGameImport() {
             r = importPart(part, text);
         } catch (const std::exception& e) {
             r = {};
-            r.failure = QString("could not read this part of the log (%1). Check the game folder.").arg(e.what());
+            r.failure = QT_TR_NOOP("Could not read this part of the log. Check the game folder.");
+            r.detail = e.what();
         } catch (...) {
             r = {};
-            r.failure = "could not read this part of the log. Check the game folder.";
+            r.failure = QT_TR_NOOP("Could not read this part of the log. Check the game folder.");
         }
         if (r.done.isEmpty()) {
-            failed += "<li><b>" + tab + ":</b> " + r.failure.toHtmlEscaped() + "</li>";
-            importNotes << tab + ": " + r.failure;
+            const QString detail = r.detail.isEmpty() ? QString() : ": " + r.detail;
+            failed += "<li><b>" + shownTab + ":</b> " + (tr(r.failure.toUtf8()) + detail).toHtmlEscaped() + "</li>";
+            importNotes << tab + ": " + r.failure + detail;
             continue;
         }
         for (const QString& c : r.checks) importNotes << tab + ": " + c;
-        imported += "<li><b>" + tab + ":</b> " + r.done.join(", ").toHtmlEscaped() + "</li>";
+        imported += "<li><b>" + shownTab + ":</b> " + r.done.join(", ").toHtmlEscaped() + "</li>";
         showImportBanner(part, r.checks);
-        for (const QString& c : r.checks) checkList += "<li>" + tab + ": " + c.toHtmlEscaped() + "</li>";
+        for (const QString& c : r.checks) checkList += "<li>" + shownTab + ": " + c.toHtmlEscaped() + "</li>";
         checkCount += static_cast<int>(r.checks.size());
     }
     // All the ticked parts are one undo step.
@@ -1488,23 +1457,22 @@ void MainWindow::openGameImport() {
 
     QString message;
     if (checkCount > 0)
-        message += QString("<p style='color:%4; font-size:large'><b>Check the import before trusting the DPS (%1 item%2):"
-                           "</b></p><ul style='color:%4'><b>%3</b></ul>")
-                       .arg(checkCount)
-                       .arg(checkCount == 1 ? "" : "s")
-                       .arg(checkList, checkcolour::name());
-    if (!imported.isEmpty()) message += "<p>Imported:</p><ul>" + imported + "</ul>";
-    if (!failed.isEmpty()) message += "<p>Not imported:</p><ul>" + failed + "</ul>";
+        message += QString("<p style='color:%3; font-size:large'><b>%1</b></p><ul style='color:%3'><b>%2</b></ul>")
+                       .arg(checkCount == 1 ? tr("Check the import before trusting the DPS (1 item):")
+                                            : tr("Check the import before trusting the DPS (%1 items):").arg(checkCount),
+                            checkList, checkcolour::name());
+    if (!imported.isEmpty()) message += tr("<p>Imported:</p><ul>") + imported + "</ul>";
+    if (!failed.isEmpty()) message += tr("<p>Not imported:</p><ul>") + failed + "</ul>";
     if (start > 0)
-        message += QString("<p>The game's log is %1 GB; only its last 256 MB (the latest logins) was read. If a part is "
+        message += tr("<p>The game's log is %1 GB; only its last 256 MB (the latest logins) was read. If a part is "
                            "missing, log in again and import, or delete UE_game.log while the game is closed.</p>")
                        .arg(static_cast<double>(size) / (1LL << 30), 0, 'f', 1);
-    if (checkCount > 0) message += "<p>The checks stay on their tabs, and the tabs' names in amber, until you dismiss them.</p>";
+    if (checkCount > 0) message += tr("<p>The checks stay on their tabs, and the tabs' names in amber, until you dismiss them.</p>");
     QMessageBox result(checkCount > 0 || imported.isEmpty() ? QMessageBox::Warning : QMessageBox::Information, title,
                        QString(), QMessageBox::Ok, this);
     result.setTextFormat(Qt::RichText);
     result.setText(message);
-    if (checkCount > 0) result.button(QMessageBox::Ok)->setText("I'll check them");
+    if (checkCount > 0) result.button(QMessageBox::Ok)->setText(tr("I'll check them"));
     result.exec();
 }
 
@@ -1514,7 +1482,7 @@ void MainWindow::showImportBanner(GamePart part, const QStringList& checks) {
     if (!banner) return;
     QString list;
     for (const QString& c : checks) list += "<li>" + c.toHtmlEscaped() + "</li>";
-    banner->setText("<b>Check the import:</b><ul style='margin:0'>" + list + "</ul>");
+    banner->setText("<b>" + tr("Check the import:") + "</b><ul style='margin:0'>" + list + "</ul>");
     banner->parentWidget()->setVisible(!checks.isEmpty());
     markImportTab(part, !checks.isEmpty());
 }
@@ -1548,7 +1516,7 @@ void MainWindow::markImportTab(GamePart part, bool on) {
     if (i < 0) return;
     tabs->tabBar()->setTabTextColor(i, on ? checkcolour::colour() : QColor());
     tabs->setTabIcon(i, on ? importCheckIcon() : QIcon());
-    tabs->setTabToolTip(i, on ? "The last import left checks on this tab: read them at the top, then Dismiss." : QString());
+    tabs->setTabToolTip(i, on ? tr("The last import left checks on this tab: read them at the top, then Dismiss.") : QString());
 }
 
 // An editor with room above it for its import checks.
@@ -1571,7 +1539,7 @@ QWidget* MainWindow::withBanner(QWidget* editor, GamePart part) {
     text->setWordWrap(true);
     text->setTextFormat(Qt::RichText);
     bannerRow->addWidget(text, 1);
-    auto* dismiss = new QPushButton("Dismiss");
+    auto* dismiss = new QPushButton(tr("Dismiss"));
     dismiss->setObjectName("importDismiss");   // for the window check
     connect(dismiss, &QPushButton::clicked, this, [this, banner, part] {
         banner->hide();
@@ -1585,14 +1553,23 @@ QWidget* MainWindow::withBanner(QWidget* editor, GamePart part) {
     bannerHolder->setContentsMargins(6, 6, 6, 0);
     bannerHolder->addWidget(banner);
     layout->addLayout(bannerHolder);
-    layout->addWidget(editor, 1);
+    // The Gear tab is the tallest: with a bigger interface it scrolls on a screen too short for it (sizeNeeded).
+    if (part == GamePart::Gear && prefs::runningScale() > 100) {
+        auto* scroll = new QScrollArea;
+        scroll->setWidget(editor);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        layout->addWidget(scroll, 1);
+    } else {
+        layout->addWidget(editor, 1);
+    }
     return page;
 }
 
 void MainWindow::openBuild() {
     if (!confirmDiscard()) return;
     const QString start = buildPath_.isEmpty() ? buildsFolder(true) : QFileInfo(buildPath_).path();
-    const QString path = QFileDialog::getOpenFileName(this, "Open build", start, "Build files (*.json)");
+    const QString path = QFileDialog::getOpenFileName(this, tr("Open build"), start, tr("Build files (*.json)"));
     if (!path.isEmpty()) loadBuildPath(path);
 }
 
@@ -1601,7 +1578,14 @@ void MainWindow::loadBuildPath(const QString& path) {
     try {
         build = readJsonFile(path);
     } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Open build", "Could not read the build file:\n" + QString::fromUtf8(e.what()));
+        QMessageBox::warning(this, tr("Open build"), tr("Could not read the build file:\n") + QString::fromUtf8(e.what()));
+        return;
+    }
+    if (buildfiles::isBackup(path)) {   // a build of its own: Save must not write into the backups
+        buildPath_.clear();
+        setBuild(std::move(build));
+        setDirty(true);
+        statusBar()->showMessage(tr("Opened a backup as an unsaved build: Save asks where to put it"), 15000);
         return;
     }
     buildPath_ = path;
@@ -1611,12 +1595,14 @@ void MainWindow::loadBuildPath(const QString& path) {
 
 bool MainWindow::saveBuild() {
     if (buildPath_.isEmpty()) return saveBuildAs();
-    std::ofstream out(std::filesystem::path(buildPath_.toStdWString()));
-    if (!out) {
-        QMessageBox::warning(this, "Save build", "Could not write " + buildPath_);
+    const QByteArray text = QByteArray::fromStdString(build_.dump(1) + '\n');
+    const bool backedUp = buildfiles::backUp(buildPath_, text, prefs::backups());
+    if (QString why; !buildfiles::write(buildPath_, text, &why)) {
+        QMessageBox::warning(this, tr("Save build"), tr("Could not write %1:\n%2\n\nThe file is as it was, and your changes are still open here.")
+                                                         .arg(QDir::toNativeSeparators(buildPath_), why));
         return false;
     }
-    out << build_.dump(1) << '\n';
+    if (!backedUp) statusBar()->showMessage(tr("Saved, but the version before it could not be kept as a backup"), 15000);
     saved_ = build_;
     setDirty(false);
     addRecent(buildPath_);
@@ -1628,10 +1614,12 @@ bool MainWindow::saveBuildAs() {
     const QString start = buildPath_.isEmpty() || buildPath_.startsWith(QDir(dataDir_).filePath("builds"))
                               ? QDir(buildsFolder(false)).filePath(buildPath_.isEmpty() ? "new_build.json" : QFileInfo(buildPath_).fileName())
                               : buildPath_;
-    const QString path = QFileDialog::getSaveFileName(this, "Save build", start, "Build files (*.json)");
+    const QString path = QFileDialog::getSaveFileName(this, tr("Save build"), start, tr("Build files (*.json)"));
     if (path.isEmpty()) return false;
-    buildPath_ = path;
-    return saveBuild();
+    const QString before = std::exchange(buildPath_, path);
+    if (saveBuild()) return true;
+    buildPath_ = before;   // not written: still the build it was
+    return false;
 }
 
 void MainWindow::setBuild(nlohmann::json build, bool keepHistory) {
@@ -1798,7 +1786,7 @@ void MainWindow::fillRecentMenu() {
     QStringList list = settings.value("recentBuilds").toStringList();
     list.erase(std::remove_if(list.begin(), list.end(), [](const QString& p) { return !QFileInfo::exists(p); }), list.end());
     settings.setValue("recentBuilds", list);
-    if (list.isEmpty()) recentMenu_->addAction("(no recent builds)")->setEnabled(false);
+    if (list.isEmpty()) recentMenu_->addAction(tr("(No recent builds)"))->setEnabled(false);
     for (const QString& path : list) {
         QAction* a = recentMenu_->addAction(QFileInfo(path).fileName());
         a->setToolTip(QDir::toNativeSeparators(path));
@@ -1809,7 +1797,7 @@ void MainWindow::fillRecentMenu() {
     recentMenu_->setToolTipsVisible(true);
     if (!list.isEmpty()) {
         recentMenu_->addSeparator();
-        connect(recentMenu_->addAction("Clear list"), &QAction::triggered, this, [] { QSettings().remove("recentBuilds"); });
+        connect(recentMenu_->addAction(tr("Clear list")), &QAction::triggered, this, [] { QSettings().remove("recentBuilds"); });
     }
 }
 
@@ -1820,8 +1808,7 @@ void MainWindow::writeAutosave() {
     const nlohmann::json out = {{"path", buildPath_.toStdString()},
                                 {"time", QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()},
                                 {"build", build_}};
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) file.write(QByteArray::fromStdString(out.dump()));
+    buildfiles::write(path, QByteArray::fromStdString(out.dump()));
 }
 
 void MainWindow::removeAutosave() { QFile::remove(autosavePath()); }
@@ -1829,13 +1816,13 @@ void MainWindow::removeAutosave() { QFile::remove(autosavePath()); }
 // The last run ended with unsaved changes (it crashed or was killed): offer them back.
 void MainWindow::offerRecovery(const nlohmann::json& autosave) {
     const QString path = QString::fromStdString(autosave.value("path", ""));
-    const QString name = path.isEmpty() ? "an unsaved build" : QFileInfo(path).fileName();
+    const QString name = path.isEmpty() ? tr("an unsaved build") : QFileInfo(path).fileName();
     const QDateTime time = QDateTime::fromString(QString::fromStdString(autosave.value("time", "")), Qt::ISODate);
     // Dev: TOB_UITEST_RECOVER answers yes, for the UI test.
     const auto answer = qEnvironmentVariableIsSet("TOB_UITEST_RECOVER") ? QMessageBox::Yes : QMessageBox::question(
-        this, "Recover unsaved changes",
-        QString("TorchOfBuilding closed with unsaved changes to %1 (autosaved %2).\n\nRecover them?")
-            .arg(name, time.isValid() ? QLocale().toString(time, QLocale::ShortFormat) : "earlier"),
+        this, tr("Recover unsaved changes"),
+        tr("TorchOfBuilding closed with unsaved changes to %1 (autosaved %2).\n\nRecover them?")
+            .arg(name, time.isValid() ? QLocale().toString(time, QLocale::ShortFormat) : tr("earlier")),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
     if (answer != QMessageBox::Yes) return;   // opening the start build (a clean one) already removed the file
     buildPath_ = path;
@@ -1847,7 +1834,7 @@ void MainWindow::offerRecovery(const nlohmann::json& autosave) {
 void MainWindow::setDirty(bool dirty) {
     dirty_ = dirty;
     if (!dirty) removeAutosave();
-    const QString name = buildPath_.isEmpty() ? "Untitled build" : QFileInfo(buildPath_).fileName();
+    const QString name = buildPath_.isEmpty() ? tr("Untitled build") : QFileInfo(buildPath_).fileName();
     setWindowTitle(name + (dirty ? " *" : "") + " - TorchOfBuilding " TOB_VERSION);
 }
 
@@ -1958,14 +1945,14 @@ void MainWindow::applyLoadoutChange(const nlohmann::json& build) {
 void MainWindow::addNotesTab(QTabWidget* results, QTabWidget* edits) {
     notes_ = new NotesPage;
     notes_->setObjectName("notesPage");
-    const int index = results->addTab(notes_, "Notes");
+    const int index = results->addTab(notes_, tr("Notes"));
     // Each editing tab's note is kept under its name ("hero", "pactspirits", ...): the tab's data, so a mark on its
     // title (an import's checks) never changes it.
     std::vector<std::pair<QString, QString>> titles;
-    for (int i = 0; i < edits->count(); ++i) {
-        const QString title = edits->tabText(i);
-        edits->tabBar()->setTabData(i, title.toLower());
-        titles.emplace_back(title.toLower(), title);
+    static constexpr const char* kKeys[] = {"summary", "hero", "talents", "slates", "pactspirits", "follower", "skills", "gear", "config"};
+    for (int i = 0; i < edits->count() && i < static_cast<int>(std::size(kKeys)); ++i) {   // English in every language
+        edits->tabBar()->setTabData(i, kKeys[i]);
+        titles.emplace_back(kKeys[i], edits->tabText(i));
     }
     notes_->setTabTitles(std::move(titles));
     auto follow = [this, edits] {
@@ -1977,7 +1964,7 @@ void MainWindow::addNotesTab(QTabWidget* results, QTabWidget* edits) {
     // The tab's title counts the editing tabs with notes, so a shared build's notes are seen from any tab.
     connect(notes_, &NotesPage::notedChanged, this, [this, results, index] {
         const int n = notes_->notedTabs();
-        results->setTabText(index, n ? QString("Notes (%1)").arg(n) : QString("Notes"));
+        results->setTabText(index, n ? tr("Notes (%1)").arg(n) : tr("Notes"));
     });
     notesTimer_ = new QTimer(this);
     notesTimer_->setSingleShot(true);
@@ -2005,22 +1992,37 @@ void MainWindow::addSummaryTab(QTabWidget* edits, const std::function<double(con
                                 &data_.skills, &data_.boards});
     summary_->setObjectName("summaryPage");
     summary_->setDpsFunction(dps);
-    edits->insertTab(0, summary_, "Summary");
+    edits->insertTab(0, summary_, tr("Summary"));
     edits->setCurrentIndex(0);
     connect(summary_, &SummaryPage::jump, this, [edits](const QString& tab) {
         for (int i = 0; i < edits->count(); ++i)
-            if (edits->tabText(i) == tab) edits->setCurrentIndex(i);
+            if (edits->tabBar()->tabData(i).toString() == tab.toLower()) edits->setCurrentIndex(i);
     });
 }
 
 void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
-    upgrades_ = new UpgradesPage(data_);
-    tabs->addTab(upgrades_, "Upgrades");
+    upgrades_ = new UpgradesPage(data_, craftData_, [this](const std::string& kind, int index, int slot) {
+        return skillsEditor_ ? skillsEditor_->supportOptions(kind, index, slot) : std::vector<nlohmann::json>();
+    });
+    upgrades_->setObjectName("upgradesPage");
+    upgrades_->setItemCards([this](const nlohmann::json& item) { return gearEditor_ ? gearEditor_->cardForItem(item) : ItemCard{}; },
+                            [this] { return gearEditor_ && gearEditor_->detailsView(); });
+    if (buildlinks::enabled()) {
+        upgrades_->offerPrices();
+        connect(upgrades_, &UpgradesPage::pricesWanted, this, [this] {
+            buildlinks::fetchPrices(upgrades_, [this](bool, const std::map<int, double>& prices, const QString& error) { upgrades_->setPrices(prices, error); });
+        });
+    }
+    connect(upgrades_, &UpgradesPage::applyRequested, this, &MainWindow::applyLoadoutChange);   // one Undo step
+    tabs->addTab(upgrades_, tr("Upgrades"));
     dummy_ = new DummyPage;
     connect(dummy_, &DummyPage::advancedRequested, this, &MainWindow::openAdvancedDummy);
     dummy_->setObjectName("dummyPage");
     dummy_->beforeRun = [this] { ensureResults(); };
-    tabs->addTab(dummy_, "Dummy");
+    tabs->addTab(dummy_, tr("Dummy"));
+    netherrealm_ = new NetherrealmPage(data_, dataDir_);
+    netherrealm_->setObjectName("netherrealmPage");
+    tabs->addTab(netherrealm_, tr("Netherrealm"));
 }
 
 // The Advanced Dummy (owner, 2026-11-09): the Dummy tab's page with the start (Pre-buffed or Cold Start) and the timeline,
@@ -2028,7 +2030,7 @@ void MainWindow::addAnalysisTabs(QTabWidget* tabs) {
 void MainWindow::openAdvancedDummy() {
     if (!advancedDummy_) {
         auto* window = new QDialog(this);
-        window->setWindowTitle("Advanced Dummy");
+        window->setWindowTitle(tr("Advanced Dummy"));
         window->setObjectName("advancedDummy");
         window->setModal(false);
         window->resize(760, 980);
@@ -2051,30 +2053,120 @@ void MainWindow::openAdvancedDummy() {
     }
 }
 
+// The damage types in the order the engine lists them, in the app's language.
+static QStringList damageTypes() {
+    return {MainWindow::tr("Physical"), MainWindow::tr("Fire"), MainWindow::tr("Cold"), MainWindow::tr("Lightning"), MainWindow::tr("Erosion")};
+}
+
+// What the engine names for the defences and the ailments (Defence.cpp, Ailments.cpp), in the app's language; others as they are.
+static QString engineWord(const std::string& english) {
+    static const char* const kWords[] = {
+        QT_TRANSLATE_NOOP("MainWindow", "Elemental Ailments"), QT_TRANSLATE_NOOP("MainWindow", "Ignite"),
+        QT_TRANSLATE_NOOP("MainWindow", "Frostbite"), QT_TRANSLATE_NOOP("MainWindow", "Freeze"),
+        QT_TRANSLATE_NOOP("MainWindow", "Numbed"), QT_TRANSLATE_NOOP("MainWindow", "Trauma"),
+        QT_TRANSLATE_NOOP("MainWindow", "Wilt"), QT_TRANSLATE_NOOP("MainWindow", "Ignite Damage"),
+        QT_TRANSLATE_NOOP("MainWindow", "Trauma Damage"), QT_TRANSLATE_NOOP("MainWindow", "Wilt Damage"),
+        QT_TRANSLATE_NOOP("MainWindow", "Crowd Control"), QT_TRANSLATE_NOOP("MainWindow", "Weaken"),
+        QT_TRANSLATE_NOOP("MainWindow", "Blinding"), QT_TRANSLATE_NOOP("MainWindow", "Blinding and Weaken"),
+        QT_TRANSLATE_NOOP("MainWindow", "Paralysis"), QT_TRANSLATE_NOOP("MainWindow", "Slow"),
+        QT_TRANSLATE_NOOP("MainWindow", "Paralysis and Slow"), QT_TRANSLATE_NOOP("MainWindow", "Taunt"),
+        QT_TRANSLATE_NOOP("MainWindow", "Curses"), QT_TRANSLATE_NOOP("MainWindow", "Hero Trait Effects"),
+    };
+    for (const char* word : kWords)
+        if (english == word) return MainWindow::tr(word);
+    return lang::name(QString::fromStdString(english));
+}
+
+// Below the Minions (addMinions), the hits on you whose transferred share kills one, when a hit you survive could.
+static void addTransferred(StatRows* rows, const std::vector<tob::MinionDefences>& minions, const tob::Defences& d, bool crit) {
+    if (d.toMinion <= 0.0 || minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
+    const tob::Defences::TypeEhp* yours[] = {&d.physicalEhp, &d.fireEhp, &d.coldEhp, &d.lightningEhp, &d.erosionEhp};
+    const QStringList types = damageTypes();
+    std::vector<QStringList> grid;
+    bool dies = false;
+    for (int t = 0; t < types.size(); ++t) {
+        const tob::MinionDefences& first = *std::min_element(minions.begin(), minions.end(),
+                                                             [t](const auto& a, const auto& b) { return a.yourHit[t] < b.yourHit[t]; });
+        const double kills = first.yourHit[t] / (crit ? d.enemyCritMultiplier : 1.0), max = crit ? yours[t]->maxCritHit : yours[t]->maxHit;
+        dies = dies || kills < max;
+        grid.push_back({types[t], whole(kills), whole(max)});
+    }
+    const QString share = QString::number(d.toMinion * 100.0, 'g', 3);
+    const QString muted = theme::css(theme::current().muted);
+    if (!dies) {
+        rows->addNote(MainWindow::tr("<span style='color:%1'>They take %2 % of each hit on you, and live through that part of any hit you survive</span>").arg(muted, share));
+        return;
+    }
+    rows->addNote(MainWindow::tr("<span style='color:%1'>They take %2 % of each hit on you: the hit from which that part kills one, beside the biggest you survive</span>").arg(muted, share));
+    rows->addGrid({"", MainWindow::tr("Kills a Minion"), crit ? MainWindow::tr("Max hit (crit)") : MainWindow::tr("Max hit")}, grid);
+}
+
+// What your Synthetic Troops and Spirit Magi live through (tob/MinionDefence.h), three summon skills side by side.
+static void addMinions(StatRows* rows, const std::vector<tob::MinionDefences>& minions, bool crit) {
+    if (minions.empty()) return;
+    const QLocale numbers(QLocale::English);
+    auto whole = [&](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : MainWindow::tr("Immune"); };
+    rows->addNote((crit ? MainWindow::tr("<span style='color:%1'>Your Minions: the biggest hit, before its Critical Strike, each survives</span>")
+                        : MainWindow::tr("<span style='color:%1'>Your Minions: the biggest hit each survives</span>"))
+                      .arg(theme::css(theme::current().muted)));
+    constexpr std::size_t kSideBySide = 3;
+    for (std::size_t from = 0; from < minions.size(); from += kSideBySide) {
+        const std::size_t to = std::min(minions.size(), from + kSideBySide);
+        QStringList header{""};
+        std::vector<QStringList> grid;
+        auto row = [&](const QString& name, auto value) {
+            QStringList cells{name};
+            for (std::size_t i = from; i < to; ++i) cells << value(minions[i]);
+            grid.push_back(cells);
+        };
+        auto any = [&](double tob::MinionDefences::*what) {
+            return std::any_of(minions.begin() + from, minions.begin() + to, [&](const tob::MinionDefences& m) { return m.*what >= 0.5; });
+        };
+        for (std::size_t i = from; i < to; ++i)
+            header << lang::skill(QString::fromStdString(minions[i].skill)).remove(QRegularExpression("^(Summon |Module: )"));
+        row(MainWindow::tr("Life"), [&](const auto& m) { return whole(m.maxLife); });
+        if (any(&tob::MinionDefences::maxEnergyShield)) row(MainWindow::tr("Energy Shield"), [&](const auto& m) { return whole(m.maxEnergyShield); });
+        if (any(&tob::MinionDefences::lifePerSecond)) row(MainWindow::tr("Life a second"), [&](const auto& m) { return whole(m.lifePerSecond); });
+        if (any(&tob::MinionDefences::regainPerSecond)) row(MainWindow::tr("Regain a second, at half"), [&](const auto& m) { return whole(m.regainPerSecond); });
+        if (any(&tob::MinionDefences::block)) row(MainWindow::tr("Block Chance"), [&](const auto& m) { return QString("%1%").arg(std::llround(m.block)); });
+        if (any(&tob::MinionDefences::lifeLostPerSecond)) row(MainWindow::tr("Life lost a second"), [&](const auto& m) { return whole(m.lifeLostPerSecond); });
+        const QStringList types = damageTypes();
+        for (int t = 0; t < types.size(); ++t)
+            row(types[t], [&](const auto& m) { return whole(crit ? m.types[t].maxCritHit : m.types[t].maxHit); });
+        rows->addGrid(header, grid);
+    }
+}
+
 // Hits taken with Injury Buffer (tob/HitSurvival.h): the biggest one of each type you live through at the moment it lands,
 // and once its delayed part is spent; with the Config's enemy hit interval, also the biggest one taken again and again.
 static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     const bool buffer = d.injuryBuffer > 0.0, repeated = d.enemyHitEvery > 0.0;
-    if (!buffer && !repeated) return;
+    const bool vault = d.held > 0.0;
+    if (!buffer && !vault && !repeated) return;
     const tob::HitSurvival s = tob::hitSurvival(d);
     const QLocale numbers(QLocale::English);
     QStringList header{""};
     QString note;
+    if (buffer || vault) header << MainWindow::tr("On impact") << MainWindow::tr("After 4 s");
+    if (vault)
+        note += MainWindow::tr("Stasis Vault: %1 % of each hit is held for %2 s, then taken at %3 %. ")
+                    .arg(QString::number(d.held * 100.0, 'g', 3), QString::number(d.heldSeconds, 'g', 3), QString::number(d.heldTaken * 100.0, 'g', 3));
     if (buffer) {
-        header << "On impact" << "After 4 s";
-        note = QString("Injury Buffer %1 %: this part of each hit is taken over the next 4 s. ").arg(QString::number(d.injuryBuffer, 'g', 3));
+        note += MainWindow::tr("Injury Buffer %1 %: this part of each hit is taken over the next 4 s. ").arg(QString::number(d.injuryBuffer, 'g', 3));
     }
     if (repeated) {
-        header << QString("Every %1 s").arg(QString::number(d.enemyHitEvery, 'g', 3));
-        note += QString("Repeated hits last %1 s. ").arg(QString::number(d.enemyFightSeconds, 'g', 4));
+        header << MainWindow::tr("Every %1 s").arg(QString::number(d.enemyHitEvery, 'g', 3));
+        note += MainWindow::tr("Repeated hits last %1 s. ").arg(QString::number(d.enemyFightSeconds, 'g', 4));
     }
-    note += "Biggest hit survived, with Life Regeneration, Energy Shield Charge, and Regain while you keep hitting";
+    note += MainWindow::tr("Biggest hit survived, with Life Regeneration, Energy Shield Charge, and Regain while you keep hitting");
     std::vector<QStringList> grid;
-    for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
-                                  {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}}) {
+    for (const auto& [name, e] : {std::pair{MainWindow::tr("Physical"), d.physicalEhp}, {MainWindow::tr("Fire"), d.fireEhp}, {MainWindow::tr("Cold"), d.coldEhp},
+                                  {MainWindow::tr("Lightning"), d.lightningEhp}, {MainWindow::tr("Erosion"), d.erosionEhp}}) {
         auto hit = [&](double pool) { return e.taken > 0.0 ? numbers.toString(std::llround(pool / e.taken / d.simulatedCrit())) : QString("-"); };
-        QStringList row{QString(name)};
-        if (buffer) row << hit(s.impact) << hit(s.full);
+        QStringList row{name};
+        if (buffer || vault) row << hit(s.impact) << hit(s.full);
         if (repeated) row << hit(s.repeated);
         grid.push_back(row);
     }
@@ -2082,7 +2174,40 @@ static void addHitSurvival(StatRows* rows, const tob::Defences& d) {
     rows->addGrid(header, grid);
 }
 
-// The defences under the orbs, in the same rows; the Crit max hit button draws them again without a new calculation.
+namespace {
+
+// A picker inside a list that scrolls: the wheel scrolls the list, and does not change the pick on its way past.
+class ListPicker : public QComboBox {
+protected:
+    void wheelEvent(QWheelEvent* event) override { event->ignore(); }
+};
+
+}  // namespace
+
+// Main's list under the DPS headline: each Full DPS skill's part, the picker, and the picked skill's rows. One list that
+// scrolls, so a build with many skills takes nothing from the defences below.
+QWidget* MainWindow::makeDpsList() {
+    auto* list = new QWidget;
+    auto* v = new QVBoxLayout(list);
+    v->setContentsMargins(0, 0, 0, 0);
+    dpsParts_ = new StatRows;
+    dpsParts_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // as tall as its rows
+    dpsParts_->hide();
+    v->addWidget(dpsParts_);
+    dpsSkill_ = new ListPicker;
+    dpsSkill_->setObjectName("dpsSkill");
+    dpsSkill_->setToolTip(tr("The skill whose numbers show below and on the Sheet and Calcs: the main skill or a skill ticked "
+                          "\"Full DPS\" on the Skills tab"));
+    dpsSkill_->hide();
+    v->addWidget(dpsSkill_);
+    dpsRows_ = new StatRows;
+    v->addWidget(dpsRows_, 1);
+    QScrollArea* scroll = StatRows::scrolling(list);
+    scroll->setObjectName("dpsList");
+    return scroll;
+}
+
+// The defences under the orbs, in the same rows; the Max hit (crit) button draws them again without a new calculation.
 void MainWindow::showDefenceRows() {
     defenceStats_->begin();
     if (!shownDefences_) return;
@@ -2091,62 +2216,134 @@ void MainWindow::showDefenceRows() {
     const QString muted = theme::css(theme::current().muted);
     auto defRow = [this](const QString& name, const QString& value) { defenceStats_->addRow(name, value); };
     auto pct = [](double v, int digits = 1) { return QString::number(v, 'f', digits) + " %"; };
-    defRow("Armor", QString("%1 <span style='color:%2'>(%3 Physical, %4 other)</span>")
+    defRow(tr("Armor"), tr("%1 <span style='color:%2'>(%3 Physical, %4 other)</span>")
                         .arg(QString::number(std::llround(d.armor)), muted, pct(d.armorReduction * 100.0),
                              pct(d.armorReductionNonPhysical * 100.0)));
-    defRow("Evasion", QString("%1 <span style='color:%2'>(%3 attacks, %4 spells)</span>")
+    defRow(tr("Evasion"), tr("%1 <span style='color:%2'>(%3 attacks, %4 spells)</span>")
                           .arg(QString::number(std::llround(d.evasion)), muted, pct(d.evadeChance * 100.0),
                                pct(d.spellEvadeChance * 100.0)));
-    if (d.avoidChance > 0) defRow("Chance to avoid damage", pct(d.avoidChance * 100.0, 0));
+    if (d.avoidChance > 0 && d.avoidChance == d.spellAvoidChance)
+        defRow(tr("Chance to avoid damage"), pct(d.avoidChance * 100.0, 0));
+    else if (d.spellAvoidChance > 0)
+        defRow(tr("Chance to avoid damage"), tr("%1 Attack, %2 Spell").arg(pct(d.avoidChance * 100.0, 0), pct(d.spellAvoidChance * 100.0, 0)));
+    if (d.enemyHitEvery > 0 && d.deflectionHeld > 0)
+        defRow(tr("Deflection"), tr("%1 of %2 stacks <span style='color:%3'>when a hit lands</span>").arg(QString::number(d.deflectionHeld, 'g', 2), QString::number(d.deflectionMax), muted));
+    else if (d.deflectionLess > 0) defRow(tr("Deflection"), tr("%1 <span style='color:%2'>less damage on the hit after an evade</span>").arg(pct(d.deflectionLess * 100.0, 0), muted));
+    if (d.ailmentAvoidance > 0) defRow(tr("Chance to avoid Elemental Ailments"), pct(d.ailmentAvoidance, 0));
+    if (!d.immunities.empty()) {
+        QStringList names;
+        for (const std::string& name : d.immunities) names << engineWord(name);
+        defRow(tr("Immune to"), names.join(", "));
+    }
+    QStringList effects;
+    for (const auto& e : d.effectsReceived)
+        if (e.own && e.share > 0.0) effects << QString("%1 %2").arg(engineWord(e.effect), pct(e.share * 100.0, 0));
+    if (!effects.empty()) defRow(tr("Effect on you"), effects.join(", "));
     // Resistances as in game: what applies (past the max, the lines' total in brackets, as crit chance), then the max;
     // amber (check this again, owner 2026-12-04) when the lines fall short of the max.
     auto resistance = [&](const QString& name, const Defences::Resistance& res) {
         QString shown = QString::fromStdString(resistanceText(res));
         if (res.effective < res.max) shown = checkcolour::span(shown);
-        defRow(name + " Resistance", QString("%1 <span style='color:%2'>/ %3 max</span>").arg(shown, muted, pct(res.max, 0)));
+        defRow(name, tr("%1 <span style='color:%2'>/ %3 max</span>").arg(shown, muted, pct(res.max, 0)));
     };
-    resistance("Fire", d.fire);
-    resistance("Cold", d.cold);
-    resistance("Lightning", d.lightning);
-    resistance("Erosion", d.erosion);
-    defRow("Block chance", QString("%1 Attack%3, %2 Spell%4").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0),
-                                                                       d.attackBlockLucky && !d.spellBlockLucky ? " (Lucky)" : "",
-                                                                       !d.spellBlockLucky ? "" : d.attackBlockLucky ? ", Lucky" : " (Lucky)"));
-    defRow("Block ratio", pct(d.blockRatio, 0));
+    resistance(tr("Fire Resistance"), d.fire);
+    resistance(tr("Cold Resistance"), d.cold);
+    resistance(tr("Lightning Resistance"), d.lightning);
+    resistance(tr("Erosion Resistance"), d.erosion);
+    defRow(tr("Block chance"), tr("%1 Attack%3, %2 Spell%4").arg(pct(d.attackBlock, 0), pct(d.spellBlock, 0),
+                                                                       d.attackBlockLucky && !d.spellBlockLucky ? tr(" (Lucky)") : "",
+                                                                       !d.spellBlockLucky ? "" : d.attackBlockLucky ? tr(", Lucky") : tr(" (Lucky)")));
+    defRow(tr("Block ratio"), d.blockRatio == d.spellBlockRatio ? pct(d.blockRatio, 0)
+                                                            : tr("%1 Attack, %2 Spell").arg(pct(d.blockRatio, 0), pct(d.spellBlockRatio, 0)));
+    if (d.blockedAvoidChance > 0) defRow(tr("Chance to avoid Blocked damage"), pct(d.blockedAvoidChance * 100.0, 0));
+    if (d.bulwark > 0) defRow(tr("Bulwark"), tr("%1 <span style='color:%2'>every %3 s</span>").arg(QString::number(std::llround(d.bulwark)), muted, QString::number(d.bulwarkEvery, 'g', 3)));
+    if (d.stoneskin > 0.0)
+        defRow(tr("Stoneskin"), tr("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.stoneskin)), muted, pct(d.stoneskinAbsorption * 100.0, 0)));
+    if (d.barrierShield > 0.0)
+        defRow(tr("Barrier"), tr("%1 <span style='color:%2'>(absorbs %3 of each hit)</span>").arg(QString::number(std::llround(d.barrierShield)), muted, pct(d.barrierAbsorption * 100.0, 0)));
+    if (d.temporaryMana >= 0.5) defRow(tr("Temporary Mana"), QString::number(std::llround(d.temporaryMana)));
+    if (d.temporaryLife >= 0.5) defRow(tr("Temporary Life"), QString::number(std::llround(d.temporaryLife)));
+    if (d.toMinion > 0.0) defRow(tr("Taken by your Minions"), tr("%1 <span style='color:%2'>of each hit you take</span>").arg(pct(d.toMinion * 100.0, 0), muted));
+    for (const Defences::FatalSave& s : d.fatalSaves) {
+        QString shown = s.restores <= 0.0 ? tr("%1 chance to keep 1 Life").arg(pct(s.chance, 0))
+                                          : tr("restores %1 of Max Life%2").arg(pct(s.restores, 0), s.everything ? tr(", Energy Shield and Mana") : "");
+        if (s.temporary > 0.0)
+            shown = tr("Temporary Life of %1 of Max Life, lost over %2 s").arg(pct(s.temporary, 0), QString::number(s.lostOver, 'g', 3));
+        if (s.takenLess > 0.0) shown += tr(", then -%1 damage taken for %2 s").arg(pct(s.takenLess, 0), QString::number(s.seconds, 'g', 3));
+        if (s.interval > 0.0) shown += tr(" <span style='color:%1'>every %2 s</span>").arg(muted, QString::number(s.interval, 'g', 3));
+        defRow(tr("On Fatal Damage"), shown);
+    }
     // Regain, and what Twinblade Onslaught turns into Restoration Over Time in place of dual wielding's Attack Block.
     auto regain = [&](const QString& name, double onHit, double interval, double asRestoration) {   // % of missing
         if (onHit <= 0.0 && asRestoration <= 0.0) return;
-        QString shown = QString("%1 <span style='color:%2'>every %3 s</span>").arg(pct(onHit), muted, QString::number(interval, 'f', 2));
+        QString shown = tr("%1 <span style='color:%2'>every %3 s</span>").arg(pct(onHit), muted, QString::number(interval, 'f', 2));
         if (asRestoration > 0.0)
-            shown += QString(" <span style='color:%1'>+ %2 of missing over %3 s (Restoration Over Time)</span>")
+            shown += tr(" <span style='color:%1'>+ %2 of missing over %3 s (Restoration Over Time)</span>")
                          .arg(muted, pct(asRestoration), QString::number(d.regainRestorationSeconds, 'g', 3));
         defRow(name, shown);
     };
-    regain("Life Regain", d.lifeRegain, d.lifeRegainInterval, d.lifeRegainAsRestoration);
-    regain("Shield Regain", d.shieldRegain, d.shieldRegainInterval, d.shieldRegainAsRestoration);
+    regain(tr("Life Regain"), d.lifeRegain, d.lifeRegainInterval, d.lifeRegainAsRestoration);
+    regain(tr("Shield Regain"), d.shieldRegain, d.shieldRegainInterval, d.shieldRegainAsRestoration);
+    // Its speed with no Energy Shield left, when a line makes it depend on how much is.
+    if (d.maxEnergyShield > 0.0)
+        defRow(tr("Energy Shield Charge"),
+               tr("%1 <span style='color:%2'>a second, %3 s after the last hit%4</span>")
+                   .arg(QString::number(std::llround(d.maxEnergyShield * 0.2 * d.shieldCharge.speedAt(0.0))), muted,
+                        QString::number(2.0 * d.energyShieldChargeIntervalMultiplier, 'g', 3),
+                        d.shieldCharge.perOwned.empty() ? "" : tr(", when empty")));
     if (d.lifeRegenPerSecond > 0.0)
-        defRow("Life Regeneration", QString("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
+        defRow(tr("Life Regeneration"), tr("%1 <span style='color:%2'>a second (%3 of Max Life)</span>")
                                         .arg(QString::number(d.lifeRegenPerSecond, 'f', 1), muted,
                                              pct(d.maxLife > 0.0 ? d.lifeRegenPerSecond / d.maxLife * 100.0 : 0.0)));
+    for (const Defences::RestorationSkill& s : d.restorationSkills) {
+        QString more = s.seconds > 0.0 ? tr(" over %1 s").arg(QString::number(s.seconds, 'g', 3)) : tr(" at once");
+        using On = RestorationTrigger::On;
+        if (s.on == On::Life && s.below < 100.0) more += tr(", under %1 Life").arg(pct(s.below, 0));
+        if (s.on == On::Shield) more += tr(", under %1 Energy Shield").arg(pct(s.below, 0));
+        if (s.on == On::Severe) more += tr(", on a Severe Injury");
+        if (s.on == On::Ready) more += tr(", whatever your Life");
+        const bool ready = s.on == On::Ready;   // its charges are used up before the fight
+        if (s.every > 0.0) more += tr(", every %1 s").arg(QString::number(ready ? std::max(s.every, s.cooldown) : s.every, 'f', 1));
+        else if (s.severeCharge <= 0.0) more += ready ? tr(", no charge left for a fight") : tr(", once a fight");
+        if (s.severeCharge > 0.0) more += tr(", charged by Severe Injuries");
+        if (s.charges > 1.0) more += tr(", %1 charges").arg(s.charges);
+        const double low = s.on == On::Life && s.below <= 35.0 ? s.atLowLife : 1.0;
+        defRow(lang::skill(QString::fromStdString(s.name)), tr("%1 Life <span style='color:%2'>%3</span>").arg(QString::number(std::llround(s.life * low)), muted, more));
+    }
+    // What comes back each second, with half of the pool missing (Regain and some restores give a share of that).
+    auto recovery = [&](const QString& name, double perSecond, const QString& more) {
+        if (perSecond >= 0.5)
+            defRow(name, tr("%1 <span style='color:%2'>a second%3</span>").arg(QString::number(std::llround(perSecond)), muted, more));
+    };
+    recovery(tr("Life recovery"), d.lifeRecovery(0.5), tr(", with half your Life missing"));
+    recovery(tr("Energy Shield recovery"), d.shieldRecovery(0.5), tr(", with half of it missing, before Charge"));
+    recovery(tr("Mana recovery"), d.manaRecovery, d.manaSpent > 0.0 ? tr(", you spend %1").arg(std::llround(d.manaSpent)) : QString());
+    recovery(tr("Life you spend"), d.lifeLoss(0.5), tr(", with half your Life left"));
+    recovery(tr("Energy Shield you spend"), d.shieldLoss(0.5), tr(", with half of it left"));
     // Effective HP by incoming damage type (Defence.h): the biggest hit survived, the average over many attack or
     // spell hits, and damage over time.
     const QLocale numbers(QLocale::English);
     auto whole = [&numbers](double v) { return std::isfinite(v) ? numbers.toString(std::llround(v)) : QString("-"); };
-    defenceStats_->addNote(QString("<span style='color:%1'>Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken "
+    defenceStats_->addNote(tr("<span style='color:%1'>Effective HP: pool %2 (unsealed Life, Energy Shield and Mana taken "
                                    "first)</span>").arg(muted, whole(d.ehpPool)));
     if (d.enemyCritChance > 0.0)
-        defenceStats_->addNote(QString("<span style='color:%1'>Enemy hits: %2 Critical Strikes, each x%3 damage after your "
+        defenceStats_->addNote(tr("<span style='color:%1'>Enemy hits: %2 Critical Strikes, each x%3 damage after your "
                                        "mitigation</span>")
                                    .arg(muted, pct(d.enemyCritChance * 100.0), QString::number(d.enemyCritMultiplier, 'g', 4)));
     if (critHit)
-        defenceStats_->addNote(QString("<span style='color:%1'>Max hit (crit): the biggest hit, before its Critical Strike's x%2, "
+        defenceStats_->addNote(tr("<span style='color:%1'>Max hit (crit): the biggest hit, before its Critical Strike's x%2, "
                                        "you survive</span>").arg(muted, QString::number(d.enemyCritMultiplier, 'g', 4)));
     std::vector<QStringList> ehp;
-    for (const auto& [name, e] : {std::pair{"Physical", d.physicalEhp}, {"Fire", d.fireEhp}, {"Cold", d.coldEhp},
-                                  {"Lightning", d.lightningEhp}, {"Erosion", d.erosionEhp}})
-        ehp.push_back({QString(name), whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
-    defenceStats_->addGrid({"", critHit ? "Max hit (crit)" : "Max hit", "Attacks", "Spells", "DoT"}, ehp);
+    for (const auto& [name, e] : {std::pair{tr("Physical"), d.physicalEhp}, {tr("Fire"), d.fireEhp}, {tr("Cold"), d.coldEhp},
+                                  {tr("Lightning"), d.lightningEhp}, {tr("Erosion"), d.erosionEhp}})
+        ehp.push_back({name, whole(critHit ? e.maxCritHit : e.maxHit), whole(e.attackEhp), whole(e.spellEhp), whole(e.dotEhp)});
+    defenceStats_->addGrid({"", critHit ? tr("Max hit (crit)") : tr("Max hit"), tr("Attacks"), tr("Spells"), tr("DoT")}, ehp);
+    for (const auto& [ailment, ehp] : d.ailmentEhp)
+        defRow(tr("%1 Damage survived").arg(engineWord(ailment)), std::isfinite(ehp) ? whole(ehp) : tr("Immune"));
     addHitSurvival(defenceStats_, d);
+    const std::vector<tob::MinionDefences> minions = tob::minionDefences(state_, d);
+    addMinions(defenceStats_, minions, critHit);
+    addTransferred(defenceStats_, minions, d, critHit);
     defenceStats_->end();
 }
 
@@ -2159,23 +2356,24 @@ void MainWindow::calculateBuild() {
         state_ = loadBuild(data_, build_);
         if (skillsEditor_) skillsEditor_->setSkillLevels(state_.skillLevels, state_.slotNames);
         r = calculateMainSkillDps(state_);
-        statusBar()->showMessage(QString("Recalculated in %1 ms").arg(clock.elapsed()));
+        statusBar()->showMessage(tr("Recalculated in %1 ms").arg(clock.elapsed()));
     } catch (const std::exception& e) {
-        output_->setHtml("<h2>Calculation failed</h2><p>" + html(e.what()) + "</p>");
+        output_->setHtml("<h2>" + tr("Calculation failed") + "</h2><p>" + html(e.what()) + "</p>");
         dpsRows_->clear();
+        dpsParts_->hide();
         dpsSkill_->hide();
         clearDetails();
         return;
     }
     if (state_.main.name.empty()) {
-        output_->setHtml("<h2>No main skill</h2><p>Pick a main skill on the <i>Skills</i> tab.</p>");
+        output_->setHtml(tr("<h2>No main skill</h2><p>Pick a main skill on the <i>Skills</i> tab.</p>"));
         dpsRows_->clear();
+        dpsParts_->hide();
         dpsSkill_->hide();
         defences_->setDefences(calculateDefences(state_));
         shownDefences_.reset();
         defenceStats_->clear();
         clearDetails();
-        linesStale_ = true;
         showOpenResults();
         return;
     }
@@ -2213,44 +2411,50 @@ void MainWindow::calculateBuild() {
         entries.push_back({label, dps, result});
         // Burst (Anger) and the Seething Spirit (Seething Silhouette): skills of their own (owner, 2026-11-09).
         const std::size_t at = entries.size() - 1;
-        for (const auto& [name, extra] : {std::pair{"Burst", result.burst}, std::pair{"Seething Spirit", result.seethingSpirit}})
+        for (const auto& [name, extra] : {std::pair{tr("Burst"), result.burst}, std::pair{tr("Seething Spirit"), result.seethingSpirit}})
             if (extra) {
                 entries[at].dps -= extra->dps * share;
                 const QString casts = extra == result.seethingSpirit && !result.seethingSpiritSkill.empty()
-                                          ? QString(": %1").arg(QString::fromStdString(result.seethingSpiritSkill))
+                                          ? QString(": %1").arg(lang::skill(QString::fromStdString(result.seethingSpiritSkill)))
                                           : QString();
-                entries.push_back({QString("%1%2 (Berserk %3% of the time)").arg(name, casts).arg(result.berserkUptime * 100.0, 0, 'f', 0),
+                entries.push_back({tr("%1%2 (Berserk %3% of the time)").arg(name, casts).arg(result.berserkUptime * 100.0, 0, 'f', 0),
                                    extra->dps * share, *extra});
             }
     };
-    if (full.parts.empty()) addEntry(QString::fromStdString(state_.main.name), r.dps, r);
+    if (full.parts.empty()) addEntry(lang::skill(QString::fromStdString(state_.main.name)), r.dps, r);
     for (const FullDpsPart& part : full.parts) {
-        QString label = QString::fromStdString(part.skill) + (part.main ? " (main skill)" : "");
+        QString label = lang::skill(QString::fromStdString(part.skill)) + (part.main ? tr(" (main skill)") : "");
         if (part.rotationCasts > 0.0)
-            label += QString(" (%1 a rotation, %2% of the time)").arg(part.rotationCasts).arg(part.rotationShare * 100.0, 0, 'f', 0);
+            label += tr(" (%1 a rotation, %2% of the time)").arg(part.rotationCasts).arg(part.rotationShare * 100.0, 0, 'f', 0);
         else if (part.rotationShare <= 0.0)
-            label += " (cast all the time: counted with the main skill)";
+            label += tr(" (cast all the time: counted with the main skill)");
         else if (part.rotationShare < 1.0)
-            label += " (Mobility skill, once every 4 s)";
+            label += tr(" (Mobility skill, once every 4 s)");
         addEntry(label, part.dps, part.result, part.rotationShare);
     }
     const bool withOthers = entries.size() > 1;
     headlineDps_ = withOthers && !full.parts.empty() ? full.dps : r.dps;
     if (withOthers) {
-        output_->addNote(QString("<span style='color:%1; font-size:large'>Full DPS (%2 skills)</span>").arg(muted).arg(entries.size()));
+        output_->addNote(tr("<span style='color:%1; font-size:large'>Full DPS (%2 skills)</span>").arg(muted).arg(entries.size()));
         output_->addNote(QString("<span style='font-size:xx-large; font-weight:bold'>%1</span> <span style='color:%2; "
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(full.parts.empty() ? r.dps : full.dps), muted));
     } else {
-        output_->addNote(QString("<span style='color:%1; font-size:large'>%2</span>").arg(muted, html(state_.main.name)));
+        output_->addNote(QString("<span style='color:%1; font-size:large'>%2</span>").arg(muted, lang::skill(QString::fromStdString(state_.main.name)).toHtmlEscaped()));
         output_->addNote(QString("<span style='font-size:xx-large; font-weight:bold'>%1</span> <span style='color:%2; "
                                  "font-size:large; font-weight:bold'>DPS</span>").arg(shortNumber(r.dps), muted));
     }
     if (unsupported > 0)
-        output_->addNote(QString("<span style='color:" + theme::css(theme::current().error) + "'>%1 affixes are not supported yet and were left "
-                                 "out; see the <i>Affixes</i> tab.</span>").arg(unsupported));
-    if (withOthers)
-        for (const Entry& e : entries) output_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
+        output_->addNote(QString("<span style='color:%1'>%2</span> <a href='unsupported' style='color:%3'>%4</a>")
+                             .arg(theme::css(theme::current().error),
+                                  unsupported == 1 ? tr("1 affix is not supported yet and left out of the DPS.")
+                                                   : tr("%1 affixes are not supported yet and left out of the DPS.").arg(unsupported),
+                                  theme::css(theme::current().link), unsupported == 1 ? tr("Show it") : tr("Show them")));
     output_->end();
+    dpsParts_->begin();
+    if (withOthers)
+        for (const Entry& e : entries) dpsParts_->addRow(e.label.toHtmlEscaped(), shortNumber(e.dps));
+    dpsParts_->end();
+    dpsParts_->setVisible(withOthers);
     defences_->setDefences(r.defences);
 
     shownDefences_ = std::make_unique<tob::Defences>(r.defences);
@@ -2265,6 +2469,7 @@ void MainWindow::calculateBuild() {
         if (full.parts.empty()) skills.push_back(r);
         for (const FullDpsPart& part : full.parts) skills.push_back(part.result);
         dummy_->setBuild(&data_, build_);
+        netherrealm_->setBuild(build_);
         if (advancedDummy_) {
             advancedDummy_->setBuild(&data_, build_);
             advancedDummy_->setResults(skills);
@@ -2290,7 +2495,6 @@ void MainWindow::calculateBuild() {
             picker->setVisible(detailResults_.size() > 1);
         }
     }
-    linesStale_ = true;
     showSkillDetails();
 }
 
@@ -2306,62 +2510,62 @@ void MainWindow::showDpsRows(const SkillDpsResult& shown) {
     dpsRows_->begin();
     auto row = [this](const QString& name, const QString& value) { dpsRows_->addRow(name, value); };
     if (shown.uncappedDps > shown.dps)
-        row("Uncapped DPS (damage cap is on)", shortNumber(shown.uncappedDps) +
-                                                   (shown.cappedWindows > 0 ? QString(", %1% of windows capped").arg(shown.cappedWindows * 100.0, 0, 'f', 0)
+        row(tr("Uncapped DPS (damage cap is on)"), shortNumber(shown.uncappedDps) +
+                                                   (shown.cappedWindows > 0 ? tr(", %1% of windows capped").arg(shown.cappedWindows * 100.0, 0, 'f', 0)
                                                                         : QString()));
-    row("Hit DPS", shortNumber(shown.hitDps));
+    row(tr("Hit DPS"), shortNumber(shown.hitDps));
     for (const AilmentDps& a : shown.ailments)
-        row(QString::fromStdString(a.name) + " DPS", shortNumber(a.dps) + QString(" (%1 stacks)").arg(a.stacks, 0, 'f', 2));
-    if (shown.reapingDps > 0) row("Reaping DPS", shortNumber(shown.reapingDps));
-    if (shown.explosionDps > 0) row("Explosion DPS", shortNumber(shown.explosionDps));
-    if (shown.rippleDps > 0) row("Spell Ripple DPS", shortNumber(shown.rippleDps));
-    if (shown.baptismDps > 0) row("Mercury Baptism DPS", shortNumber(shown.baptismDps));
-    if (shown.markTriggerDps > 0) row("Hyper Blast DPS", shortNumber(shown.markTriggerDps));
-    if (shown.deteriorationDps > 0) row("Deterioration DPS", shortNumber(shown.deteriorationDps));
+        row(tr("%1 DPS").arg(engineWord(wording::name(QString::fromStdString(a.name)).toStdString())), shortNumber(a.dps) + tr(" (%1 stacks)").arg(a.stacks, 0, 'f', 2));
+    if (shown.reapingDps > 0) row(tr("Reaping DPS"), shortNumber(shown.reapingDps));
+    if (shown.explosionDps > 0) row(tr("Explosion DPS"), shortNumber(shown.explosionDps));
+    if (shown.rippleDps > 0) row(tr("Spell Ripple DPS"), shortNumber(shown.rippleDps));
+    if (shown.baptismDps > 0) row(tr("Mercury Baptism DPS"), shortNumber(shown.baptismDps));
+    if (shown.markTriggerDps > 0) row(tr("Hyper Blast DPS"), shortNumber(shown.markTriggerDps));
+    if (shown.deteriorationDps > 0) row(tr("Deterioration DPS"), shortNumber(shown.deteriorationDps));
     // Not on the dummy (infinite life): a prediction for an Elite, in the DPS above only with Config "ill omen".
     if (shown.depravityDps > 0)
-        row(state_.config.flag("onset of depravity") ? "Onset of Depravity DPS" : "Predicted Onset of Depravity DPS (not on dummy)",
+        row(state_.config.flag("onset of depravity") ? tr("Onset of Depravity DPS") : tr("Predicted Onset of Depravity DPS (not on dummy)"),
             shortNumber(shown.depravityDps));
     if (shown.illOmenDps > 0)
-        row(state_.config.flag("ill omen") ? "Ill Omen DPS" : "Predicted Ill Omen DPS (not on dummy)", shortNumber(shown.illOmenDps));
-    row("Average hit", shortNumber(shown.averageHit));
-    row("Casts / attacks per second", QString::number(shown.castsPerSecond, 'f', 3));
-    row("Hits per cast", QString::number(shown.hitsPerCast, 'f', 2));
-    if (shown.tangles > 1) row("Tangles", QString::number(shown.tangles, 'f', 0));
+        row(state_.config.flag("ill omen") ? tr("Ill Omen DPS") : tr("Predicted Ill Omen DPS (not on dummy)"), shortNumber(shown.illOmenDps));
+    row(tr("Average hit"), shortNumber(shown.averageHit));
+    row(tr("Casts / attacks per second"), QString::number(shown.castsPerSecond, 'f', 3));
+    row(tr("Hits per cast"), QString::number(shown.hitsPerCast, 'f', 2));
+    if (shown.tangles > 1) row(tr("Tangles"), QString::number(shown.tangles, 'f', 0));
     if (shown.blurRating > 0)
-        row("Average Blur Rating", QString::number(shown.blurRating, 'f', 1) +
-                                       QString(shown.blurRefreshed ? " (refreshed every %1 s)" : " (Blur ends every %1 s)")
+        row(tr("Average Blur Rating"), QString::number(shown.blurRating, 'f', 1) +
+                                       QString(shown.blurRefreshed ? tr(" (refreshed every %1 s)") : tr(" (Blur ends every %1 s)"))
                                            .arg(shown.blurCycle, 0, 'g', 3));
-    row("Crit chance", QString::number(shown.critChance * 100.0, 'f', 2) + " %");
-    row("Crit multiplier", QString::number(shown.critMultiplier * 100.0, 'f', 1) + " %");
+    row(tr("Crit chance"), QString::number(shown.critChance * 100.0, 'f', 2) + " %");
+    row(tr("Crit multiplier"), QString::number(shown.critMultiplier * 100.0, 'f', 1) + " %");
     if (shown.spellBurstsPerSecond > 0)
-        row("Spell Bursts per second", QString("%1 x %2 casts").arg(shown.spellBurstsPerSecond, 0, 'f', 3).arg(shown.spellBurstCasts));
-    if (shown.multistrikeAttacks > 1) row("Attacks per Multistrike", QString::number(shown.multistrikeAttacks, 'f', 2));
+        row(tr("Spell Bursts per second"), tr("%1 x %2 casts").arg(shown.spellBurstsPerSecond, 0, 'f', 3).arg(shown.spellBurstCasts));
+    if (shown.multistrikeAttacks > 1) row(tr("Attacks per Multistrike"), QString::number(shown.multistrikeAttacks, 'f', 2));
     // Energy: character level and gear Energy, spent on unlocking support skill slots.
     const double energy = state_.config.var("energy").value_or(0.0);
     const double spent = state_.config.var("energy spent").value_or(0.0);
     const double remaining = state_.config.var("remaining energy").value_or(energy - spent);
-    QString energyText = QString("%1 left (%2 of %3 on support slots)").arg(remaining).arg(spent).arg(energy);
+    QString energyText = tr("%1 left (%2 of %3 on support slots)").arg(remaining).arg(spent).arg(energy);
     if (remaining < 0) energyText = checkcolour::span(energyText);   // amber: a check, not an error (owner, 2026-12-04)
-    row("Energy", energyText);
+    row(tr("Energy"), energyText);
     skillsEditor_->setEnergy(energy, spent);
     if (remaining < 0)
-        dpsRows_->addNote(QString("<span style='color:%1'>The support skill slots in use need more Energy than the character has. "
+        dpsRows_->addNote(tr("<span style='color:%1'>The support skill slots in use need more Energy than the character has. "
                                   "Set the character level (Talents tab) and each item's Energy (Gear tab).</span>").arg(checkcolour::name()));
 
     // The hero trait's own figures (a tester's request; owner, 2026-12-23), as the Sheet's Hero Trait Effects lists them.
     // The Three Saints' levels come before them the same way (a tester's request, 2026-12-23).
     for (const auto* stats : {&shown.gearStats, &shown.traitStats}) {
         if (stats->empty()) continue;
-        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, html(stats->front().group)));
-        for (const SheetStat& s : *stats) row(html(s.name), html(s.value));
+        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>%2</span>").arg(muted, engineWord(stats->front().group).toHtmlEscaped()));
+        for (const SheetStat& s : *stats) row(traitwords::name(s.name).toHtmlEscaped(), traitwords::value(s.value).toHtmlEscaped());
     }
     if (shown.components.size() > 1) {
-        dpsRows_->addNote(QString("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));
+        dpsRows_->addNote(tr("<span style='color:%1; font-weight:bold'>Parts</span>").arg(muted));
         for (const ComponentDps& c : shown.components)
-            row(html(c.name) + (c.included ? "" : " (excluded)"), shortNumber(c.dps));
+            row(lang::skill(wording::name(QString::fromStdString(c.name))).toHtmlEscaped() + (c.included ? "" : tr(" (excluded)")), shortNumber(c.dps));
     }
-    dpsRows_->addNote(QString("<span style='color:%1'>Stats and their sources are on the <i>Sheet</i> tab; the full calculation "
+    dpsRows_->addNote(tr("<span style='color:%1'>Stats and their sources are on the <i>Sheet</i> tab; the full calculation "
                               "is on <i>Calcs</i>.</span>").arg(muted));
     dpsRows_->end();
 }
@@ -2380,6 +2584,7 @@ void MainWindow::clearDetails() {
     calcs_->clear();
     sheetStale_ = calcsStale_ = false;
     dummy_->setResults({});
+    netherrealm_->setBuild(build_);
 }
 
 // Fills the open results tab when a calculation (or another skill picked) came since it was last filled.
@@ -2388,7 +2593,6 @@ void MainWindow::showOpenResults() {
     if (!open) return;   // the window is closing
     if (sheetStale_ && open->isAncestorOf(sheet_)) showSheet();
     if (calcsStale_ && open->isAncestorOf(calcs_)) showCalcs();
-    if (linesStale_ && open->isAncestorOf(lines_)) showLines();
 }
 
 void MainWindow::showCalcs() {
@@ -2406,6 +2610,8 @@ void MainWindow::showCalcs() {
             QString text = QString::fromStdString(line);
             for (QRegularExpressionMatch e; (e = kExponent.match(text)).hasMatch();)
                 text.replace(e.capturedStart(), e.capturedLength(), shortNumber(e.captured().toDouble()));
+            for (const ComponentDps& c : r.components)   // "combo starter 1: ...": the part by its name
+                if (const QString part = QString::fromStdString(c.name); text.startsWith(part + ":")) text.replace(0, part.size(), wording::name(part));
             const QRegularExpressionMatch m = kFactor.match(text);
             node.kids.push_back(m.hasMatch() ? TreeNode{m.captured(1), m.captured(2), {}} : TreeNode{text, {}, {}});
         }
@@ -2433,32 +2639,39 @@ void MainWindow::showSheet() {
             value = shortNumber(total ? r.dps - (r.burst ? r.burst->dps : 0.0) - (r.seethingSpirit ? r.seethingSpirit->dps : 0.0) : value.toDouble());
             total = false;
         }
-        groups.back().kids.push_back({name, value, nestSources(s.sources)});
+        groups.back().kids.push_back({name, value, nestSources(data_, s.sources)});
     }
     fillTree(sheet_, groups, {});
     filterTree(sheet_);
 }
 
-void MainWindow::showLines() {
-    linesStale_ = false;
-    const int filter = lineFilter_->currentIndex();   // Unsupported, All, Used, No DPS effect
-    const QString search = lineSearch_->text().trimmed();
-    lines_->setRowCount(0);
+// The affixes the calculation left out, each with its source and the reason, opened from Main's note (owner, 2026-12-25:
+// in place of the Affixes tab, which was empty for nearly every build).
+void MainWindow::showUnsupported() {
+    auto* dialog = new QDialog(this);
+    dialog->setObjectName("unsupportedAffixes");
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Unsupported affixes"));
+    auto* layout = new QVBoxLayout(dialog);
+    auto* table = new QTableWidget(0, 3);
+    table->setHorizontalHeaderLabels({tr("Affix"), tr("Source"), tr("Reason")});
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table->verticalHeader()->hide();
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setWordWrap(true);
     for (const LineReport& l : state_.lines) {
-        const QString status = !l.ok ? "Unsupported" : l.inert ? "No DPS effect" : "Used";
-        if (filter != 1 && status != lineFilter_->currentText()) continue;
-        if (!search.isEmpty() && !QString::fromStdString(l.line).contains(search, Qt::CaseInsensitive) &&
-            !QString::fromStdString(l.source).contains(search, Qt::CaseInsensitive) &&
-            !QString::fromStdString(l.error).contains(search, Qt::CaseInsensitive))
-            continue;
-        const int row = lines_->rowCount();
-        lines_->insertRow(row);
-        auto* statusItem = new QTableWidgetItem(status);
-        if (!l.ok) statusItem->setForeground(theme::current().error);
-        lines_->setItem(row, 0, statusItem);
-        lines_->setItem(row, 1, new QTableWidgetItem(QString::fromStdString(l.source)));
-        lines_->setItem(row, 2, new QTableWidgetItem(QString::fromStdString(l.line)));
-        lines_->setItem(row, 3, new QTableWidgetItem(QString::fromStdString(l.error)));
+        if (l.ok) continue;
+        const int row = table->rowCount();
+        table->insertRow(row);
+        table->setItem(row, 0, new QTableWidgetItem(QString::fromStdString(l.line)));
+        table->setItem(row, 1, new QTableWidgetItem(wording::source(data_, QString::fromStdString(l.source))));
+        table->setItem(row, 2, new QTableWidgetItem(wording::capital(QString::fromStdString(l.error))));
     }
-    lines_->resizeRowsToContents();
+    layout->addWidget(table);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog->resize(820, 360);
+    dialog->open();
+    table->resizeRowsToContents();   // once the columns have their widths
 }

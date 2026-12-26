@@ -7,6 +7,8 @@
 #include "FollowerEditor.h"
 #include "GameImages.h"
 #include "HeroEditor.h"
+#include "KeywordNames.h"
+#include "Keywords.h"
 #include "PactEditor.h"
 #include "SkillBoard.h"
 
@@ -109,7 +111,10 @@ struct Area {
 constexpr Area kAreas[] = {{"gear", selftestGear},       {"mods", selftestMods},     {"moremods", selftestMoreMods},
                            {"undo", selftestUndo},       {"skills", selftestSkills}, {"hero", selftestHero},
                            {"talents", selftestTalents}, {"slates", selftestSlates}, {"pacts", selftestPacts},
-                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds}};
+                           {"import", selftestImport},   {"prices", selftestPrices}, {"builds", selftestBuilds},
+                           {"upgrades", selftestUpgrades},
+                           {"moreupgrades", selftestMoreUpgrades},
+                           {"keywords", selftestKeywords}};
 
 // The areas named after the data folder; after "--but", every area but those; none named, all of them. A name that is no
 // area is refused: it would check nothing.
@@ -189,6 +194,8 @@ int main(int argc, char* argv[]) {
     HeroEditor::setBaseStatTable(data.crafting["memory_base_stats"]);
     Selftest self{dataDir, json, dataDir / ".." / "tests" / "gamelog" / "price_checks.log", std::move(data),
                tob::GameData::load(dataDir.string()), iconDir};
+    const QString folder = QString::fromStdString(dataDir.string());
+    keywords::load(folder, gameNames(self.game, self.data, folder));
     self.yougaDps = tob::calculateMainSkillDps(tob::loadBuild(self.game, readJson(dataDir / "builds" / "youga_ultimate_one.json"))).dps;
 
     for (const Area& a : areas) {

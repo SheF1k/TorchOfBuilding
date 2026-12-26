@@ -62,6 +62,7 @@ inline PerStat perVar(std::string var, bool multiplies = false) {
 
 // Passes over the whole calculation (SkillDps.cpp unless named), shared with the family files.
 SkillDpsResult calculateFiring(const BuildState& build);
+void chargeStartRates(SkillDpsResult& r, const BuildState& build);   // mechanics/DefenceStates.cpp
 void scaleDps(SkillDpsResult& r, double share);
 // A weighted mix of passes: rates by `share`, DPS figures by share x factor (a damage multiplier the pass leaves out).
 struct MixPart {
@@ -83,6 +84,8 @@ struct LifeLoad {
     bool regains = true;                                      // Regain comes (your hits, or Split Form's passive Regain)
     double spiritDelay = 0.0;                                 // the Spirit's casts begin this long into the part (s)
     double restoreShare = 0.0, restoreEvery = 0.0;            // % of the missing Life restored, every interval (s)
+    const Defences* rates = nullptr;                          // its `losses` and `restores` of Life as well, each at its `every`
+    double lowBelow = 35.0, lowWindow = 0.0;                  // Low Life is under this %; LifeSwing::enteredShare's seconds
 };
 struct LifeSwing {
     double missingPercent = 0.0;       // average Missing Life, % of Max Life (sealed Life counts as missing)
@@ -91,6 +94,7 @@ struct LifeSwing {
     double selfDamagePerSecond = 0.0;  // Life taken by self-damage a second
     double lowShare = 0.0;             // share of the time at Low Life (under 35% of Max Life)
     double fullShare = 0.0;            // share of the time at Full Life (95% of Max Life or more)
+    double enteredShare = 0.0;         // share of the time within LifeLoad::lowWindow of falling into Low Life
 };
 LifeSwing lifeSwing(const Defences& d, const LifeLoad& load);
 // The Berserk cycle's two parts, one after the other, as one swing: {build-up, Berserk}.

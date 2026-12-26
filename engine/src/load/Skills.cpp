@@ -3,10 +3,15 @@
 // Steps of LoadContext::run (Build.cpp), in its order; LoadContext.h holds what they share.
 
 #include "LoadContext.h"
+#include "SkillUse.h"
+#include "Restoration.h"
+#include "FullDps.h"
 
 #include "tob/Constants.h"
 #include "tob/SkillDps.h"
 #include "tob/Upgrades.h"
+
+#include <format>
 
 namespace tob::load {
 
@@ -23,6 +28,40 @@ std::string mediumOf(const nlohmann::json& supports) {
     return {};
 }
 
+// Whether you use a slotted skill yourself (SkillUse.h).
+bool slotUsed(const nlohmann::json& slot) {
+    const std::string medium = mediumOf(arr(slot, "supports"));
+    return mediumUses(medium) || (slot.value("hand_cast", true) && !mediumTriggers(medium));
+}
+
+// What casts a Restoration Skill (owner, 2026-12-25: a trigger casts it on its own condition, not at Low Life): its Activation
+// Medium ("when HP is lower than (20-95)%", its second value; Rejuvenation's 50%) or Preparation, else you, once Life is under
+// `byHand` %. Lock On and Resonance Activation act on your own casts.
+RestorationTrigger restoresOn(const nlohmann::json& supports, double byHand) {
+    using On = RestorationTrigger::On;
+    for (const auto& sup : supports) {
+        if (!sup.is_object()) continue;
+        const std::string name = sup.value("name", "");
+        if (name == "Preparation") return {On::Ready, 100.0, name};
+        if (!name.starts_with("Activation Medium: ") || name.ends_with(": Lock On") || name.ends_with(": Resonance Activation")) continue;
+        if (name.ends_with(": Rejuvenation")) return {On::Life, 50.0, name};
+        if (name.ends_with(": Severe Injury")) return {On::Severe, 100.0, name};
+        const bool life = name.ends_with(": Life");
+        if (!life && !name.ends_with(": Energy Shield")) return {On::Ready, 100.0, name};
+        const nlohmann::json& values = arr(sup, "values");
+        return {life ? On::Life : On::Shield, values.size() > 1 && values.back().is_number() ? values.back().get<double>() : 50.0, name};
+    }
+    return {On::Life, byHand, {}};
+}
+
+// Bull's Rage: "This skill costs Life instead of Mana".
+bool costsLifeInstead(const nlohmann::json& card) {
+    for (const auto& block : arr(card, "description"))
+        for (const auto& l : block)
+            if (l.is_string() && normalizeText(l.get<std::string>()) == "this skill costs life instead of mana") return true;
+    return false;
+}
+
 // Terrain of Malice: "The supported Curse Skill becomes an instant-cast skill" (owner, 2026-11-25: no cast time).
 bool instantCast(const nlohmann::json& supports) {
     return std::ranges::any_of(supports, [](const nlohmann::json& s) { return s.is_object() && s.value("name", "") == "Terrain of Malice"; });
@@ -30,8 +69,20 @@ bool instantCast(const nlohmann::json& supports) {
 
 // A line's shape, its numbers left out ("+10% additional cold damage taken" -> "+#% additional cold damage taken").
 std::string lineShape(const std::string& line) {
-    static const std::regex kNumber(R"(\d+(?:\.\d+)?)");
-    return std::regex_replace(normalizeText(line), kNumber, "#");
+    const std::string text = normalizeText(line);
+    const auto digit = [&](std::size_t i) { return i < text.size() && text[i] >= '0' && text[i] <= '9'; };
+    std::string shape;
+    for (std::size_t i = 0; i < text.size();) {
+        if (!digit(i)) {
+            shape += text[i++];
+            continue;
+        }
+        while (digit(i)) ++i;
+        if (i < text.size() && text[i] == '.' && digit(i + 1))
+            for (++i; digit(i);) ++i;
+        shape += '#';
+    }
+    return shape;
 }
 
 // Debuffs a card inflicts on hit (Blizzard, owner 2026-12-02: "The skill inflicts debuff on hit: +10% additional Cold
@@ -43,20 +94,20 @@ std::set<std::string> inflictedDebuffs(BuildState& b, const nlohmann::json& card
                                        const std::string& name, const std::string& source) {
     std::set<std::string> read;
     if (!card.contains("description") || !card["description"].is_array() || card["description"].empty()) return read;
-    static const std::regex kInflicts(R"(the skill inflicts debuff on hit: (.+?) for [\d.]+ ?s\.?$)");
-    static const std::regex kTaken(R"(^([+-]?[\d.]+% additional (?:[a-z]+ )?damage) taken$)");
+    static const Re kInflicts(R"(the skill inflicts debuff on hit: (.+?) for [\d.]+ ?s\.?$)");
+    static const Re kTaken(R"(^([+-]?[\d.]+% additional (?:[a-z]+ )?damage) taken$)");
     const bool empower = std::ranges::any_of(b.mods.mods(), [&](const Mod& m) {
         return m.stat == "DebuffsTakeEmpowerEffect" && m.skillScope == name;
     });
     for (const auto& summary : card["description"][0]) {
         std::smatch m;
         const std::string text = summary.is_string() ? normalizeText(summary.get<std::string>()) : "";
-        if (!std::regex_search(text, m, kInflicts)) continue;
+        if (!rxSearch(text, m, kInflicts)) continue;
         const std::string shape = lineShape(m[1].str());
         for (const auto& l : lines) {
             const std::string line = l.is_string() ? normalizeText(l.get<std::string>()) : "";
             std::smatch tm;
-            if (lineShape(line) != shape || !std::regex_match(line, tm, kTaken)) continue;
+            if (lineShape(line) != shape || !rxMatch(line, tm, kTaken)) continue;
             addLine(b, "Enemies take " + tm[1].str(), source,
                     {.scope = name, .effectStat = empower ? "EmpowerEffect" : "", .effectScope = empower ? name : ""});
             read.insert(shape);
@@ -83,16 +134,16 @@ int skillLevel(const BuildState& b, TagMask tags, int base = kBaseSkillLevel) {
 // "Cooldown cannot be reduced below 0.2s" (Supreme Descent) / "Cooldown cannot be increased above 24s" (Selves of All
 // Realms), anywhere on the card: the cooldown after Cooldown Recovery Speed stays within them (owner, 2026-11-03).
 std::pair<double, double> cooldownLimits(const nlohmann::json& card) {
-    static const std::regex kFloor(R"(cooldown cannot be reduced below (\d+(?:\.\d+)?) ?s)");
-    static const std::regex kCeiling(R"(cooldown cannot be increased above (\d+(?:\.\d+)?) ?s)");
+    static const Re kFloor(R"(cooldown cannot be reduced below (\d+(?:\.\d+)?) ?s)");
+    static const Re kCeiling(R"(cooldown cannot be increased above (\d+(?:\.\d+)?) ?s)");
     double floor = 0.0, ceiling = 0.0;
     auto scan = [&](const nlohmann::json& lines) {
         for (const auto& l : lines) {
             if (!l.is_string()) continue;
             const std::string text = normalizeText(l.get<std::string>());
             std::smatch m;
-            if (std::regex_search(text, m, kFloor)) floor = std::stod(m[1].str());
-            if (std::regex_search(text, m, kCeiling)) ceiling = std::stod(m[1].str());
+            if (rxSearch(text, m, kFloor)) floor = std::stod(m[1].str());
+            if (rxSearch(text, m, kCeiling)) ceiling = std::stod(m[1].str());
         }
     };
     for (const auto& block : arr(card, "description"))
@@ -131,8 +182,8 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     if (stats.contains("Cast Speed")) s.baseCastSpeed = std::stod(stats["Cast Speed"].get<std::string>());
     if (stats.contains("Main Stat")) {
         std::string ms = stats["Main Stat"].get<std::string>();
-        static const std::regex kWord(R"([A-Za-z]+)");
-        for (auto it = std::sregex_iterator(ms.begin(), ms.end(), kWord); it != std::sregex_iterator(); ++it)
+        static const Re kWord(R"([A-Za-z]+)");
+        for (auto it = std::sregex_iterator(ms.begin(), ms.end(), kWord.regex()); it != std::sregex_iterator(); ++it)
             s.mainStats.push_back(it->str());
     }
 
@@ -148,8 +199,8 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     std::string text;
     for (const auto& l : levelText(card, row)) text += normalizeText(l.get<std::string>()) + "\n";
     std::smatch m;
-    auto search = [&](std::smatch& at, const std::regex& pattern) {
-        if (!std::regex_search(text, at, pattern)) return false;
+    auto search = [&](std::smatch& at, const Re& pattern) {
+        if (!rxSearch(text, at, pattern)) return false;
         auto from = static_cast<std::size_t>(at.position(0));
         while (from < text.size() && text[from] == '\n') ++from;   // a pattern may start with the line break before its line
         from = from == 0 ? 0 : text.rfind('\n', from - 1) + 1;     // npos + 1: the first line
@@ -158,7 +209,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         return true;
     };
     // Some cards glue the tag to the type ("Deals 560-839 SpellCold Damage.": Frost Core, Fire Burst, Sparkle, ...).
-    static const std::regex kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");
+    static const Re kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");
     std::vector<std::string> partLines;   // each spell part's line
     {
         std::string part;
@@ -166,7 +217,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             const std::string line = normalizeText(l.get<std::string>());
             std::smatch pm;
             if (!line.empty() && line.back() == ':') part = line.substr(0, line.size() - 1);
-            else if (std::regex_search(line, pm, kDeals)) {
+            else if (rxSearch(line, pm, kDeals)) {
                 s.spellParts.push_back({part.empty() ? "hit" : part, std::stod(pm[1].str()), std::stod(pm[2].str())});
                 partLines.push_back(line);
             }
@@ -174,7 +225,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     }
     // Damage over time skills: "Deals 932 Persistent Fire Damage every second", "Deals 981 Spell Erosion Damage every
     // second", "... every second for 2s".
-    static const std::regex kDot(R"(deals (\d+(?:\.\d+)?) (?:persistent |spell |attack )*(\w+) damage (?:every|per) second)");
+    static const Re kDot(R"(deals (\d+(?:\.\d+)?) (?:persistent |spell |attack )*(\w+) damage (?:every|per) second)");
     if (search(m, kDot)) {
         s.dotPerSecond = std::stod(m[1].str());
         if (auto mask = damageTypeMaskFromString(m[2].str())) {
@@ -182,7 +233,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
                 if (*mask == bit(t)) s.damageType = t;
         }
     }
-    static const std::regex kSwampMoves(R"(shadow shot moves the existing swamp terra)");
+    static const Re kSwampMoves(R"(shadow shot moves the existing swamp terra)");
     s.swampMoves = search(m, kSwampMoves);
     if (search(m, kDeals)) {
         s.baseMin = std::stod(m[1].str());
@@ -194,15 +245,15 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     }
     // Attack hit components: a "Name:" line names the component whose "Deals X% Weapon Attack Damage" follows; some
     // cards leave out "Deals" (Berserking Blade's "Sweep Slash:" / "Steep Strike:" then "421% Weapon Attack Damage").
-    static const std::regex kWeaponPct(R"((?:^|deals )(\d+(?:\.\d+)?)% weapon attack damage)");
+    static const Re kWeaponPct(R"((?:^|deals )(\d+(?:\.\d+)?)% weapon attack damage)");
     // Combo stages (owner): "Deals 6 hit(s) of damage in total"; the Finisher deals one more hit per Combo Point
     // consumed, up to a cap (Crescent Slash), or one more Clone per point with its own falloff (Spectral Slash).
-    static const std::regex kHits(R"(deals (\d+) hit(?:\(s\)|s)? of damage in total)");
-    static const std::regex kPerPoint(R"(deals an additional hit of damage for every combo point consumed, up to (\d+))");
+    static const Re kHits(R"(deals (\d+) hit(?:\(s\)|s)? of damage in total)");
+    static const Re kPerPoint(R"(deals an additional hit of damage for every combo point consumed, up to (\d+))");
     // Spectral Slash (owner's test): the Finisher always makes 1 Clone, and 2 points made 2 more; each Clone hit
     // showed 30% of the Finisher's own hit. "Up to 4 Clone(s)" caps the Clones from points, not the base one.
-    static const std::regex kPerPointClone(R"(generates 1 additional clone for every combo point consumed, up to (\d+))");
-    static const std::regex kCloneFalloff(R"(falloff coefficient of the clones' shotgun effect is (\d+(?:\.\d+)?)%)");
+    static const Re kPerPointClone(R"(generates 1 additional clone for every combo point consumed, up to (\d+))");
+    static const Re kCloneFalloff(R"(falloff coefficient of the clones' shotgun effect is (\d+(?:\.\d+)?)%)");
     std::string component;
     for (const auto& l : levelText(card, row)) {
         const std::string line = normalizeText(l.get<std::string>());
@@ -211,38 +262,38 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             component = line.substr(0, line.size() - 1);
             continue;
         }
-        if (std::regex_search(line, pm, kWeaponPct))
+        if (rxSearch(line, pm, kWeaponPct))
             s.attackComponents.push_back({component.empty() ? "hit" : component, std::stod(pm[1].str())});
         else if (s.attackComponents.empty()) continue;
         else if (line.starts_with("fires ") && line.find("in its base state") != std::string::npos)
             s.projectiles.component = s.attackComponents.back().name;
-        else if (std::regex_search(line, pm, kHits)) s.attackComponents.back().hits = std::stod(pm[1].str());
-        else if (std::regex_search(line, pm, kPerPoint)) s.attackComponents.back().hitsPerPointCap = std::stoi(pm[1].str());
+        else if (rxSearch(line, pm, kHits)) s.attackComponents.back().hits = std::stod(pm[1].str());
+        else if (rxSearch(line, pm, kPerPoint)) s.attackComponents.back().hitsPerPointCap = std::stoi(pm[1].str());
         else if (line.starts_with("on hit, inflicts mark")) s.attackComponents.back().inflictsMark = true;
-        else if (std::regex_search(line, pm, kPerPointClone)) {
+        else if (rxSearch(line, pm, kPerPointClone)) {
             s.attackComponents.back().hitsPerPointCap = std::stoi(pm[1].str());
             s.attackComponents.back().baseExtraHits = 1;
         }
-        else if (std::regex_search(line, pm, kCloneFalloff)) s.attackComponents.back().extraHitFalloffPct = std::stod(pm[1].str());
+        else if (rxSearch(line, pm, kCloneFalloff)) s.attackComponents.back().extraHitFalloffPct = std::stod(pm[1].str());
         else continue;
         ++read[line];
     }
     // Hound's Fangs (its description): "When Bite Charge reaches 10 stacks or higher, casting this skill consumes 10 stacks
     // to fire a Massive Fang".
-    static const std::regex kBite(R"(when bite charge reaches (\d+) stacks or higher, casting this skill consumes (\d+) stacks to fire a massive fang)");
+    static const Re kBite(R"(when bite charge reaches (\d+) stacks or higher, casting this skill consumes (\d+) stacks to fire a massive fang)");
     for (const auto& block : arr(card, "description"))
         for (const auto& l : block)
             if (l.is_string()) {
                 const std::string line = normalizeText(l.get<std::string>());
-                if (std::smatch bm; std::regex_search(line, bm, kBite)) s.biteThreshold = std::stod(bm[2].str());
+                if (std::smatch bm; rxSearch(line, bm, kBite)) s.biteThreshold = std::stod(bm[2].str());
             }
     // Flame Slash (its description): "When it launches a Steep Strike, it generates 3 flames".
-    static const std::regex kSteepFlames(R"(when it launches a steep strike, it generates (\d+) flames)");
+    static const Re kSteepFlames(R"(when it launches a steep strike, it generates (\d+) flames)");
     for (const auto& block : arr(card, "description"))
         for (const auto& l : block)
             if (l.is_string()) {
                 const std::string line = normalizeText(l.get<std::string>());
-                if (std::smatch fm; std::regex_search(line, fm, kSteepFlames)) s.steepFlames = std::stod(fm[1].str());
+                if (std::smatch fm; rxSearch(line, fm, kSteepFlames)) s.steepFlames = std::stod(fm[1].str());
             }
     // Double Thrusts (its description: "thrusts forward twice"): each thrust is a hit.
     for (const auto& block : arr(card, "description"))
@@ -250,7 +301,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             if (l.is_string() && normalizeText(l.get<std::string>()).find("thrusts forward twice") != std::string::npos)
                 for (auto& c : s.attackComponents)
                     if (c.name == "thrust") c.hits = 2.0;
-    static const std::regex kExtra(R"(generates 1 additional .*? for every \+(\d+) projectile quantity, up to \+(\d+))");
+    static const Re kExtra(R"(generates 1 additional .*? for every \+(\d+) projectile quantity, up to \+(\d+))");
     if (search(m, kExtra)) {
         s.projectiles.extraPer = std::stod(m[1].str());
         s.projectiles.extraCap = std::stoi(m[2].str());
@@ -259,14 +310,14 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     // "Gain 1 stack of Terra Charge per 0.5s"; eruptions "Rains down a wave of Comets every 0.8s. This interval is
     // affected by Cast Speed" with "Each wave rains down 3 Comet(s)". Haunting Abomination's interval also takes
     // additional Cast Speed ("Bonuses and additional bonuses for Cast Speed are also applied to the Interval").
-    static const std::regex kTerraLasts(R"((?:^|\n)(?:[\w ]*? )?(?:terra|thornfield) lasts (?:for )?(\d+(?:\.\d+)?) ?s)");
-    static const std::regex kTerraMax(R"(the maximum stacks? of terra charge (?:are|is) (\d+))");
-    static const std::regex kTerraRestore(R"(gain 1 stack of terra charge (?:per|every) (\d+(?:\.\d+)?) ?s)");
-    static const std::regex kEruption(
+    static const Re kTerraLasts(R"((?:^|\n)(?:[\w ]*? )?(?:terra|thornfield) lasts (?:for )?(\d+(?:\.\d+)?) ?s)");
+    static const Re kTerraMax(R"(the maximum stacks? of terra charge (?:are|is) (\d+))");
+    static const Re kTerraRestore(R"(gain 1 stack of terra charge (?:per|every) (\d+(?:\.\d+)?) ?s)");
+    static const Re kEruption(
         R"((?:rains down a wave of \w+ every|erupts every|currents generation interval:) (\d+(?:\.\d+)?) ?s\.? (?:this interval is affected by cast speed|\(affected by cast speed\)))");
-    static const std::regex kEruptionMore(
+    static const Re kEruptionMore(
         R"(every (\d+(?:\.\d+)?) ?s\. bonuses and additional bonuses for cast speed are also applied to the interval)");
-    static const std::regex kEruptionHits(R"(each (?:wave rains down|eruption fires) (\d+) \w+)");
+    static const Re kEruptionHits(R"(each (?:wave rains down|eruption fires) (\d+) \w+)");
     if (search(m, kTerraLasts)) s.terra.duration = std::stod(m[1].str());
     if (search(m, kTerraMax)) s.terra.chargeMax = std::stod(m[1].str());
     if (search(m, kTerraRestore)) s.terra.chargeRestore = std::stod(m[1].str());
@@ -276,14 +327,14 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         s.terra.eruptionMoreCastSpeed = true;
     }
     if (search(m, kEruptionHits)) s.terra.eruptionHits = std::stod(m[1].str());
-    static const std::regex kWaveToHit(R"((\d+(?:\.\d+)?)% of the damage increase per barrage wave of this skill is also applied to \w+'s hit damage)");
+    static const Re kWaveToHit(R"((\d+(?:\.\d+)?)% of the damage increase per barrage wave of this skill is also applied to \w+'s hit damage)");
     if (search(m, kWaveToHit)) s.terra.barrageWaveToHit = std::stod(m[1].str()) / 100.0;
     // Sentries: "Deals damage once every 1s" / "deals damage 1 time every 1s", "Base Sentry Cast Frequency is 100% of
     // average Weapon Attack Speed", "Skill's max base Sentry quantity is 1".
     if (s.tags & bit(SkillTag::Sentry)) {
-        static const std::regex kSentryInterval(R"(deals damage (?:once|1 time) every (\d+(?:\.\d+)?) ?s)");
-        static const std::regex kSentryWeapon(R"(base sentry cast frequency is (?:equal to )?100% of average weapon attack speed)");
-        static const std::regex kSentryQuantity(R"(max base sentry quantity is (\d+))");
+        static const Re kSentryInterval(R"(deals damage (?:once|1 time) every (\d+(?:\.\d+)?) ?s)");
+        static const Re kSentryWeapon(R"(base sentry cast frequency is (?:equal to )?100% of average weapon attack speed)");
+        static const Re kSentryQuantity(R"(max base sentry quantity is (\d+))");
         if (search(m, kSentryInterval)) s.sentry.interval = std::stod(m[1].str());
         s.sentry.weaponSpeed = search(m, kSentryWeapon);
         if (search(m, kSentryQuantity)) s.sentry.baseQuantity = std::stod(m[1].str());
@@ -291,33 +342,33 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     // Whirlwind Blade's level text: "It deals damage once every 0.25s", "Projectiles will be automatically recovered after
     // 5 s" (owner's clip, 2026-12-08: the blade stops on the dummy and hits until recalled). Not Sentries' interval.
     if (!(s.tags & bit(SkillTag::Sentry))) {
-        static const std::regex kStay(R"(it deals damage once every (\d+(?:\.\d+)?) ?s)");
-        static const std::regex kRecall(R"(projectiles will be automatically (?:recalled|recovered) after (\d+(?:\.\d+)?) ?s)");
+        static const Re kStay(R"(it deals damage once every (\d+(?:\.\d+)?) ?s)");
+        static const Re kRecall(R"(projectiles will be automatically (?:recalled|recovered) after (\d+(?:\.\d+)?) ?s)");
         std::smatch r;
         if (search(m, kStay) && search(r, kRecall)) {
             s.projectiles.stayInterval = std::stod(m[1].str());
             s.projectiles.stayDuration = std::stod(r[1].str());
         }
     }
-    if (static const std::regex kJumpsRepeat(R"(can jump at the same enemy repetitively)"); search(m, kJumpsRepeat))
+    if (static const Re kJumpsRepeat(R"(can jump at the same enemy repetitively)"); search(m, kJumpsRepeat))
         s.projectiles.jumpsRepeat = true;
     // Ghost Blade Einherjar: "Upon reaching the max Multistrike Count, this attack causes an explosion": its Explosion
     // part comes on each attack at the max count (owner, 2026-10-30: the max count is wherever the chain ends, so the
     // last attack, and with an initial count every attack that starts there).
     // (The card's summary, not its level rows.)
     if (card.contains("description") && !card["description"].empty() && card["description"][0].is_array()) {
-        static const std::regex kChainEnd(R"(upon reaching the max multistrike count, this attack causes an? (\w+))");
+        static const Re kChainEnd(R"(upon reaching the max multistrike count, this attack causes an? (\w+))");
         for (const auto& l : card["description"][0]) {
             const std::string summary = normalizeText(l.get<std::string>());
-            if (std::regex_search(summary, m, kChainEnd)) s.chainEndComponent = m[1].str();
+            if (rxSearch(summary, m, kChainEnd)) s.chainEndComponent = m[1].str();
         }
     }
     // Forking Thunder (owner, 2026-10-30): "Electric spear forks up to 2 time(s)", "Forks into 2 projectile(s) by
     // default", "Bonuses to Projectile Quantity apply to the number of Secondary Projectiles for each fork, up to +6".
     {
-        static const std::regex kForks(R"(forks up to (\d+) times?)");
-        static const std::regex kForkInto(R"(forks into (\d+) projectiles?(?:\(s\))? by default)");
-        static const std::regex kForkCap(R"(secondary projectiles for each fork, up to \+(\d+))");
+        static const Re kForks(R"(forks up to (\d+) times?)");
+        static const Re kForkInto(R"(forks into (\d+) projectiles?(?:\(s\))? by default)");
+        static const Re kForkCap(R"(secondary projectiles for each fork, up to \+(\d+))");
         if (search(m, kForkInto)) {
             s.projectiles.forkProjectiles = std::stod(m[1].str());
             if (search(m, kForks)) s.projectiles.forks = std::stoi(m[1].str());
@@ -325,15 +376,15 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         }
     }
     // Moon's Dawn (owner, 2026-12-07): "Forks into 1-7 Projectile(s) on hit", the Secondary Moonblades of its second part.
-    static const std::regex kForkRoll(R"(forks into (\d+)-(\d+) projectiles?(?:\(s\))? on hit)");
+    static const Re kForkRoll(R"(forks into (\d+)-(\d+) projectiles?(?:\(s\))? on hit)");
     if (search(m, kForkRoll) && s.spellParts.size() >= 2) {
         s.projectiles.forkRollMin = std::stod(m[1].str());
         s.projectiles.forkRollMax = std::stod(m[2].str());
     }
     if (stats.contains("Cooldown")) {
-        static const std::regex kNumber(R"((\d+(?:\.\d+)?))");
+        static const Re kNumber(R"((\d+(?:\.\d+)?))");
         const std::string cd = stats["Cooldown"].get<std::string>();
-        if (std::smatch cm; std::regex_search(cd, cm, kNumber)) s.cardCooldown = std::stod(cm[1].str());
+        if (std::smatch cm; rxSearch(cd, cm, kNumber)) s.cardCooldown = std::stod(cm[1].str());
     }
     std::tie(s.cooldownFloor, s.cooldownCeiling) = cooldownLimits(card);
     // Flame Jet (owner): each eruption fires 2 Fire Bombs and both hit the dummy; ASSUMED the eruption's own hit lands
@@ -344,7 +395,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             if (p.name == name) return &p;
         return nullptr;
     };
-    static const std::regex kFireBombs(R"(erupts (\d+) fire bomb(?:\(s\)|s)? every (\d+(?:\.\d+)?) ?s\. this interval is affected by cast speed)");
+    static const Re kFireBombs(R"(erupts (\d+) fire bomb(?:\(s\)|s)? every (\d+(?:\.\d+)?) ?s\. this interval is affected by cast speed)");
     if (search(m, kFireBombs)) {
         s.terra.eruptionInterval = std::stod(m[2].str());
         if (const auto* bomb = part("fire bomb"))
@@ -356,7 +407,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         s.extraHits.push_back({"Ash explosion", ash->min, ash->max, 1.0, 0.0});
     if (const auto* strike = part("thunderstrike"); strike && s.spellParts.size() >= 2)
         s.extraHits.push_back({"Thunderstrike", strike->min, strike->max, 1.0, 3.0});
-    static const std::regex kGrasp(
+    static const Re kGrasp(
         R"(creates a nether grasp to hit enemies every (\d+(?:\.\d+)?) ?s, dealing (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) spell)");
     if (search(m, kGrasp)) {
         s.terra.eruptionInterval = std::stod(m[1].str());
@@ -368,9 +419,9 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     // True Flame Immolation (in-game tooltip, owner 2026-10-28): 233 per Focus or Tenacity Blessing stack consumed, and
     // "For every 1% Cooldown Recovery Speed, grants Focus Blessing and Tenacity Blessing with 2.5% Max Stacks after this
     // skill is cast", which makes the skill a source of both.
-    static const std::regex kPerBlessing(R"(for each stack of focus blessing or tenacity blessing consumed)");
+    static const Re kPerBlessing(R"(for each stack of focus blessing or tenacity blessing consumed)");
     if (search(m, kPerBlessing)) s.damagePerBlessingConsumed = true;
-    static const std::regex kRefill(
+    static const Re kRefill(
         R"(for every (\d+(?:\.\d+)?)% cooldown recovery speed, grants focus blessing and tenacity blessing with (\d+(?:\.\d+)?)% max stacks)");
     if (search(m, kRefill)) {
         s.blessingRefillPerRecovery = std::stod(m[2].str()) / std::stod(m[1].str());
@@ -383,12 +434,12 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             b.mods.add(source);
         }
     }
-    static const std::regex kFalloff(
+    static const Re kFalloff(
         R"((?:shotgun effect falloff coefficient|shotgun effect falloff coefficient of this skill) is (\d+(?:\.\d+)?)%)");
     // "In general, the Projectiles shot by this skill cannot hit the same enemy" (Corrosive Throw, Split Shot, Ice Lances):
     // the card's falloff is only for what grants a Shotgun Effect (issue #8, 2026-12-03: Corrosive Throw's 5 projectiles
     // all hit the dummy).
-    static const std::regex kNoSameEnemy(R"(projectiles (?:shot|fired) by this skill cannot hit the same enemy)");
+    static const Re kNoSameEnemy(R"(projectiles (?:shot|fired) by this skill cannot hit the same enemy)");
     if (search(m, kFalloff)) {
         s.projectiles.shotgunFalloffPct = std::stod(m[1].str());
         s.projectiles.hasShotgun = !search(m, kNoSameEnemy);
@@ -397,18 +448,18 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     // count their own projectiles are left alone: Homing Frost Bolt (bolts per 2 Quantity), Ring of Blades (blades
     // per round), Icebound Beam (Icy Blades at max), Inexhaustible Barrage (per wave), Forking Thunder and Moon's
     // Dawn (forks).
-    static const std::regex kBaseProjectiles(R"(fires (\d+) projectile(?:s|\(s\))? (?:in its base state|in a row))");
+    static const Re kBaseProjectiles(R"(fires (\d+) projectile(?:s|\(s\))? (?:in its base state|in a row))");
     if (search(m, kBaseProjectiles)) s.projectiles.base = std::stod(m[1].str());
     if (card.contains("description") && !card["description"].empty() && card["description"][0].is_array())
         for (const auto& l : card["description"][0])
             if (l.is_string() && normalizeText(l.get<std::string>()).find("that auto-aim random enemies") != std::string::npos)
                 s.projectiles.autoAim = true;
-    static const std::regex kCannotReturn(
+    static const Re kCannotReturn(
         R"((?:projectiles|projectiles fired by this skill|projectiles of this skill) cannot (?:penetrate, jump, (?:or )?)?return|)"
         R"(projectiles launched by this skill are not affected by penetrate, jump, or return effects|)"
         R"(the projectiles fired by this skill cannot return|projectiles from this skill cannot return)");
     s.projectiles.cannotReturn = search(m, kCannotReturn);
-    static const std::regex kCannotRecall(R"((?:projectiles|projectiles fired by this skill|projectiles of this skill) cannot [a-z, ]*\brecall\b)");
+    static const Re kCannotRecall(R"((?:projectiles|projectiles fired by this skill|projectiles of this skill) cannot [a-z, ]*\brecall\b)");
     s.projectiles.cannotRecall = search(m, kCannotRecall);
     // Hammer of Ash: "Ember Projectile: ... The skill fires 1 Projectile in its base state" (owner, 2026-12-05: the Embers
     // trace the dummy and the build's area makes them all land).
@@ -416,21 +467,21 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         s.projectiles.component = "ember projectile";
         s.projectiles.embersOnTarget = true;
     }
-    static const std::regex kExplosionOnDemolisher(R"(when the skill consumes demolisher charge, \w+ cause explosions? on hit)");
+    static const Re kExplosionOnDemolisher(R"(when the skill consumes demolisher charge, \w+ cause explosions? on hit)");
     // The card's summary says it (its level rows do not).
     s.explosionOnDemolisher = search(m, kExplosionOnDemolisher);
     for (const auto& group : arr(card, "description"))
         if (group.is_array())
             for (const auto& l : group)
-                if (l.is_string() && std::regex_search(normalizeText(l.get<std::string>()), kExplosionOnDemolisher))
+                if (l.is_string() && rxSearch(normalizeText(l.get<std::string>()), kExplosionOnDemolisher))
                     s.explosionOnDemolisher = true;
-    static const std::regex kBeamsHitSame(R"(the beams fired (?:and explosions caused )?by the skill can hit the same enemy)");
-    static const std::regex kBaseBeams(R"(fires (\d+) beams? in its base state)");
+    static const Re kBeamsHitSame(R"(the beams fired (?:and explosions caused )?by the skill can hit the same enemy)");
+    static const Re kBaseBeams(R"(fires (\d+) beams? in its base state)");
     if (search(m, kBeamsHitSame)) {
         s.projectiles.beamsHitSame = true;
         if (search(m, kBaseBeams)) s.projectiles.base = std::stod(m[1].str());
     }
-    static const std::regex kNoQuantity(
+    static const Re kNoQuantity(
         R"(not affected by projectile quantity bonuses|projectile quantity is not affected by bonuses|)"
         R"(projectile quantity of this skill is not affected|projectile quantity does not increase)");
     // Corrosion Focus: "Orb Quantity is not affected by Projectile Quantity" (its summary).
@@ -444,16 +495,16 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
     // Marked Rain of Arrows (owner, 2026-12-07): "The Explosive Arrows fired by the skill can hit the same enemy": that part
     // fires the card's projectiles ("Projectile Quantity of this skill +4" and the bonuses), all of them on the dummy at the
     // card's Shotgun falloff; "The Projectile is not affected by Projectile Quantity bonuses" is the Marked Arrow's.
-    static const std::regex kPartHitsSame(R"(the ([a-z ]+?)s fired by the skill can hit the same enemy)");
+    static const Re kPartHitsSame(R"(the ([a-z ]+?)s fired by the skill can hit the same enemy)");
     if (search(m, kPartHitsSame))
         for (const auto& c : s.attackComponents)
             if (c.name == m[1].str()) {
                 s.projectiles.component = c.name;
                 s.projectiles.componentQuantity = s.projectiles.hasShotgun = true;
             }
-    static const std::regex kCondense(R"(base condensation time: (\d+(?:\.\d+)?)s)");
+    static const Re kCondense(R"(base condensation time: (\d+(?:\.\d+)?)s)");
     if (search(m, kCondense)) s.projectiles.condensationTime = std::stod(m[1].str());
-    static const std::regex kEfficiency(R"(cast speed affects .*?condensation time at (\d+(?:\.\d+)?)% efficiency)");
+    static const Re kEfficiency(R"(cast speed affects .*?condensation time at (\d+(?:\.\d+)?)% efficiency)");
     if (search(m, kEfficiency)) s.projectiles.condensationCastSpeedEfficiency = std::stod(m[1].str()) / 100.0;
     readSpellParts(s, partLines, read);
 }
@@ -471,13 +522,13 @@ void markReadLines(BuildState& b, std::size_t first, ReadLines read) {
 // non-Physical Damage-50% Sealed Mana Compensation for the supported skill": Unyielding, Plague Source, the Wards), and
 // older saves hold that text beside the two lines themselves: it counts as the two lines, once.
 nlohmann::json canvasSavedLines(const nlohmann::json& sup) {
-    static const std::regex kJoined(R"(^(Origin of Spirit Magus .*[A-Za-z])(-[\d.]+% Sealed Mana Compensation for the supported skill)$)");
-    const nlohmann::json saved = arr(sup, "lines");
+    static const Re kJoined(R"(^(Origin of Spirit Magus .*[A-Za-z])(-[\d.]+% Sealed Mana Compensation for the supported skill)$)");
+    const nlohmann::json& saved = arr(sup, "lines");
     nlohmann::json out = nlohmann::json::array();
     for (const auto& l : saved) {
         std::smatch m;
         const std::string text = l.is_string() ? l.get<std::string>() : "";
-        if (!std::regex_match(text, m, kJoined)) {
+        if (!rxMatch(text, m, kJoined)) {
             out.push_back(l);
             continue;
         }
@@ -494,25 +545,25 @@ nlohmann::json canvasSavedLines(const nlohmann::json& sup) {
 // support already holds (by shape, numbers left out) are not added twice.
 void canvasFixedLines(BuildState& b, const nlohmann::json& card, const nlohmann::json& sup, const std::string& source,
                       const std::string& skill, int minions) {
-    const auto& description = card.value("description", nlohmann::json::array());
+    const auto& description = arr(card, "description");
     if (!description.is_array() || description.empty() || !description[0].is_array()) return;
-    static const std::regex kRange(R"(\(#–#\))");
-    auto shape = [](const std::string& line) { return std::regex_replace(lineShape(line), kRange, "#"); };
+    static const Re kRange(R"(\(#–#\))");
+    auto shape = [](const std::string& line) { return rxReplace(lineShape(line), kRange, "#"); };
     std::set<std::string> held;
     // A saved line may join several of the card's lines with a line break or a literal "\n" (Freezing Point).
-    static const std::regex kJoin(R"(\\n|\n)");
+    static const Re kJoin(R"(\\n|\n)");
     for (const auto& l : arr(sup, "lines")) {
         if (!l.is_string()) continue;
         const std::string text = l.get<std::string>();
-        for (std::sregex_token_iterator it(text.begin(), text.end(), kJoin, -1), end; it != end; ++it) held.insert(shape(*it));
+        for (std::sregex_token_iterator it(text.begin(), text.end(), kJoin.regex(), -1), end; it != end; ++it) held.insert(shape(*it));
     }
     // A minion skill's canvas words it "+20% additional damage for Minions summoned by the supported skill" (2026-12-07).
-    static const std::regex kStarBonus(R"(^\+\d+% additional damage for (?:minions summoned by )?the supported skill$)", std::regex::icase);
+    static const Re kStarBonus(R"(^\+\d+% additional damage for (?:minions summoned by )?the supported skill$)", Re::NoCase);
     for (const auto& l : description[0]) {
         if (!l.is_string()) continue;
         const std::string line = l.get<std::string>();
         if (line.starts_with("Supports ") || line.starts_with("This skill can only be installed") ||
-            std::regex_match(line, kStarBonus) || held.contains(shape(line)))
+            rxMatch(line, kStarBonus) || held.contains(shape(line)))
             continue;
         addLine(b, line, source, {.scope = skill, .minions = minions});
     }
@@ -520,7 +571,7 @@ void canvasFixedLines(BuildState& b, const nlohmann::json& card, const nlohmann:
 
 // A skill card with the Defensive tag (Frost Shield, Defensive Buffer).
 bool defensiveCard(const nlohmann::json& card) {
-    const nlohmann::json tags = card.value("tags", nlohmann::json::array());
+    const nlohmann::json& tags = arr(card, "tags");
     return std::ranges::find(tags, nlohmann::json("Defensive")) != tags.end();
 }
 
@@ -577,10 +628,14 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         // Multistrike" (Multistrike), double casting, marks and the like do not (owner, 2026-12-04: Multistrike turned
         // it on for Rehan2 Spectral Slash).
         if (skill == b.main.name && card && card->contains("description")) {
-            static const std::regex kTriggersSkill(
+            static const Re kTriggersSkill(
                 R"(triggers? the supported skill|supported skill can now be triggered|triggers? a base or enhanced skill|triggers the ultimate)",
-                std::regex::icase);
-            if (std::regex_search((*card)["description"].dump(), kTriggersSkill)) b.config.flags["skill triggered"] = true;
+                Re::NoCase);
+            const auto triggers = [&](const auto& self, const nlohmann::json& j) -> bool {
+                if (j.is_string()) return rxSearch(j.get_ref<const std::string&>(), kTriggersSkill);
+                return j.is_structured() && std::ranges::any_of(j, [&](const nlohmann::json& part) { return self(self, part); });
+            };
+            if (triggers(triggers, (*card)["description"])) b.config.flags["skill triggered"] = true;
         }
         // Spell Tangle: "The supported skill is cast as a Spell Tangle" (owner, 2026-11-01): 2 Tangles at base, each
         // casting at your Cast Speed, + Max Tangle Quantity up to 4. Its "+25% additional damage" is read below.
@@ -590,11 +645,11 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         const EvalContext skillCtx{b.main.tags, 0, &b.config, skill, nullptr};
         const bool nonMainRestricted = !(b.main.tags & bit(SkillTag::Main)) && b.mods.flag("NonMainNoTangleOrBurst", skillCtx);
         const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false)) && !nonMainRestricted;
-        // Manifold Entanglement: "Creates Tangles equal to Max Tangle Quantity when you use the supported skill", as Spell
-        // Tangle does (owner, 2026-12-06).
         // Activation Medium: Tangle also casts the supported skill as a Spell Tangle. Its tier lines omit that effect.
-        if ((name == "Spell Tangle" || name == "Manifold Entanglement" || name == "Activation Medium: Tangle") &&
-            skill == b.main.name && canTangle) {
+        // Only these two make a spell a Tangle (owner, 2026-12-26). Manifold Entanglement ("Creates Tangles equal to Max
+        // Tangle Quantity when you use the supported skill") makes none on its own: on a Tangled skill it places them all
+        // at once, and a settled fight has them all already.
+        if ((name == "Spell Tangle" || name == "Activation Medium: Tangle") && skill == b.main.name && canTangle) {
             b.main.spellTangle = true;
             b.main.tags |= bit(SkillTag::Tangle);
         }
@@ -627,44 +682,50 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         }
         // A support with fixed lines and no level table on tlidb (Thrive in Adversity): its card's lines, the second
         // block of its description.
-        if (card && card->value("levels", nlohmann::json::array()).empty() && card->contains("description") &&
+        if (card && arr(*card, "levels").empty() && card->contains("description") &&
             (*card)["description"].is_array() && (*card)["description"].size() >= 2) {
             addLines(b, (*card)["description"][1], source, {.scope = skill, .minions = minions});
             continue;
         }
-        if (!card || card->value("levels", nlohmann::json::array()).empty()) {
+        if (!card || arr(*card, "levels").empty()) {
             b.lines.push_back({source, name, false, false, "no level table for this support"});
             continue;
         }
         // Periodic Burst: "Gains a stack of buff when using the supported skill every 6s: +30% Attack and Cast Speed
         // after using a Mobility Skill" and "The buff lasts 2s": not always up (owner, 2026-11-02). ASSUMED: up for its
         // duration once per interval (2 s of every 6 s), Skill Effect Duration and Cooldown Recovery Speed not counted.
-        static const std::regex kStackEvery(R"(gains a stack of buff when using the supported skill every ([\d.]+) ?s)",
-                                            std::regex::icase);
-        static const std::regex kBuffLasts(R"(^the buff lasts ([\d.]+) ?s$)", std::regex::icase);
+        static const Re kStackEvery(R"(gains a stack of buff when using the supported skill every ([\d.]+) ?s)",
+                                            Re::NoCase);
+        static const Re kBuffLasts(R"(^the buff lasts ([\d.]+) ?s$)", Re::NoCase);
         double stackUptime = 1.0;
         {
             double every = 0.0, lasts = 0.0;
             std::smatch m;
             for (const auto& l : levelText(*card, supportLevel)) {
                 const std::string line = l.get<std::string>();
-                if (std::regex_search(line, m, kStackEvery)) every = std::stod(m[1].str());
-                if (std::regex_match(line, m, kBuffLasts)) lasts = std::stod(m[1].str());
+                if (rxSearch(line, m, kStackEvery)) every = std::stod(m[1].str());
+                if (rxMatch(line, m, kBuffLasts)) lasts = std::stod(m[1].str());
             }
             if (every > 0.0 && lasts > 0.0) stackUptime = std::min(1.0, lasts / every);
         }
         for (const auto& l : levelText(*card, supportLevel)) {
             std::string line = l.get<std::string>();
-            if (stackUptime < 1.0 && std::regex_search(line, kStackEvery)) {
+            if (stackUptime < 1.0 && rxSearch(line, kStackEvery)) {
                 addLine(b, line, source, {.scope = skill, .multiplier = stackUptime, .minions = minions});
                 continue;
             }
             // "while the supported skill lasts" buffs everything while that skill is active.
-            static const std::regex kLasts(R"(while the supported skill lasts)", std::regex::icase);
-            if (std::regex_search(line, kLasts)) {
+            static const Re kLasts(R"(while the supported skill lasts)", Re::NoCase);
+            if (rxSearch(line, kLasts)) {
                 // A Defensive skill's: up with its defensive effect (LoadContext::readDefensive), not all the time.
                 if (const nlohmann::json* supported = data.skill(skill); supported && defensiveCard(*supported)) continue;
-                addLine(b, std::regex_replace(line, kLasts, "while " + std::string(baseSkillName(skill)) + " is active"), source);
+                // Resurgence's Regain on an Empower Skill: up as long as that skill's effect (CastEffects.cpp).
+                static const Re kRegain(R"(% life regain and shield regain )", Re::NoCase);
+                if (rxSearch(line, kRegain)) {
+                    addLine(b, line, source, {.scope = skill});
+                    continue;
+                }
+                addLine(b, rxReplace(line, kLasts, "while " + std::string(baseSkillName(skill)) + " is active"), source);
                 continue;
             }
             addLine(b, line, source, {.scope = skill, .minions = minions});
@@ -683,11 +744,12 @@ bool loadAura(BuildState& b, const GameData& data, const std::string& name, int 
     // Precise: Cruelty's "+2.5% additional Aura Effect per stack of the buff ... (Not affected by Aura Effects)" raises only
     // Cruelty's own buff (owner, 2026-10-31), so it is scoped to the aura; so is its chance to gain stacks, which Aura
     // Effect does not scale.
-    static const std::regex kOwnAuraEffect(R"(additional aura effect per stack of the buff|stack(?:s|\(s\))? of buffs when hitting an elite)",
-                                           std::regex::icase);
+    static const Re kOwnAuraEffect(R"(additional aura effect per stack of the buff|stack(?:s|\(s\))? of buffs when hitting an elite)",
+                                           Re::NoCase);
     nlohmann::json shared = nlohmann::json::array();
     for (const auto& l : levelText(*card, level)) {
-        if (l.is_string() && std::regex_search(l.get<std::string>(), kOwnAuraEffect)) addLine(b, l.get<std::string>(), source, {.scope = auraName});
+        if (l.is_string() && rxSearch(l.get<std::string>(), kOwnAuraEffect)) addLine(b, l.get<std::string>(), source, {.scope = auraName});
+        else if (l.is_string() && l.get<std::string>().ends_with("Minion Max Life (Not affected by Aura Effects)")) addLine(b, l.get<std::string>(), source);
         else shared.push_back(l);
     }
     for (auto [it, end] = b.auraExtras.equal_range(looseKey(auraName)); it != end; ++it) shared.push_back(it->second);
@@ -716,6 +778,14 @@ void loadFocus(BuildState& b, const nlohmann::json& card, int level, const std::
     b.config.flags.try_emplace("affected by focus", true);
 }
 
+// The Config flag of a summon card's own Origin ("Summon Frost Magus" -> "affected by origin of ice"), for "Origin of Ice
+// gains an additional effect: ..." lines; empty for any other card.
+std::string originFlag(const std::string& card) {
+    for (const auto& [origin, summon] : kOriginSummons)
+        if (card == summon) return std::string(kOriginFlag) + origin;
+    return {};
+}
+
 // A Spirit Magus summon's Origin: the lines under "Origin of Spirit Magus:" up to the next heading (the parser scales them
 // by Origin of Spirit Magus Effect when worded "Gains Origin of ..."; the others get it here).
 void loadOrigin(BuildState& b, const nlohmann::json& card, int level, const std::string& source) {
@@ -732,6 +802,7 @@ void loadOrigin(BuildState& b, const nlohmann::json& card, int level, const std:
     }
     addLines(b, origin, source, {.effectStat = "OriginEffect", .effectScope = card.value("name", "")});
     b.config.flags.try_emplace("affected by origin of spirit magus", true);
+    if (const std::string flag = originFlag(card.value("name", "")); !flag.empty()) b.config.flags.try_emplace(flag, true);
 }
 
 // How a Focus skill gains and spends its Focus Pts, from its card (owner, 2026-11-03, from the cards):
@@ -746,47 +817,47 @@ std::optional<BuildState::FocusStrike> focusStrike(const nlohmann::json& card, i
     BuildState::FocusStrike f;
     f.name = card.value("name", "");
     std::smatch m;
-    static const std::regex kMelee(R"(gains ([\d.]+) focus pts on melee hits\. interval: ([\d.]+) ?s)");
-    static const std::regex kFrostbitten(R"(gains ([\d.]+) focus pts when dealing damage to frostbitten enemies\. interval: ([\d.]+) ?s)");
-    static const std::regex kStorm(R"(consumes ([\d.]+) focus pts every ([\d.]+) ?s)");
-    static const std::regex kCap(R"(for every 1% focus speed, \+1% focus pts gained, up to \+([\d.]+)%)");
-    static const std::regex kTime(R"(every ([\d.]+) ?s, the skill gains ([\d.]+) focus pts)");
-    static const std::regex kOrb(R"(casting other skills will consume ([\d.]+) focus pts.*?interval: ([\d.]+) ?s)");
-    static const std::regex kMoving(R"(for every ([\d.]+) ?m moved, the skill gains ([\d.]+) focus pts)");
-    static const std::regex kIgnite(R"(gains ([\d.]+) focus pts when inflicting ignite)");
-    static const std::regex kTriggerCap(R"(can be triggered up to (\d+) time(?:\(s\))? every ([\d.]+) ?s)");
-    if (std::regex_search(text, m, kMelee)) {
+    static const Re kMelee(R"(gains ([\d.]+) focus pts on melee hits\. interval: ([\d.]+) ?s)");
+    static const Re kFrostbitten(R"(gains ([\d.]+) focus pts when dealing damage to frostbitten enemies\. interval: ([\d.]+) ?s)");
+    static const Re kStorm(R"(consumes ([\d.]+) focus pts every ([\d.]+) ?s)");
+    static const Re kCap(R"(for every 1% focus speed, \+1% focus pts gained, up to \+([\d.]+)%)");
+    static const Re kTime(R"(every ([\d.]+) ?s, the skill gains ([\d.]+) focus pts)");
+    static const Re kOrb(R"(casting other skills will consume ([\d.]+) focus pts.*?interval: ([\d.]+) ?s)");
+    static const Re kMoving(R"(for every ([\d.]+) ?m moved, the skill gains ([\d.]+) focus pts)");
+    static const Re kIgnite(R"(gains ([\d.]+) focus pts when inflicting ignite)");
+    static const Re kTriggerCap(R"(can be triggered up to (\d+) time(?:\(s\))? every ([\d.]+) ?s)");
+    if (rxSearch(text, m, kMelee)) {
         f.gain = f.trigger = "melee hit";
         f.pts = std::stod(m[1].str());
         f.per = std::stod(m[2].str());
-    } else if (std::regex_search(text, m, kFrostbitten)) {
+    } else if (rxSearch(text, m, kFrostbitten)) {
         f.gain = "frostbitten hit";
         f.pts = std::stod(m[1].str());
         f.per = std::stod(m[2].str());
-        if (!std::regex_search(text, m, kStorm)) return std::nullopt;
+        if (!rxSearch(text, m, kStorm)) return std::nullopt;
         f.trigger = "storm";
         f.cost = std::stod(m[1].str());
         f.minInterval = std::stod(m[2].str());
-        if (std::regex_search(text, m, kCap)) f.gainCap = std::stod(m[1].str()) / 100.0;
-    } else if (std::regex_search(text, m, kTime)) {
+        if (rxSearch(text, m, kCap)) f.gainCap = std::stod(m[1].str()) / 100.0;
+    } else if (rxSearch(text, m, kTime)) {
         f.gain = "time";
         f.per = std::stod(m[1].str());
         f.pts = std::stod(m[2].str());
-        if (!std::regex_search(text, m, kOrb)) return std::nullopt;
+        if (!rxSearch(text, m, kOrb)) return std::nullopt;
         f.trigger = "cast";
         f.cost = std::stod(m[1].str());
         f.minInterval = std::stod(m[2].str());
-    } else if (std::regex_search(text, m, kMoving)) {
+    } else if (rxSearch(text, m, kMoving)) {
         f.gain = "moving";
         f.per = std::stod(m[1].str());
         f.pts = std::stod(m[2].str());
         f.trigger = "attack";
-    } else if (std::regex_search(text, m, kIgnite)) {
+    } else if (rxSearch(text, m, kIgnite)) {
         // Flame Focus: a defeat sets it off, which the dummy never gives (Flint's "on hit" changes it, loadBuild).
         f.gain = "ignite";
         f.pts = std::stod(m[1].str());
         f.trigger = "defeat";
-        if (std::regex_search(text, m, kTriggerCap)) f.minInterval = std::stod(m[2].str()) / std::stod(m[1].str());
+        if (rxSearch(text, m, kTriggerCap)) f.minInterval = std::stod(m[2].str()) / std::stod(m[1].str());
     } else {
         return std::nullopt;
     }
@@ -797,13 +868,13 @@ std::optional<BuildState::FocusStrike> focusStrike(const nlohmann::json& card, i
 
 // Skills last: their levels depend on every "+X Skill Level" mod loaded above.
 void LoadContext::skillSlots() {
-    skills = build.value("skills", nlohmann::json::object());
-    for (const auto& slot : skills.value("active", nlohmann::json::array()))
+    skills = obj(build, "skills");
+    for (const auto& slot : arr(skills, "active"))
         b.slotNames.push_back(slot.is_object() ? slot.value("name", "") : std::string());
     // Necklace of Inverse: 5 active and 4 passive skill slots, less the ones with a skill in them.
     for (const auto& [part, slots] : {std::pair{"active", 5}, {"passive", 4}}) {
         int filled = 0;
-        for (const auto& s : skills.value(part, nlohmann::json::array())) filled += s.is_object() && !s.value("name", "").empty() ? 1 : 0;
+        for (const auto& s : arr(skills, part)) filled += s.is_object() && !s.value("name", "").empty() ? 1 : 0;
         b.config.vars.try_emplace(std::string("empty ") + part + " skill slot", static_cast<double>(std::max(0, slots - filled)));
     }
     // Immolating World: "Replaces the Main Skill with Lv. 23 True Flame Immolation". That skill takes the main skill's
@@ -844,32 +915,32 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
     // reached no other skill). Thunderlight Bond's "The Thunderlight Sentry grants Euphoria to allies:", Archery Bond's
     // "Sentry grants Euphoria to Nearby allies within 4m:", Star Stalker's "While inside the area, the character gains
     // Euphoria:" (owner, 2026-11-21).
-    static const std::regex kGains(
+    static const Re kGains(
         R"(^(?:casts (?:the|this) skill and (?:gains? [^:]+|lets out a warcry)|at the end of the skill channeling, .* gain euphoria|)"
         R"((?:the [^:]+|sentry) grants euphoria to (?:the character|(?:nearby )?allies[^:]*)|gains euphoria (?:when|upon) [^:]+|)"
         R"(while inside the area, the character gains euphoria|euphoria):$)",
-        std::regex::icase);
+        Re::NoCase);
     // Speed Phantom: its buff's own "lasting for 1.2s", not the Remnant's "lasts 0.65s" before it.
-    static const std::regex kLasting(R"(lasting for (\d+(?:\.\d+)?) ?s)", std::regex::icase);
-    static const std::regex kPerStack(R"(^\+?([\d.]+)% additional empower effect for this skill for every 1 channeled stack$)");
-    static const std::regex kAtMax(R"(stops at max channeled stacks, \+([\d.]+) ?s duration)");
-    static const std::regex kLabel(R"(^[^:]+:$)");
-    static const std::regex kLasts(R"(lasts (?:for )?(\d+(?:\.\d+)?) ?s)", std::regex::icase);
-    static const std::regex kAffliction(R"(^when the skill deals damage over time, it inflicts (\d+) affliction on the enemy\. effect cooldown: ([\d.]+) ?s$)");
+    static const Re kLasting(R"(lasting for (\d+(?:\.\d+)?) ?s)", Re::NoCase);
+    static const Re kPerStack(R"(^\+?([\d.]+)% additional empower effect for this skill for every 1 channeled stack$)");
+    static const Re kAtMax(R"(stops at max channeled stacks, \+([\d.]+) ?s duration)");
+    static const Re kLabel(R"(^[^:]+:$)");
+    static const Re kLasts(R"(lasts (?:for )?(\d+(?:\.\d+)?) ?s)", Re::NoCase);
+    static const Re kAffliction(R"(^when the skill deals damage over time, it inflicts (\d+) affliction on the enemy\. effect cooldown: ([\d.]+) ?s$)");
     EmpowerBuff buff{name, tags, nlohmann::json::array(), 0.0, 0.0, ""};
     bool inBuff = false;
     for (const auto& l : levelText(card, level)) {
         const std::string line = l.get<std::string>();
         std::smatch m;
-        if (std::regex_search(line, m, kLasts) && buff.duration == 0.0) buff.duration = std::stod(m[1].str());
+        if (rxSearch(line, m, kLasts) && buff.duration == 0.0) buff.duration = std::stod(m[1].str());
         const std::string lower = normalizeText(line);
-        if (std::regex_match(lower, m, kPerStack)) buff.effectPerStack = std::stod(m[1].str());
-        else if (std::regex_match(lower, m, kAffliction)) buff.afflictionPerSecond = std::stod(m[1].str()) / std::stod(m[2].str());
-        else if (std::regex_search(lower, m, kAtMax)) buff.durationAtMax = std::stod(m[1].str());
-        else if (std::regex_match(line, kGains)) inBuff = true;
-        else if (std::regex_match(line, kLabel)) inBuff = false;
+        if (rxMatch(lower, m, kPerStack)) buff.effectPerStack = std::stod(m[1].str());
+        else if (rxMatch(lower, m, kAffliction)) buff.afflictionPerSecond = std::stod(m[1].str()) / std::stod(m[2].str());
+        else if (rxSearch(lower, m, kAtMax)) buff.durationAtMax = std::stod(m[1].str());
+        else if (rxMatch(line, kGains)) inBuff = true;
+        else if (rxMatch(line, kLabel)) inBuff = false;
         else if (inBuff) {
-            if (std::regex_search(line, m, kLasting)) buff.duration = std::stod(m[1].str());
+            if (rxSearch(line, m, kLasting)) buff.duration = std::stod(m[1].str());
             buff.lines.push_back(line);
         }
         // Fixate: "Casts the skill and Marks enemies within 10m" (a Mark source, owner: always up).
@@ -880,16 +951,16 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
         for (const auto& block : arr(card, "description"))
             for (const auto& l : block)
                 if (const std::string line = l.is_string() ? l.get<std::string>() : ""; line.find("Euphoria") != std::string::npos)
-                    if (std::smatch m; std::regex_search(line, m, kLasts)) buff.duration = std::stod(m[1].str());
+                    if (std::smatch m; rxSearch(line, m, kLasts)) buff.duration = std::stod(m[1].str());
     // Nourishment of Life: "Casts the skill and creates an area that follows the caster for 6s."
-    static const std::regex kAreaFor(R"(creates an area that follows the caster for ([\d.]+) ?s)");
+    static const Re kAreaFor(R"(creates an area that follows the caster for ([\d.]+) ?s)");
     if (buff.duration == 0.0)
         for (const auto& l : levelText(card, level))
             if (const std::string line = l.is_string() ? l.get<std::string>() : ""; !line.empty())
-                if (std::smatch m; std::regex_search(line, m, kAreaFor)) buff.duration = std::stod(m[1].str());
-    static const std::regex kNumber(R"((\d+(?:\.\d+)?))");
+                if (std::smatch m; rxSearch(line, m, kAreaFor)) buff.duration = std::stod(m[1].str());
+    static const Re kNumber(R"((\d+(?:\.\d+)?))");
     const std::string cd = obj(card, "stats").value("Cooldown", "");
-    if (std::smatch m; std::regex_search(cd, m, kNumber)) buff.cooldown = std::stod(m[1].str());
+    if (std::smatch m; rxSearch(cd, m, kNumber)) buff.cooldown = std::stod(m[1].str());
     std::tie(buff.cooldownFloor, buff.cooldownCeiling) = cooldownLimits(card);
     return buff;
 }
@@ -906,11 +977,17 @@ auto LoadContext::readEmpower(const nlohmann::json& card, int level, const std::
 // "when Minions deal damage" triggers (a curse from gear): the build has Minions while it has a Summon skill.
 // "The nearest Synthetic Troop Minion" lines need a Synthetic Troop skill (its card's "Synthetic Troop" tag).
 void LoadContext::gearCurses() {
-    for (const auto& s : skills.value("active", nlohmann::json::array()))
+    // "8% of damage taken is transferred to a random Minion": a Summon Skill in any slot, a Magus in a passive one too.
+    for (const char* slots : {"active", "passive"})
+        for (const auto& s : arr(skills, slots))
+            if (const nlohmann::json* card = s.is_object() && s.value("enabled", true) ? data.skill(s.value("name", "")) : nullptr;
+                card && (cardTags(*card) & bit(SkillTag::Summon)))
+                b.config.flags.try_emplace("summons minions", true);
+    for (const auto& s : arr(skills, "active"))
         if (const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
             card && (cardTags(*card) & bit(SkillTag::Summon))) {
             b.config.flags.try_emplace("has minions", true);
-            for (const auto& tag : card->value("tags", nlohmann::json::array()))
+            for (const auto& tag : arr(*card, "tags"))
                 if (tag.is_string() && tag.get<std::string>() == "Synthetic Troop")
                     b.config.flags.try_emplace("has synthetic troops", true);
         }
@@ -922,16 +999,16 @@ void LoadContext::gearCurses() {
 void LoadContext::auraAllies() {
     {
         double allies = build.contains("follower") && !build["follower"].value("name", "").empty() ? 1.0 : 0.0;
-        static const std::regex kSummons(R"(summons (?:up to )?(\d+) )", std::regex::icase);
-        for (const auto& s : skills.value("active", nlohmann::json::array())) {
+        static const Re kSummons(R"(summons (?:up to )?(\d+) )", Re::NoCase);
+        for (const auto& s : arr(skills, "active")) {
             const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
             if (!card || !(cardTags(*card) & bit(SkillTag::Summon))) continue;
             int count = 1;
-            for (const auto& block : card->value("description", nlohmann::json::array()))
+            for (const auto& block : arr(*card, "description"))
                 for (const auto& l : block.is_array() ? block : nlohmann::json::array({block})) {
                     std::smatch sm;
                     const std::string text = l.is_string() ? l.get<std::string>() : "";
-                    if (std::regex_search(text, sm, kSummons)) count = std::max(count, std::stoi(sm[1].str()));
+                    if (rxSearch(text, sm, kSummons)) count = std::max(count, std::stoi(sm[1].str()));
                 }
             allies += troops(*card, count);
         }
@@ -942,7 +1019,7 @@ void LoadContext::auraAllies() {
     // Flags the gear triggers and Blur sources read (owner, 2026-11-03): a Terra skill in the build ("chance to gain Blur
     // when casting a Terra Skill"), a way to gain Tenacity Blessing ("Gaining Tenacity Blessing triggers Lv. 25 Scorch"),
     // being Ignited yourself (Dragon Breath Armor), and moving: "moved recently" is on when a line reads it, as below.
-    for (const auto& s : skills.value("active", nlohmann::json::array()))
+    for (const auto& s : arr(skills, "active"))
         if (const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
             card && (cardTags(*card) & bit(SkillTag::Terra)))
             b.config.flags.try_emplace("has terra skill", true);
@@ -1001,8 +1078,8 @@ void LoadContext::triggeredSkills() {
             buff.minInterval = interval;
             if (tags & bit(SkillTag::Warcry)) {
                 buff.warcry = true;
-                static const std::regex kEach(R"(\b((?:for each|per) enemy affected)\b)", std::regex::icase);
-                for (auto& l : buff.lines) l = std::regex_replace(l.get<std::string>(), kEach, "$1 by warcry");
+                static const Re kEach(R"(\b((?:for each|per) enemy affected)\b)", Re::NoCase);
+                for (auto& l : buff.lines) l = rxReplace(l.get<std::string>(), kEach, "$1 by warcry");
             }
             if (!buff.lines.empty()) empowerBuffs.push_back(std::move(buff));
             continue;
@@ -1040,7 +1117,7 @@ void LoadContext::triggeredSkills() {
     // "When an Attack Skill is equipped in the second slot": the active skill slots in order (owner, 2026-11-01).
     {
         static const char* kOrdinals[] = {"first", "second", "third", "fourth", "fifth"};
-        const nlohmann::json active = skills.value("active", nlohmann::json::array());
+        const nlohmann::json& active = arr(skills, "active");
         for (std::size_t i = 0; i < active.size() && i < std::size(kOrdinals); ++i) {
             if (!active[i].is_object()) continue;
             const nlohmann::json* card = data.skill(active[i].value("name", ""));
@@ -1055,12 +1132,12 @@ void LoadContext::triggeredSkills() {
 // A curse a gear or talent line triggers: its card's duration, renewed on that line's cooldown or as hits come (owner,
 // 2026-11-22; SkillDps.cpp curseUptime).
 void LoadContext::triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown) {
-    static const std::regex kLasts(R"(lasts ([\d.]+) ?s)", std::regex::icase);
+    static const Re kLasts(R"(lasts ([\d.]+) ?s)", Re::NoCase);
     BuildState::CurseTiming timing{name, cardTags(card)};
     std::smatch m;
     for (const auto& l : levelText(card, level)) {
         const std::string line = l.get<std::string>();
-        if (std::regex_search(line, m, kLasts)) timing.duration = std::stod(m[1].str());
+        if (rxSearch(line, m, kLasts)) timing.duration = std::stod(m[1].str());
     }
     timing.by = BuildState::CurseTiming::By::Trigger;
     timing.triggerCooldown = cooldown;
@@ -1083,7 +1160,7 @@ static void shadowTrackingShare(BuildState& b, const nlohmann::json& card, const
 }
 
 void LoadContext::activeSkillCards() {
-    for (const auto& s : skills.value("active", nlohmann::json::array())) {
+    for (const auto& s : arr(skills, "active")) {
         if (!s.is_object() || s.value("name", "").empty()) continue;   // empty skill slot
         const std::string name = s.value("name", "");
         b.activeSkills.push_back(name);
@@ -1103,7 +1180,7 @@ void LoadContext::activeSkillCards() {
         // forms), "now has the Projectile tag" (Whirling Blade), "becomes an Empower Skill", "Removes the Area tag from
         // the supported skill" (owner, 2026-12-04): on the support's card, so read from there. The tag counts for the
         // skill's level ("+3 Cold Skill Level"), every tag-scoped line and which supports fit.
-        for (const auto& sup : s.value("supports", nlohmann::json::array())) {
+        for (const auto& sup : arr(s, "supports")) {
             const nlohmann::json* supCard = sup.is_object() ? data.skill(sup.value("name", "")) : nullptr;
             if (!supCard) continue;
             const TagChange change = supportTagChange(*supCard);
@@ -1116,11 +1193,11 @@ void LoadContext::activeSkillCards() {
         // The slot's "Cast by hand" box (owner, 2026-12-04): off, you never cast the skill yourself; an Activation Medium,
         // Preparation or a trigger still does. Its buff, curse and debuffs then come only from those.
         const bool byHand = s.value("hand_cast", true);
-        const bool otherwiseCast = !mediumOf(s.value("supports", nlohmann::json::array())).empty();
+        const bool otherwiseCast = !mediumOf(arr(s, "supports")).empty();
         if (byHand && name != b.main.name && (tags & bit(SkillTag::Mobility)) &&
             (!b.mobility || ((tags & bit(SkillTag::Attack)) && !(b.mobility->tags & bit(SkillTag::Attack))))) {
             BuildState::MobilitySkill m{name, tags, 1.0};
-            const auto stats = card ? card->value("stats", nlohmann::json::object()) : nlohmann::json::object();
+            const auto stats = card ? obj(*card, "stats") : nlohmann::json::object();
             if (stats.contains("Cast Speed")) m.castSpeed = std::stod(stats["Cast Speed"].get<std::string>());
             // Its own Movement Speed share line, which the main-skill path reads from the card's lines (BonusShares.cpp).
             if (card)
@@ -1140,7 +1217,7 @@ void LoadContext::activeSkillCards() {
             // Still Attack and Motionless keep attacking while you stand still (owner, 2026-12-04): with the box off (you
             // never press the button) the skill is still cast by you, as with the box on. ASSUMED: at the same rate.
             // Motionless casts attacks and spells, Still Attack only attacks (owner).
-            const std::string medium = mediumOf(s.value("supports", nlohmann::json::array()));
+            const std::string medium = mediumOf(arr(s, "supports"));
             const bool standingMedium = medium == "Activation Medium: Motionless" ||
                                         (medium == "Activation Medium: Still Attack" && (tags & bit(SkillTag::Attack)));
             if (!byHand && !standingMedium) b.main.neverByHand = b.main.autoCast = true;
@@ -1156,7 +1233,7 @@ void LoadContext::activeSkillCards() {
             b.lines.push_back({"Skill: " + name, name, true, true, "inactive: another copy of the skill counts (its effects apply once)"});
             continue;
         }
-        nlohmann::json supports = s.value("supports", nlohmann::json::array());
+        nlohmann::json supports = arr(s, "supports");
         // Gear: "Main Skill is supported by Lv. 39 Cataclysm" adds that support to the main skill. It gains level bonuses
         // as a socketed support does (owner, 2026-11-03, tested in game; granted auras do not).
         // "Demolisher Skills are supported by Lv. 35 Quick Return": every skill with that tag (owner, 2026-11-03: with
@@ -1172,12 +1249,12 @@ void LoadContext::activeSkillCards() {
         // A Module's card: "This skill summons up to 4 Minions".
         int minions = 1;
         if (card && (tags & bit(SkillTag::Summon))) {
-            static const std::regex kUpTo(R"(summons up to (\d+) minions)", std::regex::icase);
+            static const Re kUpTo(R"(summons up to (\d+) minions)", Re::NoCase);
             std::smatch mm;
-            for (const auto& block : card->value("description", nlohmann::json::array()))
+            for (const auto& block : arr(*card, "description"))
                 for (const auto& l : block) {
                     const std::string text = l.is_string() ? l.get<std::string>() : "";
-                    if (std::regex_search(text, mm, kUpTo)) minions = std::max(minions, std::stoi(mm[1].str()));
+                    if (rxSearch(text, mm, kUpTo)) minions = std::max(minions, std::stoi(mm[1].str()));
                 }
             minions = troops(*card, minions);
         }
@@ -1185,9 +1262,9 @@ void LoadContext::activeSkillCards() {
         // A Synthetic Troop Module's affixes (set in the Skills tab; tlidb hover text in module_affixes.json): what its
         // minions give you and their Infiltration on the enemy count for you, and the minions' own stats count for this
         // skill's troops (SkillDps).
-        nlohmann::json moduleAffixes = s.value("module_affixes", nlohmann::json::array());
+        nlohmann::json moduleAffixes = arr(s, "module_affixes");
         if (moduleAffixes.empty() && data.moduleAffixes.is_object())   // straight from a game import: the log's ids
-            for (const auto& id : s.value("module_affix_ids", nlohmann::json::array()))
+            for (const auto& id : arr(s, "module_affix_ids"))
                 for (auto it = data.moduleAffixes.begin(); it != data.moduleAffixes.end(); ++it)
                     if (it->is_object() && id.is_number() && it->value("id", 0LL) == id.get<long long>())
                         moduleAffixes.push_back(it.key());
@@ -1199,7 +1276,7 @@ void LoadContext::activeSkillCards() {
                 b.lines.push_back({"Module: " + affixName, affixName, false, false, "unknown Module affix"});
                 continue;
             }
-            for (const auto& l : it->value("lines", nlohmann::json::array())) {
+            for (const auto& l : arr(*it, "lines")) {
                 const std::string line = l.get<std::string>(), n = normalizeText(line);
                 const bool forYou = n.find("you and allies") != std::string::npos || n.find("the summoner") != std::string::npos ||
                                     n.find("infiltration") != std::string::npos;
@@ -1246,12 +1323,12 @@ void LoadContext::activeSkillCards() {
         if (name == b.main.name) {
             // "Gains a buff when casting this skill:" heads the next line (the buff): read them as one. Wilting Beam's
             // "Cooldown: 1.25s." belongs to its "Reaps ..." line above it.
-            static const std::regex kCardCooldown(R"(^\s*cooldown: ?[\d.]+ ?s\.?\s*$)", std::regex::icase);
+            static const Re kCardCooldown(R"(^\s*cooldown: ?[\d.]+ ?s\.?\s*$)", Re::NoCase);
             nlohmann::json text = nlohmann::json::array();
             for (const auto& l : levelText(*card, level)) {
                 const std::string line = l.get<std::string>();
                 if (!text.empty() && (normalizeText(text.back().get<std::string>()) == "gains a buff when casting this skill:" ||
-                                      (std::regex_match(line, kCardCooldown) &&
+                                      (rxMatch(line, kCardCooldown) &&
                                        normalizeText(text.back().get<std::string>()).starts_with("reaps "))))
                     text.back() = text.back().get<std::string>() + " " + line;
                 else text.push_back(line);
@@ -1275,12 +1352,12 @@ void LoadContext::activeSkillCards() {
             b.config.flags["cursed"] = true;
             b.installedCurses.push_back(name);
             {
-                static const std::regex kLasts(R"(lasts ([\d.]+) ?s)", std::regex::icase);
+                static const Re kLasts(R"(lasts ([\d.]+) ?s)", Re::NoCase);
                 BuildState::CurseTiming timing{name, tags};
                 std::smatch m;
                 for (const auto& l : levelText(*card, level)) {
                     const std::string line = l.get<std::string>();
-                    if (std::regex_search(line, m, kLasts)) timing.duration = std::stod(m[1].str());
+                    if (rxSearch(line, m, kLasts)) timing.duration = std::stod(m[1].str());
                 }
                 if (card->contains("stats") && (*card)["stats"].contains("Cooldown"))
                     timing.cooldown = std::atof((*card)["stats"]["Cooldown"].get<std::string>().c_str());
@@ -1299,6 +1376,12 @@ void LoadContext::activeSkillCards() {
             if (std::ranges::find(b.curses, name) == b.curses.end()) b.curses.push_back(name);
         } else if (tags & bit(SkillTag::Empower)) {
             EmpowerBuff buff = readEmpower(*card, level, name, tags);
+            if (const std::string cost = obj(*card, "stats").value("Mana Cost", ""); cost.ends_with('%') && costsLifeInstead(*card)) {
+                buff.costsLife = std::atof(cost.c_str());
+                for (const auto& sup : supports)
+                    if (sup.is_object() && !sup.value("name", "").empty())
+                        buff.costsLife *= percentStat(data.skill(sup.value("name", "")), "Mana Cost Multiplier", 100.0) / 100.0;
+            }
             handCastOf(buff, *card, supports);
             if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
             b.installedEmpowers.push_back(name);
@@ -1308,8 +1391,16 @@ void LoadContext::activeSkillCards() {
             EmpowerBuff buff = readEmpower(*card, level, name, tags);
             buff.warcry = true;
             handCastOf(buff, *card, supports);
-            static const std::regex kEach(R"(\b((?:for each|per) enemy affected)\b)", std::regex::icase);
-            for (auto& l : buff.lines) l = std::regex_replace(l.get<std::string>(), kEach, "$1 by warcry");
+            static const Re kEach(R"(\b((?:for each|per) enemy affected)\b)", Re::NoCase);
+            for (auto& l : buff.lines) l = rxReplace(l.get<std::string>(), kEach, "$1 by warcry");
+            static const Re kHeals(R"(gains restoration: restores ([\d.]+) life within ([\d.]+) ?s)", Re::NoCase);
+            std::smatch heal;
+            for (const auto& l : levelText(*card, level))
+                if (const std::string line = l.is_string() ? l.get<std::string>() : ""; rxSearch(line, heal, kHeals)) {
+                    buff.restoresLife = std::stod(heal[1].str());
+                    buff.restoresWithin = std::stod(heal[2].str());
+                    buff.restoresOn = restoresOn(supports, 100.0);
+                }
             if (!buff.lines.empty() && (byHand || !buff.handCast)) empowerBuffs.push_back(std::move(buff));
         } else if (defensiveCard(*card) && name != b.main.name && (byHand || otherwiseCast)) {
             if (EmpowerBuff buff = readDefensive(*card, level, name, tags, supports); !buff.lines.empty())
@@ -1321,14 +1412,14 @@ void LoadContext::activeSkillCards() {
 // The main skill's card lines without its buff or curse, which another copy gives (owner, 2026-12-22): its damage stays.
 void LoadContext::dropEffectLines(nlohmann::json& text, const nlohmann::json& card, int level, const std::string& name, TagMask tags,
                                   const nlohmann::json& supports) {
-    static const std::regex kWhile(R"( while the (?:supported )?skill lasts)", std::regex::icase);   // readDefensive takes it off
+    static const Re kWhile(R"( while the (?:supported )?skill lasts)", Re::NoCase);   // readDefensive takes it off
     std::set<std::string> effects;
     for (const nlohmann::json& lines : {readEmpower(card, level, name, tags).lines, readDefensive(card, level, name, tags, supports).lines})
         for (const auto& l : lines) effects.insert(l.get<std::string>());
     nlohmann::json rest = nlohmann::json::array();
     for (const auto& l : text)
         if (!(tags & bit(SkillTag::Curse)) && !effects.contains(l.get<std::string>()) &&
-            !effects.contains(std::regex_replace(l.get<std::string>(), kWhile, "")))
+            !effects.contains(rxReplace(l.get<std::string>(), kWhile, "")))
             rest.push_back(l);
     text = std::move(rest);
 }
@@ -1343,38 +1434,42 @@ LoadContext::EmpowerBuff LoadContext::readDefensive(const nlohmann::json& card, 
                                                     const nlohmann::json& supports) {
     EmpowerBuff buff{name, tags, nlohmann::json::array(), 0.0, 0.0};
     buff.defensive = true;
-    static const std::regex kHeading(R"(^casts the skill and gains (?:a )?defensive effect:?$)", std::regex::icase);
-    static const std::regex kLasts(R"(^lasts ([\d.]+) ?s\.?$)", std::regex::icase);
-    static const std::regex kWhile(R"( while the (?:supported )?skill lasts)", std::regex::icase);
+    // Safeguard Ring's is its Sentry's, on you inside its field; Stoneskin's heading says what the lines under it do.
+    static const Re kHeading(R"(^(?:casts the skill and gains (?:a )?defensive effect(?:: absorbs absorb [\d.]+% damage taken\. cannot absorb damage over time\.)?|the safeguard sentry grants defensive effect to allies):?$)", Re::NoCase);
+    static const Re kLasts(R"(^(?:the sentry )?lasts ([\d.]+) ?s\.?$)", Re::NoCase);
+    static const Re kWhile(R"( (?:while the (?:supported )?skill|as the buff) lasts)", Re::NoCase);
     bool in = false;
     std::smatch m;
     // Defensive Buffer's card has no level text: its description's block with the heading.
     nlohmann::json text = levelText(card, level);
     auto headed = [&](const nlohmann::json& lines) {
-        return std::ranges::any_of(lines, [](const nlohmann::json& l) { return l.is_string() && std::regex_match(l.get<std::string>(), kHeading); });
+        return std::ranges::any_of(lines, [](const nlohmann::json& l) { return l.is_string() && rxMatch(l.get<std::string>(), kHeading); });
     };
     if (!headed(text))
-        for (const auto& block : card.value("description", nlohmann::json::array()))
+        for (const auto& block : arr(card, "description"))
             if (block.is_array() && headed(block)) text = block;
     for (const auto& l : text) {
         const std::string line = l.is_string() ? l.get<std::string>() : "";
-        if (std::regex_match(line, kHeading)) in = true;
-        else if (std::regex_match(line, m, kLasts)) {
+        if (rxMatch(line, kHeading)) in = true;
+        else if (rxMatch(line, m, kLasts)) {
             buff.duration = std::stod(m[1].str());
             in = false;
         } else if (in && line.ends_with(":")) in = false;
-        else if (in) buff.lines.push_back(std::regex_replace(line, kWhile, ""));
+        else if (in) buff.lines.push_back(rxReplace(line, kWhile, ""));
     }
-    const nlohmann::json stats = card.value("stats", nlohmann::json::object());
+    const nlohmann::json& stats = obj(card, "stats");
     if (stats.contains("Cooldown") && stats["Cooldown"].is_string()) buff.cooldown = std::atof(stats["Cooldown"].get<std::string>().c_str());
     for (const auto& sup : supports) {
         const nlohmann::json* supCard = sup.is_object() ? data.skill(sup.value("name", "")) : nullptr;
         if (!supCard) continue;
         const int supLevel = sup.value("fixed_level", false) ? sup.value("level", kBaseSkillLevel)
                                                              : skillLevel(b, bit(SkillTag::Support) | cardTags(*supCard), sup.value("level", kBaseSkillLevel));
-        for (const auto& l : levelText(*supCard, supLevel))
-            if (l.is_string() && std::regex_search(l.get<std::string>(), kWhile))
-                buff.lines.push_back(std::regex_replace(l.get<std::string>(), kWhile, ""));
+        // Resilient has no level table: its lines are the second block of its description.
+        const nlohmann::json& blocks = arr(*supCard, "description");
+        const bool fixed = arr(*supCard, "levels").empty() && blocks.size() >= 2 && blocks[1].is_array();
+        for (const auto& l : fixed ? blocks[1] : levelText(*supCard, supLevel))
+            if (l.is_string() && rxSearch(l.get<std::string>(), kWhile))
+                buff.lines.push_back(rxReplace(l.get<std::string>(), kWhile, ""));
     }
     buff.medium = mediumOf(supports);
     return buff;
@@ -1390,14 +1485,14 @@ void LoadContext::mainSkillTags() {
         // in the active slots with that tag, the main skill too (Config "active defensive skill equipped" etc. sets it).
         std::map<std::string, double> activeKinds;
         std::set<std::string> equipped;
-        for (const auto& s : skills.value("active", nlohmann::json::array())) {
+        for (const auto& s : arr(skills, "active")) {
             if (!s.is_object()) continue;
             const std::string name = s.value("name", "");
             const nlohmann::json* card = data.skill(name);
             if (!card || !s.value("enabled", true)) continue;
             const TagMask tags = cardTags(*card);
             if (tags & bit(SkillTag::Warcry)) warcries.insert(std::string(baseSkillName(name)));
-            const nlohmann::json tagNames = card->value("tags", nlohmann::json::array());
+            const nlohmann::json& tagNames = arr(*card, "tags");
             // Two copies of an Empower Skill count as one (owner, 2026-12-22: "using one then using the other would override
             // the first one"). ASSUMED: so do a Curse's and a Defensive Skill's, whose effects apply once too, while two
             // copies of a Mobility Skill count as two.
@@ -1412,7 +1507,7 @@ void LoadContext::mainSkillTags() {
                         b.config.vars[normalizeText(kind) + " skill equipped in a non-main skill slot"] += 1.0;
             if (std::ranges::find(tagNames, nlohmann::json("Defensive")) == tagNames.end()) continue;
             const EvalContext own{tags, 0, &b.config, name, nullptr};
-            const nlohmann::json stats = card->value("stats", nlohmann::json::object());
+            const nlohmann::json& stats = obj(*card, "stats");
             const double cooldown = (stats.contains("Cooldown") ? std::atof(stats["Cooldown"].get<std::string>().c_str()) : 0.0) /
                                     ((1.0 + b.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, own) / 100.0) *
                                      b.mods.more({"CooldownRecoverySpeed"}, own));
@@ -1448,8 +1543,8 @@ void LoadContext::mainSkillTags() {
 static void fixedIngredient(BuildState& b, BuildState::ElixirSkill& e, const std::string& source, const std::string& text) {
     std::string rest = text.substr(text.find(':') + 2);
     if (const auto cut = rest.find(" (not affected by the effects of Elixir Skills)"); cut != std::string::npos) rest.resize(cut);
-    static const std::regex kSpacedPlus(R"(\+ (\d))");
-    rest = std::regex_replace(rest, kSpacedPlus, "+$1");   // "+ 5% additional damage" (tlidb's spacing)
+    static const Re kSpacedPlus(R"(\+ (\d))");
+    rest = rxReplace(rest, kSpacedPlus, "+$1");   // "+ 5% additional damage" (tlidb's spacing)
     for (std::size_t from = 0; from < rest.size();) {
         std::size_t to = rest.find(". ", from);
         // "dealing True Damage equal to 6 of their Max Life" keeps no number-ending sentence apart; split on ". " only.
@@ -1466,18 +1561,18 @@ void LoadContext::elixirSkills() {
     // Elixir skills (Sage, owner 2026-10-28): the Elixir Effect's lines and, for the Basic Scent Bottle's skill, its
     // Ingredients (kept in the build: the game log does not record them), read at the trait levels the build has.
     {
-        const nlohmann::json traits = build.value("traits", nlohmann::json::object());
+        const nlohmann::json& traits = obj(build, "traits");
         const nlohmann::json* tree = data.traitTree(traits.value("tree", ""));
         auto ingredientText = [&](const std::string& ingredient) -> std::string {
             if (!tree) return {};
             for (const auto& node : (*tree)["nodes"]) {
                 int level = 0;
-                for (const auto& want : traits.value("nodes", nlohmann::json::array()))
+                for (const auto& want : arr(traits, "nodes"))
                     if (want.value("name", "") == node.value("name", "")) level = want.value("level", 1);
                 if (level == 0) continue;
                 for (const auto& lv : node["levels"])
                     if (lv.value("level", 0) == level)
-                        for (const auto& ing : lv.value("ingredients", nlohmann::json::array()))
+                        for (const auto& ing : arr(lv, "ingredients"))
                             if (looseKey(ing.value("name", "")) == looseKey(ingredient)) return ing.value("text", "");
             }
             return {};
@@ -1487,11 +1582,11 @@ void LoadContext::elixirSkills() {
             if (m.stat == "ScentBottleSlot") bottleSlot = static_cast<int>(m.value);
             if (m.stat == "SpecialScentBottleSlot") specialSlot = static_cast<int>(m.value);
         }
-        static const std::regex kLasts(R"(^lasts(?: for)? \+?(\d+(?:\.\d+)?) ?s$)");
-        static const std::regex kSpore(
+        static const Re kLasts(R"(^lasts(?: for)? \+?(\d+(?:\.\d+)?) ?s$)");
+        static const Re kSpore(
             R"(^\+?(\d+(?:\.\d+)?)% additional damage taken by enemies within [\d.]+ ?m when casting this skill\. stacks up to (\d+) times?\. lasts for (\d+(?:\.\d+)?) ?s$)");
-        static const std::regex kHusk(R"(^this skill gains (\d+(?:\.\d+)?) charging progress on critical strike\. interval: (\d+(?:\.\d+)?) ?s.*$)");
-        static const std::regex kTumbleweed(
+        static const Re kHusk(R"(^this skill gains (\d+(?:\.\d+)?) charging progress on critical strike\. interval: (\d+(?:\.\d+)?) ?s.*$)");
+        static const Re kTumbleweed(
             R"(^for every (\d+(?:\.\d+)?) ?m moved, this skill gains (\d+(?:\.\d+)?) charging progress\. interval: (\d+(?:\.\d+)?) ?s.*$)");
         // Memory of Origin (owner, 2026-12-07): "+80% additional Ingredient Effect applied to Basic Scent Bottle" scales
         // every one of its Ingredients, those "not affected by the effects of Elixir Skills" too (it is not an Elixir
@@ -1499,24 +1594,29 @@ void LoadContext::elixirSkills() {
         double ingredientScale = 1.0;
         for (const Mod& m : b.mods.mods())
             if (m.stat == "IngredientEffect" && m.type == ModType::Additional) ingredientScale *= 1.0 + m.value / 100.0;
-        const auto& active = skills.value("active", nlohmann::json::array());
+        const auto& active = arr(skills, "active");
         for (std::size_t i = 0; i < active.size(); ++i) {
             const auto& entry = active[i];
             if (!entry.is_object()) continue;
             const std::string name = entry.value("name", "");
             const nlohmann::json* card = data.skill(name);
+            static constexpr const char* kSlots[] = {"first", "second", "third", "fourth", "fifth"};
+            if (card && i < std::size(kSlots) && entry.value("enabled", true) && (cardTags(*card) & bit(SkillTag::Restoration)))   // Enamor
+                b.config.flags.try_emplace(std::string("restoration skill in the ") + kSlots[i] + " slot", true);
+            if (card && i < std::size(kSlots) && entry.value("enabled", true) && defensiveCard(*card))
+                b.config.flags.try_emplace(std::string("defensive skill in the ") + kSlots[i] + " slot", true);
             if (!card || !(cardTags(*card) & bit(SkillTag::Elixir)) || effectsElsewhere(name)) continue;
             // Its slot's "Cast by hand" box off (owner, 2026-12-04): only a Medium casts it.
-            if (!entry.value("hand_cast", true) && mediumOf(entry.value("supports", nlohmann::json::array())).empty()) continue;
+            if (!entry.value("hand_cast", true) && mediumOf(arr(entry, "supports")).empty()) continue;
             BuildState::ElixirSkill e;
             e.name = name;
             e.tags = cardTags(*card);
             e.scentBottle = bottleSlot == static_cast<int>(i) + 1;
             e.specialBottle = specialSlot == static_cast<int>(i) + 1;
-            if (const auto stats = card->value("stats", nlohmann::json::object()); stats.contains("Cooldown")) {
-                static const std::regex kNumber(R"((\d+(?:\.\d+)?))");
+            if (const auto& stats = obj(*card, "stats"); stats.contains("Cooldown")) {
+                static const Re kNumber(R"((\d+(?:\.\d+)?))");
                 const std::string cd = stats["Cooldown"].get<std::string>();
-                if (std::smatch cm; std::regex_search(cd, cm, kNumber)) e.cooldown = std::stod(cm[1].str());
+                if (std::smatch cm; rxSearch(cd, cm, kNumber)) e.cooldown = std::stod(cm[1].str());
             }
             const std::string source = "Elixir: " + name;
             auto addEffect = [&](const std::string& line) {
@@ -1529,14 +1629,20 @@ void LoadContext::elixirSkills() {
             for (const auto& l : levelText(*card, skillLevel(b, e.tags, entry.value("level", kBaseSkillLevel)))) {
                 const std::string line = normalizeText(l.get<std::string>());
                 std::smatch m;
+                static const Re kHeals(R"(^restores ([\d.]+)% max life within ([\d.]+) ?s$)");
+                if (rxMatch(line, m, kHeals)) {
+                    e.restoresLife = std::stod(m[1].str());
+                    e.restoresWithin = std::stod(m[2].str());
+                    e.restoresOn = restoresOn(arr(entry, "supports"), 35.0);
+                }
                 if (line == "casts this skill and gains an elixir effect:") inEffect = true;
-                else if (std::regex_match(line, m, kLasts)) {
+                else if (rxMatch(line, m, kLasts)) {
                     e.duration = std::stod(m[1].str());
                     inEffect = false;
                 } else if (inEffect) addEffect(l.get<std::string>());
             }
             if (e.scentBottle || e.specialBottle)
-                for (const auto& ing : entry.value("ingredients", nlohmann::json::array())) {
+                for (const auto& ing : arr(entry, "ingredients")) {
                     const std::string ingName = ing.is_string() ? ing.get<std::string>() : std::string();
                     if (ingName.empty()) continue;   // an empty Ingredient slot
                     std::string text = ingredientText(ingName);
@@ -1550,16 +1656,16 @@ void LoadContext::elixirSkills() {
                     std::smatch m;
                     const double k = e.scentBottle ? ingredientScale : 1.0;
                     const std::size_t effectsBefore = e.effects.size(), fixedBefore = e.fixedEffects.size();
-                    if (std::regex_match(norm, m, kTumbleweed)) {
+                    if (rxMatch(norm, m, kTumbleweed)) {
                         e.moveMetres = std::stod(m[1].str());
                         e.moveProgress = std::stod(m[2].str()) * k;
                         e.moveInterval = std::stod(m[3].str());
                         b.lines.push_back({source + " (" + ingName + ")", text, true, false, ""});
-                    } else if (std::regex_match(norm, m, kHusk)) {
+                    } else if (rxMatch(norm, m, kHusk)) {
                         e.huskProgress = std::stod(m[1].str()) * k;
                         e.huskInterval = std::stod(m[2].str());
                         b.lines.push_back({source + " (" + ingName + ")", text, true, false, ""});
-                    } else if (!rest.empty() && std::regex_match(rest, m, kSpore)) {
+                    } else if (!rest.empty() && rxMatch(rest, m, kSpore)) {
                         e.sporeValue = std::stod(m[1].str()) * k;
                         e.sporeStacks = std::stod(m[2].str());
                         e.sporeDuration = std::stod(m[3].str());
@@ -1583,7 +1689,7 @@ void LoadContext::elixirSkills() {
 void LoadContext::passiveSkills() {
     // Headless Crown (owner, 2026-11-03): "The first 2 / last 2 / All Passive Skill slots are supported by Lv. 40
     // Precise: Restrain", by the Skills tab's slot order, with level bonuses.
-    const nlohmann::json passiveSlots = skills.value("passive", nlohmann::json::array());
+    const nlohmann::json& passiveSlots = arr(skills, "passive");
     std::vector<nlohmann::json> slotSupports(passiveSlots.size(), nlohmann::json::array());
     for (const Mod& m : b.mods.mods()) {
         if (m.stat != "SupportPassiveSlots") continue;
@@ -1654,7 +1760,7 @@ void LoadContext::passiveSkills() {
         }
         if (const double sealed = percentStat(card, "Sealed Mana", 0.0); sealed > 0.0) {
             std::vector<double> multipliers;
-            for (const auto& sup : p.value("supports", nlohmann::json::array()))
+            for (const auto& sup : arr(p, "supports"))
                 if (sup.is_object() && !sup.value("name", "").empty())
                     multipliers.push_back(percentStat(data.skill(sup.value("name", "")), "Mana Cost Multiplier", 100.0) / 100.0);
             b.sealedSkills.push_back({card ? card->value("name", name) : name, tags, sealed, multipliers});
@@ -1674,12 +1780,13 @@ void LoadContext::passiveSkills() {
             slottedAura[cardName(name)] = level;
             ++auras;
         }
-        if (card && card->value("tags", nlohmann::json::array()).dump().find("Spirit Magus") != std::string::npos) {
+        if (card && arr(*card, "tags").dump().find("Spirit Magus") != std::string::npos) {
             b.config.flags.try_emplace("affected by origin of spirit magus", true);
+            if (const std::string flag = originFlag(card->value("name", name)); !flag.empty()) b.config.flags.try_emplace(flag, true);
             // Worked out for its damage (Full DPS), its supports come with it as the skill's.
             if (card->value("name", name) == b.main.name) continue;
         }
-        loadSupports(b, data, p.value("supports", nlohmann::json::array()), card ? card->value("name", name) : name);
+        loadSupports(b, data, arr(p, "supports"), card ? card->value("name", name) : name);
     }
     // Granted Focus buffs and Spirit Magus Origins (owner, 2026-11-03): the card's buff (no strikes) or Origin lines at
     // the line's level, which stays fixed like a granted skill's.
@@ -1717,12 +1824,12 @@ void LoadContext::passiveSkills() {
         auto empowerOrDefensive = [&](const std::string& name) {
             const nlohmann::json* card = data.skill(name);
             if (!card) return false;
-            const nlohmann::json tagNames = card->value("tags", nlohmann::json::array());
+            const nlohmann::json& tagNames = arr(*card, "tags");
             return std::ranges::find(tagNames, nlohmann::json("Empower")) != tagNames.end() ||
                    std::ranges::find(tagNames, nlohmann::json("Defensive")) != tagNames.end();
         };
         std::set<std::string> affecting;
-        for (const auto& s : skills.value("active", nlohmann::json::array()))
+        for (const auto& s : arr(skills, "active"))
             if (s.is_object() && s.value("enabled", true) && empowerOrDefensive(s.value("name", "")))
                 affecting.insert(std::string(baseSkillName(s.value("name", ""))));
         for (const auto& [name, level, conditions] : granted)
@@ -1747,7 +1854,7 @@ void LoadContext::handCastOf(EmpowerBuff& buff, const nlohmann::json& card, cons
     buff.handCast = buff.medium.empty() && std::ranges::none_of(supports, [](const nlohmann::json& s) {
         return s.is_object() && s.value("name", "") == "Preparation";
     });
-    const nlohmann::json stats = obj(card, "stats");
+    const nlohmann::json& stats = obj(card, "stats");
     if (card.value("cast_animation", true) && stats.contains("Cast Speed") && stats["Cast Speed"].is_string())
         buff.cardCastSpeed = std::atof(stats["Cast Speed"].get<std::string>().c_str());
 }
@@ -1760,7 +1867,7 @@ void LoadContext::handCastOf(EmpowerBuff& buff, const nlohmann::json& card, cons
 void LoadContext::miraculousGainSkills() {
     if (!b.mods.flag("MiraculousGain", EvalContext{0, 0, &b.config, "", nullptr}) || !data.skills.is_object()) return;
     auto defensive = [](const nlohmann::json& card) {
-        const nlohmann::json tags = card.value("tags", nlohmann::json::array());
+        const nlohmann::json& tags = arr(card, "tags");
         return std::ranges::find(tags, nlohmann::json("Defensive")) != tags.end();
     };
     std::vector<std::pair<std::string, const nlohmann::json*>> pool;
@@ -1800,11 +1907,26 @@ void LoadContext::miraculousGainSkills() {
     }
 }
 
+// Resurrection Warcry's heal at each cast. "Not affected by Warcry effects" (tlidb); Restoration Effect and Duration are.
+Mod LoadContext::warcryHeal(const EmpowerBuff& buff, double cycle, const EvalContext& ctx) const {
+    RestorationHeal heal{buff.name, buff.restoresLife, true, buff.restoresWithin, cycle, 1.0, buff.restoresOn};
+    heal.cooldown = std::max(cycle, b.mods.sum(ModType::Base, {"PrepareInterval"}, ctx));
+    const double more = b.mods.more({"RestorationEffect"}, ctx), increased = 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffect"}, ctx) / 100.0;
+    heal.amount *= increased * more;
+    heal.atLowLife = increased > 0.0 ? 1.0 + b.mods.sum(ModType::Increased, {"RestorationEffectAtLow"}, ctx) / 100.0 / increased : 1.0;
+    heal.seconds = b.mods.flag("RestorationInstant", ctx) ? 0.0 : heal.seconds * std::max(0.0, 1.0 + b.mods.sum(ModType::Increased, {"RestorationDuration"}, ctx) / 100.0);
+    heal.sticky = b.mods.flag("RestorationSticky", ctx);
+    heal.moreTaken = b.mods.sum(ModType::Base, {"RestorationMoreTaken"}, ctx);
+    return heal.mod();
+}
+
 // Empower buffs are up for duration / (cooldown / recovery) of the time, with the character's own Cooldown
 // Recovery Speed and Skill Effect Duration (owner), as the Follower tab works out follower skills. Each line
 // counts at that share of its value (the time-averaged effect). Config var "<skill> uptime" overrides it.
 void LoadContext::empowerUptime() {
     double warcriesRecently = 0.0;
+    double empowerCycle = 0.0, empowerOrDefensiveCycle = 0.0;   // the shortest (anyCastEffects)
+    auto shortest = [](double& least, double cycle) { least = least > 0.0 ? std::min(least, cycle) : cycle; };
     // "Unable to use Empower Skills" / "Unable to trigger Empower Skills" (Tyrant's Smoldering Hold): no Empower buffs
     // (owner, 2026-11-03: a restriction removes what it names). Warcries are not Empower skills.
     const bool noEmpower = b.mods.flag("NoEmpowerSkills", EvalContext{0, 0, &b.config, "", nullptr});
@@ -1859,8 +1981,30 @@ void LoadContext::empowerUptime() {
         // would only slow it down); no cast time and no Empower Effect.
         if (buff.defensive) {
             addLines(b, buff.lines, "Defensive: " + buff.name, {.multiplier = uptime});
+            for (Mod& m : b.mods.mutableMods())   // Obscure: its Blur Rating at each cast, as Rating a second
+                if (m.stat == "BlurRatingOnCast" && m.source == "Defensive: " + buff.name) {
+                    m.stat = "BlurRatingPerSecond";
+                    m.value = uptime > 0.0 && cycle > 0.0 ? m.value / uptime / cycle : 0.0;
+                }
+            ownCastEffects(buff, uptime, cycle);
+            if (uptime > 0.0 && cycle > 0.0) shortest(empowerOrDefensiveCycle, cycle);
             continue;
         }
+        ownCastEffects(buff, uptime, cycle);
+        if (!buff.warcry && uptime > 0.0 && cycle > 0.0) {
+            shortest(empowerCycle, cycle);
+            shortest(empowerOrDefensiveCycle, cycle);
+        }
+        if (buff.costsLife > 0.0 && uptime > 0.0 && cycle > 0.0) {   // at each cast. ASSUMED: of Max Life, as it would be of Max Mana
+            Mod cost{};
+            cost.stat = "PoolLoss";
+            cost.type = ModType::Base;
+            cost.value = buff.costsLife;
+            cost.group = std::format("life|max|Time|{}", cycle);
+            cost.source = buff.name;
+            b.mods.add(std::move(cost));
+        }
+        if (buff.restoresLife > 0.0 && uptime > 0.0 && !b.mods.flag("NoRestorationSkills", ctx)) b.mods.add(warcryHeal(buff, cycle, ctx));
         const bool handCast = buff.handCast && (buff.warcry || std::ranges::none_of(b.mods.mods(), [](const Mod& m) {
                                                     return m.stat == "PreparesSkill" && m.value > 0.0;
                                                 }));
@@ -1878,11 +2022,11 @@ void LoadContext::empowerUptime() {
         });
         // ASSUMED: Empower Effect scales the Command gained, as it does the Euphoria's other lines.
         if (!buff.warcry && cycle > 0.0) {
-            static const std::regex kGainsCommand(R"(^gains ([\d.]+) command$)");
+            static const Re kGainsCommand(R"(^gains ([\d.]+) command$)");
             const double effect = (1.0 + b.mods.sum(ModType::Increased, {"EmpowerEffect"}, ctx) / 100.0) * b.mods.more({"EmpowerEffect"}, ctx);
             for (const auto& l : buff.lines) {
                 const std::string text = l.is_string() ? normalizeText(l.get<std::string>()) : "";
-                if (std::smatch cm; std::regex_match(text, cm, kGainsCommand)) commandBursts.push_back({std::stod(cm[1].str()) * effect, cycle, buff.name});
+                if (std::smatch cm; rxMatch(text, cm, kGainsCommand)) commandBursts.push_back({std::stod(cm[1].str()) * effect, cycle, buff.name});
             }
         }
         // A Summon skill cast on its cooldown (Dark Gate, Machine Army) gives Moto's Order Calling Overload (owner,
@@ -1915,15 +2059,16 @@ void LoadContext::empowerUptime() {
                      "Empower: " + buff.name, {.multiplier = uptime, .condition = buff.condition});
     }
 
+    anyCastEffects(empowerCycle, empowerOrDefensiveCycle);
     b.config.vars.try_emplace("warcries cast recently", warcriesRecently);
 
     // The main skill's Mana Cost, for "consumed ... of Max Life recently" (Awakening Skull).
-    for (const auto& s : skills.value("active", nlohmann::json::array())) {
+    for (const auto& s : arr(skills, "active")) {
         const nlohmann::json* card = s.is_object() ? data.skill(s.value("name", "")) : nullptr;
         if (!card || s.value("name", "") != b.main.name) continue;
-        const nlohmann::json stats = card->value("stats", nlohmann::json::object());
+        const nlohmann::json& stats = obj(*card, "stats");
         double cost = stats.contains("Mana Cost") ? std::atof(stats["Mana Cost"].get<std::string>().c_str()) : 0.0;
-        for (const auto& sup : s.value("supports", nlohmann::json::array()))
+        for (const auto& sup : arr(s, "supports"))
             if (sup.is_object() && !sup.value("name", "").empty())
                 cost *= percentStat(data.skill(sup.value("name", "")), "Mana Cost Multiplier", 100.0) / 100.0;
         b.main.manaCost = cost;
@@ -1988,7 +2133,7 @@ void LoadContext::focusStrikeSkills() {
             strike["skills"]["real_main"] = realMain;
             if (!strike["skills"]["active"].is_array()) strike["skills"]["active"] = nlohmann::json::array();
             strike["skills"]["active"].push_back({{"name", fp.strike.name}, {"level", fp.level}, {"fixed_level", true},
-                                                  {"passive", true}, {"supports", fp.slot.value("supports", nlohmann::json::array())}});
+                                                  {"passive", true}, {"supports", arr(fp.slot, "supports")}});
             strike["config"]["vars"]["triggered casts per second"] = 0.0;   // set by SkillDps
             auto state = std::make_shared<BuildState>(loadBuild(data, strike));
             state->main.autoCast = true;
@@ -2007,23 +2152,47 @@ void LoadContext::fullDpsNumbed() {
     const std::string buildMain = realMain.empty() ? b.main.name : realMain;
     std::vector<std::string> others;
     if (buildMain != b.main.name) others.push_back(buildMain);
-    for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+    for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("full_dps", false)) continue;
         const std::string name = slot.value("name", "");
         if (!name.empty() && name != b.main.name && std::ranges::find(others, name) == others.end()) others.push_back(name);
     }
     static const std::set<std::string> kOwnNumbing = {"NumbedOwnStacks", "ShadowNumbChance", "NumbedPerInterval", "NumbedPerFocus"};
+    NumbedPasses* passes = tNumbedPasses;   // what the build's other parts found: the same for this one
+    const std::string slots = "|" + std::to_string(arr(skills, "active").size());
     for (const std::string& name : others) {
+        if (passes) {
+            const std::lock_guard lock(passes->mutex);
+            if (const auto it = passes->known.find(name + slots); it != passes->known.end()) {
+                if (it->second) b.fullDpsNumbed.push_back(*it->second);
+                continue;
+            }
+        }
+        std::optional<BuildState::PublishedNumbed> found;
         nlohmann::json other = build;
         other["skills"] = skills;
         other["skills"]["main"] = name;
         other["skills"]["real_main"] = buildMain;
         other["skills"]["debuffs_only"] = true;
         const BuildState state = loadBuild(data, other);
-        if (std::ranges::none_of(state.mods.mods(), [&](const Mod& m) { return m.skillScope == name && kOwnNumbing.contains(m.stat); }))
-            continue;
-        const SkillDpsResult r = calculateMainSkillDps(state);
-        if (r.ownNumbStacks > 0.0) b.fullDpsNumbed.push_back({name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbCycle});
+        if (std::ranges::any_of(state.mods.mods(), [&](const Mod& m) { return m.skillScope == name && kOwnNumbing.contains(m.stat); }))
+            if (const SkillDpsResult r = calculateMainSkillDps(state); r.ownNumbStacks > 0.0)
+                found = {name, r.ownNumbStacks, r.ownNumbPerStack, r.ownNumbHitStacks, r.ownNumbLightningOnly, r.ownNumbCycle};
+        if (found) b.fullDpsNumbed.push_back(*found);
+        if (!passes) continue;
+        const std::lock_guard lock(passes->mutex);
+        passes->known.emplace(name + slots, std::move(found));
+    }
+}
+
+// BuildState::otherUsedTags: Fortitude is gained by any skill in use with the tag its line names (owner, 2026-12-25).
+void LoadContext::otherUsedTags() {
+    for (const auto& slot : arr(skills, "active")) {
+        if (!slot.is_object() || !slot.value("enabled", true)) continue;
+        const std::string name = slot.value("name", "");
+        if (name.empty() || name == b.main.name || !(slot.value("full_dps", false) || name == realMain) || !slotUsed(slot)) continue;
+        if (const nlohmann::json* card = data.skill(name); card && !(cardTags(*card) & bit(SkillTag::Summon)))
+            b.otherUsedTags |= cardTags(*card);
     }
 }
 
@@ -2047,7 +2216,7 @@ void LoadContext::otherSkillsHits() {
                      });
     double hits = 0.0;
     for (const char* kind : {"active", "passive"})
-        for (const auto& slot : skills.value(kind, nlohmann::json::array())) {
+        for (const auto& slot : arr(skills, kind)) {
             const std::string name = slot.is_object() && slot.value("enabled", true) ? slot.value("name", "") : "";
             const nlohmann::json* card = name.empty() || name == b.main.name ? nullptr : data.skill(name);
             if (!card) continue;
@@ -2079,15 +2248,15 @@ void LoadContext::activatedSupports() {
         if (name.ends_with("(Noble)")) noble += 1.0;
     };
     for (const char* kind : {"active", "passive"})
-        for (const auto& slot : skills.value(kind, nlohmann::json::array()))
+        for (const auto& slot : arr(skills, kind))
             if (slot.is_object() && !slot.value("name", "").empty() && slot.value("enabled", true))
-                for (const auto& s : slot.value("supports", nlohmann::json::array())) count(s);
+                for (const auto& s : arr(slot, "supports")) count(s);
     if (build.contains("traits") && build["traits"].is_object() && build["traits"].value("tree", "") == "Ranger_of_Glory") {
         std::set<std::string> picked;
-        for (const auto& n : build["traits"].value("nodes", nlohmann::json::array()))
+        for (const auto& n : arr(build["traits"], "nodes"))
             if (n.is_object()) picked.insert(n.value("name", ""));
         int i = 0;
-        for (const auto& slot : build["traits"].value("special_ammo", nlohmann::json::array()))
+        for (const auto& slot : arr(build["traits"], "special_ammo"))
             if (picked.contains(i++ < 2 ? "Ammo Expert" : "Well Prepared")) count(slot);
     }
     b.config.vars.try_emplace("activated magnificent support skill", magnificent);
@@ -2098,24 +2267,24 @@ void LoadContext::activatedSupports() {
 // Projectile Quantity (mainSkillDpsOnce). Up its 1 s, with Skill Effect Duration, of every 4 s, as the Mobility skill you cast
 // (Speed.cpp); of its cooldown on an Activation Medium. Config "centralized loading uptime" sets the share.
 void LoadContext::centralizedLoading() {
-    for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+    for (const auto& slot : arr(skills, "active")) {
         const std::string name = slot.is_object() ? slot.value("name", "") : "";
         if (baseSkillName(name) != "Centralized Loading" || name == b.main.name) continue;
         const nlohmann::json* card = data.skill(name);
-        const bool medium = !mediumOf(slot.value("supports", nlohmann::json::array())).empty();
+        const bool medium = !mediumOf(arr(slot, "supports")).empty();
         if (!card || (!medium && !slot.value("hand_cast", true)) || (!medium && !b.config.flag("used mobility skill recently"))) return;
         const EvalContext ctx{cardTags(*card), 0, &b.config, name, nullptr};
         const double lasts = (1.0 + b.mods.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) * b.mods.more({"SkillEffectDuration"}, ctx);
         const double recovery = (1.0 + b.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) * b.mods.more({"CooldownRecoverySpeed"}, ctx);
         const double every = medium ? 1.0 / std::max(0.01, recovery) : constants::kRecentlySeconds;
         const double up = std::clamp(b.config.varOr("centralized loading uptime", lasts / every), 0.0, 1.0);
-        static const std::regex kDamage(R"(^\+?([\d.]+)% projectile damage$)");
-        static const std::regex kChance(R"(^when casting a horizontal projectile skill, \+?([\d.]+)% chance to \+2 projectile quantity for the skill$)");
+        static const Re kDamage(R"(^\+?([\d.]+)% projectile damage$)");
+        static const Re kChance(R"(^when casting a horizontal projectile skill, \+?([\d.]+)% chance to \+2 projectile quantity for the skill$)");
         for (const auto& l : levelText(*card, b.skillLevels.contains(name) ? b.skillLevels[name] : kBaseSkillLevel)) {
             const std::string line = l.is_string() ? normalizeText(l.get<std::string>()) : "";
             std::smatch m;
-            const bool damage = std::regex_match(line, m, kDamage);
-            if (!damage && !std::regex_match(line, m, kChance)) continue;
+            const bool damage = rxMatch(line, m, kDamage);
+            if (!damage && !rxMatch(line, m, kChance)) continue;
             Mod mod;
             mod.stat = damage ? "Damage" : "CentralizedLoadingChance";
             mod.type = damage ? ModType::Increased : ModType::Base;
@@ -2142,8 +2311,12 @@ void LoadContext::otherSentries() {
                std::ranges::any_of(m.conditions, [](const Condition& c) { return c.flag == "sentries near the enemy"; });
     });
     if (!reads) return;
-    double casts = 0.0;
-    for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+    double casts = 0.0, uses = 0.0;   // uses: without the triggered ones, which bring no Demolisher Charge (owner, 2026-12-26)
+    auto add = [&](const nlohmann::json& slot, double rate) {
+        casts += rate;
+        if (slotUsed(slot)) uses += rate;
+    };
+    for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object() || !slot.value("enabled", true)) continue;
         const std::string name = slot.value("name", "");
         const nlohmann::json* card = name.empty() || name == b.main.name ? nullptr : data.skill(name);
@@ -2151,10 +2324,10 @@ void LoadContext::otherSentries() {
         // An Empower skill's Sentry (Archery Bond): a cast every cycle of its buff (empowerUptime), however it is cast.
         if (cardTags(*card) & bit(SkillTag::Empower)) {
             const auto up = std::ranges::find_if(b.buffUptimes, [&](const auto& u) { return u.name == name; });
-            if (up != b.buffUptimes.end() && up->uptime > 0.0 && up->cooldown > 0.0) casts += 1.0 / up->cooldown;
+            if (up != b.buffUptimes.end() && up->uptime > 0.0 && up->cooldown > 0.0) add(slot, 1.0 / up->cooldown);
             continue;
         }
-        const nlohmann::json supports = slot.value("supports", nlohmann::json::array());
+        const nlohmann::json& supports = arr(slot, "supports");
         const bool medium = supports.is_array() && !supports.empty() && supports[0].is_object() &&
                             supports[0].value("name", "").starts_with("Activation Medium");
         if (!slot.value("full_dps", false) && !medium) continue;
@@ -2164,9 +2337,12 @@ void LoadContext::otherSentries() {
         other["skills"]["real_main"] = realMain.empty() ? b.main.name : realMain;
         // Your casts that place the Sentry are the uses of a Sentry Skill, not the Sentry's attacks (owner, 2026-12-05:
         // Motionless casts Flame Core all the time, at your Cast Speed).
-        casts += calculateMainSkillDps(loadBuild(data, other)).sentryPlacementsPerSecond;
+        add(slot, calculateMainSkillDps(loadBuild(data, other)).sentryPlacementsPerSecond);
     }
-    if (casts > 0.0) b.config.vars["other sentry casts per second"] = casts;
+    if (casts > 0.0) {
+        b.config.vars["other sentry casts per second"] = casts;
+        b.config.vars["other sentry uses per second"] = uses;
+    }
 }
 
 // The main skill's "Cast by hand" box off with a Mobility skill cast by hand (owner, 2026-12-04): you cast only that, all the
@@ -2217,7 +2393,7 @@ void LoadContext::intervalMedium() {
 // skill, puts the dummy on one ("enemy on a frost terra", Ice Corrosion's Slow); Permafrost's Terra inflicts its
 // Frostbite as another skill's would.
 void LoadContext::frostTerraSources() {
-    for (const auto& s : skills.value("active", nlohmann::json::array()))
+    for (const auto& s : arr(skills, "active"))
         if (s.is_object() && s.value("name", "") == "Frost Terra") b.config.flags.try_emplace("enemy on a frost terra", true);
     const EvalContext mainCtx{b.main.tags, 0, &b.config, b.main.name, nullptr};
     for (const Mod& m : b.mods.mods())
@@ -2233,15 +2409,15 @@ void LoadContext::frostTerraSources() {
 void LoadContext::shadowSwampSources() {
     if (!b.main.swampMoves) return;
     bool slotted = false;
-    for (const auto& s : skills.value("active", nlohmann::json::array()))
+    for (const auto& s : arr(skills, "active"))
         slotted = slotted || (s.is_object() && s.value("name", "") == "Shadow Shot");
     b.config.flags.try_emplace("shadow shot slotted", slotted);
     const nlohmann::json* card = data.skill("Shadow Shot");
     if (!card) return;
-    static const std::regex kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) )");
+    static const Re kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) )");
     for (const auto& l : levelText(*card, std::clamp(b.main.level, 1, kBaseSkillLevel))) {
         const std::string line = normalizeText(l.get<std::string>());
-        if (std::smatch m; std::regex_search(line, m, kDeals)) {
+        if (std::smatch m; rxSearch(line, m, kDeals)) {
             b.main.shadowShotMin = std::stod(m[1].str());
             b.main.shadowShotMax = std::stod(m[2].str());
             break;
@@ -2251,9 +2427,9 @@ void LoadContext::shadowSwampSources() {
 
 void LoadContext::lockOn() {
     bool locked = false;
-    for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+    for (const auto& slot : arr(skills, "active")) {
         if (!slot.is_object()) continue;
-        for (const auto& sup : slot.value("supports", nlohmann::json::array())) {
+        for (const auto& sup : arr(slot, "supports")) {
             if (!sup.is_object() || sup.value("name", "") != "Activation Medium: Track") continue;
             if (const nlohmann::json* card = data.skill("Activation Medium: Track"))
                 for (const std::string& line : activationMediumLines(*card, sup))
@@ -2266,14 +2442,14 @@ void LoadContext::lockOn() {
 // Activation Medium: Still Attack: "The supported skill is supported by Lv. 20 Willpower" (its rolled tier): Willpower is
 // added to the skill's supports at that level (ASSUMED: with level bonuses, as a gear-granted support's).
 void LoadContext::stillAttackWillpower(nlohmann::json& supports) {
-    static const std::regex kWillpower(R"(supported by lv\. (\d+) willpower)", std::regex::icase);
+    static const Re kWillpower(R"(supported by lv\. (\d+) willpower)", Re::NoCase);
     for (const auto& sup : supports) {
         if (!sup.is_object() || sup.value("name", "") != "Activation Medium: Still Attack") continue;
         const nlohmann::json* card = data.skill(sup.value("name", ""));
         if (!card) return;
         std::smatch m;
         for (const std::string& line : activationMediumLines(*card, sup))
-            if (std::regex_search(line, m, kWillpower)) {
+            if (rxSearch(line, m, kWillpower)) {
                 supports.push_back({{"name", "Willpower"}, {"level", std::stoi(m[1].str())}});
                 return;
             }
@@ -2300,9 +2476,9 @@ void LoadContext::instructions() {
     std::string from;
     if (!count) {
         double perSecond = 0.0;
-        for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+        for (const auto& slot : arr(skills, "active")) {
             const std::string name = slot.is_object() ? slot.value("name", "") : "";
-            const std::string medium = slot.is_object() ? mediumOf(slot.value("supports", nlohmann::json::array())) : "";
+            const std::string medium = slot.is_object() ? mediumOf(arr(slot, "supports")) : "";
             if (name.empty() || name == b.main.name ||
                 (medium != "Activation Medium: Critical Strike" && medium != "Activation Medium: Channel"))
                 continue;
@@ -2357,7 +2533,7 @@ void LoadContext::spellBurstSkillUses() {
         std::ranges::any_of(b.mods.mods(), [](const Mod& m) { return m.stat == "SpellBurstChargeOnCast"; })) {
         std::vector<std::string> others;
         if (!realMain.empty() && realMain != b.main.name) others.push_back(realMain);
-        for (const auto& slot : skills.value("active", nlohmann::json::array())) {
+        for (const auto& slot : arr(skills, "active")) {
             if (!slot.is_object() || !slot.value("full_dps", false)) continue;
             const std::string name = slot.value("name", "");
             if (!name.empty() && name != b.main.name && std::ranges::find(others, name) == others.end()) others.push_back(name);

@@ -1,14 +1,17 @@
 // The window check's feedback part (TOB_UITEST with TOB_FEEDBACK_URL=http://127.0.0.1:<port>): a stand-in for the
 // Worker listens on that port, and the check sends a bug report through Help -> Report a bug and an opted-in build
 // upload, then reads what arrived.
+#include "window_check.h"
 #include "FeedbackCheck.h"
 
 #include "BuildLinks.h"
 #include "Feedback.h"
+#include "Lang.h"
 #include "LinkHandler.h"
 #include "MainWindow.h"
 #include "ShareCode.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -203,7 +206,7 @@ void checkLinkScheme(QWidget& w, const std::function<void(bool, const QString&)>
           "a torchofbuilding:// link's build id or share code is read; anything else is refused");
     check(linkhandler::openCommand("C:/Games/TOB/TorchOfBuilding.exe") == R"("C:\Games\TOB\TorchOfBuilding.exe" "%1")",
           "the registered command starts this exe with the link");
-    auto* setting = w.findChild<QAction*>("settingLinkScheme");
+    auto* setting = windowcheck::setting(w, "settingLinkScheme");
     check(setting && setting->isCheckable() && setting->isChecked(), "Settings has Open torchofbuilding:// links, on by default");
 
     auto* mw = static_cast<MainWindow*>(&w);
@@ -269,7 +272,7 @@ void checkFeedback(QWidget& w, const std::function<void(bool, const QString&)>& 
     check(server.listen(QHostAddress::LocalHost, static_cast<quint16>(url.port())), "the feedback stand-in server listens");
 
     QAction* report = w.findChild<QAction*>("reportBug");
-    QAction* share = w.findChild<QAction*>("settingShareBuilds");
+    QAbstractButton* share = windowcheck::setting(w, "settingShareBuilds");
     check(report && share, "Help has Report a bug and Settings has Share builds");
     if (!report || !share) return;
     check(feedback::consent() == feedback::Consent::Unasked && !share->isChecked(), "build sharing starts unasked and off");
@@ -319,7 +322,7 @@ void checkFeedback(QWidget& w, const std::function<void(bool, const QString&)>& 
     feedback::shareBuild(&w, upload);
     waitFor([] { return false; }, 300);
     check(server.got.size() == before, "nothing is uploaded before the player opts in");
-    share->trigger();
+    share->click();
     check(feedback::consent() == feedback::Consent::Yes, "Settings -> Share builds turns sharing on");
     feedback::shareBuild(&w, upload);
     check(waitFor([&] { return server.got.size() > before; }), "an opted-in build is uploaded");
@@ -341,6 +344,30 @@ void checkFeedback(QWidget& w, const std::function<void(bool, const QString&)>& 
     clock.start();
     check(!feedback::finishUploads(500) && clock.elapsed() < 2000, "and gives up on one that gets no answer");
     server.hold = false;
-    share->trigger();
+    share->click();
     check(feedback::consent() == feedback::Consent::No, "and off again");
+}
+
+void checkTranslationReport(QWidget& dialog, const std::function<void(bool, const QString&)>& check) {
+    const QUrl url(feedback::endpoint());
+    if (url.host() != "127.0.0.1") return check(false, "a suggestion is only sent to the stand-in, not to " + url.host());
+    StandIn server;
+    check(server.listen(QHostAddress::LocalHost, static_cast<quint16>(url.port())), "the feedback stand-in server listens");
+    auto* shown = dialog.findChild<QLineEdit*>("translationShown");
+    auto* better = dialog.findChild<QLineEdit*>("translationBetter");
+    auto* send = dialog.findChild<QPushButton*>("translationSend");
+    auto* status = dialog.findChild<QLabel*>("translationStatus");
+    if (!shown || !better || !send || !status) return check(false, "the suggestion window has its fields");
+    shown->setText(QString::fromUtf8("背包"));
+    check(!send->isEnabled(), "Send waits for the better wording");
+    better->setText(QString::fromUtf8("行囊"));
+    send->click();
+    const bool sent = waitFor([&] { return status->text().contains("https://github.com/example/issues/1"); });
+    const nlohmann::json body = server.got.empty() ? nlohmann::json::object() : server.got.back().body;
+    check(sent && server.got.size() == 1 && body.is_object() && body.value("kind", "") == "translation" &&
+              body.value("title", "") == (lang::running() + QString::fromUtf8(" wording: 背包")).toStdString() &&
+              body.value("description", "") == ("Language: " + lang::running() + QString::fromUtf8("\nText now: 背包\nBetter: 行囊")).toStdString() &&
+              !body.contains("build") && !body.contains("screenshot"),
+          "a suggestion is sent with both wordings and its language, without the build or a picture");
+    check(shown->text().isEmpty() && better->text().isEmpty() && !send->isEnabled(), "the window is ready for another one");
 }

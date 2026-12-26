@@ -18,14 +18,14 @@ double CalcContext::devourPeriod() {
 }
 
 // All of what is held taken every `period` s, back at `rate` a second (unbounded: at once): what one taking gets;
-// `held` becomes the average held. A configured count stays as it is.
-double CalcContext::takeEvery(double period, double rate, bool configured, double& held) {
-    if (configured) return held;
-    const double taken = std::min(held, rate * period);
-    if (held > 0.0) {
-        const double fill = held / rate;   // 0 when the rate is unbounded
-        held = fill < period ? held * (1.0 - fill / (2.0 * period)) : rate * period / 2.0;
-    }
+// `held` becomes the average held. A configured count stays as it is. `wait`: seconds after a taking without any gain.
+double CalcContext::takeEvery(double period, double rate, bool configured, double& held, double wait) {
+    if (configured || held <= 0.0) return held;
+    const double open = period - wait;
+    if (open <= 0.0) return held = 0.0;
+    const double taken = std::min(held, rate * open);
+    const double fill = held / rate;   // 0 when the rate is unbounded
+    held = fill < open ? held * (1.0 - (wait + fill / 2.0) / period) : rate * open * open / (2.0 * period);
     return taken;
 }
 
@@ -36,6 +36,7 @@ void CalcContext::devourBlessing(const std::string& t, double rate, bool configu
     const double period = devourPeriod();
     if (period <= 0.0 || regular <= 0.0) return;
     const double taken = takeEvery(period, rate, configured, regular);
+    if (t == "Agility") agilityDevoured = taken;   // Falling Stars
     r.breakdown.add("Buffs", std::format("{} Blessing devoured every {:g} s: {:.2f} stacks, {:.2f} held on average", t, period,
                                          taken, regular));
     const double uses = period * castsPerSecond.value_or(0.0);   // none known in the first pass: every use
@@ -62,7 +63,8 @@ double CalcContext::devourFervor(double rating, double perSecond, bool fixed) {
     const double period = devourPeriod();
     if (period <= 0.0 || rating <= 0.0 || fixed) return rating;
     double held = rating;
-    const double taken = takeEvery(period, perSecond > 0.0 ? perSecond : kUnbounded, cfg.var("fervor rating").has_value(), held);
+    // "Unable to gain Fervor for 1.5 s after losing it" (a map's): after something consumes it (owner, 2026-12-25).
+    const double taken = takeEvery(period, perSecond > 0.0 ? perSecond : kUnbounded, cfg.var("fervor rating").has_value(), held, base("FervorGainWait"));
     std::vector<Mod> added;   // db.add may move the mods the loop reads
     for (const Mod& m : db.mods()) {
         if (!db.applies(m, ctx)) continue;

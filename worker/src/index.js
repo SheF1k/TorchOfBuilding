@@ -9,7 +9,7 @@
 // Discord channel (docs/discord-setup.md). A Discord failure never fails the request.
 //
 //   GET  /v1/health                  {ok, version}
-//   POST /v1/report                  a bug or crash report -> GitHub issue (+ build and screenshot in KV)
+//   POST /v1/report                  a bug or crash report, or a suggested translation -> GitHub issue (+ build and screenshot in KV)
 //   POST /v1/builds                  an opted-in build upload
 //   GET  /f/reports/<id>/<file>      a report's build or screenshot (linked from its public issue)
 //   GET  /v1/admin/summary           counts and top unsupported lines / log notes (Authorization: Bearer ADMIN_TOKEN)
@@ -28,8 +28,16 @@ export const LIMITS = {
     sheetStats: 400,
     sheetValues: 4,
     reportsPerInstallDay: 5,
+    translationsPerInstallDay: 30,     // a speaker of the language corrects several texts in one go
     reportsPerDay: 100,
     uploadsPerInstallDay: 200,
+};
+
+// A report's kinds: its name in titles, its colour in Discord. "translation": a better wording for the app in another language.
+const KINDS = {
+    bug: { name: "Bug", color: 0xf0ad4e },
+    crash: { name: "Crash", color: 0xd9534f },
+    translation: { name: "Translation", color: 0x5cb85c },
 };
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
@@ -209,10 +217,10 @@ export function reportMessage(kind, title, report, issueUrl, links) {
     if (attached.length) fields.push({ name: "Attached", value: attached.join(", "), inline: true });
     return {
         embeds: [{
-            title: cut(`[${kind === "crash" ? "Crash" : "Bug"}] ${title}`, 256),
+            title: cut(`[${KINDS[kind].name}] ${title}`, 256),
             url: issueUrl,
             description: cut(report.description, 1000),
-            color: kind === "crash" ? 0xd9534f : 0xf0ad4e,
+            color: KINDS[kind].color,
             fields,
         }],
     };
@@ -244,14 +252,15 @@ async function handleReport(request, env, now) {
     const body = await readJson(request, LIMITS.reportBytes);
     const install = installId(body.installId);
     const app = appVersion(body.app);
-    const kind = body.kind === "crash" ? "crash" : "bug";
+    const kind = Object.hasOwn(KINDS, body.kind) ? body.kind : "bug";
     const title = clip(body.title, LIMITS.title);
     const description = clip(body.description, LIMITS.text);
     if (!title) throw new HttpError(400, "title is required");
     if (!description) throw new HttpError(400, "description is required");
     await rateLimit(env, `report:${install}`);
     const day = today(now);
-    await takeDaily(env, day, `report:${install}`, LIMITS.reportsPerInstallDay);
+    if (kind === "translation") await takeDaily(env, day, `translation:${install}`, LIMITS.translationsPerInstallDay);
+    else await takeDaily(env, day, `report:${install}`, LIMITS.reportsPerInstallDay);
     await takeDaily(env, day, "report:all", LIMITS.reportsPerDay);
 
     const report = {
@@ -277,7 +286,7 @@ async function handleReport(request, env, now) {
         if (await saveReportFile(env, key, png, "image/png")) links.screenshot = fileUrl(env, key);
         else links.lost.push("screenshot");
     }
-    const issueTitle = `[${kind === "crash" ? "Crash" : "Bug"}] ${title}`;
+    const issueTitle = `[${KINDS[kind].name}] ${title}`;
     const issueUrl = await createIssue(env, issueTitle, issueBody(report, links), ["from-app", kind, app]);
     await env.DB.prepare(
         "INSERT INTO reports (id, created, app, kind, title, issue_url, has_build, has_screenshot) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",

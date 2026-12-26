@@ -1,4 +1,7 @@
 #include "GearView.h"
+
+#include "Lang.h"
+#include "Keywords.h"
 #include "HoverStyle.h"
 #include "Theme.h"
 
@@ -16,6 +19,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QVBoxLayout>
 
@@ -249,8 +253,18 @@ void ItemTile::paintEvent(QPaintEvent*) {
             p.drawPixmap(QPointF(art.center().x() - shown.width() / 2.0, art.center().y() - shown.height() / 2.0), scaled);
         } else {
             // No picture (custom items, or the game art not downloaded): the name instead.
+            // A word wider than the tile (Russian has them) makes the letters smaller.
             p.setPen(kText);
-            p.drawText(r.adjusted(6, 6, -6, -22), Qt::AlignCenter | Qt::TextWordWrap, title_);
+            const auto room = r.adjusted(6, 6, -6, -22);
+            QFont f = font();
+            const auto widest = [&] {
+                double w = 0.0;
+                for (const QString& word : title_.split(QRegularExpression("[ -]"))) w = std::max(w, QFontMetricsF(f).horizontalAdvance(word));
+                return w;
+            };
+            while (f.pointSizeF() > 6.0 && widest() > room.width()) f.setPointSizeF(f.pointSizeF() - 0.5);
+            p.setFont(f);
+            p.drawText(room, Qt::AlignCenter | Qt::TextWordWrap, title_);
         }
         p.setPen(QPen(QColor(picked_ ? "#e8c050" : selected_ ? "#f2d070" : hover_ ? "#e6dccb" : "#0e141b"),
                       picked_ || selected_ || hover_ ? 2 : 1.5));
@@ -381,21 +395,21 @@ InventoryPicker::InventoryPicker(QWidget* parent) : QWidget(parent) {
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(4);
-    mode_ = pickerButton("Select", row);
+    mode_ = pickerButton(tr("Select"), row);
     mode_->setCheckable(true);
-    mode_->setToolTip("Pick several to delete at once: a click ticks or unticks.\n"
-                      "Also without it: Ctrl-click adds or removes one, Shift-click adds a run.");
-    all_ = pickerButton("Select all", row);
-    all_->setToolTip("Tick everything the inventory shows (what the search keeps)");
-    clear_ = pickerButton("Clear", row);
-    clear_->setToolTip("Untick everything");
-    delete_ = pickerButton("Delete", row);
+    mode_->setToolTip(tr("Pick several to delete at once: a click ticks or unticks.\n"
+                         "Also without it: Ctrl-click adds or removes one, Shift-click adds a run."));
+    all_ = pickerButton(tr("Select all"), row);
+    all_->setToolTip(tr("Tick everything the inventory shows (what the search keeps)"));
+    clear_ = pickerButton(tr("Clear"), row);
+    clear_->setToolTip(tr("Untick everything"));
+    delete_ = pickerButton(tr("Delete"), row);
     theme::onChange(delete_, [b = delete_] {
         b->setStyleSheet(pickerSheet(theme::current().error.name()) +
                          "QPushButton:enabled { background: #4a1a1a; color: #f4d2d2; border-color: #a83a3a; }"
                          "QPushButton:enabled:hover { border-color: #ff6a6a; }");
     });
-    delete_->setToolTip("Delete the ticked ones (Delete key); Undo brings them back");
+    delete_->setToolTip(tr("Delete the ticked ones (Delete key); Undo brings them back"));
     connect(mode_, &QPushButton::toggled, this, [this](bool on) {
         if (!on) picked_.clear();
         showPicks();
@@ -476,17 +490,17 @@ void InventoryPicker::showPicks() {
     all_->setEnabled(picked_.size() < shown_.size());
     clear_->setEnabled(!picked_.empty());
     delete_->setEnabled(!picked_.empty());
-    delete_->setText(picked_.empty() ? QString("Delete") : QString("Delete %1...").arg(picked_.size()));
+    delete_->setText(picked_.empty() ? tr("Delete") : tr("Delete %1...").arg(picked_.size()));
 }
 
 bool confirmBatchDelete(QWidget* parent, const QString& title, const QString& question, const QStringList& names,
                         const QString& note) {
     QStringList shown = names.mid(0, 10);
-    if (names.size() > 10) shown << QString("... and %1 more").arg(names.size() - 10);
+    if (names.size() > 10) shown << InventoryPicker::tr("... and %1 more").arg(names.size() - 10);
     QMessageBox box(QMessageBox::Question, title, question, QMessageBox::Yes | QMessageBox::No, parent);
     box.setInformativeText(shown.join(QChar('\n')) + QString("\n\n") + note);
     box.setDefaultButton(QMessageBox::No);
-    box.button(QMessageBox::Yes)->setText("Delete");
+    box.button(QMessageBox::Yes)->setText(InventoryPicker::tr("Delete"));
     return box.exec() == QMessageBox::Yes;
 }
 
@@ -563,6 +577,7 @@ void TileGrid::place() {
 ItemCardPopup::ItemCardPopup(QWidget* parent) : QFrame(parent, Qt::ToolTip | Qt::FramelessWindowHint) {
     setAttribute(Qt::WA_ShowWithoutActivating);
     roundHoverCard(this);
+    keywords::holdable(this);
     setFixedWidth(310);
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -570,8 +585,8 @@ ItemCardPopup::ItemCardPopup(QWidget* parent) : QFrame(parent, Qt::ToolTip | Qt:
 
 namespace {
 
-QLabel* label(const QString& text, const QColor& color, double scale = 1.0, bool bold = false) {
-    auto* l = new QLabel(text);
+keywords::Label* label(const QString& text, const QColor& color, double scale = 1.0, bool bold = false) {
+    auto* l = new keywords::Label(text);
     l->setWordWrap(true);
     l->setTextFormat(Qt::PlainText);
     QFont f = l->font();
@@ -609,6 +624,71 @@ private:
 
 } // namespace
 
+namespace {
+
+// "Silent Avowal:+(10-15)% Cast Speed(Inactive)": a graft's row, its legendary in front and the mark behind.
+QString rowInLanguage(const QString& english) {
+    if (const QString whole = lang::line(english); whole != english) return whole;
+    static const QString kInactive = "(Inactive)";
+    QStringList lines = english.split('\n');
+    const bool inactive = lines[0].endsWith(kInactive);
+    if (inactive) lines[0].chop(kInactive.size());
+    QString from;
+    if (const qsizetype colon = lines[0].indexOf(':'); colon > 0)
+        if (const QString legendary = lines[0].left(colon), other = lang::name(legendary); other != legendary) {
+            from = other + ":";
+            lines[0].remove(0, colon + 1);
+        }
+    lines[0] = from + lang::line(lines[0]) + (inactive ? ItemCardPopup::tr("(Inactive)") : QString());
+    for (qsizetype i = 1; i < lines.size(); ++i) lines[i] = lang::line(lines[i]);
+    return lines.join('\n');
+}
+
+// "INT Helmet(Helmet)": the gear type and the body part.
+QString typeInLanguage(const QString& english) {
+    const qsizetype open = english.lastIndexOf('(');
+    if (open < 0) return lang::name(english);
+    const QString type = english.left(open), part = english.mid(open + 1).chopped(1);
+    const auto word = [](const QString& w) {
+        const QString other = lang::name(w);
+        return other != w ? other : ItemCardPopup::tr(w.toUtf8().constData());
+    };
+    return word(type) + "(" + word(part) + ")";
+}
+
+// "Pre-fix (2/3)": the section's name and its count.
+QString headingInLanguage(const QString& english) {
+    const qsizetype open = english.indexOf(" (");
+    return ItemCardPopup::tr(english.left(open).toUtf8().constData()) + (open < 0 ? QString() : english.mid(open));
+}
+
+// What the two above look up, listed for the translators.
+[[maybe_unused]] constexpr const char* kCardWords[] = {
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Base Affix"),      QT_TRANSLATE_NOOP("ItemCardPopup", "Sequence"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Blending Affix"),  QT_TRANSLATE_NOOP("ItemCardPopup", "Pre-fix"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Suffix"),          QT_TRANSLATE_NOOP("ItemCardPopup", "Legendary affix"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Vorax Gear"),      QT_TRANSLATE_NOOP("ItemCardPopup", "Custom affixes"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Helmet"),          QT_TRANSLATE_NOOP("ItemCardPopup", "Chest"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Hands"),           QT_TRANSLATE_NOOP("ItemCardPopup", "Feet"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Waist"),           QT_TRANSLATE_NOOP("ItemCardPopup", "Neck"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Finger"),          QT_TRANSLATE_NOOP("ItemCardPopup", "One-Handed"),
+    QT_TRANSLATE_NOOP("ItemCardPopup", "Two-Handed")};
+
+} // namespace
+
+ItemCard inLanguage(ItemCard card) {
+    if (lang::english()) return card;
+    card.translated = true;
+    card.name = lang::name(card.name);
+    card.typeLine = typeInLanguage(card.typeLine);
+    for (auto& [section, heading] : card.headings) heading = headingInLanguage(heading);
+    for (ItemCard::Row& row : card.rows) {
+        row.text = row.ritual ? lang::name(rowInLanguage(row.text)) : rowInLanguage(row.text);
+        row.detailText = row.ritual ? lang::name(rowInLanguage(row.detailText)) : rowInLanguage(row.detailText);
+    }
+    return card;
+}
+
 void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     // Rebuilt for each item (the rows differ in number and kind), in a new inner widget so nothing of the last card
     // is left showing.
@@ -621,6 +701,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     v->setSpacing(6);
     const Palette c = colours(card.rarity);
     const QColor ink = kText, dim = kDim;
+    const auto word = [&card](const char* english) { return card.translated ? tr(english) : QString(english); };
     setStyleSheet(QString("ItemCardPopup { border-radius: %4px; border: 1px solid %1; background: qlineargradient(x1:0, y1:0, "
                           "x2:0, y2:1, stop:0 %2, stop:1 %3); }")
                       .arg(c.top.name(), c.cardTop.name(), c.cardBottom.name())
@@ -629,11 +710,17 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     auto* head = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     titles->setSpacing(2);
-    titles->addWidget(label(card.name, c.name, 1.35, true));
-    if (!card.typeLine.isEmpty()) titles->addWidget(label(card.typeLine, dim));
-    if (card.requiredLevel > 0) titles->addWidget(label(QString("Require lv %1").arg(card.requiredLevel), dim));
+    keywords::Label* title = label(card.name, c.name, 1.35, true);
+    title->setName();
+    titles->addWidget(title);
+    if (!card.typeLine.isEmpty()) {
+        keywords::Label* type = label(card.typeLine, dim);
+        type->setName();   // the base's name on a legendary
+        titles->addWidget(type);
+    }
+    if (card.requiredLevel > 0) titles->addWidget(label(word(QT_TR_NOOP("Require lv %1")).arg(card.requiredLevel), dim));
     if (card.energy > 0) {
-        titles->addWidget(label(QString("Energy %1").arg(card.energy), ink));
+        titles->addWidget(label(word(QT_TR_NOOP("Energy %1")).arg(card.energy), ink));
         titles->addWidget(new EnergyBar(card.energyMax > 0 ? double(card.energy) / card.energyMax : 1.0));
     }
     head->addLayout(titles, 1);
@@ -646,7 +733,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     v->addLayout(head);
     v->addWidget(rule());
     if (card.corroded) {
-        QLabel* corroded = label("Corroded", QColor("#a678f0"));
+        QLabel* corroded = label(word(QT_TR_NOOP("Corroded")), QColor("#a678f0"));
         QFont f = corroded->font();
         f.setUnderline(true);
         corroded->setFont(f);
@@ -698,11 +785,10 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
             mark->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
         }
         line->addWidget(mark, 0, Qt::AlignTop);
-        QLabel* body = label(shown, row.ritual ? QColor("#4fc8e0") : text);
+        keywords::Label* body = label(shown, row.ritual ? QColor("#4fc8e0") : text);
         if (row.ritual) {
-            QFont f = body->font();
-            f.setUnderline(true);
-            body->setFont(f);
+            // A core talent's name, or a plain ritual's own line.
+            if (const keywords::Word* talent = keywords::core(shown)) body->setWhole(talent);
         }
         line->addWidget(body, 1);
         v->addLayout(line);
@@ -712,7 +798,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         auto* foot = new QHBoxLayout;
         foot->addWidget(label(card.wornIn, dim));
         foot->addStretch();
-        foot->addWidget(label("Equipped", dim));
+        foot->addWidget(label(word(QT_TR_NOOP("Equipped")), dim));
         foot->addStretch();
         v->addLayout(foot);
     }
@@ -725,7 +811,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
         v->addWidget(notes);
     }
 
-    adjustSize();
+    fitHoverCard(this);
     // Beside the tile, on whichever side has room.
     const QRect screen = (QGuiApplication::screenAt(tileGlobal.center()) ? QGuiApplication::screenAt(tileGlobal.center())
                                                                          : QGuiApplication::primaryScreen())
@@ -733,7 +819,7 @@ void ItemCardPopup::showCard(const ItemCard& card, const QRect& tileGlobal) {
     QPoint at(tileGlobal.right() + 8, tileGlobal.top());
     if (at.x() + width() > screen.right()) at.setX(tileGlobal.left() - 8 - width());
     at.setY(std::clamp(at.y(), screen.top(), std::max(screen.top(), screen.bottom() - height())));
-    move(at);
+    move(keywords::place(this, at, size()));
     show();
     raise();
 }
