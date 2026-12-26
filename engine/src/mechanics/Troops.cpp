@@ -804,6 +804,14 @@ void CalcContext::troopHits() {
             r.breakdown.add("Troops", std::format("{}: Multistrike {:.0f}%, +{:.1f}% increment: x{:.3f}", ms.name, multistrikeChance * 100.0,
                                                   msIncrement * 100.0, chainFactor));
         }
+        // Summon Spider Tank: Steamroll: after 12 hits on the enemy the next sets off a Pulse of 250% of the Projectile's damage,
+        // and Pulses count for no other. ASSUMED: every tank's hits count together and the 13th starts the count again.
+        if (const double pulse = own.sum(ModType::Base, {"SteamrollPulse"}, mc); pulse > 0.0 && (ms.tags & bit(SkillTag::Projectile))) {
+            constexpr double kHitsBefore = 12.0;
+            const double worth = 1.0 + pulse / 100.0 / (kHitsBefore + 1.0);
+            chainFactor *= worth;
+            r.breakdown.add("Troops", std::format("Steamroll: every 13th hit sets off a Pulse of {:g}% of it: x{:.3f}", pulse, worth));
+        }
         perTroop += perSecond[i] * hit * useHits(ms) * next * chainFactor * overloadPairing[i];
         if (i < magusTriggered.size() && magusTriggered[i] > 0.0)
             perTroop += magusTriggered[i] * hit * magusTriggerHits[i] * magusTriggerBoost[i];

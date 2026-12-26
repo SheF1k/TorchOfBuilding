@@ -1044,11 +1044,11 @@ TOB_NOINLINE void addSelenaRules(std::vector<Rule>& r) {
            [](const std::smatch& m, std::vector<Mod>& out) {
                for (const char* stat : {"AttackSpeed", "CastSpeed"}) {
                    Mod mod = make(stat, ModType::Additional, std::stod(m[1].str()));
-                   mod.conditions.push_back({"loud song"});
+                   mod.conditions.push_back({"loud song state"});
                    out.push_back(std::move(mod));
                }
                Mod tide = make("TideEffect", ModType::Additional, std::stod(m[2].str()));
-               tide.conditions.push_back({"loud song"});
+               tide.conditions.push_back({"loud song state"});
                out.push_back(std::move(tide));
            });
     // The Tide (owner, answers 6-9): yours while on it ("on the tide", on unless set), the dummy's while it is ("enemy on
@@ -1094,7 +1094,7 @@ TOB_NOINLINE void addSelenaRules(std::vector<Rule>& r) {
     selena(R"(^for every 1 s in the loud song state, \+?[\d.]+% tide area and \+?([\d.]+)% tide effect\. stacks up to (\d+) times?.*$)",
            [](const std::smatch& m, std::vector<Mod>& out) {
                Mod mod = make("TideEffect", ModType::Increased, std::stod(m[1].str()));
-               mod.conditions.push_back({"loud song"});
+               mod.conditions.push_back({"loud song state"});
                mod.per = PerStat{.var = "chantey of sinking stacks", .per = 1.0, .maxStacks = std::stod(m[2].str())};
                out.push_back(std::move(mod));
            });

@@ -2145,7 +2145,7 @@ TEST_CASE("The Ultimate One allows only the main skill to Tangle or Spell Burst"
     REQUIRE(withoutTrait.parts.size() == 2);
     CHECK(withoutTrait.parts[1].result.spellBurstsPerSecond > 0.0);
 
-    for (const char* support : {"Spell Tangle", "Manifold Entanglement", "Clockwork Core"}) {
+    for (const char* support : {"Spell Tangle", "Activation Medium: Tangle", "Clockwork Core"}) {
         CAPTURE(support);
         build["skills"]["active"][1]["supports"] = {{{"name", support}}};
         const auto allowed = calculateFullDps(gameData(), build);
@@ -2488,6 +2488,9 @@ TEST_CASE("Tides: always on by default, Tide Effect, Wave Aria, Idyll of the Tid
     // Loud Song's +80% additional, Murmurs' +100% additional in Bard.
     CHECK(hit({base, loud, murmurs}, {"loud song"}) == Approx(none * 1.27));
     CHECK(hit({base, loud, murmurs}, {}) == Approx(none * 1.30));
+    // [Ceaseless Tide]: Loud Song's effects in Bard as well, with Bard's own.
+    CHECK(hit({base, loud, murmurs, "[Ceaseless Tide] Deemed to be in the Loud Song state while in the Bard state"}, {}) ==
+          Approx(none * (1.0 + 0.15 * 1.8 * 2.0)));
     // Wave Aria needs the dummy on the Tide too; Idyll of the Tide at its 15 stacks.
     CHECK(hit({base, wave, loud}, {"loud song"}) == Approx(none * 1.27 * (1.0 + 0.22 * 1.8)));
     CHECK(hit({base, wave, loud}, {"loud song"}, {"enemy on the tide"}) == Approx(none * 1.27));

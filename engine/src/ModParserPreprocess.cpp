@@ -95,6 +95,11 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         // Their Infiltration on the enemy (ASSUMED: the minions hit the dummy, with Sever's -99% damage too).
         {re(R"(^inflicts (fire|cold|lightning) infiltration when minions summoned by this skill deal \w+ damage$)"),
          "inflicts $1 infiltration when this skill hits"},
+        // Vigilant Guard (ModParserWholeMinions.cpp).
+        {re(R"(^gains vigilance while holding a shield$)"),
+         "vigilance with a shield held"},
+        // Selena's [Ceaseless Tide], before its "while" is taken for a condition.
+        {re(R"(^deemed to be in the loud song state while in the bard state$)"), "the loud song state also counts in bard"},
         {re(R"(^any increase/decrease on max spell burst stacks is also applied to max terra charge stacks, up to \+(\d+)$)"),
          "max spell burst also raises max terra charge stacks by at most $1"},
         {re(R"(^when casting a main terra skill, summons 1 crimson shade inside the terra skill's area for every (\d+) stacks? of max spell burst(?:\. interval: [\d.]+ ?s)?$)"),
@@ -443,7 +448,7 @@ std::vector<std::pair<Re, std::string>> skillAndRulingRewrites() {
         {re(R"(^(?:upon inflicting damage, )?deem this enemy to be at low life for [\d.]+ ?s\. this effect's cooldown for the same enemy: [\d.]+ ?s$)"),
          "deems the enemy at low life"},
         // "For every type of crowd control effect the enemy has, you and your Minions deal 0.4% additional damage to them".
-        {re(R"(^for every type of crowd control effect the enemy has, you and your minions deal ([\d.]+)% additional damage to them$)"),
+        {re(R"(^for every type of crowd control effect the enemy has, you and your minions deal \+?([\d.]+)% additional damage to them$)"),
          "crowd control step any $1"},
         // Crowd Control and Intimidated sources (owner, 2026-11-01: a chance keeps them up on the dummy).
         {re(R"(^adds intimidated when you or minions deal damage$)"), "inflicts intimidated"},

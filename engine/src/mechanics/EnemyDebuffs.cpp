@@ -151,6 +151,41 @@ void CalcContext::illWill() {
     debuffRow("Ill Will");
 }
 
+// Ymir Wild Barbarian King (tlidb hover): Barbarian Intimidation, +15% additional Critical Strike Damage taken, when a Steep
+// Strike hits. ASSUMED: it stays up with any Steep Strike chance (tlidb gives no duration); the skill worked out must be the one
+// that Steep Strikes.
+void CalcContext::barbarianIntimidation() {
+    if (!flagSet("BarbarianIntimidation") || !(s.tags & bit(SkillTag::SlashStrike)) || base("NoSteepStrike") > 0.0 ||
+        (base("SteepStrikeChance") <= 0.0 && s.name != "Thunder Slash"))
+        return;
+    db.add(builtin("CritDamageTaken", ModType::Additional, 15.0, "Barbarian Intimidation"));
+    debuffRow("Barbarian Intimidation");
+}
+
+// Witch Antelope of Lust: "Inflicts Paralysis or Weaken on enemies within 10m in turn. Cooldown: 4 s": one of the two each
+// cooldown, so each comes every second time and lasts its 4 s (tlidb: Paralysis' base 4 s). ASSUMED: Weaken lasts as long, and
+// no duration bonus reaches them. Averaged over the cycle; one that another source already keeps up is not counted again.
+double CalcContext::controlInTurn() {
+    constexpr double kLasts = 4.0;
+    const double cooldown = base("ControlInTurn");
+    if (cooldown <= 0.0) return 0.0;
+    const double share = std::min(1.0, kLasts / (2.0 * cooldown));
+    double types = 0.0;
+    if (!cfg.flags.contains("paralyzed")) {
+        Mod m = builtin("DamageTaken", ModType::Additional, 15.0 * share, "Paralysis");
+        m.effectStat = "ParalysisEffect";
+        db.add(std::move(m));
+        debuffRow("Paralysis");
+        types += share;
+    }
+    if (!cfg.flags.contains("weakened")) {
+        debuffRow("Weaken");
+        types += share;
+    }
+    r.breakdown.add("Buffs", std::format("Paralysis and Weaken in turn every {:g} s: each up {:.0f}% of the time", cooldown, share * 100.0));
+    return types;
+}
+
 // Paralysis (owner, confirmed): +15% damage taken as its own multiplier, scaled by Paralysis Effect and Crowd
 // Control Effects (ModDB::effectScale adds the latter).
 void CalcContext::crowdControl() {
@@ -190,10 +225,12 @@ void CalcContext::crowdControl() {
     // Smokescreen's debuff (no effect of its own): the enemy is Debuffed for "... to debuffed enemies".
     if (enemyGets("InflictDebuff") && !cfg.flags.contains("debuffed")) cfg.flags["debuffed"] = true;
     eradicateDebuff();
+    barbarianIntimidation();
+    const double inTurn = controlInTurn();
     // Crowd Control types on the enemy (tlidb: Frostbite, Freeze, Paralysis, Knockback, Weaken, Slow, Taunt, Blinding):
     // those the build inflicts, and the rest from the Config.
     if (!cfg.var("crowd control types")) {
-        double types = 0.0;
+        double types = inTurn;
         for (const char* f : {"frostbitten", "frozen", "paralyzed", "knocked back", "weakened", "slowed", "taunted", "blinded",
                               "sacrificial pawn"})
             types += cfg.flag(f) ? 1.0 : 0.0;

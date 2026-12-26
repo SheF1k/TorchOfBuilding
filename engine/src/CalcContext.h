@@ -332,7 +332,11 @@ struct CalcContext {
     double castMore{};
     void mobilitySkills();
     void castRate();
+    void tangleBreakpoint();
     void fixedCooldownCasts();
+    double recoveredCooldown(double seconds);
+    bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
+    void stormCooldown();
     double bardSongTicks();
     void bardSong(double speed);
     void triggeredCasts();
@@ -408,6 +412,8 @@ struct CalcContext {
     void condensedFrost();
     void firstFlake();
     bool enemyGets(std::string_view stat);
+    void barbarianIntimidation();
+    double controlInTurn();
     bool dealsInfiltrationType(DamageType type);
     void hasInfiltration(DamageType type, double up);
 
@@ -473,7 +479,7 @@ struct CalcContext {
     double multipleDamageNow();   // Double / Triple / Quadruple Damage under the current Config (a combo stage's)
     void projectileHits();
     void bladeStay();
-    void stormAge();
+    void stormStrikes();
     void sparkleHits();
     double recalledPasses();
     void forkingThunder();

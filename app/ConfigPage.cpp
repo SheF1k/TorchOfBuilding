@@ -152,6 +152,7 @@ void candidateNames(const BuildState& base, std::set<std::string>& flags, std::s
         if (const auto f = kByStat.find(m.stat); f != kByStat.end()) flags.insert(f->second.begin(), f->second.end());
         if (const auto v = kVarsByStat.find(m.stat); v != kVarsByStat.end()) vars.insert(v->second.begin(), v->second.end());
     }
+    if (flags.erase("loud song state") > 0) flags.insert("loud song");   // the engine works it out from this one (Tides.cpp)
     flags.insert({"damage cap", "damage cap per window", "not nearby the enemy", "not in proximity of the enemy"});
     if (base.mobility) flags.insert("used mobility skill recently");
 }

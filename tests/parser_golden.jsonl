@@ -284,7 +284,7 @@
 {"in":"+100% Spell Damage","mods":[{"requiredTags":2,"stat":"Damage","type":"Increased","value":100.0}],"ok":true}
 {"in":"+100% Terra Charge Recovery Speed","mods":[{"stat":"TerraChargeSpeed","type":"Increased","value":100.0}],"ok":true}
 {"in":"+100% Trauma chance","mods":[{"group":"trauma","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
-{"in":"+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s","inert":true,"ok":true}
+{"in":"+100% Vigilance Effect gained by the supported skill if damage was taken in the last 8 s","mods":[{"conditions":[{"atLeast":0.0,"flag":"taken damage recently","negate":false,"var":""}],"stat":"VigilanceEffect","type":"Increased","value":100.0}],"ok":true,"supportScoped":true}
 {"in":"+100% Wilt chance","mods":[{"group":"wilt","stat":"AilmentChance","type":"Base","value":100.0}],"ok":true}
 {"in":"+100% additional Attack Speed for Combo Starters","mods":[{"conditions":[{"atLeast":0.0,"flag":"combo starter","negate":false,"var":""}],"stat":"AttackSpeed","type":"Additional","value":100.0}],"ok":true}
 {"in":"+100% additional Attack Speed for this skill","mods":[{"stat":"AttackSpeed","type":"Additional","value":100.0}],"ok":true,"selfScoped":true}

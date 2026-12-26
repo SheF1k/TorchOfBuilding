@@ -638,11 +638,11 @@ void loadSupports(BuildState& b, const GameData& data, const nlohmann::json& sup
         const EvalContext skillCtx{b.main.tags, 0, &b.config, skill, nullptr};
         const bool nonMainRestricted = !(b.main.tags & bit(SkillTag::Main)) && b.mods.flag("NonMainNoTangleOrBurst", skillCtx);
         const bool canTangle = !(skillCard && skillCard->value("cannot_tangle", false)) && !nonMainRestricted;
-        // Manifold Entanglement: "Creates Tangles equal to Max Tangle Quantity when you use the supported skill", as Spell
-        // Tangle does (owner, 2026-12-06).
         // Activation Medium: Tangle also casts the supported skill as a Spell Tangle. Its tier lines omit that effect.
-        if ((name == "Spell Tangle" || name == "Manifold Entanglement" || name == "Activation Medium: Tangle") &&
-            skill == b.main.name && canTangle) {
+        // Only these two make a spell a Tangle (owner, 2026-12-26). Manifold Entanglement ("Creates Tangles equal to Max
+        // Tangle Quantity when you use the supported skill") makes none on its own: on a Tangled skill it places them all
+        // at once, and a settled fight has them all already.
+        if ((name == "Spell Tangle" || name == "Activation Medium: Tangle") && skill == b.main.name && canTangle) {
             b.main.spellTangle = true;
             b.main.tags |= bit(SkillTag::Tangle);
         }

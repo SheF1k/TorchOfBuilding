@@ -134,6 +134,7 @@ bool isModelledStat(std::string_view stat) {
         "SkillDotFromCrit", "SpiritUsesRanged", "RagePerRangedUse", "BlockRatioWhenEqual", "HigherBlockLucky", "DemolisherOnFreeze",
         "MaxElectricFields", "IgniteSpeedOnTerra", "ThunderboltEvery", "MaxThunderbolts", "ThunderboltSeconds", "ThunderboltsPerBeam",
         "ThunderboltAgain", "ThunderboltsUncounted", "ThunderboltSalvo",
+        "BarbarianIntimidation", "ControlInTurn", "VigilanceEffect", "SerpentBind", "MaxChannelBonusToMin", "DemolisherAtMaxChannel", "SteamrollPulse", "LoudSongInBard", "IcyRingOnHit",
         "HailMaryBatter", "BlastQuakeExplosions", "LunarRingChance", "BlockLucky", "ValkyriesHymnSource", "MaxValkyriesHymn", "SmallFireballs", "CritTriggerExplosions", "ProjectilePerQuantity", "FocusPtsConsumed", "FocusIntervalCastSpeed",
         "LeapBuffArea", "CentralizedLoadingChance", "InflictAllInfiltrations", "SecondaryExplosionChance", "GaleFrequencyPerStack", "NamedMinionSkillDamage", "SupportSealsMana", "MainSpellRepeatChance", "RecentlySummonedDamage", "RecentlySummonedCritRating", "OwnGrowthShare", "Turmoil", "TurmoilEffect", "Ablaze", "AblazeEffect", "DevourFervorCritRating", "DevourFervorCritDamage", "BanquetLoss", "GodsBoon", "GodsBoonBuff",
         "GodsBoonExtraStacks", "GodsBoonRecovery", "IceCage", "DivineRealm", "DivineRealmConvertOutside", "DivineRealmConvertInside",
@@ -289,6 +290,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
     spellSentries();   // Sentries.cpp
     if (isMain && flagSet("SpacetimeIllusion") && (s.tags & bit(SkillTag::Spell)) && !(s.tags & bit(SkillTag::Channeled)) && !sentry) spacetimeIllusion();   // SpacetimeIllusion.cpp
     triggeredCasts();   // Speed.cpp
+    if (s.is("Lightning Storm")) stormCooldown();   // Speed.cpp
     skillCosts();   // Context.cpp
     projectileCount();   // Projectiles.cpp
     projectileHits();   // Projectiles.cpp
@@ -298,7 +300,7 @@ SkillDpsResult calc::CalcContext::runSteps() {
         projectiles *= batters();
     }
     bladeStay();   // Projectiles.cpp
-    stormAge();   // Projectiles.cpp
+    if (s.is("Lightning Storm")) stormStrikes();   // Projectiles.cpp
     sparkleHits();   // Projectiles.cpp
     if (s.projectiles.forkRollMax > 0.0) moonblades();   // Projectiles.cpp
     if (s.biteThreshold > 0.0 && s.spellParts.size() >= 2) houndsFangs();   // Projectiles.cpp
@@ -2053,6 +2055,19 @@ static SkillDpsResult mainSkillDpsAt(const BuildState& build);
 // consumes them all, x(1 + Combo Finisher Amplification x points). Twin Blaze's Fire Snake recasts the Finisher (a
 // repeat, as Soaring's) and Barrage's extra beams hit the dummy in full, the Snake's recast firing them too (owner).
 // ASSUMED: each stage hits the dummy once (Starter 2's refractions and Serpent Bind's spread need other enemies).
+// Serpent Bind (tlidb hover, "+30% additional damage taken from this skill for 2s"), from Starter 1: on every stage that lands
+// within its 2 s. ASSUMED: Starter 1's own hit has the last combo's, and each stage lands as its cast ends.
+static std::vector<double> serpentBind(const std::vector<double>& times, double cycle) {
+    constexpr double kTaken = 1.30, kSeconds = 2.0;
+    std::vector<double> out(times.size(), 1.0);
+    double since = 0.0;   // s from Starter 1's hit to this stage's
+    for (std::size_t i = 0; i < times.size(); ++i) {
+        since += i > 0 ? times[i] : 0.0;
+        if ((i == 0 ? cycle : since) <= kSeconds + 1e-9) out[i] = kTaken;
+    }
+    return out;
+}
+
 static bool isSpellCombo(const BuildState& build) {
     const MainSkill& s = build.main;
     if (!(s.tags & bit(SkillTag::Combo)) || !(s.tags & bit(SkillTag::Spell)) || !s.attackComponents.empty()) return false;
@@ -2146,6 +2161,10 @@ TOB_NOINLINE static SkillDpsResult spellCombo(const BuildState& build) {
     if (burstingFinisher) {
         bursts = finisherBursts(*burstingFinisher, total, times[finisherAt], starters);
         factors[finisherAt] *= bursts.multiplier;
+    }
+    if (build.mods.flag("SerpentBind", ctx)) {
+        const std::vector<double> bound = serpentBind(times, bursts.cycle);
+        for (std::size_t i = 0; i < factors.size(); ++i) factors[i] *= bound[i];
     }
     std::vector<MixPart> parts;
     for (std::size_t i = 0; i < results.size(); ++i) parts.push_back({times[i] / bursts.cycle, factors[i], &results[i]});

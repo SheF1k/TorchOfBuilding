@@ -1321,7 +1321,7 @@ TOB_NOINLINE void addQuickSupportRules2(std::vector<Rule>& r) {
                          return true;
                      }});
     // Lightning Storm: Surging Thunder: +X% additional damage per S s of a storm's age, at most N steps
-    // (CalcContext::stormAge).
+    // (CalcContext::stormStrikes).
     r.push_back(Rule{re(R"(^storm age damage ([\d.]+)% per ([\d.]+) s, at most (\d+)$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          Mod mod = make("StormAgeDamage", ModType::Base, std::stod(m[1].str()));
@@ -1813,6 +1813,65 @@ static void addCoverageRules10(std::vector<Rule>& r) {
 }
 
 // The owner's rulings of 2026-12-23 on the fourth set, from clips.
+// Coverage pass, 2026-12-26.
+static void addCoverageRules12(std::vector<Rule>& r) {
+    auto value = [&](const char* pattern, const char* stat, TagMask tags = 0) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                             Mod mod = make(stat, ModType::Base, std::stod(m[1].str()));
+                             mod.requiredTags = tags;
+                             out.push_back(std::move(mod));
+                             return true;
+                         }});
+    };
+    auto flag = [&](const char* pattern, const char* stat) {
+        r.push_back(Rule{re(pattern), [=](const std::smatch&, std::vector<Mod>& out, std::string&) { return flagMod(stat, out); }});
+    };
+    // The Wild Barbarian King, the Witch Antelope (EnemyDebuffs.cpp barbarianIntimidation, controlInTurn).
+    flag(R"(^inflicts barbarian intimidation on enemies when steep strike hits an enemy$)", "BarbarianIntimidation");
+    value(R"(^inflicts paralysis or weaken on enemies within [\d.]+ ?m in turn\. cooldown: ([\d.]+) ?s$)", "ControlInTurn");
+    // Serpent Beam (SkillDps.cpp spellCombo).
+    flag(R"(^inflicts serpent bind on hit$)", "SerpentBind");
+    // Vigilant Guard (tlidb's Vigilance hover): "+1.5% additional damage for the supported skill for every 10% Attack Block Chance
+    // or Spell Block Chance, up to +15%". The two add up, as for Crosser (owner, 2026-11-01).
+    r.push_back(Rule{re(R"(^vigilance with a shield held$)"), [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("Damage", ModType::Additional, 1.5);
+                         mod.per = PerStat{.var = "attack or spell block chance", .per = 10.0, .limit = 15.0, .exact = true};
+                         mod.conditions.push_back({"holding a shield"});
+                         mod.effectStat = "VigilanceEffect";
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Its "+100% Vigilance Effect": by Config "taken damage recently" (owner, 2026-12-26), off on the dummy, which never hits you.
+    // ASSUMED: it doubles what the Block Chance gives, the 15% cap included.
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% vigilance effect gained by the supported skill if damage was taken in the last [\d.]+ ?s$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("VigilanceEffect", ModType::Increased, std::stod(m[1].str()));
+                         mod.conditions.push_back({"taken damage recently"});
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Charged Pummel: Connected (Channelling.cpp) and Charge Reduction (Attacks.cpp attackParts).
+    flag(R"(^the bonus to the max channeled stacks is also applied to the min channeled stacks, but the skill's min channeled stacks will not be affected by other bonuses$)",
+         "MaxChannelBonusToMin");
+    flag(R"(^gains a buff when the supported skill is at max channeled stacks: demolisher charge is instantly restored the next \d+ times? the skill consumes it$)",
+         "DemolisherAtMaxChannel");
+    // Summon Spider Tank: Steamroll (Troops.cpp).
+    value(R"(^pulse damage is ([\d.]+)% of projectile damage$)", "SteamrollPulse");
+    // A Vorax neck: Terra Charges on using any Terra Skill, as Swift Action gives its own (Terra.cpp).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to gain (\d+) charge stacks? when using a terra skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("TerraChargeOnCast", ModType::Base, std::min(100.0, std::stod(m[1].str())) / 100.0 * std::stod(m[2].str()));
+                         mod.requiredTags = bit(SkillTag::Terra);
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Selena's [Ceaseless Tide] (Speed.cpp loudSongState).
+    flag(R"(^the loud song state also counts in bard$)", "LoudSongInBard");
+    // Ring of Ice: Cascade (Speed.cpp triggeredCasts).
+    value(R"(^when the supported skill hits an enemy, there is a chance to generate an icy ring at up to 1 location where enemies are hit\. this chance is equal to ([\d.]+)% of the chance of triggering an icy ring on defeat\..*$)",
+          "IcyRingOnHit");
+}
+
 static void addCoverageRules11(std::vector<Rule>& r) {
     auto value = [&](const char* pattern, const char* stat, ModType type = ModType::Base) {
         r.push_back(Rule{re(pattern), [=](const std::smatch& m, std::vector<Mod>& out, std::string&) {
@@ -1948,6 +2007,7 @@ static void addCoverageRules9(std::vector<Rule>& r) {
 }
 
 void addMinionLineRules(std::vector<Rule>& r) {
+    addCoverageRules12(r);
     addCoverageRules11(r);
     addCoverageRules10(r);
     addCoverageRules9(r);

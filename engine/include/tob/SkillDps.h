@@ -301,6 +301,9 @@ struct SkillDpsResult {
         std::vector<std::pair<double, double>> chances;
     };
     BarrageWaves barrageWaves;
+    // Charges held in town (Lightning Storm's "+1 Max Charges"): a Cold Start's casts beside the first, `openingGap` s apart.
+    int openingCasts = 0;
+    double openingGap = 0.0;
     double unfiredBolts = 0.0;
     double multistrikeAttacks = 1.0;     // expected attacks per Multistrike chain (1 = no Multistrike)
     double demolisherEvery = 0.0;        // seconds between Demolisher Charges gained (0: none)

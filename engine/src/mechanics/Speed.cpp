@@ -214,11 +214,27 @@ bool CalcContext::mainCastByHand() {
     });
 }
 
+// Spell Tangles cast on whole 1/30 s frames, a cast's time rounded up (owner's clips, 2026-12-26: Chromatic Shot at 3.30
+// casts/s every 10 frames, at 3.35 every 9). Clockwork Core's Tangles keep the exact Cast Speed (same day: Split Firebolt
+// at 3.27, every 9.2 frames on average). ASSUMED: Activation Medium: Tangle as Spell Tangle, and a skill with
+// Clockwork Core too as Clockwork Core.
+void CalcContext::tangleBreakpoint() {
+    if (!s.spellTangle || s.clockworkCore || r.castsPerSecond <= 0.0) return;
+    const double exact = r.castsPerSecond;
+    const double frames = std::max(1.0, std::ceil(constants::kFramesPerSecond / exact - 1e-9));
+    r.castsPerSecond = constants::kFramesPerSecond / frames;
+    r.breakdown.add("Speed", std::format("Spell Tangles cast every {:g} whole frames (1/30 s): {:.2f} casts a second at {:.2f} Cast Speed{}",
+                                         frames, r.castsPerSecond, exact,
+                                         frames > 1.0 ? std::format("; next breakpoint {:.2f}", constants::kFramesPerSecond / (frames - 1.0)) : ""));
+}
+
 // --- Speed and projectiles ---------------------------------------------------------------------
 void CalcContext::castRate() {
     castInc = db.sum(ModType::Increased, {"CastSpeed", "Speed"}, ctx);
     castMore = db.more({"CastSpeed", "Speed"}, ctx);
-    r.castsPerSecond = std::min(kMaxActionsPerSecond, s.baseCastSpeed * (1.0 + castInc / 100.0) * castMore) * loopShare;
+    r.castsPerSecond = std::min(kMaxActionsPerSecond, s.baseCastSpeed * (1.0 + castInc / 100.0) * castMore);
+    tangleBreakpoint();
+    r.castsPerSecond *= loopShare;
     // Not cast by hand (its slot's box): only triggers cast it (triggeredCasts).
     // Activation Medium: Tangle creates the Tangles automatically. Once attached they cast at your Cast Speed.
     if (s.neverByHand && !(s.spellTangle && s.medium == "Activation Medium: Tangle")) r.castsPerSecond = 0.0;
@@ -227,6 +243,33 @@ void CalcContext::castRate() {
     // those of the last 4 s.
     if (atMaxPartRounds > 0.0 && s.spellParts.size() >= 2 && !cfg.var("explosions recently"))
         cfg.vars["explosions recently"] = kRecentlySeconds * r.castsPerSecond / atMaxPartRounds;
+}
+
+// A cooldown of `seconds` after Cooldown Recovery Speed, within the card's limits.
+double CalcContext::recoveredCooldown(double seconds) {
+    const double recovery = (1.0 + db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) *
+                            db.more({"CooldownRecoverySpeed"}, ctx);
+    double cooldown = recovery > 0.0 ? seconds / recovery : seconds;
+    if (s.cooldownFloor > 0.0) cooldown = std::max(cooldown, s.cooldownFloor);
+    if (s.cooldownCeiling > 0.0) cooldown = std::min(cooldown, s.cooldownCeiling);
+    return cooldown;
+}
+
+// Lightning Storm (owner's test, 2026-12-26): a storm a cooldown, which Cooldown Recovery Speed shortens. "+1 Max Charges"
+// holds one more cast: a Cold Start opens with it (Dummy.cpp addPass) and then casts as each comes off cooldown, so the
+// average rate stays the cooldown's. It cannot be Tangled. ASSUMED: Activation Media wait for the cooldown too.
+void CalcContext::stormCooldown() {
+    const double cooldown = recoveredCooldown(s.cardCooldown);
+    if (cooldown <= 0.0 || r.castsPerSecond * cooldown <= 1.0) return;
+    if (const double charges = std::floor(std::max(0.0, base("MaxCharges"))); charges > 0.0 && !s.autoCast) {
+        r.openingCasts = static_cast<int>(charges);
+        r.openingGap = 1.0 / r.castsPerSecond;
+    }
+    r.castsPerSecond = 1.0 / cooldown;
+    waitsForCooldown = true;
+    r.breakdown.add("Speed", std::format("Cooldown {:g} s ({:.3g} s after Cooldown Recovery Speed): {:.3g} casts a second{}", s.cardCooldown,
+                                         cooldown, r.castsPerSecond,
+                                         r.openingCasts > 0 ? std::format(", {} more at the start of a Cold Start", r.openingCasts) : ""));
 }
 
 // Freezing Point (owner, 2026-12-02): "The cooldown of the supported skill becomes 2 s", and with no casting action the
@@ -238,11 +281,7 @@ void CalcContext::fixedCooldownCasts() {
     const double added = base("SkillCooldownAdd");
     const double set = added > 0.0 ? std::max(base("SkillCooldownSet"), s.cardCooldown) + added : base("SkillCooldownSet");
     if (set <= 0.0) return;
-    const double recovery = (1.0 + db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) *
-                            db.more({"CooldownRecoverySpeed"}, ctx);
-    double cooldown = recovery > 0.0 ? set / recovery : set;
-    if (s.cooldownFloor > 0.0) cooldown = std::max(cooldown, s.cooldownFloor);
-    if (s.cooldownCeiling > 0.0) cooldown = std::min(cooldown, s.cooldownCeiling);
+    const double cooldown = recoveredCooldown(set);
     const double rate = 1.0 / std::max(cooldown, 1e-3);
     const bool noCast = flagSet("NoCastingAction");
     r.castsPerSecond = noCast ? std::min(kMaxActionsPerSecond, rate) : std::min(r.castsPerSecond, rate);
@@ -318,6 +357,15 @@ void CalcContext::triggeredCasts() {
         const double own = r.castsPerSecond;
         r.castsPerSecond = std::min(kMaxActionsPerSecond, own * (1.0 + crit));
         r.breakdown.add("Speed", std::format("Violent Blast: {:.1f}% of casts crit and cast it again: {:.3g} casts a second", crit * 100.0,
+                                             r.castsPerSecond));
+    }
+    // Ring of Ice: Cascade: each ring that hits has the card's chance of a second Icy Ring there ("When defeating the enemies,
+    // +20% chance to be triggered again"), which sets off no other. ASSUMED: it deals the ring's full damage and takes no time.
+    if (const double share = base("IcyRingOnHit"); share > 0.0 && s.is("Ring of Ice")) {
+        constexpr double kRingOnDefeat = 0.20;
+        const double chance = std::min(1.0, kRingOnDefeat * share / 100.0);
+        r.castsPerSecond = std::min(kMaxActionsPerSecond, r.castsPerSecond * (1.0 + chance));
+        r.breakdown.add("Speed", std::format("Cascade: {:.0f}% of rings make another where they hit: {:.3g} rings a second", chance * 100.0,
                                              r.castsPerSecond));
     }
     // Scorching Pulse (its card): "If there's any Flame Core within 15m when this skill is used, then this skill is triggered

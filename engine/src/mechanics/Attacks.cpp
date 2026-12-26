@@ -1011,6 +1011,12 @@ void CalcContext::attackParts() {
         if (flagSet("DemolisherOnFreeze") && cfg.flag("frozen"))
             gainEvery = gainEvery > 0.0 ? std::min(gainEvery, constants::kFrostSealInterval) : constants::kFrostSealInterval;
         demoShare = demolisherShare(restore, cycleAttacks * usesPerThrow / attacksPerSecond, released && !raid, gainEvery);
+        // Charged Pummel: Charge Reduction: a channel released at max gives the buff again, good for 3 charges, so every release
+        // has one. ASSUMED: the buff can be gained again each time the stacks reach max.
+        if (released && flagSet("DemolisherAtMaxChannel") && releaseStacks >= maxChannel) {
+            demoShare = 1.0;
+            r.demolisherEvery = cycleAttacks * usesPerThrow / attacksPerSecond;
+        }
         chargedUseShare = demoShare;
         if (demoShare > 0.0) chargedUseEvery = cycleAttacks * usesPerThrow / attacksPerSecond / demoShare;
         if (gainEvery > 0.0) {

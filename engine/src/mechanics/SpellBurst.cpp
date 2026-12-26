@@ -189,6 +189,13 @@ void CalcContext::spellBurstTiming() {
         r.spellBurstsPerSecond = r.castsPerSecond / castsPerBurst;
         return;
     }
+    // Lightning Storm: Raging Storm: the cooldown leaves time for the burst, so no cast is lost to it: a burst puts its storms down at
+    // once for one cooldown (owner's test, 2026-12-26: 2 Max Spell Burst, 3 storms).
+    if (waitsForCooldown) {
+        castsPerBurst = std::max(1.0, std::ceil(burstRecharge * casts - 1e-9));
+        r.spellBurstsPerSecond = casts / castsPerBurst;
+        return;
+    }
     // By hand a burst takes two cast times, whatever Max Spell Burst (owner's Ice Lances clips, 2026-12-08: at 2.09
     // casts a second the next cast comes 57 frames after a burst's first, with 2 and with 4 Max Spell Burst; a cast
     // pressed during a burst does nothing). Charging starts at the burst's first cast, so a burst every
