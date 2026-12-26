@@ -5,8 +5,11 @@
 Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss about the app, post findings and be notified when a new version releases. 
 
 <p float="middle">
-  <img alt="Talents tab with the character sheet" src="docs/screenshots/Talents.png" width="48%" />
-  <img alt="Divinity Slates board with a slate's card" src="docs/screenshots/slates.png" width="48%" />
+  <img alt="Summary tab: a whole build at a glance, with its DPS and defences" src="docs/screenshots/summary.png" width="98%" />
+</p>
+<p float="middle">
+  <img alt="The Summary tab in the Crimson theme" src="docs/screenshots/summary_crimson.png" width="48%" />
+  <img alt="The Summary tab in the Arctic theme" src="docs/screenshots/summary_arctic.png" width="48%" />
 </p>
 
 > **Alpha.** TorchOfBuilding is in active development. Numbers are checked against in-game dummy runs where we
@@ -15,38 +18,59 @@ Join the TorchOfBuilding Discord at https://discord.gg/t8htdDwbqK to discuss abo
 
 ### Features
 
-* Plan and Test In-Game Builds:
-  * Hero traits & Hero Memories
+* Plan and test in-game builds:
+  * Hero traits and Hero Memories, with their Revival
   * Talent pages, core talents, prisms and Inverse Image
   * Divinity Slates, with an optimizer
   * Pactspirits, their nodes and Fates
-  * Follower and Synthetic Troops, Spirit Magi
+  * Followers, Synthetic Troops and Spirit Magi
   * Active and passive skills, supports and Activation Medium
-  * Gear, with an in-game-style Crafter (affix tiers, corrosion, legendaries)
+  * Gear, with an in-game-style Crafter (affix tiers, corrosion, legendaries, Vorax)
+  * A Summary tab that shows the whole build at a glance
 * See what a build does:
   * DPS for the main skill, or several skills added up ("Full DPS")
   * A character sheet like the game's, with every stat's sources
   * The full calculation, step by step
-  * Every affix line, and whether the calculator reads it
-  * Defences: life, mana, energy shield, armor, evasion, resistances 
+  * The affixes left out of the DPS, each with the reason
+  * Defences: the biggest hit of each type you survive, damage over time, recovery, and what your Minions survive
+  * A training dummy that plays a fight hit by hit and reads it as the game's meter does, with buff and debuff uptime
+* Test it on a Netherrealm map:
+  * DPS, kill time and toughness in town against on the map, and what each affix, Compass and Probe does on its own
+  * **Follow my game** fills the map in as you enter one
 * Find upgrades:
-  * Hover a talent, Pactspirit node or support to see what it is worth in DPS
+  * **Find upgrades** looks for the gear affixes, legendaries and supports that raise your DPS most together. Hero
+    Memories, Pactspirits and talents can be included too
+  * Rules keep your resistances, Life or other defences while it searches, and it can show what a craft costs on average
+  * Hover a talent, item, Pactspirit node or support to see what it is worth in DPS
+  * The crafting windows and skill lists show the DPS of each pick
   * Stat weights for common affixes, and what each part of the build adds
-  * A training dummy that plays a fight hit by hit and reads it as the game's meter does with buff/debuff uptime
 * Keep and share builds:
   * Build Loadouts: variations of one build, switched in one click
   * Share codes: a whole build as one line of text to paste in a chat
-  * Undo and redo, autosave and crash recovery
-* Import your character from the game (see below)
+  * Short build links, made and stored by [TLI Companion](https://tlicompanion.com)
+  * Notes for each part of the build, saved and shared with it
+  * Undo and redo, autosave, backups and crash recovery
+* Import your character, or single items you price-check, [from the game](#importing-from-the-game)
+* Hover the game's keywords in any text to read what they mean
+* English, Simplified Chinese and Russian
+* Nine themes, from the game's own look to light and OLED black, and an adjustable interface size
 * Works offline; checks GitHub for new versions and updates itself
 
 <p float="middle">
-  <img alt="Hero traits" src="docs/screenshots/hero.png" width="48%" />
+  <img alt="Upgrades tab: sets of changes that raise DPS most together" src="docs/screenshots/upgrades.png" width="32%" />
+  <img alt="Netherrealm tab: the build in town against on a map" src="docs/screenshots/netherrealm.png" width="32%" />
+</p>
+<p float="middle">
+  <img alt="Talents tab with the character sheet" src="docs/screenshots/Talents.png" width="48%" />
+  <img alt="Divinity Slates board" src="docs/screenshots/slates.png" width="48%" />
+</p>
+<p float="middle">
+  <img alt="Hero traits and Hero Memories" src="docs/screenshots/hero.png" width="48%" />
   <img alt="Pactspirits page" src="docs/screenshots/pactspirits.png" width="48%" />
 </p>
 <p float="middle">
-  <img alt="Crafter on the Gear tab" src="docs/screenshots/crafter.png" width="68%" />
-  <img alt="Item card with what the item is worth in DPS" src="docs/screenshots/Item%20Hover.png" width="28%" />
+  <img alt="Crafter with a wand's affixes" src="docs/screenshots/crafter.png" width="63%" />
+  <img alt="Item card with what the item is worth in DPS" src="docs/screenshots/Item%20Hover.png" width="33%" />
 </p>
 <p float="middle">
   <img alt="Advanced Dummy with its DPS chart and buff timeline" src="docs/screenshots/Dummy.png" width="60%" />
@@ -70,6 +94,18 @@ outside the app's folder. Example builds are in `data\builds` (**File → Open**
 3. Tick the parts to import (hero, talents, slates, Pactspirits, skills, gear) and press **Import**.
 
 The log stays on your PC. Anything the import could not read is listed on the tab it belongs to. The log sometimes leaves certain elements out. It's highly recommended you do one quick pass after every import.
+
+### Single items
+
+With TorchOfBuilding open, price-check an item in game. Then press **Import from game...** on the Gear, Slates or
+Follower tab, or in a Hero Memory inventory, and tick the ones you want. Gear, Hero Memories, slates and follower
+skills come in with their affixes. The list lasts until you close the app.
+
+## Languages
+
+**Settings → General → Language** switches the app to Simplified Chinese or Russian after a restart. Builds, share codes
+and DPS are the same in every language. Both translations are drafts and a few texts are still in English: **Suggest a
+better translation...** in the same place sends a better wording.
 
 ## Reporting bugs and sharing builds
 
