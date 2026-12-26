@@ -346,7 +346,7 @@ struct BerserkParts {
     bool fromTown = false;         // the run starts at 0 Rage, with a whole build-up even when Berserk then never ends
     double uptime = 1.0;
     // The share of Berserk you attack in (the last part of it: Ritual of Offering's Disarm comes first) and the share the
-    // Spirit attacks in (the last part: Fury's Onslaught's Spirit arrives 0.9 s in).
+    // Spirit attacks in (the last part: Fury's Onslaught's Spirit arrives 2/3 s after your first use).
     double armedShare = 1.0, spiritShare = 1.0;
     // The Life swing (Seething Silhouette: self-damage, Life costs, Regain; engine/src/mechanics/LifeSwing.cpp): each
     // part's load, null when Life does not swing, and each part's average Missing Life (% of Max Life) once settled.

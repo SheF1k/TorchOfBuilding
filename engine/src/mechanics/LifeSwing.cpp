@@ -23,7 +23,7 @@ namespace tob::calc {
 //   clips, 2026-11-08). Regain needs a hit of yours unless Split Form makes it passive (`load.regains`).
 // - Restores of a share of the missing Life every interval ("When inflicting Numbed, restores 3% Missing Life", owner
 //   2026-12-04; sealed Life counts as missing, as for Regain, 2026-12-25), the first one interval into the part.
-// - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives 0.9 s into Berserk,
+// - The Seething Spirit's casts begin `spiritDelay` into the part (Fury's Onslaught's Spirit arrives some time into Berserk,
 //   owner 2026-12-04: its Life costs from then, as its Rage).
 // - Life Regeneration (the Defences), all the time.
 // Life never drops below 1 (a cost cannot kill).

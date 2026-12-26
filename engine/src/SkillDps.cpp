@@ -1555,23 +1555,27 @@ static void scaleHits(SkillDpsResult& r, double factor) {
     for (ComponentDps& c : r.components) c.dps *= factor;
 }
 
-// Fury's Onslaught's Spirit appears only some time into each Berserk (owner's recordings, 2026-11-09, the Rage number read
-// frame by frame: at 5.9 attacks a second Rage fell by your uses alone down to 70, at 3.7 down to 85, both ~0.9 s in;
-// "a fixed frame animation", owner), then casts at its rate. Until then Berserk drains by your uses alone. Berserk's
-// length and the share of it the Spirit attacks in, from the drain with it and its own part (its casts' cost less the
-// Rage they give).
+// Fury's Onslaught's Spirit appears only some time into each Berserk ("a fixed frame animation", owner), then casts at its
+// rate: its first Rage comes 40 frames of 60 after your first use in Berserk (owner's clips, 2026-12-26: 38 to 41 in ten
+// starts, at 7 and at 12 attacks a second), and that use an interval after Berserk begins. The 0.9 s into Berserk read
+// before at 5.9 and 3.7 attacks a second (2026-11-09) is the same two parts. Until then Berserk drains by your uses alone.
+// Berserk's length and the share of it the Spirit attacks in, from the drain with it and its own part (its casts' cost less
+// the Rage they give).
 namespace {
 struct SpiritArrival {
     double duration, share;
 };
 } // namespace
-constexpr double kArrivalSeconds = 0.9;
-static SpiritArrival spiritArrival(double maxRage, double drain, double spiritDrain) {
+constexpr double kArrivalSeconds = 40.0 / 60.0;
+static double arrivalSeconds(double uses) {
+    return kArrivalSeconds + (uses > 0.0 ? 1.0 / uses : 0.0);
+}
+static SpiritArrival spiritArrival(double maxRage, double drain, double spiritDrain, double arrival) {
     const double early = drain - spiritDrain;
-    if (early > 0.0 && maxRage / early <= kArrivalSeconds) return {maxRage / early, 0.0};   // over before it comes
-    if (drain <= 0.0) return {0.0, 1.0};                                                     // never ends
-    const double duration = kArrivalSeconds + (maxRage - std::max(0.0, early) * kArrivalSeconds) / drain;
-    return {duration, (duration - kArrivalSeconds) / duration};
+    if (early > 0.0 && maxRage / early <= arrival) return {maxRage / early, 0.0};   // over before it comes
+    if (drain <= 0.0) return {0.0, 1.0};                                             // never ends
+    const double duration = arrival + (maxRage - std::max(0.0, early) * arrival) / drain;
+    return {duration, (duration - arrival) / duration};
 }
 
 // Rage Infusion's "+40% Rage gained" counts only once Berserk has been active for 5 s (owner, 2026-12-26, tested in game).
@@ -1971,8 +1975,8 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
             load.spiritCasts = spirit->castsPerSecond;
             load.spiritPerCastFlat = spirit->lifeCostPerCast;
             load.spiritPerCastShare = spirit->lifeConsumedPerCast;
-            // Fury's Onslaught's Spirit arrives 0.9 s in (spiritArrival): its Life costs from then (owner, 2026-12-04).
-            if (!disarmed && db.sum(ModType::Base, {"SeethingSpiritDuration"}, berserkCtx) > 0.0) load.spiritDelay = kArrivalSeconds;
+            // Fury's Onslaught's Spirit arrives a while in (spiritArrival): its Life costs from then (owner, 2026-12-04).
+            if (!disarmed && db.sum(ModType::Base, {"SeethingSpiritDuration"}, berserkCtx) > 0.0) load.spiritDelay = arrivalSeconds(berserkUses);
             numbedRestore(load, db, berserkCtx, *spirit,
                           (disarmed ? 0.0 : berserkUses * std::max(1.0, inBerserk.hitsPerCast)) +
                               spirit->castsPerSecond * std::max(1.0, spirit->hitsPerCast));
@@ -1990,7 +1994,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     double duration = drain > 0.0 ? maxRage / drain : 0.0;   // 0: never ends
     double spiritShare = 1.0;   // the share of Berserk the Spirit attacks in
     if (spirit && !disarmed && drain > 0.0 && db.sum(ModType::Base, {"SeethingSpiritDuration"}, berserkCtx) > 0.0) {
-        const SpiritArrival a = spiritArrival(maxRage, drain, useCost * spirit->castsPerSecond - spiritRage);
+        const SpiritArrival a = spiritArrival(maxRage, drain, useCost * spirit->castsPerSecond - spiritRage, arrivalSeconds(berserkUses));
         duration = a.duration;
         spiritShare = a.share;
     }
@@ -2017,7 +2021,7 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
         const double scaled = (ranged ? rangedRage * berserkUses : 0.0) + (spiritRage + hysteriaRage) / rageMult;
         const bool arrives = spirit && !disarmed && db.sum(ModType::Base, {"SeethingSpiritDuration"}, berserkCtx) > 0.0;
         const BerserkDrain d{drain, spirit ? useCost * spirit->castsPerSecond - spiritRage : 0.0, scaled * (late.mult - rageMult),
-                             disarmed ? useCost * armedUses : 0.0, arrives ? kArrivalSeconds : 0.0};
+                             disarmed ? useCost * armedUses : 0.0, arrives ? arrivalSeconds(berserkUses) : 0.0};
         BerserkLength length = lateBerserk(maxRage, d, late.from, disarmed);
         const bool natural = !db.flag("BerserkNoDrain", berserkCtx) && db.sum(ModType::Base, {"BerserkDrain"}, berserkCtx) > 0.0;
         if (!disarmed && !natural && d.net - d.lateGain <= 0.0) {

@@ -638,15 +638,16 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
     }
     // Fury's Onslaught: you and the Spirit (-30% additional Attack Speed: 1.764 casts a second) both attack; +68% on your
     // hits alone and only while Berserk (owner's sheet recording, 2026-11-09); no natural drain, and each of your uses
-    // and the Spirit's casts costs 5 (half of 10). The Spirit comes 0.9 s into each Berserk (owner's recordings,
-    // 2026-11-09, the Rage number frame by frame; a fixed animation): until then only your uses drain Rage, and it attacks
-    // in the rest of Berserk. Its hits are yours / (1.10 + 68%), not / 1.68 (owner's clips, 2026-12-26: 1.500 at +40%,
+    // and the Spirit's casts costs 5 (half of 10). The Spirit comes 40 frames of 60 after your first use in each Berserk
+    // (owner's clips, 2026-12-26, the Rage number frame by frame, the same at 7 and 12 attacks a second), an interval in:
+    // until then only your uses drain Rage, and it attacks in the rest of Berserk. Its hits are yours / (1.10 + 68%), not / 1.68 (owner's clips, 2026-12-26: 1.500 at +40%,
     // 1.570 at +47%, 1.571 at +47% with Berserk's own bonus at +21%).
     {
         const SkillDpsResult r = rehan({"Seething Silhouette", "Fury's Onslaught"});
         const double alone = 5.0 * 2.52, both = alone * 1.7;
-        const double lasts = 0.9 + (100.0 - 0.9 * alone) / both, up = lasts / (lasts + buildUp);
-        const double spirit = 2.52 * 0.7 * hit * 1.34 * 1.4 * (1.68 / 1.78) * (lasts - 0.9) / lasts;
+        const double comes = 40.0 / 60.0 + 1.0 / 2.52;
+        const double lasts = comes + (100.0 - comes * alone) / both, up = lasts / (lasts + buildUp);
+        const double spirit = 2.52 * 0.7 * hit * 1.34 * 1.4 * (1.68 / 1.78) * (lasts - comes) / lasts;
         CHECK(r.berserkDuration == Approx(lasts));
         CHECK(r.seethingSpiritDps == Approx(up * spirit));
         CHECK(r.dps == Approx((1.0 - up) * building + up * (berserk * 1.68 + spirit)));
@@ -990,16 +991,17 @@ TEST_CASE("Seething Silhouette's Life swing: restores on inflicting Numbed, the 
     CHECK(sealedLeft / sealedGap < row(restored, "Berserk", nullptr) / row(numbing, "Berserk", nullptr) * 0.9);
     const SkillDpsResult noNumb = rehan({consume, regen, lightning});
     CHECK(row(rehan({consume, regen, lightning, restore}), "Berserk", nullptr) == Approx(row(noNumb, "Berserk", nullptr)));
-    // Fury's Onslaught's Spirit arrives 0.9 s into Berserk: its casts take Life from then, as they cost Rage. Berserk's
+    // Fury's Onslaught's Spirit arrives 2/3 s after your first use in Berserk: its casts take Life from then, as they cost Rage. Berserk's
     // Life consumed a second, over 10% of its average Life, is your uses and the Spirit's casts for the share of
     // Berserk it is out.
     const SkillDpsResult r = rehan({consume, regen});
     REQUIRE(r.seethingSpirit);
-    REQUIRE(r.berserkDuration > 0.9);
     REQUIRE(r.berserkParts);
     const double uses = r.berserkParts->berserk->castsPerSecond, spirit = r.berserkParts->spirit->castsPerSecond;
+    const double comes = 2.0 / 3.0 + 1.0 / uses;
+    REQUIRE(r.berserkDuration > comes);
     const double life = r.defences.maxLife * (1.0 - row(r, "Berserk", nullptr) / 100.0);
-    const double share = (r.berserkDuration - 0.9) / r.berserkDuration;
+    const double share = (r.berserkDuration - comes) / r.berserkDuration;
     CHECK(row(r, "Berserk", "Life consumed a second") / (0.1 * life) == Approx(uses + spirit * share).epsilon(0.04));
     // The Brave's Dirge (owner, 2026-12-25): its damage follows the cycle's falls into Low Life. Berserk takes Life to under
     // 35%, the build-up brings it back; a swing that stays above it never gives any.

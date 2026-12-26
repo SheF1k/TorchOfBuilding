@@ -153,7 +153,7 @@ TEST_CASE("Dummy: many runs average the app's DPS (Seething Silhouette, Fury's O
     const SkillDpsResult r = calculateMainSkillDps(loadBuild(data, build));
     REQUIRE(r.berserkParts);
     REQUIRE(r.berserkParts->spirit);
-    CHECK(r.berserkParts->spiritShare < 1.0);   // the Spirit arrives 0.9 s into Berserk
+    CHECK(r.berserkParts->spiritShare < 1.0);   // the Spirit arrives some time into Berserk
     CHECK(r.berserkParts->buildUpSeconds == Approx(r.rageBuildUp));
     CHECK(longRunMean(r, 1200.0, 10) == Approx(r.dps).epsilon(0.01));
     // The cycle shows in a short run: the build-up's 5 s windows read below Berserk's.
@@ -175,7 +175,7 @@ TEST_CASE("Dummy: Cold Start enters Berserk from 0 Rage, before Rage Infusion's 
     data.traits.back()["nodes"].push_back(
         {{"name", "Small Anger"},
          {"levels", {{{"level", 1},
-                      {"affix", {"Gains 8 additional Rage when Seething Spirit uses a skill. The Rage gained is doubled when Seething Spirit "
+                      {"affix", {"Gains 7 additional Rage when Seething Spirit uses a skill. The Rage gained is doubled when Seething Spirit "
                                  "deals Double Damage. Interval: 0.03s"}},
                       {"server_affix", nlohmann::json::array()}}}}});
     auto built = [&](const char* speed) {
@@ -188,11 +188,12 @@ TEST_CASE("Dummy: Cold Start enters Berserk from 0 Rage, before Rage Infusion's 
     };
     const nlohmann::json fast = built("+700% Attack Speed");
     const SkillDpsResult r = calculateMainSkillDps(loadBuild(data, fast));
-    CHECK(r.berserkUptime == Approx(1.0));   // held: 8 x 1.4 (40% Double Damage) x 1.4 a cast against 5 a use and a cast
+    CHECK(r.berserkUptime == Approx(1.0));   // held: 7 x 1.4 (40% Double Damage) x 1.4 a cast against 5 a use and a cast
     REQUIRE(r.berserkFromTown);
     const BerserkParts& town = *r.berserkFromTown;
     const double uses = town.berserk->castsPerSecond, casts = town.spirit->castsPerSecond;
-    const double lasts = 0.9 + (100.0 - 0.9 * 5.0 * uses) / (5.0 * (uses + casts) - 8.0 * 1.4 * casts);   // no +40% yet
+    const double comes = 2.0 / 3.0 + 1.0 / uses;
+    const double lasts = comes + (100.0 - comes * 5.0 * uses) / (5.0 * (uses + casts) - 7.0 * 1.4 * casts);   // no +40% yet
     REQUIRE(lasts < 5.0);
     CHECK(town.berserkSeconds == Approx(lasts));
     CHECK(town.buildUpSeconds == Approx(r.rageBuildUp));
@@ -318,7 +319,7 @@ TEST_CASE("Dummy: Rage starts at 90, and the timeline shows Berserk (owner, 2026
     CHECK(berserk->uptime(600.0) == Approx(r.berserkUptime).epsilon(0.01));
     const auto spirit = std::ranges::find_if(run.tracks, [](const DummyTrack& t) { return t.name == "Seething Spirit out"; });
     REQUIRE(spirit != run.tracks.end());
-    CHECK(spirit->steps[1].first == Approx(r.rageBuildUp * 0.1 + 0.9));   // it arrives 0.9 s into Berserk
+    CHECK(spirit->steps[1].first == Approx(r.rageBuildUp * 0.1 + 2.0 / 3.0 + 1.0 / r.berserkParts->berserk->castsPerSecond));   // 2/3 s after your first use in it
 }
 
 TEST_CASE("Dummy Cold Start: Fervor and Blessings build up from town (owner, 2026-11-09)") {
