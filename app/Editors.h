@@ -315,6 +315,7 @@ public:
     void previewDps(CraftDialog& dialog, long long id, const nlohmann::json& item);
     QStringList slotChoices(const QString& slot) const;   // what a slot's menu offers, "(Empty)" first (self-test)
     QStringList inventoryLabels() const;                  // every inventory item, with where it is worn (self-test)
+    ItemCard shownCard(long long id) const;               // and in the running language
     ItemCard cardFor(long long id) const;                 // item `id`'s card as the game shows it (self-test)
     // A new item's Energy at its most (a tester's request, 2026-12-23); rings, necklaces and belts have none.
     nlohmann::json withFullEnergy(nlohmann::json item) const;

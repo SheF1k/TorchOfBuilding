@@ -4,14 +4,26 @@
 #include "Lang.h"
 #include "MainWindow.h"
 #include "NotesPage.h"
+#include "SummaryPage.h"
+#include "Editors.h"
+#include "FollowerEditor.h"
+#include "GearView.h"
+#include "HeroEditor.h"
+#include "PactEditor.h"
+#include "SlateEditor.h"
+#include "TalentEditor.h"
 
 #include <nlohmann/json.hpp>
 
 #include <QApplication>
 #include <QDir>
+#include <QEnterEvent>
 #include <QLabel>
+#include <QPointer>
 #include <QTabWidget>
 #include <QTextEdit>
+
+#include <set>
 
 namespace {
 
@@ -28,6 +40,71 @@ void showResult(MainWindow& w, const QWidget* page) {
 void save(QWidget& widget, const QString& shots, const QString& name) {
     QApplication::processEvents();
     if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+}
+
+// The Summary with every section, its pictures' cards, one with nothing chosen; the player's layout as it was.
+void checkSummary(MainWindow& w, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "summary");
+    auto* page = w.findChild<SummaryPage*>("summaryPage");
+    check(page != nullptr, "the Summary tab is there");
+    if (!page) return;
+    page->showAllSections();
+    windowcheck::wait(300);   // a new size draws it again after a pause
+    page->refreshNow();
+    checkPage(*page, "the Summary", check, true, 60);
+    save(w, shots, "summary");
+    std::set<QString> left;
+    int cards = 0;
+    const auto look = [&] {
+        QApplication::processEvents();
+        page->waitForDps();
+        QApplication::processEvents();
+        for (QWidget* top : QApplication::topLevelWidgets()) {
+            if (top == &w || !top->isVisible()) continue;
+            if (++cards; cards % 12 == 1) save(*top, shots, QString("summary_card_%1").arg(cards));
+            for (const QString& t : textsIn(*top, true))
+                if (english(t)) left.insert(t);
+        }
+    };
+    std::vector<QPointer<QWidget>> targets;   // drawn again, the page's pictures are new ones
+    for (QWidget* c : page->findChildren<QWidget*>("summaryHover")) targets.push_back(c);
+    for (const QPointer<QWidget>& c : targets) {
+        if (!c) continue;
+        const QVariant point = c->property("hoverPoint");
+        const QPointF at = point.isValid() ? QPointF(point.toPoint()) : QPointF(c->rect().center());
+        QEnterEvent enter(at, at, c->mapToGlobal(at));
+        QApplication::sendEvent(c, &enter);
+        look();
+        QEvent leave(QEvent::Leave);
+        if (c) QApplication::sendEvent(c, &leave);
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top != &w && top->isVisible()) top->hide();
+    }
+    std::vector<QPointer<ItemTile>> tiles;
+    for (ItemTile* tile : page->findChildren<ItemTile*>("summaryGear")) tiles.push_back(tile);
+    for (const QPointer<ItemTile>& tile : tiles) {
+        if (!tile || tile->id() <= 0) continue;
+        emit tile->hovered();
+        look();
+        if (tile) emit tile->left();
+    }
+    for (const QString& t : left) lines << "     in English: " + t;
+    check(cards > 20 && left.size() <= 3, QString("the Summary's %1 cards: %2 texts in English").arg(cards).arg(left.size()));
+    page->setSectionCollapsed("Hero", true);
+    checkPage(*page, "the Summary, a section folded", check, true, 50);
+    page->resetSections();
+
+    const nlohmann::json none = nlohmann::json::object();
+    SummaryPage empty({w.findChild<HeroEditor*>(), w.findChild<SkillsEditor*>(), w.findChild<GearEditor*>(), w.findChild<TalentEditor*>(),
+                       w.findChild<SlateEditor*>(), w.findChild<PactEditor*>(), w.findChild<FollowerEditor*>(), &none, &none});
+    empty.showAllSections();
+    empty.setBuild(&none);
+    empty.refreshNow();
+    checkPage(empty, "the Summary of an empty build", check, false, 30);
+    empty.resetSections();
+    page->refreshNow();
+    const auto* undo = windowcheck::action(w, lang::running() == "ru" ? QString::fromUtf8("Отменить") : QString::fromUtf8("撤销"));
+    check(undo && !undo->isEnabled(), "the Summary changes nothing in the build");
 }
 
 // Notes, on a tab without any and beside another tab's; what is stored stays as typed.
@@ -55,6 +132,6 @@ void windowcheck::languageResults(MainWindow& w, const Check& check, QStringList
     check(lang::running() == qEnvironmentVariable("TOB_LANG") && !lang::english(), "the app runs in the language asked for: " + lang::running());
     const QString shots = qEnvironmentVariable("TOB_LANGUAGE_SHOT");   // as in language()
     if (!shots.isEmpty()) useRealFonts(w);
+    checkSummary(w, check, lines, shots);
     checkNotes(w, check, shots);
-    Q_UNUSED(lines);
 }

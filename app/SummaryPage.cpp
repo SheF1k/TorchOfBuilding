@@ -7,6 +7,7 @@
 #include "GameImages.h"
 #include "GearView.h"
 #include "HeroEditor.h"
+#include "Lang.h"
 #include "PactEditor.h"
 #include "SkillBoard.h"
 #include "SkillCard.h"
@@ -21,6 +22,7 @@
 #include <QContextMenuEvent>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QRegularExpression>
 #include <QPainter>
 #include <QPainterPath>
 #include <QHBoxLayout>
@@ -123,7 +125,8 @@ public:
             icon->setPixmap(scaled);
         } else {
             QString initials;
-            for (const QString& word : text.split(' ', Qt::SkipEmptyParts))
+            static const QRegularExpression tag("<[^>]*>|&\\w+;");
+            for (const QString& word : QString(text).replace(tag, " ").split(' ', Qt::SkipEmptyParts))
                 if (initials.size() < 2 && word[0].isLetter()) initials += word[0].toUpper();
             icon->setText(initials);
             icon->setStyleSheet(QString("background: %1; color: %2; border-radius: %3px; font-weight: bold;")
@@ -163,7 +166,12 @@ protected:
     }
 };
 
-const char* const kSummarySections[] = {"Hero", "Skills", "Follower", "Config", "Gear", "Slates", "Talents", "Pactspirits"};
+// The sections by their keys, which are their English names (sectionShown()).
+const char* const kSummarySections[] = {
+    QT_TRANSLATE_NOOP("SummaryPage", "Hero"), QT_TRANSLATE_NOOP("SummaryPage", "Skills"),  QT_TRANSLATE_NOOP("SummaryPage", "Follower"),
+    QT_TRANSLATE_NOOP("SummaryPage", "Config"), QT_TRANSLATE_NOOP("SummaryPage", "Gear"),  QT_TRANSLATE_NOOP("SummaryPage", "Slates"),
+    QT_TRANSLATE_NOOP("SummaryPage", "Talents"), QT_TRANSLATE_NOOP("SummaryPage", "Pactspirits")};
+QString sectionShown(const QString& tab) { return SummaryPage::tr(tab.toUtf8().constData()); }
 
 QLabel* note(const QString& text) {
     auto* l = new QLabel(text);
@@ -507,7 +515,7 @@ QWidget* SummaryPage::buildContent() {
         if (!wide) add("Slates", &SummaryPage::addSlates, third);
         if (columns_ == 4) add("Config", &SummaryPage::addConfig, cols[3]);
         if (hidden_.size() == static_cast<int>(std::size(kSummarySections)))
-            first->addWidget(note("Every section is hidden: tick them in the bar above to show them again."));
+            first->addWidget(note(tr("Every section is hidden: tick them in the bar above to show them again.")));
         if (wide) {
             evenTalents(columns, cols, second, third);
             std::vector<QVBoxLayout*> others;
@@ -577,7 +585,8 @@ void SummaryPage::rebuild() {
     scroll_->verticalScrollBar()->setValue(at);
 }
 
-QVBoxLayout* SummaryPage::section(QVBoxLayout* column, const QString& title, const QString& tab, const QString& linkColour) {
+QVBoxLayout* SummaryPage::section(QVBoxLayout* column, const QString& tab, const QString& linkColour) {
+    const QString title = sectionShown(tab);
     auto* box = new QFrame;
     box->setObjectName("summarySection");
     box->setProperty("tab", tab);
@@ -603,7 +612,7 @@ QVBoxLayout* SummaryPage::section(QVBoxLayout* column, const QString& title, con
     head->setObjectName("summaryHeader");
     head->setProperty("tab", tab);
     head->setCursor(Qt::PointingHandCursor);
-    head->setToolTip(folded ? "Expand " + title : "Collapse " + title);
+    head->setToolTip((folded ? tr("Expand %1") : tr("Collapse %1")).arg(title));
     auto* bar = new QHBoxLayout(head);
     bar->setContentsMargins(0, 0, 0, 0);
     bar->setSpacing(px(5));
@@ -621,14 +630,14 @@ QVBoxLayout* SummaryPage::section(QVBoxLayout* column, const QString& title, con
     auto* link = new BarBox(BarBox::Mark::Arrow, px(20));
     link->setObjectName("summaryJump");
     link->setProperty("tab", tab);
-    link->setToolTip("Open the " + tab + " tab");
+    link->setToolTip(tr("Open the %1 tab").arg(title));
     link->clicked = [this, tab] { QMetaObject::invokeMethod(this, [this, tab] { emit jump(tab); }, Qt::QueuedConnection); };
     connect(link, &QLabel::linkActivated, this, [this](const QString& to) { emit jump(to); });
     bar->addWidget(link);
     auto* close = new BarBox(BarBox::Mark::Close, px(20));
     close->setObjectName("summaryClose");
     close->setProperty("tab", tab);
-    close->setToolTip("Hide " + title + " (tick it in the bar above to show it again)");
+    close->setToolTip(tr("Hide %1 (tick it in the bar above to show it again)").arg(title));
     close->clicked = [this, tab] { QMetaObject::invokeMethod(this, [this, tab] { setSectionHidden(tab, true); }, Qt::QueuedConnection); };
     bar->addWidget(close);
     // Queued: the click's title bar is deleted by the page being drawn again.
@@ -690,12 +699,12 @@ void SummaryPage::showAllSections() {
 void SummaryPage::contextMenuEvent(QContextMenuEvent* e) {
     QMenu menu(this);
     menu.setObjectName("summaryMenu");
-    menu.addAction("Collapse all", this, [this] {
+    menu.addAction(tr("Collapse all"), this, [this] {
         collapsed_.clear();
         for (const char* tab : kSummarySections) collapsed_ << tab;
         saveLayout();
     });
-    menu.addAction("Expand all", this, [this] {
+    menu.addAction(tr("Expand all"), this, [this] {
         collapsed_.clear();
         saveLayout();
     });
@@ -711,11 +720,11 @@ QWidget* SummaryPage::buildBar() {
     row->setContentsMargins(8, 6, 8, 0);
     row->setSpacing(6);
     for (const char* tab : {"Hero", "Skills", "Follower", "Gear", "Slates", "Talents", "Pactspirits", "Config"}) {
-        auto* box = new QCheckBox(tab);
+        auto* box = new QCheckBox(sectionShown(tab));
         box->setObjectName("summaryShow");
         box->setProperty("tab", QString(tab));
         box->setCursor(Qt::PointingHandCursor);
-        box->setToolTip(QString("Show or hide %1 on the Summary").arg(tab));
+        box->setToolTip(tr("Show or hide %1 on the Summary").arg(sectionShown(tab)));
         box->setChecked(!sectionHidden(tab));
         connect(box, &QCheckBox::toggled, this, [this, tab](bool on) { setSectionHidden(tab, !on); });
         row->addWidget(box);
@@ -742,12 +751,12 @@ QWidget* SummaryPage::chip(const QPixmap& picture, int size, const QString& text
 // The hero and trait tree (with the shorthand players use); each picked trait with its level, and beside it the memory
 // that levels it, on its rarity's colour.
 void SummaryPage::addHero(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Hero", "Hero");
+    QVBoxLayout* v = section(column, "Hero");
     const nlohmann::json traits = build_->value("traits", nlohmann::json::object());
     const std::string tree = traits.is_object() ? traits.value("tree", "") : "";
     const QStringList hero = qs(build_->value("hero", "")).split('|');
     if (tree.empty()) {   // empty slots where the hero, its traits and memories go (owner, 2026-12-06)
-        v->addWidget(placeholder(48, "No hero chosen"));
+        v->addWidget(placeholder(48, tr("No hero chosen")));
         QGridLayout* grid = gridOf(v, 2);
         grid->setHorizontalSpacing(8);
         for (int r = 0; r < 4; ++r) {
@@ -759,10 +768,10 @@ void SummaryPage::addHero(QVBoxLayout* column) {
         return;
     }
     QString text = "<b>" + (src_.hero ? src_.hero->treeTitle(tree) : qs(tree)).toHtmlEscaped() + "</b>";
-    const QString name = hero.last() == "Pin" ? QString("Bing") : hero.last();   // tlidb names Bing "Pin"
+    const QString name = hero.last() == "Pin" ? QString("Bing") : lang::name(hero.last());   // tlidb names Bing "Pin"
     text += "<br>" + name.toHtmlEscaped();
-    if (hero.size() > 1 && !hero.first().isEmpty()) text += " &middot; " + hero.first().toHtmlEscaped();
-    text += QString(" &middot; Level %1").arg(build_->value("character_level", 0));
+    if (hero.size() > 1 && !hero.first().isEmpty()) text += " &middot; " + lang::name(hero.first()).toHtmlEscaped();
+    text += " &middot; " + tr("Level %1").arg(build_->value("character_level", 0));
     v->addWidget(chip(heroImage(tree), 48, text, nullptr, nullptr));
     HeroEditor* editor = src_.hero;
     auto hide = [editor] { editor->hideHoverCard(); };
@@ -777,7 +786,7 @@ void SummaryPage::addHero(QVBoxLayout* column) {
         if (name.isEmpty()) continue;
         // A switched-off base trait and the picks that go with it: dimmed, as on the Hero tab's board.
         const bool off = editor->baseTraitOff();
-        QWidget* traitChip = chip(heroTraitImage(tree, name.toStdString()), 32, off ? QString("Off") : QString("Lv. %1").arg(n.value("level", 1)),
+        QWidget* traitChip = chip(heroTraitImage(tree, name.toStdString()), 32, off ? tr("Off") : tr("Lv. %1").arg(n.value("level", 1)),
                                   [editor, name](QWidget* w) { editor->showTraitCardAt(name, globalRect(w)); }, hide);
         if (off) {
             auto* fade = new QGraphicsOpacityEffect(traitChip);
@@ -790,7 +799,7 @@ void SummaryPage::addHero(QVBoxLayout* column) {
             grid->addWidget(small(QString::fromUtf8("→")), r, 1);
             const int slot = m->second.slot;
             grid->addWidget(chip(roundIcon(m->second.picture, px(32), m->second.colour, m->second.colour.lighter(150), dpr, 0.16), 32,
-                                 m->second.level > 0 ? QString("Lv. %1").arg(m->second.level) : QString(),
+                                 m->second.level > 0 ? tr("Lv. %1").arg(m->second.level) : QString(),
                                  [editor, slot](QWidget* w) { editor->showMemoryCardAt(slot, globalRect(w)); }, hide),
                             r, 2);
         }
@@ -801,7 +810,7 @@ void SummaryPage::addHero(QVBoxLayout* column) {
 
 // Each Active and Passive skill: its name, then its picture and its supports', joined in a chain.
 void SummaryPage::addSkills(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Skills", "Skills");
+    QVBoxLayout* v = section(column, "Skills");
     const nlohmann::json skills = build_->value("skills", nlohmann::json::object());
     SkillsEditor* editor = src_.skills;
     const nlohmann::json& skillData = *src_.skillData;
@@ -816,14 +825,14 @@ void SummaryPage::addSkills(QVBoxLayout* column) {
         for (int i = 0; i < static_cast<int>(list.size()); ++i) {
             if (!list[i].is_object() || list[i].value("name", "").empty()) continue;
             if (!grid) {
-                v->addWidget(subhead(kind == "active" ? "Active" : "Passive"));
+                v->addWidget(subhead(kind == "active" ? tr("Active") : tr("Passive")));
                 grid = gridOf(v, 3);
                 grid->setHorizontalSpacing(10);
                 grid->setColumnStretch(2, 1);
             }
             any = true;
             const std::string name = list[i].value("name", "");
-            auto* label = new QLabel(kind == "active" && i == 0 ? "<b>" + qs(name).toHtmlEscaped() + "</b>" : qs(name).toHtmlEscaped());
+            auto* label = new QLabel(kind == "active" && i == 0 ? "<b>" + lang::skill(qs(name)).toHtmlEscaped() + "</b>" : lang::skill(qs(name)).toHtmlEscaped());
             const int r = grid->rowCount();
             grid->addWidget(label, r, 0);
             auto* chain = new LinkedRow;
@@ -842,13 +851,13 @@ void SummaryPage::addSkills(QVBoxLayout* column) {
     }
     if (any) return;
     // No skills: the five Active and four Passive slots, empty.
-    for (const auto& [kind, count] : {std::pair{"Active", 5}, std::pair{"Passive", 4}}) {
+    for (const auto& [kind, count] : {std::pair{tr("Active"), 5}, std::pair{tr("Passive"), 4}}) {
         v->addWidget(subhead(kind));
         QGridLayout* grid = gridOf(v, 3);
         grid->setHorizontalSpacing(10);
         grid->setColumnStretch(2, 1);
         for (int r = 0; r < count; ++r) {
-            grid->addWidget(small("Empty slot"), r, 0);
+            grid->addWidget(small(tr("Empty slot")), r, 0);
             grid->addWidget(placeholder(34, {}), r, 1);
         }
     }
@@ -856,19 +865,19 @@ void SummaryPage::addSkills(QVBoxLayout* column) {
 
 // The follower with its innate skill beside it, and the two equipped skills under them.
 void SummaryPage::addFollower(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Follower", "Follower");
+    QVBoxLayout* v = section(column, "Follower");
     FollowerEditor* editor = src_.follower;
     const QString name = editor->followerName();
     const QStringList skills = editor->slotSkills();
-    const bool none = skills.isEmpty() && (name.isEmpty() || name == "No follower");
+    const bool none = skills.isEmpty() && (name.isEmpty() || name == FollowerEditor::tr("No follower"));
     // Each skill's picture with its label over its name (owner, 2026-12-06: labels beside the names wrapped them over
     // four lines and the page no longer fit); the innate one's name on one line, beside the follower.
-    const char* labels[] = {"Innate Follower skill", "Follower Skill 1", "Follower Skill 2"};
+    const QString labels[] = {tr("Innate Follower skill"), tr("Follower Skill 1"), tr("Follower Skill 2")};
     auto skill = [this, editor, &skills, &labels](int k) {
         const QString label = QString("<span style=\"color:" + grey() + ";\">%1</span><br>").arg(labels[k]);
         QWidget* c = k >= skills.size() || skills[k].isEmpty()
-                         ? chip(emptySlot(px(28), devicePixelRatioF()), 28, label + "<span style=\"color:" + grey() + ";\">Empty</span>", nullptr, nullptr)
-                         : chip(followerSkillImage(skills[k].toStdString()), 28, label + skills[k].toHtmlEscaped(),
+                         ? chip(emptySlot(px(28), devicePixelRatioF()), 28, label + "<span style=\"color:" + grey() + ";\">" + tr("Empty") + "</span>", nullptr, nullptr)
+                         : chip(followerSkillImage(skills[k].toStdString()), 28, label + lang::skill(skills[k]).toHtmlEscaped(),
                                 [editor, k](QWidget* w) { editor->showSkillCardAt(k, globalRect(w)); }, [editor] { editor->hideSkillCard(); });
         if (k == 0)
             for (QLabel* l : c->findChildren<QLabel*>()) l->setWordWrap(false);
@@ -878,7 +887,7 @@ void SummaryPage::addFollower(QVBoxLayout* column) {
     // 2026-12-06); empty slots when there is none.
     auto* top = new QHBoxLayout;
     top->setSpacing(12);
-    top->addWidget(none ? placeholder(40, "No follower") : chip(editor->followerPortrait(), 40, "<b>" + name.toHtmlEscaped() + "</b>", nullptr, nullptr));
+    top->addWidget(none ? placeholder(40, FollowerEditor::tr("No follower")) : chip(editor->followerPortrait(), 40, "<b>" + name.toHtmlEscaped() + "</b>", nullptr, nullptr));
     top->addWidget(skill(0));
     top->addStretch(1);
     v->addLayout(top);
@@ -896,7 +905,7 @@ void SummaryPage::addFollower(QVBoxLayout* column) {
 // The Config settings the build sets (a switch turned on or off, a value typed, the enemy's), as the Config tab words
 // them, in its blue and gold.
 void SummaryPage::addConfig(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Config", "Config");
+    QVBoxLayout* v = section(column, "Config");
     QWidget* box = v->parentWidget()->parentWidget();   // the section's box (v is its body's)
     box->setObjectName("summaryConfig");
     box->setStyleSheet(box->styleSheet() + " QLabel#configName { color: " + theme::css(theme::current().text) + "; } QLabel#configSet { color: " +
@@ -906,23 +915,23 @@ void SummaryPage::addConfig(QVBoxLayout* column) {
     const nlohmann::json cfg = build_->value("config", nlohmann::json::object());
     std::vector<std::pair<QString, QString>> rows;
     if (cfg.is_object()) {
-        for (const auto& [key, on] : {std::pair{"flags", "On"}, std::pair{"flags_off", "Off"}})
+        for (const auto& [key, on] : {std::pair{"flags", tr("On")}, std::pair{"flags_off", tr("Off")}})
             for (const auto& f : cfg.value(key, nlohmann::json::array()))
                 if (f.is_string() && !configNameIsInternal(f.get<std::string>(), true))
-                    rows.emplace_back(describeConfig(f.get<std::string>(), true).label, on);
+                    rows.emplace_back(configLabelShown(f.get<std::string>(), describeConfig(f.get<std::string>(), true).label), on);
         const nlohmann::json vars = cfg.value("vars", nlohmann::json::object()), enemy = cfg.value("enemy", nlohmann::json::object());
         for (const auto& [name, value] : vars.items()) {
             if (!value.is_number() || configNameIsInternal(name, false)) continue;
             const ConfigEntry e = describeConfig(name, false);
-            rows.emplace_back(e.label, number(value.get<double>()) + (e.kind == ConfigKind::Percent ? "%" : ""));
+            rows.emplace_back(configLabelShown(name, e.label), number(value.get<double>()) + (e.kind == ConfigKind::Percent ? "%" : ""));
         }
         for (const auto& [key, value] : enemy.items()) {
             const QString label = enemySettingLabel(key);
-            if (value.is_number()) rows.emplace_back(label.isEmpty() ? qs(key) : label, number(value.get<double>()));
+            if (value.is_number()) rows.emplace_back(label.isEmpty() ? qs(key) : configLabelShown(key, label), number(value.get<double>()));
         }
     }
     if (rows.empty()) {
-        v->addWidget(note("Every setting at its default"));
+        v->addWidget(note(tr("Every setting at its default")));
         return;
     }
     auto* grid = gridOf(v, 3);
@@ -944,7 +953,7 @@ void SummaryPage::showItemCard(QWidget* hovered, const QString& key, std::functi
         ItemCard card = make();
         if (dpsAsker_->dps() && build_) {
             const std::optional<DpsLines> lines = dpsAsker_->ask(*build_, key, ask);
-            if (!lines) card.notes << "<i>Working out the DPS...</i>";
+            if (!lines) card.notes << "<i>" + tr("Working out the DPS...") + "</i>";
             else if (!lines->empty()) card.notes << dpsLinesHtml(*lines);
         }
         if (src_.gear) itemCard_->setDetails(src_.gear->detailsView());
@@ -956,7 +965,7 @@ void SummaryPage::showItemCard(QWidget* hovered, const QString& key, std::functi
 // The worn items as small tiles laid out as the Gear tab's slots (two columns), each with its card and what taking
 // it off would change.
 void SummaryPage::addGear(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Gear", "Gear");
+    QVBoxLayout* v = section(column, "Gear");
     GearEditor* gear = src_.gear;
     // Centred in the section (owner, 2026-12-06: the slate board below is wider and left a gap on the right).
     auto* row = new QHBoxLayout;
@@ -978,10 +987,10 @@ void SummaryPage::addGear(QVBoxLayout* column) {
         tile->setAcceptsDrops(false);
         gear->fillWornTile(tile, slot);
         const long long id = gear->wornId(slot);
-        tile->setToolTip(id ? QString() : slot);
+        tile->setToolTip(id ? QString() : GearEditor::tr(slot.toUtf8()));
         if (id)
             connect(tile, &ItemTile::hovered, this, [this, tile, gear, slot, id] {
-                showItemCard(tile, "gear:" + slot, [gear, id] { return gear->cardFor(id); }, [gear, slot] { return gear->takeOffAsk(slot); });
+                showItemCard(tile, "gear:" + slot, [gear, id] { return gear->shownCard(id); }, [gear, slot] { return gear->takeOffAsk(slot); });
             });
         connect(tile, &ItemTile::left, this, [this] {
             itemHover_ = nullptr;
@@ -1010,7 +1019,7 @@ void SummaryPage::growGear(QVBoxLayout* gearColumn, const std::vector<QVBoxLayou
 }
 
 void SummaryPage::addTalents(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Talents", "Talents");
+    QVBoxLayout* v = section(column, "Talents");
     const nlohmann::json pages = build_->value("talents", nlohmann::json::array());
     // The pages two by two (owner, 2026-12-06: mini trees, with the room Config left).
     auto* grid = new QGridLayout;
@@ -1036,7 +1045,7 @@ void SummaryPage::addTalents(QVBoxLayout* column) {
         for (int page = 0; page < 4; ++page) {
             auto* head = new QHBoxLayout;
             head->setSpacing(4);
-            head->addWidget(placeholder(28, page == 0 ? "No talent page" : "Empty"));
+            head->addWidget(placeholder(28, page == 0 ? tr("No talent page") : tr("Empty")));
             for (int c = 0; c < (page == 0 ? 2 : 1); ++c) head->addWidget(placeholder(30, {}));
             head->addStretch(1);
             v->addLayout(head);
@@ -1058,14 +1067,14 @@ void SummaryPage::addTalentPage(QVBoxLayout* box, int page, const nlohmann::json
     // The core talents on the page's own line, right after its name (owner, 2026-12-06).
     auto* head = new QHBoxLayout;
     head->setSpacing(4);
-    QWidget* title = chip(boardImage(slug), 28, QString("<b>%1</b><br><span style=\"color:" + grey() + ";\">%2 points</span>").arg(name.toHtmlEscaped()).arg(points),
+    QWidget* title = chip(boardImage(slug), 28, "<b>" + lang::name(name).toHtmlEscaped() + "</b><br><span style=\"color:" + grey() + ";\">" + tr("%1 points").arg(points) + "</span>",
                           nullptr, nullptr);
     for (QLabel* l : title->findChildren<QLabel*>()) l->setWordWrap(false);   // the name, its points under it, the cores after
     head->addWidget(title);
     for (const auto& [tier, core] : editor->summaryCores(page)) {
         if (core.isEmpty()) {   // no core talent chosen: an empty slot with a +, as the Talents tab shows it
             QWidget* empty = chip(emptySlot(px(30), devicePixelRatioF()), 30, {}, nullptr, nullptr);
-            empty->setToolTip("No core talent chosen");
+            empty->setToolTip(tr("No core talent chosen"));
             head->addWidget(empty);
             continue;
         }
@@ -1090,7 +1099,7 @@ void SummaryPage::addTalentPage(QVBoxLayout* box, int page, const nlohmann::json
 // The slate board as the Slates tab draws it, small and still; hovering a slate shows its card and what taking it off
 // the board would change.
 void SummaryPage::addSlates(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Slates", "Slates");
+    QVBoxLayout* v = section(column, "Slates");
     SlateEditor* editor = src_.slates;
     const int kCell = px(34);
     if (editor->boardSlates().empty()) {   // the empty board
@@ -1098,7 +1107,7 @@ void SummaryPage::addSlates(QVBoxLayout* column) {
         board->setObjectName("summaryPicture");
         board->setPixmap(editor->boardPicture(kCell));
         board->setFixedSize(6 * kCell, 6 * kCell);
-        board->setToolTip("No slates on the board");
+        board->setToolTip(tr("No slates on the board"));
         v->addWidget(board, 0, Qt::AlignLeft);
         return;
     }
@@ -1123,13 +1132,13 @@ void SummaryPage::addSlates(QVBoxLayout* column) {
 // Each Pactspirit with its level, then its whole chain from the portrait: Micro, Micro, Medium three times, the major
 // node, and an Undetermined Fate with its extra slots when it has one; a Fate shows in the node it fills.
 void SummaryPage::addPacts(QVBoxLayout* column) {
-    QVBoxLayout* v = section(column, "Pactspirits", "Pactspirits");
+    QVBoxLayout* v = section(column, "Pactspirits");
     PactEditor* editor = src_.pacts;
     std::map<int, std::vector<PactEditor::SummaryPlace>> byPact;
     for (const PactEditor::SummaryPlace& p : editor->summaryPlaces()) byPact[p.pick.pact].push_back(p);
     if (byPact.empty()) {   // three Pactspirit slots and their chains, empty
         for (int pact = 0; pact < 3; ++pact) {
-            v->addWidget(placeholder(34, pact == 0 ? "No Pactspirits" : "Empty"));
+            v->addWidget(placeholder(34, pact == 0 ? tr("No Pactspirits") : tr("Empty")));
             auto* chain = new LinkedRow;
             for (const int size : {22, 22, 28, 28, 28, 32}) chain->add(placeholder(size, {}));
             chain->finish();
@@ -1157,7 +1166,7 @@ void SummaryPage::addPacts(QVBoxLayout* column) {
             const int size = pick.part == PactEditor::Part::Major ? 32 : medium ? 28 : 22;
             QWidget* c = chip(roundIcon(p.picture, px(size), QColor(22, 30, 52), p.off ? QColor(90, 92, 100) : QColor(200, 170, 90), dpr, 0.04),
                               size, {}, show, hide);
-            if (p.off) c->setToolTip("Deactivated");
+            if (p.off) c->setToolTip(tr("Deactivated"));
             chain->add(c);
         }
         if (chain) chain->finish();

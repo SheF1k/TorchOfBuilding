@@ -3446,6 +3446,10 @@
         <source>Worn now: %1</source>
         <translation type="unfinished">Сейчас надето: %1</translation>
     </message>
+    <message>
+        <source>Taking it off: %1 DPS</source>
+        <translation type="unfinished">Снять: %1 DPS</translation>
+    </message>
 </context>
 <context>
     <name>HeroEditor</name>
@@ -5781,7 +5785,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Blue</source>
-        <translation type="unfinished">Синяя</translation>
+        <translation type="unfinished">синий</translation>
     </message>
     <message>
         <source>Purple</source>
@@ -5817,7 +5821,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Clear</source>
-        <translation type="unfinished">Сбросить</translation>
+        <translation type="unfinished">Очистить</translation>
     </message>
     <message>
         <source>Clear formatting: plain text, no list</source>
@@ -8105,6 +8109,153 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">Располагает таланты по приросту DPS, лучшие первыми</translation>
+    </message>
+</context>
+<context>
+    <name>SummaryPage</name>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">Герой</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">Навыки</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">Последователь</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">Конфигурация</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">Снаряжение</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">Скрижали</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">Таланты</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">Духи контракта</translation>
+    </message>
+    <message>
+        <source>Every section is hidden: tick them in the bar above to show them again.</source>
+        <translation type="unfinished">Все разделы скрыты: отметьте их на панели сверху, чтобы снова показать.</translation>
+    </message>
+    <message>
+        <source>Expand %1</source>
+        <translation type="unfinished">Развернуть «%1»</translation>
+    </message>
+    <message>
+        <source>Collapse %1</source>
+        <translation type="unfinished">Свернуть «%1»</translation>
+    </message>
+    <message>
+        <source>Open the %1 tab</source>
+        <translation type="unfinished">Открыть вкладку «%1»</translation>
+    </message>
+    <message>
+        <source>Hide %1 (tick it in the bar above to show it again)</source>
+        <translation type="unfinished">Скрыть «%1» (отметьте на панели сверху, чтобы снова показать)</translation>
+    </message>
+    <message>
+        <source>Collapse all</source>
+        <translation type="unfinished">Свернуть все</translation>
+    </message>
+    <message>
+        <source>Expand all</source>
+        <translation type="unfinished">Развернуть все</translation>
+    </message>
+    <message>
+        <source>Show or hide %1 on the Summary</source>
+        <translation type="unfinished">Показать или скрыть «%1» в обзоре</translation>
+    </message>
+    <message>
+        <source>No hero chosen</source>
+        <translation type="unfinished">Герой не выбран</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">Уровень %1</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">Выкл</translation>
+    </message>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">Ур. %1</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation type="unfinished">Активные</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation type="unfinished">Пассивные</translation>
+    </message>
+    <message>
+        <source>Empty slot</source>
+        <translation type="unfinished">Пустой слот</translation>
+    </message>
+    <message>
+        <source>Innate Follower skill</source>
+        <translation type="unfinished">Врождённый навык последователя</translation>
+    </message>
+    <message>
+        <source>Follower Skill 1</source>
+        <translation type="unfinished">Навык последователя 1</translation>
+    </message>
+    <message>
+        <source>Follower Skill 2</source>
+        <translation type="unfinished">Навык последователя 2</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">Пусто</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished">Вкл</translation>
+    </message>
+    <message>
+        <source>Every setting at its default</source>
+        <translation type="unfinished">Все параметры по умолчанию</translation>
+    </message>
+    <message>
+        <source>Working out the DPS...</source>
+        <translation type="unfinished">Расчёт DPS...</translation>
+    </message>
+    <message>
+        <source>No talent page</source>
+        <translation type="unfinished">Нет панели талантов</translation>
+    </message>
+    <message>
+        <source>%1 points</source>
+        <translation type="unfinished">Очков: %1</translation>
+    </message>
+    <message>
+        <source>No core talent chosen</source>
+        <translation type="unfinished">Основной талант не выбран</translation>
+    </message>
+    <message>
+        <source>No slates on the board</source>
+        <translation type="unfinished">На поле нет скрижалей</translation>
+    </message>
+    <message>
+        <source>No Pactspirits</source>
+        <translation type="unfinished">Нет духов контракта</translation>
+    </message>
+    <message>
+        <source>Deactivated</source>
+        <translation type="unfinished">Отключён</translation>
     </message>
 </context>
 <context>

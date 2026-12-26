@@ -1944,7 +1944,7 @@ void SkillsEditor::showSummaryCard(const std::string& kind, int slot, int suppor
     // Rolled supports have tiers, not levels: no level on the card (as the hexagon's).
     const bool rolled = roll && (roll->stars > 0 || !roll->rolled.empty());
     if (rolled) level = 0;
-    SkillCard::showFor(cardFor(skillData_, name), qs(name), level, {}, anchor, rolled ? &*roll : nullptr, screen);
+    SkillCard::showFor(cardFor(skillData_, name), qs(name), level, {}, anchor, rolled ? &*roll : nullptr, screen, true);
 }
 
 std::size_t SkillsEditor::rankKey() const {
@@ -2694,10 +2694,15 @@ ItemCard GearEditor::cardForItem(const nlohmann::json& itemJson) const {
     return card;
 }
 
+ItemCard GearEditor::shownCard(long long id) const {
+    ItemCard card = inLanguage(cardFor(id));
+    if (!card.wornIn.isEmpty()) card.wornIn = tr(card.wornIn.toUtf8());
+    return card;
+}
+
 void GearEditor::hoverTile(ItemTile* tile) {
     if (!build_ || tile->id() <= 0) return;
-    ItemCard card = inLanguage(cardFor(tile->id()));
-    if (!card.wornIn.isEmpty()) card.wornIn = tr(card.wornIn.toUtf8());
+    ItemCard card = shownCard(tile->id());
     if (const QString dps = dpsTooltip(tile->id()); !dps.isEmpty()) card.notes << dps;
     popup_->showCard(card, QRect(tile->mapToGlobal(QPoint(0, 0)), tile->size()));
 }
@@ -3001,15 +3006,15 @@ void GearEditor::fillWornTile(ItemTile* tile, const QString& slot) const {
             if (const nlohmann::json* item = findItem(wornId(slot)))
                 tile->setItem(item->value("id", 0LL), rarityOf(*item), pictureOf(*item), itemLabel(*item));
             else
-                tile->setEmpty(place.label);
-            tile->setDisabledText(slotOpen(slot) ? QString() : "Two-handed weapon");
+                tile->setEmpty(tr(place.label));
+            tile->setDisabledText(slotOpen(slot) ? QString() : tr("Two-handed weapon"));
         }
 }
 
 DpsAsk GearEditor::takeOffAsk(const QString& slot) const {
     DpsAsk ask;
     if (!build_ || !wornId(slot)) return ask;
-    ask.labels << "Taking it off: %1 DPS";
+    ask.labels << tr("Taking it off: %1 DPS");
     ask.builds = {*build_, withWorn(slot, 0)};
     return ask;
 }

@@ -3446,6 +3446,10 @@
         <source>Worn now: %1</source>
         <translation type="unfinished">当前穿戴：%1</translation>
     </message>
+    <message>
+        <source>Taking it off: %1 DPS</source>
+        <translation type="unfinished">卸下此装备：%1 DPS</translation>
+    </message>
 </context>
 <context>
     <name>HeroEditor</name>
@@ -8105,6 +8109,153 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     <message>
         <source>Lists the talents by the DPS each would add, best first</source>
         <translation type="unfinished">按各天赋能增加的 DPS 排列，最好的在前</translation>
+    </message>
+</context>
+<context>
+    <name>SummaryPage</name>
+    <message>
+        <source>Hero</source>
+        <translation type="unfinished">英雄</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation type="unfinished">技能</translation>
+    </message>
+    <message>
+        <source>Follower</source>
+        <translation type="unfinished">追随者</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation type="unfinished">配置</translation>
+    </message>
+    <message>
+        <source>Gear</source>
+        <translation type="unfinished">装备</translation>
+    </message>
+    <message>
+        <source>Slates</source>
+        <translation type="unfinished">石板</translation>
+    </message>
+    <message>
+        <source>Talents</source>
+        <translation type="unfinished">天赋</translation>
+    </message>
+    <message>
+        <source>Pactspirits</source>
+        <translation type="unfinished">契灵</translation>
+    </message>
+    <message>
+        <source>Every section is hidden: tick them in the bar above to show them again.</source>
+        <translation type="unfinished">所有栏目都已隐藏：在上方勾选即可重新显示。</translation>
+    </message>
+    <message>
+        <source>Expand %1</source>
+        <translation type="unfinished">展开“%1”</translation>
+    </message>
+    <message>
+        <source>Collapse %1</source>
+        <translation type="unfinished">收起“%1”</translation>
+    </message>
+    <message>
+        <source>Open the %1 tab</source>
+        <translation type="unfinished">打开“%1”标签页</translation>
+    </message>
+    <message>
+        <source>Hide %1 (tick it in the bar above to show it again)</source>
+        <translation type="unfinished">隐藏“%1”（在上方勾选可重新显示）</translation>
+    </message>
+    <message>
+        <source>Collapse all</source>
+        <translation type="unfinished">全部收起</translation>
+    </message>
+    <message>
+        <source>Expand all</source>
+        <translation type="unfinished">全部展开</translation>
+    </message>
+    <message>
+        <source>Show or hide %1 on the Summary</source>
+        <translation type="unfinished">在总览中显示或隐藏“%1”</translation>
+    </message>
+    <message>
+        <source>No hero chosen</source>
+        <translation type="unfinished">未选择英雄</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished">关</translation>
+    </message>
+    <message>
+        <source>Lv. %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation type="unfinished">主动</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation type="unfinished">被动</translation>
+    </message>
+    <message>
+        <source>Empty slot</source>
+        <translation type="unfinished">空栏位</translation>
+    </message>
+    <message>
+        <source>Innate Follower skill</source>
+        <translation type="unfinished">追随者固有技能</translation>
+    </message>
+    <message>
+        <source>Follower Skill 1</source>
+        <translation type="unfinished">追随者技能 1</translation>
+    </message>
+    <message>
+        <source>Follower Skill 2</source>
+        <translation type="unfinished">追随者技能 2</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">空</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="unfinished">开</translation>
+    </message>
+    <message>
+        <source>Every setting at its default</source>
+        <translation type="unfinished">所有选项均为默认值</translation>
+    </message>
+    <message>
+        <source>Working out the DPS...</source>
+        <translation type="unfinished">正在计算 DPS...</translation>
+    </message>
+    <message>
+        <source>No talent page</source>
+        <translation type="unfinished">未选择天赋板</translation>
+    </message>
+    <message>
+        <source>%1 points</source>
+        <translation type="unfinished">%1 点</translation>
+    </message>
+    <message>
+        <source>No core talent chosen</source>
+        <translation type="unfinished">未选择核心天赋</translation>
+    </message>
+    <message>
+        <source>No slates on the board</source>
+        <translation type="unfinished">石板盘上没有石板</translation>
+    </message>
+    <message>
+        <source>No Pactspirits</source>
+        <translation type="unfinished">未选择契灵</translation>
+    </message>
+    <message>
+        <source>Deactivated</source>
+        <translation type="unfinished">已停用</translation>
     </message>
 </context>
 <context>
