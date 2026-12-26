@@ -722,6 +722,16 @@ void turnNetherKing(nlohmann::json& slate) {
     slate["cell"] = {next.first, next.second};
 }
 
+// Pedigree of Gods' portrait, covering the slate's whole shape. The picture (cut from a screenshot) has no art in its top
+// left and bottom right cells, so a slate that covers its own top left cell takes it mirrored. That goes by the cells, not
+// by the flip alone: a quarter turn swaps the empty corners too.
+QImage portraitFor(const QImage& portrait, const std::vector<Cell>& cells) {
+    int minC = 99, minR = 99;
+    for (const Cell& c : cells) minC = std::min(minC, c.first), minR = std::min(minR, c.second);
+    const bool topLeft = std::find(cells.begin(), cells.end(), Cell{minC, minR}) != cells.end();
+    return topLeft ? portrait.mirrored(true, false) : portrait;
+}
+
 // Every cell the slate covers where it lies, counted or not (the board draws it there).
 std::vector<Cell> drawnCells(const nlohmann::json& slate) {
     if (isNetherKing(slate)) return netherKingCells(slate);
@@ -1509,7 +1519,6 @@ void SlateEditor::refreshBoard() {
         slate.look = slateLook(list[i]);
         slate.loop = loopLook(list[i]);
         slate.tint = colour;
-        slate.flip = list[i].value("flip", false);
         slate.seed = int(i) * 7919 + 17;
         if (slateType(list[i]) == "Pedigree of Gods" || (slate.look == "legendary" && list[i].value("name", "").starts_with("Pedigree")))
             slate.portrait = slatePicture(list[i]).toImage();
@@ -1957,8 +1966,7 @@ void SlateEditor::buildArt(QSize layer, QPoint origin, double dpr, bool backgrou
                 }
                 under.restore();
             } else if (!slate.portrait.isNull()) {
-                // Cover the slate's whole shape, mirrored to match its flip (the screenshot's slate is flipped).
-                const QImage art = slate.flip ? slate.portrait : slate.portrait.mirrored(true, false);
+                const QImage art = portraitFor(slate.portrait, {slate.shape.begin(), slate.shape.end()});
                 const QSizeF size = QSizeF(art.size()).scaled(whole.size(), Qt::KeepAspectRatioByExpanding);
                 under.save();
                 under.setClipPath(outline);
@@ -2546,7 +2554,7 @@ QPixmap slateRender(const nlohmann::json& slate, int px, double dpr, QColor line
                 p.drawImage(QRectF(cell.center() - QPointF(size.width() / 2, size.height() / 2), size), portrait);
             }
         } else if (!portrait.isNull()) {
-            const QImage art = s.value("flip", false) ? portrait : portrait.mirrored(true, false);
+            const QImage art = portraitFor(portrait, cells);
             const QSizeF size = QSizeF(art.size()).scaled(whole.size(), Qt::KeepAspectRatioByExpanding);
             p.drawImage(QRectF(whole.center() - QPointF(size.width() / 2, size.height() / 2), size), art);
         } else if (const std::string loop = loopLook(s); !loop.empty()) {

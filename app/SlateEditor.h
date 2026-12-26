@@ -280,7 +280,6 @@ private:
         QImage portrait;                                       // Pedigree of Gods' portrait, drawn upright
         bool perCell = false;                                  // the picture in each cell (Nether King's skulls)
         bool chain = false;                                    // on Judgment's lines or projected onto: a teal chain
-        bool flip = false;
         int seed = 0;                                          // where its stars sit
         QColor line, inner;
         std::vector<std::pair<int, int>> shape;                // every cell (the picture spans them all)
