@@ -799,7 +799,7 @@
     </message>
     <message>
         <source>Murderous Intent stacks</source>
-        <translation type="unfinished">Убийственный умысел</translation>
+        <translation type="unfinished">Отвага</translation>
     </message>
     <message>
         <source>Improvisation stacks</source>
@@ -5883,7 +5883,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Holy Domain %1; Murderous Intent %2</source>
-        <translation type="unfinished">Область Святого Света: %1; Убийственный умысел %2</translation>
+        <translation type="unfinished">Область Святого Света: %1; Отвага %2</translation>
     </message>
     <message>
         <source>No Guard (%1): %2 channeled stacks lost, Block Ratio %3</source>
@@ -13793,7 +13793,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Murderous Intent</source>
-        <translation type="unfinished">Убийственный умысел</translation>
+        <translation type="unfinished">Отвага</translation>
     </message>
     <message>
         <source>Nourished uses</source>
