@@ -2,6 +2,7 @@
 #include "build_fixtures.h"
 
 #include "tob/Constants.h"
+#include "tob/Defence.h"
 
 #include <optional>
 #include <regex>

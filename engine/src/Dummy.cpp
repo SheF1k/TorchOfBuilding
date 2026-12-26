@@ -16,6 +16,7 @@
 // cooldown are in the passes' rates and hit sizes, not rolled; a Combo skill's chains are walked stage by stage, each
 // attack at its stage's time and size (comboUses, owner 2026-11-23). Spell Burst is played: the casts you make land, and
 // every castsPerBurst-th starts its burst, whose casts land kSpellBurstCastGap apart (ASSUMED; addPass, play). ASSUMED: uses land evenly spaced from time 0.
+#include "tob/Defence.h"
 #include "tob/Dummy.h"
 
 #include "tob/SkillDps.h"

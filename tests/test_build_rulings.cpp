@@ -1,5 +1,6 @@
 // Build tests: the owner's answer sets and line audits that span several areas.
 #include "build_fixtures.h"
+#include "tob/Defence.h"
 
 using namespace tob;
 using namespace buildtest;

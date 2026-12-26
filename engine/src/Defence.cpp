@@ -1,4 +1,5 @@
 #include "tob/Defence.h"
+#include "tob/SkillDps.h"
 #include "tob/Constants.h"
 #include "Reach.h"
 
@@ -942,5 +943,19 @@ std::pair<double, double> Defences::poolLossOnCast(double currentLife, double cu
     return {std::clamp(currentLife, 0.0, std::max(0.0, unsealedLife)) * share,
             std::clamp(currentShield, 0.0, std::max(0.0, maxEnergyShield)) * share};
 }
+
+// A moved-from one keeps an object of its own, so its `defences` can still be read and assigned.
+OwnDefences::OwnDefences() : own_(std::make_unique<Defences>()), defences(*own_) {}
+OwnDefences::OwnDefences(const OwnDefences& other) : own_(std::make_unique<Defences>(other.defences)), defences(*own_) {}
+OwnDefences::OwnDefences(OwnDefences&& other) : own_(std::make_unique<Defences>(std::move(other.defences))), defences(*own_) {}
+OwnDefences& OwnDefences::operator=(const OwnDefences& other) {
+    defences = other.defences;
+    return *this;
+}
+OwnDefences& OwnDefences::operator=(OwnDefences&& other) {
+    defences = std::move(other.defences);
+    return *this;
+}
+OwnDefences::~OwnDefences() = default;
 
 } // namespace tob

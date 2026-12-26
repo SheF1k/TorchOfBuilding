@@ -3,6 +3,7 @@
 // Steps of CalcContext::run (SkillDps.cpp), in its order; CalcContext.h holds what they share.
 
 #include "CalcContext.h"
+#include "tob/Defence.h"
 
 #include <algorithm>
 #include <cctype>

@@ -5,6 +5,7 @@
 #include "SkillUse.h"
 #include "SheetRows.h"
 #include "DpsOnly.h"
+#include "tob/Defence.h"
 
 namespace tob::calc {
 

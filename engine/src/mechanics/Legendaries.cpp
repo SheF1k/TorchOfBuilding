@@ -3,6 +3,7 @@
 
 #include "CalcContext.h"
 #include "DpsOnly.h"
+#include "tob/Defence.h"
 
 #include <format>
 
