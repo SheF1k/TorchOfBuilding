@@ -11,7 +11,7 @@
 namespace tob::calc {
 
 // Simulated in small steps, 10 s at a time, until one stretch's average Life matches the last one's; the averages are
-// that stretch's:
+// that stretch's (with Restoration Skills, a long run's: restorationSpan):
 // - Self-damage: a share of current Life every interval (Ritual of Offering's 1% every 0.2 s).
 // - Uses of the skill, evenly spaced: a flat Life cost and a share of current Life each ("Consumes X% of current Life
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
@@ -38,6 +38,7 @@ namespace tob::calc {
 namespace {
 constexpr double kStep = 0.01, kChunk = 10.0, kMaxRun = 3000.0, kTick = 0.1, kSettled = 1e-4;
 constexpr double kLowShare = 0.35, kFullShare = 0.95;
+constexpr double kMaxSpan = 0.8 * kMaxRun;
 
 struct Totals {
     double missing = 0.0, life = 0.0, consumed = 0.0, selfTaken = 0.0;
@@ -56,6 +57,16 @@ LifeSwing averages(const Totals& tot) {
     out.fullShare = static_cast<double>(tot.full) / tot.steps;
     out.enteredShare = static_cast<double>(tot.entered) / tot.steps;
     return out;
+}
+
+// A Tonic that recharges slower than a stretch is cast in some stretches and not in others, and two that agree say nothing.
+// So with Restoration Skills the averages are over this many seconds: 20 of the longest recharge, at least `least` and at most
+// kMaxSpan. A quarter as long is run first, to leave the start at full Life behind: kMaxRun in all at most. 0: none are cast.
+double restorationSpan(const Defences& d, double least) {
+    if (d.restorationSkills.empty() || d.cannotRestoreLife) return 0.0;
+    double longest = 0.0;
+    for (const Defences::RestorationSkill& s : d.restorationSkills) longest = std::max({longest, s.every, s.cooldown});
+    return std::clamp(20.0 * longest, least, kMaxSpan);
 }
 
 // Life over time in steps of kStep, one load at a time.
@@ -211,13 +222,21 @@ private:
 };
 } // namespace
 
-// One load for ever: 10 s stretches until one's average Life matches the last one's; the averages are that stretch's.
+// One load for ever: 10 s stretches until one's average Life matches the last one's; the averages are that stretch's. With
+// Restoration Skills, one long stretch instead (restorationSpan).
 LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
     LifeSim sim(d);
     if (!sim.valid()) return {};
     sim.begin(load);
     constexpr int kChunkSteps = static_cast<int>(kChunk / kStep);
     Totals tot;
+    if (const double span = restorationSpan(d, 600.0); span > 0.0) {
+        const int steps = static_cast<int>(std::lround(span / kStep));
+        sim.run(load, steps / 4, tot);
+        tot = {};
+        sim.run(load, steps, tot);
+        return averages(tot);
+    }
     double last = -1.0;
     for (int chunk = 0; chunk * kChunk < kMaxRun; ++chunk) {
         tot = {};
@@ -237,16 +256,14 @@ LifeSwing lifeSwing(const Defences& d, const LifeLoad& load) {
 
 // The Berserk cycle: the build-up (`a`, `secondsA` long) then Berserk (`b`, `secondsB`), over and over, as one swing.
 // Stretches of whole cycles (at least 10 s) until one's average Life matches the last one's; each part's averages are
-// its own share of that stretch.
+// its own share of that stretch. With Restoration Skills, one long stretch of whole cycles instead (restorationSpan).
 std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, double secondsA, const LifeLoad& b, double secondsB) {
     LifeSim sim(d);
     if (!sim.valid()) return {};
     const int stepsA = std::max(1, static_cast<int>(std::lround(secondsA / kStep)));
     const int stepsB = std::max(1, static_cast<int>(std::lround(secondsB / kStep)));
-    const int cycles = std::max(1, static_cast<int>(std::ceil(kChunk / ((stepsA + stepsB) * kStep))));
     Totals ta, tb;
-    double last = -1.0, ran = 0.0;
-    for (int stretch = 0; ran < kMaxRun; ++stretch) {
+    const auto play = [&](int cycles) {
         ta = tb = {};
         for (int c = 0; c < cycles; ++c) {
             sim.begin(a);
@@ -254,7 +271,19 @@ std::pair<LifeSwing, LifeSwing> lifeCycle(const Defences& d, const LifeLoad& a, 
             sim.begin(b);
             sim.run(b, stepsB, tb);
         }
-        ran += cycles * (stepsA + stepsB) * kStep;
+    };
+    const double cycle = (stepsA + stepsB) * kStep;
+    const auto covering = [&](double seconds) { return std::max(1, static_cast<int>(std::ceil(seconds / cycle))); };
+    if (const double span = restorationSpan(d, kMaxSpan); span > 0.0) {   // a recharge near the cycle's length drifts for long
+        play(covering(span / 4.0));
+        play(covering(span));
+        return {averages(ta), averages(tb)};
+    }
+    const int cycles = covering(kChunk);
+    double last = -1.0, ran = 0.0;
+    for (int stretch = 0; ran < kMaxRun; ++stretch) {
+        play(cycles);
+        ran += cycles * cycle;
         const double average = (ta.life + tb.life) / (ta.steps + tb.steps);
         if (stretch > 0 && std::abs(average - last) <= kSettled * sim.top()) break;
         last = average;
