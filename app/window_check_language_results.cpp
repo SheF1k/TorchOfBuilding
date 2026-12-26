@@ -175,25 +175,40 @@ void checkTree(MainWindow& w, const QString& tree, const QString& what, int leas
           QString("%1's %2 rows over %3 skills: %4 in English").arg(what).arg(seen.size()).arg(skill->count()).arg(left.size()));
 }
 
-// The cards of the changes the shown sets make, and what is in English on them.
+// The cards of the changes the shown sets make, and what is in English on them. The page draws its sets again when it likes
+// (prices, a changed build), which deletes the rows: they are asked for anew then, and the look goes on where it was.
 void lookAtChanges(UpgradesPage& page, std::set<QString>& left, int& cards, const QString& shots) {
-    for (UpgradeCard* c : page.findChildren<UpgradeCard*>()) {
-        if (!c->isVisible()) continue;
-        for (QWidget* w : c->findChildren<QWidget*>()) {
-            if (!w->property("upgradeChangeIndex").isValid() || !w->isVisible()) continue;
-            const QPointF at(2, 2);
-            QEnterEvent enter(at, at, w->mapToGlobal(at));
-            QApplication::sendEvent(w, &enter);
-            for (QWidget* top : QApplication::topLevelWidgets()) {
-                if (!top->isVisible() || !(top->inherits("ItemCardPopup") || top == SkillCard::instance())) continue;
-                if (++cards % 6 == 1) save(*top, shots, QString("upgrade_card_%1").arg(cards));
-                for (const QString& t : textsIn(*top, true))
-                    if (english(t)) left.insert(t);
-            }
-            QEvent leave(QEvent::Leave);
-            QApplication::sendEvent(w, &leave);
-            SkillCard::hideNow();
+    const auto rows = [&] {
+        std::vector<QPointer<QWidget>> found;
+        for (UpgradeCard* c : page.findChildren<UpgradeCard*>()) {
+            if (!c->isVisible()) continue;
+            for (QWidget* w : c->findChildren<QWidget*>())
+                if (w->property("upgradeChangeIndex").isValid() && w->isVisible()) found.emplace_back(w);
         }
+        return found;
+    };
+    std::vector<QPointer<QWidget>> changes = rows();
+    for (std::size_t i = 0; i < changes.size(); ++i) {
+        if (!changes[i] || !changes[i]->isVisible()) {
+            QApplication::processEvents();   // the new rows are shown with the next events
+            changes = rows();
+        }
+        if (i >= changes.size()) break;
+        const QPointer<QWidget> w = changes[i];
+        const QPointF at(2, 2);
+        QEnterEvent enter(at, at, w->mapToGlobal(at));
+        QApplication::sendEvent(w, &enter);
+        std::vector<QPointer<QWidget>> tops;
+        for (QWidget* top : QApplication::topLevelWidgets()) tops.emplace_back(top);
+        for (const QPointer<QWidget>& top : tops) {
+            if (!top || !top->isVisible() || !(top->inherits("ItemCardPopup") || top == SkillCard::instance())) continue;
+            for (const QString& t : textsIn(*top, true))
+                if (english(t)) left.insert(t);
+            if (++cards % 6 == 1) save(*top, shots, QString("upgrade_card_%1").arg(cards));   // last: it lets the page redraw
+        }
+        QEvent leave(QEvent::Leave);
+        if (w) QApplication::sendEvent(w, &leave);
+        SkillCard::hideNow();
     }
 }
 
