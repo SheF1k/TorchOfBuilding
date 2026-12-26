@@ -489,6 +489,22 @@ TOB_NOINLINE void addSkillRules(std::vector<Rule>& r) {
                          out.push_back(make("SkillAreaToSteepStrike", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Berserking Blade's own buff limit (load/Skills.cpp cardBuffLimit reads it from the card): apart from a support's on the same
+    // skill (Willpower's 6 stacks).
+    r.push_back(Rule{re(R"(^skill area buff max stacks (\d+)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AreaBuffMaxStacks", ModType::Override, std::stod(m[1].str())));
+                         return true;
+                     }});
+    // Berserking Blade: Sweep. ASSUMED: the stacks' additional Skill Area adds up into one bonus.
+    r.push_back(Rule{re(R"(^doubles the skills buff stack upper limit\. each buff grants \+?([\d.]+)% additional skill area for the skill$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("AreaBuffMaxStacks", ModType::Additional, 100.0));
+                         Mod area = make("SkillArea", ModType::Additional, std::stod(m[1].str()));
+                         area.per = PerStat{.var = "skill area buff stacks"};
+                         out.push_back(std::move(area));
+                         return true;
+                     }});
     // Ranger, Nether King: "+15% additional damage taken by enemies in Proximity": a debuff on the dummy, which is in
     // Proximity unless Config says the player stands further away.
     r.push_back(Rule{re(R"(^([+-]?[\d.]+)% additional damage taken by enemies in proximity$)"),

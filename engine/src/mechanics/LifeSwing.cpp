@@ -17,7 +17,7 @@ namespace tob::calc {
 //   on skill use"); "per second" shares of current Life all the time. These are Life consumed; self-damage is not
 //   (owner, ruling 15). The Seething Spirit's casts cost your Life too, as consumed (owner's recordings, 2026-11-09:
 //   Warrior's "Consumes 2% of current Life when you use Attack Skills" took 2% for its casts while you were Disarmed).
-// - Regain (owner, ruling 16; the Defences): every Regain Interval, its % of the missing Life at once (sealed Life counts
+// - Regain (owner, ruling 16; the Defences): every Regain Interval, once a frame at most (owner, 2026-12-26), its % of the missing Life at once (sealed Life counts
 //   as missing: tlidb Life Regain; owner, 2026-12-25), and the share
 //   turned into Restoration Over Time as that % of the missing Life over 2 s in 0.1 s ticks, the first at once (owner's
 //   clips, 2026-11-08). Regain needs a hit of yours unless Split Form makes it passive (`load.regains`).
@@ -61,7 +61,7 @@ class LifeSim {
 public:
     explicit LifeSim(const Defences& d)
         : d_(d), maxLife_(std::max(0.0, d.maxLife)), top_(std::max(0.0, d.unsealedLife)),
-          regainEvery_(std::max(kStep, d.lifeRegainInterval)),
+          regainEvery_(regainSeconds(d.lifeRegainInterval)),
           ticks_(std::max(1, static_cast<int>(std::lround(d.regainRestorationSeconds / kTick)))), life_(top_),
           nextRegain_(regainEvery_) {}
     bool valid() const { return maxLife_ > 0.0 && top_ > 0.0; }

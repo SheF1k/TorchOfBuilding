@@ -110,7 +110,7 @@ double regained(const BuildState& build, const BuildState::Summon& s, const ModD
     auto of = [&](const char* stat, const char* interval, double pool) {
         const double percent = db.sum(ModType::Base, {stat}, ctx) * db.more({stat}, ctx) + share * build.mods.sum(ModType::Base, {stat}, you) * build.mods.more({stat}, you);
         const double seconds = kInterval * db.more({"RegainInterval", interval}, ctx) * (1.0 + share * (build.mods.more({"RegainInterval", interval}, you) - 1.0));
-        return std::clamp(percent, 0.0, kCap) / 100.0 * pool / 2.0 / std::max(0.01, seconds);
+        return std::clamp(percent, 0.0, kCap) / 100.0 * pool / 2.0 / regainSeconds(seconds);
     };
     return of("LifeRegain", "LifeRegainInterval", life) + of("ShieldRegain", "ShieldRegainInterval", shield);
 }

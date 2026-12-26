@@ -91,6 +91,11 @@ void CalcContext::sagesInsight() {
         Mod m = builtin("Damage", ModType::Additional, kLacerationDamage * cfg.varOr("laceration stacks", kMaxLaceration) * effect, "Laceration");
         m.damageTypes = bit(DamageType::Physical);
         db.add(m);
+        // Its 50 True Damage a second is damage you take (tlidb hover; owner, 2026-12-26). The Config's own setting wins.
+        if (m.value > 0.0) {
+            cfg.flags.try_emplace("taken damage recently", true);
+            defenceFlag("taken damage recently");
+        }
     }
 }
 

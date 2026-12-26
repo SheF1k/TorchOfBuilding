@@ -2316,6 +2316,15 @@ TEST_CASE("Defences from what you do and wear: Spell Burst, Terra, Origins, Enam
     CHECK(of({"-40% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.5));
     CHECK(of({hate, "-40% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.3));
     CHECK(of({hate, "-90% additional Energy Shield Regain Interval"}).lifeRegainInterval == Approx(0.175));
+    // The bonuses to both intervals count again (a player's sheet, owner 2026-12-26: 0.028 s, its Hero Memories x0.42).
+    CHECK(of({hate, "-50% additional Regain Interval", "-16% additional Regain Interval"}).lifeRegainInterval == Approx(0.5 * 0.42 * 0.42));
+    CHECK(of({hate, "-50% additional Regain Interval", "-16% additional Regain Interval"}).shieldRegainInterval == Approx(0.21));
+    // Regain fires once a frame (1/30 s) at most: a shorter interval shows on the sheet and is wasted (owner, 2026-12-26).
+    CHECK(of({"-98% additional Regain Interval"}).lifeRegainInterval == Approx(0.01));
+    CHECK(regainSeconds(0.01) == Approx(1.0 / 30.0));
+    CHECK(regainSeconds(0.05) == Approx(0.05));
+    CHECK(of({"+20% Life Regain", "-98% additional Regain Interval"}).lifeRecovery(0.5) ==
+          Approx(of({"+20% Life Regain", "-90% additional Regain Interval"}).lifeRecovery(0.5) * 1.5));
     // Divine Ember.
     const std::string ember = "You cannot restore Life or Mana if you have gained Agility Blessing recently";
     CHECK_FALSE(of({ember}).cannotRestoreLife);

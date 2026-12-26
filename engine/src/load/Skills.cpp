@@ -1243,6 +1243,26 @@ static void shadowTrackingShare(BuildState& b, const nlohmann::json& card, const
             }
 }
 
+// Berserking Blade's buff: "This skill 2.5% Skill Area for each stack of buff", "Stacks up to 20 time(s)." in the card's "Buff:"
+// block. Its limit is a line of its own there, so it is read from the block: held at max while the skill keeps hitting, as
+// Wilt Spike's (owner), a stack a hit on the dummy, an Elite (its 50% chance of one more on a Steep Strike only fills it sooner).
+static void cardBuffLimit(BuildState& b, const nlohmann::json& card, const std::string& name) {
+    static const Re kLimit(R"(^stacks up to (\d+) times?(?:\(s\))?\.?$)", Re::NoCase);
+    static const Re kPerStack(R"(for each stack of buff$)", Re::NoCase);
+    for (const auto& block : arr(card, "description")) {
+        if (!block.is_array() || block.empty() || block[0] != "Buff:") continue;
+        std::string limit;
+        bool perStack = false;
+        for (const auto& l : block) {
+            if (!l.is_string()) continue;
+            const auto& line = l.get_ref<const std::string&>();
+            if (std::smatch m; rxMatch(line, m, kLimit)) limit = m[1].str();
+            perStack = perStack || rxSearch(line, kPerStack);
+        }
+        if (perStack && !limit.empty()) addLine(b, "Skill area buff max stacks " + limit, "Skill: " + name, {.scope = name});
+    }
+}
+
 // Empower skills whose own damage is worked out. Black Hole's only lands inside it, so with its Euphoria and with the Affliction
 // it inflicts (its share of the time is the damage's, Ailments.cpp). Speed Phantom's Euphoria (1.2 s, from a Remnant's explosion)
 // is over before the next cast's Remnants explode. ASSUMED: also for the second of its two Remnants.
@@ -1327,6 +1347,7 @@ void LoadContext::activeSkillCards() {
             if (card) {
                 loadMainSkillCard(b, *card, readLines);
                 shadowTrackingShare(b, *card, name, level);
+                cardBuffLimit(b, *card, name);
             }
         }
         // The same Empower Skill, Warcry, Curse, Defensive or Elixir skill in another slot: its effects apply once, from the

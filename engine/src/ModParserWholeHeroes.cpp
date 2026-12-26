@@ -506,6 +506,13 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     // Split Form: Life Regain without a hit (the Life swing, SkillDps).
     escapist(R"(^life regain no longer requires a hit to activate$)",
              [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("PassiveLifeRegain", ModType::Flag, 1.0)); });
+    // Ancestral Hate: "Seething Spirit consumes 30% of current Life when using skills": on each of its casts, from your Life, as
+    // its casts take Warrior's 2% (owner's recordings, 2026-11-09).
+    escapist(R"(^seething spirit consumes ([\d.]+)% of current life when using skills$)", [](const std::smatch& m, std::vector<Mod>& out) {
+        Mod mod = make("LifeConsumedPerCast", ModType::Base, std::stod(m[1].str()));
+        mod.conditions.push_back({"seething spirit"});
+        out.push_back(std::move(mod));
+    });
     escapist(R"(^own seething spirit$)", [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("SeethingSpirit", ModType::Flag, 1.0)); });
     escapist(R"(^seething spirit will always exist and attack automatically while berserk is active$)",
              [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("SeethingSpiritAlways", ModType::Flag, 1.0)); });

@@ -102,7 +102,7 @@ void CalcContext::defenceFlag(const std::string& flag) {
 }
 
 void CalcContext::laterDefences() {
-    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks) return;
+    if (defenceFlags.empty() && defenceMods.empty() && !defenceStacks && !defenceLifeConsumed) return;
     BuildState later = build;
     for (const Mod& m : elixirs) later.mods.add(m);
     for (const Mod& m : defenceMods) later.mods.add(m);
@@ -114,6 +114,9 @@ void CalcContext::laterDefences() {
         if (const auto sentries = cfg.var("sentries")) later.config.vars["sentries"] = *sentries;
         if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
     }
+    if (defenceLifeConsumed)
+        for (const char* var : {"life consumed recently", "life points consumed recently"})
+            if (const auto consumed = cfg.var(var)) later.config.vars[var] = *consumed;
     r.defences = calculateDefences(later);
     r.defences.minionTenacity = minionTenacity;
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
@@ -147,8 +150,8 @@ void CalcContext::regainedRecently() {
     const bool life = d.lifeRegain + d.lifeRegainAsRestoration > 0.0 && (lifeMissing || (d.lifeRegainFromShield && shieldMissing));
     const bool shield = d.shieldRegain + d.shieldRegainAsRestoration > 0.0 && (shieldMissing || (d.shieldRegainFromLife && lifeMissing));
     double interval = 0.0;
-    if (life) interval = std::max(0.01, d.lifeRegainInterval);
-    if (shield) interval = interval > 0.0 ? std::min(interval, std::max(0.01, d.shieldRegainInterval)) : std::max(0.01, d.shieldRegainInterval);
+    if (life) interval = regainSeconds(d.lifeRegainInterval);
+    if (shield) interval = interval > 0.0 ? std::min(interval, regainSeconds(d.shieldRegainInterval)) : regainSeconds(d.shieldRegainInterval);
     double perSecond = 0.0;
     if (interval > 0.0) {
         if (life && db.flag("PassiveLifeRegain", ctx)) perSecond = 1.0 / interval;
@@ -457,6 +460,13 @@ void CalcContext::skillCosts() {
     }
     if (!cfg.var("life points consumed recently"))
         cfg.vars["life points consumed recently"] = *cfg.var("life consumed recently") / 100.0 * cfg.varOr("max life", 0.0);
+    // Crimson King's "-45% additional damage taken if more than 15000 Life has been consumed recently": the defences again.
+    defenceLifeConsumed = std::ranges::any_of(db.mods(), [](const Mod& m) {
+        return m.stat == "IncomingDamage" && std::ranges::any_of(m.conditions, [](const Condition& c) {
+                   return c.var == "life consumed recently" || c.var == "life points consumed recently";
+               });
+    });
+    if (defenceLifeConsumed) laterDefences();
 }
 
 // Whether a line reads the var (a threshold or a "for each" count).

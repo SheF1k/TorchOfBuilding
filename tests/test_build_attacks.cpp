@@ -190,10 +190,13 @@ TEST_CASE("Steep Strike: Big Stride, Keen Edge and the Nether King's trigger") {
                      "Main Steep Strike Skill. +40% additional damage and +40% additional Skill Area for the triggered skill";
     const ParseResult parsed = parseModLine(nk, "test");
     REQUIRE(parsed.ok);
-    CHECK(parsed.mods.size() == 2);
+    CHECK(parsed.mods.size() == 3);
     CHECK(slash({nk, "+150% Steep Strike chance"}) == Approx(per100 * 3.0 * (1.0 + 0.7 * 1.4)));
     CHECK(slash({nk, "+80% Steep Strike chance"}) == Approx(per100 * 3.0));   // 100%: nothing past it
     CHECK(slash({nk, "+300% Steep Strike chance"}) == Approx(per100 * 3.0 * 2.4));   // capped at one trigger a cast
+    // Rampage takes the triggered one's +40% additional Skill Area (owner, 2026-12-26).
+    CHECK(slash({nk, "+300% Steep Strike chance", "24% of the bonuses and additional bonuses to Skill Area is also applied to the skill's additional Steep Strike Damage"}) ==
+          Approx(per100 * 3.0 * (1.0 + 1.4 * (1.0 + 0.24 * 0.40))));
 }
 
 TEST_CASE("Slash-Strike: a cast is a Sweep Slash, or a Steep Strike at the Steep Strike chance") {
@@ -480,6 +483,36 @@ TEST_CASE("Shadow skills: Icy Blades, Double Thrusts, Recourse, Mirage, the foll
                                                          "this skill hits"}).hitDps == Approx(plain * 2.12));
     // Ferocity: +10% additional Physical Damage.
     CHECK(skillWith("Test Strike", {"Gains Ferocity when dealing Physical Damage"}).hitDps == Approx(plain * 1.1));
+}
+
+TEST_CASE("Berserking Blade: its Skill Area buff sits at max and Rampage turns it into Steep Strike damage") {
+    // tlidb's card: "This skill 2.5% Skill Area for each stack of buff", "Stacks up to 20 time(s)." in its "Buff:" block.
+    GameData data = attackData();
+    nlohmann::json& card = data.skills["Test Slash"];
+    for (auto& level : card["levels"]) level["text"].push_back("This skill 2.5% Skill Area for each stack of buff");
+    card["description"] = {{"Launches a Sweep Slash."}, {"Buff:", "This skill 2.5% Skill Area for each stack of buff", "Lasts 10s.", "Stacks up to 20 time(s)."}};
+    auto blade = [&](std::vector<std::string> lines, std::optional<double> stacks = {}) {
+        nlohmann::json build = attackBuild(false, false);
+        build["skills"]["main"] = "Test Slash";
+        build["skills"]["active"][0]["name"] = "Test Slash";
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", lines}});
+        if (stacks) build["config"]["vars"]["skill area buff stacks"] = *stacks;
+        return calculateMainSkillDps(loadBuild(data, build)).hitDps;
+    };
+    const std::string always = "+80% Steep Strike chance";
+    const std::string rampage = "24% of the bonuses and additional bonuses to Skill Area is also applied to the skill's additional Steep Strike Damage";
+    const std::string sweep = "Doubles the skills buff stack upper limit. Each buff grants 0.58% additional Skill Area for the skill";
+    const double plain = blade({always});
+    CHECK(blade({always, rampage}, 0.0) == Approx(plain));
+    CHECK(blade({always, rampage}) == Approx(plain * (1.0 + 0.24 * 0.50)));
+    // Sweep: 40 stacks, +100% and 40 x 0.58% additional.
+    CHECK(blade({always, sweep}) == Approx(plain));
+    CHECK(blade({always, rampage, sweep}) == Approx(plain * (1.0 + 0.24 * 1.00) * (1.0 + 0.24 * 0.232)));
+    // Another buff on the skill keeps its own stacks (Willpower: 6 at most), and the area's do not follow it.
+    const std::string willpower = "While standing still, gains 1 stack of buff when using the supported skill. Stacks up to 6 time(s)";
+    const std::string each = "+5% additional damage for every stack of buffs";
+    CHECK(blade({always, willpower, each}) == Approx(plain * 1.3));
+    CHECK(blade({always, rampage, willpower, each}) == Approx(plain * 1.3 * (1.0 + 0.24 * 0.50)));
 }
 
 TEST_CASE("Wilt Spike supports and Frantic Shadow: Languish, Evanescence, Shadow-hit Attack Speed") {

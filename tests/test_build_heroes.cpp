@@ -742,6 +742,19 @@ TEST_CASE("Seething Silhouette: the Berserk cycle and the Seething Spirit (owner
                                          {"Regenerates 2% Life per second"}).berserkDuration;
         CHECK(withoutCost == Approx(100.0 / ritualDrain));
     }
+    // Ancestral Hate (tlidb): "Seething Spirit consumes 30% of current Life when using skills": 2.52 casts a second take 75.6% of
+    // current Life a second, 25.2 Rage a second at full Life from Hysteria's 1 for every 3% consumed. Your own uses take none.
+    {
+        const std::vector<const char*> lines{"Seething Spirit consumes 30% of current Life when using skills", "Regenerates 50% Life per second"};
+        const SkillDpsResult r = rehan({"Seething Silhouette", "Ritual of Offering", "Life Rage"}, lines);
+        const double life = 1.0 - missingIn(r, "Berserk") / 100.0;
+        CHECK(missingIn(r, "Berserk") > 5.0);
+        CHECK(missingIn(r, "build-up") < missingIn(r, "Berserk"));
+        // Each cast takes its share of the Life just before it, between the average and full.
+        CHECK(r.berserkDuration > 100.0 / (ritualDrain - 2.52 * 0.30 * life / 0.03));
+        CHECK(r.berserkDuration < 100.0 / (ritualDrain - 2.52 * 0.30 / 0.03));
+        CHECK(missingIn(rehan({"Seething Silhouette", "Life Rage"}, lines), "Berserk") == Approx(0.0).margin(1e-6));
+    }
     // "Lost Life recently" comes from the Life swing (owner, 2026-11-09): Ritual of Offering's self-damage keeps it up
     // while Berserk, so "+8% additional damage if you have lost Life recently" reaches the Spirit (2% of Max Life
     // regenerated a second keeps Life off 1, where the self-damage would take nothing). The build-up (5.05 s) is longer

@@ -1541,11 +1541,12 @@ TOB_NOINLINE void addSteepStrikeRules(std::vector<Rule>& r) {
                      }});
     // Nether King's Banishment effect for Steep Strike: "+1% chance to trigger a Main Steep Strike Skill for every 1%
     // Steep Strike Chance exceeding 100% when casting a Main Steep Strike Skill. +40% additional damage and +40% additional
-    // Skill Area for the triggered skill" (Attacks.cpp attackParts). The Skill Area part changes no DPS.
-    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to trigger a main steep strike skill for every 1% steep strike chance exceeding 100% when casting a main steep strike skill\. \+?([\d.]+)% additional damage and \+?[\d.]+% additional skill area for the triggered skill$)"),
+    // Skill Area for the triggered skill" (Attacks.cpp attackParts). Rampage takes the Skill Area (owner, 2026-12-26).
+    r.push_back(Rule{re(R"(^\+?([\d.]+)% chance to trigger a main steep strike skill for every 1% steep strike chance exceeding 100% when casting a main steep strike skill\. \+?([\d.]+)% additional damage and \+?([\d.]+)% additional skill area for the triggered skill$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
                          out.push_back(make("SteepTriggerPerExcess", ModType::Base, std::stod(m[1].str())));
                          out.push_back(make("SteepTriggerDamage", ModType::Base, std::stod(m[2].str())));
+                         out.push_back(make("SteepTriggerArea", ModType::Base, std::stod(m[3].str())));
                          return true;
                      }});
 }

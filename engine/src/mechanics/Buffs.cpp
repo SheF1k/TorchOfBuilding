@@ -615,6 +615,16 @@ void CalcContext::mysticSpread() {
 // card's Cooldown. Lonely Ensemble's Crimson Shades: one per N Max Spell Burst, up to the cap, each a copy of the
 // Terra with the charge bonus and less damage (owner); ASSUMED all are up and on the dummy (needs a dummy test).
 void CalcContext::skillBuffStacks() {
+    // Berserking Blade's Skill Area buff has stacks of its own, apart from a support's buff on the skill (Willpower): at max, a
+    // stack a hit on an Elite, as the dummy is. Berserking Blade: Sweep doubles the limit.
+    if (const Mod* area = db.findOverride("AreaBuffMaxStacks", ctx)) {
+        const double limit = area->value * db.more({"AreaBuffMaxStacks"}, ctx);
+        for (Mod& m : db.mutableMods())
+            if (m.stat == "SkillArea" && m.per && m.per->var == "skill buff stacks") m.per->var = "skill area buff stacks";
+        if (!cfg.var("skill area buff stacks")) cfg.vars["skill area buff stacks"] = limit;
+        const double held = cfg.varOr("skill area buff stacks", 0.0);
+        r.coldRamps.push_back({"skill area buff stacks", s.name + " Skill Area stacks", held, std::max(held, limit), cfg.varOr("hits per second", 0.0), 1.0});
+    }
     // A skill's own buff stacks (Wilt Spike) sit at max while it keeps hitting (owner).
     // Arrow Einherjar's Advancement raises its Sentries' limit ("+5 buff stack upper limit").
     const Mod* most = db.findOverride("SkillBuffMaxStacks", ctx);

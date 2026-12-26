@@ -804,6 +804,11 @@ TEST_CASE("Legendary rulings of 2026-11-05: Arena and Laceration") {
     CHECK(run({inflict, chance, laceration}).hitDps == Approx(hit * 3.4));
     CHECK(run({inflict, chance, laceration}, false, {{"laceration stacks", 10}}).hitDps == Approx(hit * 1.8));
     CHECK(run({inflict, chance, laceration, effect}).hitDps == Approx(hit * (1.0 + 2.4 * 1.34)));
+    // Its damage a second is damage taken recently (owner, 2026-12-26).
+    const char* taken = "+36% damage if you have taken damage recently";
+    CHECK(run({inflict, chance, taken}).hitDps == Approx(hit));
+    CHECK(run({inflict, chance, laceration, taken}).hitDps == Approx(run({inflict, chance, laceration, "+36% damage"}).hitDps));
+    CHECK(run({inflict, chance, laceration, taken}, false, {{"laceration stacks", 0}}).hitDps == Approx(hit));
     CHECK(run({inflict, chance, laceration, effect, "+1 Trauma limit"}).hitDps == Approx(hit * (1.0 + 2.4 * 1.68)));
 }
 

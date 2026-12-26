@@ -94,6 +94,7 @@ struct CalcContext {
     bool defenceStacks = false;     // a line reads Tenacity Blessing's stacks, Max Focus Blessing or the Sentries: again with them
     bool regenFromStacks = false;   // Life Regeneration was worked out again with the Blessing stacks
     void defenceFlag(const std::string& flag);
+    bool defenceLifeConsumed = false;   // a defence line reads the Life consumed recently (Crimson King): again once it is known
     void laterDefences();
 
     // --- DefenceStates.cpp ----------------------------------------------------------------------------------
