@@ -200,7 +200,7 @@ static void checkGameItems(QWidget& w, QAction* undo, const std::function<void(b
     log.flush();
     window->gameLogWatcher()->poll();
     const auto& items = window->gameItems();
-    const bool read = items.size() == before + 42 && items[before + 31].item.value("name", "") == "Ralph's Laws" && items[before + 33].item.value("name", "") == "Memory of Progress" && items[before + 15].item.value("name", "") == "Origin Tartarus: Ice Shot III" && items[before + 8].item.value("name", "") == "Nether King's Divinity" && items[before + 5].item.value("name", "") == "Fallen Starlight (Lv86)" && items[before + 4].item.value("name", "") == "Memory of Progress" && items[before].item.value("name", "") == "Dark Gaze Scepter" &&
+    const bool read = items.size() == before + 43 && items[before + 31].item.value("name", "") == "Ralph's Laws" && items[before + 33].item.value("name", "") == "Memory of Progress" && items[before + 15].item.value("name", "") == "Origin Tartarus: Ice Shot III" && items[before + 8].item.value("name", "") == "Nether King's Divinity" && items[before + 5].item.value("name", "") == "Fallen Starlight (Lv86)" && items[before + 4].item.value("name", "") == "Memory of Progress" && items[before].item.value("name", "") == "Dark Gaze Scepter" &&
                       items[before + 1].item.value("name", "") == "Coldness Tracer's Tear" && items[before].notes.isEmpty() &&
                       items[before + 2].item.value("name", "") == "Goddess of Deception's Divinity (L)" &&
                       items[before + 3].item.value("name", "") == "Memory of Progress";
@@ -226,7 +226,7 @@ static void checkGameItems(QWidget& w, QAction* undo, const std::function<void(b
         dialog->accept();
     });
     emit gear->importFromGame();
-    check(shown == 12 && static_cast<int>(gear->inventoryLabels().size()) == inventoryBefore + 2 &&
+    check(shown == 13 && static_cast<int>(gear->inventoryLabels().size()) == inventoryBefore + 2 &&
               items[before].added && items[before + 1].added,
           "Import from Game lists the price-checked items and adds the ticked ones to the inventory");
     undo->trigger();

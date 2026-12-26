@@ -25,6 +25,9 @@ writes data/json/affix_stats.json:
                its mods by stat ("916010024_d1_d2_d3_mt30")
   "revival":   Memory Revival affix id (item_ids.json "affixes" 5002xxxxx) -> [stat ids]; a memory search can name its
                Revived Affix by stat ("5081773_mt50_...": +1 Max Youga Count in the Universe, the owner's, 2026-12-06)
+  "blending":  a belt's medium (3401xxx) and aromatic (3704xxx) Blending Ritual id (item_ids.json "affixes") -> [stat
+               ids]; a search names it by stat ("871791744_mt37": Divine Grace, the owner's Eternal Sun, 2026-12-26). The
+               core ones share one stat and are named by the talent's id instead ("376079584_31001100_mt35")
 Only the ids our data has are kept. Rerun when TLI Companion's tables move (/api/data/v1/changes).
 """
 import json
@@ -126,6 +129,8 @@ def main() -> None:
     talent_out: dict[str, list[int]] = {}
     revival_ids = {i for i in ids_we_have("affixes") if 500200000 <= i < 500300000}
     revival_out: dict[str, list[int]] = {}
+    blend_ids = {i for i in ids_we_have("affixes") if i // 1000 in (3401, 3704)}
+    blend_out: dict[str, list[int]] = {}
     for table in ("affixes", "affixes-2"):
         for row in rows(session, table):
             data = row.get("data", {})
@@ -146,6 +151,8 @@ def main() -> None:
                 mem_out.setdefault(str(affix), stats)
             if affix in revival_ids:
                 revival_out.setdefault(str(affix), stats)
+            if affix in blend_ids:
+                blend_out.setdefault(str(affix), stats)
             if 403100000 <= affix < 403200000 and affix // 100 % 10 == 5:
                 base_out.setdefault(str(affix // 1000 % 100), stats)
     for row in rows(session, "talents"):
@@ -164,6 +171,7 @@ def main() -> None:
         "follower": dict(sorted(follower_out.items(), key=lambda kv: int(kv[0]))),
         "base": dict(sorted(gear_base_out.items(), key=lambda kv: int(kv[0]))),
         "revival": dict(sorted(revival_out.items(), key=lambda kv: int(kv[0]))),
+        "blending": dict(sorted(blend_out.items(), key=lambda kv: int(kv[0]))),
     }
     path = JSON_DIR / "affix_stats.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -171,7 +179,8 @@ def main() -> None:
           f"{len(leg_out)} legendary line ids, {len(mem_out)} of {len(memories)} memory affixes, "
           f"{len(base_out)} memory base stats, {len(talent_out)} of {len(talents)} talents, "
           f"{len(follower_out)} of {len(follower_ids)} follower mods, {len(gear_base_out)} of {len(base_ids)} base affixes, "
-          f"{len(revival_out)} of {len(revival_ids)} revival affixes")
+          f"{len(revival_out)} of {len(revival_ids)} revival affixes, "
+          f"{len(blend_out)} of {len(blend_ids)} medium and aromatic blends")
 
 
 if __name__ == "__main__":

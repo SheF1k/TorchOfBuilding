@@ -55,7 +55,7 @@ struct PriceCheck {
         long long ref = 0;         // a Blending line's core talent id ("376079584_31001100_mt35")
         std::vector<long long> bare;   // "a_b" read as stats with no value (Fallen Starlight's "101070016_487289", Immune
                                        // to Wilt), the other reading of a "<stat>_<value>" line
-        int part = 0;              // 35 a belt's Blending line, 49 a legendary slate's last talent; 3 prefix, 4 suffix, 6 legendary line, 31 memory base stat, 32 fixed and 33 random memory affix, 0 slate
+        int part = 0;              // 34-37 a belt's Blending line, 49 a legendary slate's last talent; 3 prefix, 4 suffix, 6 legendary line, 31 memory base stat, 32 fixed and 33 random memory affix, 0 slate
         bool operator==(const Line&) const = default;
     };
     std::vector<Line> lines;
