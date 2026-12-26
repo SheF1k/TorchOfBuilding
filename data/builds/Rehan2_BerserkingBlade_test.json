@@ -1,0 +1,2627 @@
+{
+ "_comment": "Regression build: another player's Rehan (Seething Silhouette: Fury's Onslaught 3, Hysteria 3, Split Form 4), Berserking Blade with Sweep and Rampage, Ancestral Hate, 32.8K Life swinging every frame, a Shield held; shared with their OK. Their 2:15 dummy run was 3.758T (2026-12-26) and their sheet matches on Attack Speed, crit, Armor, Evasion, Energy Shield and Movement Speed. No Leap Attack in the run, so its Hand Cast is off.",
+ "character_level": 97,
+ "config": {
+  "flags": [],
+  "vars": {}
+ },
+ "equipped": {
+  "Amulet": 4,
+  "Belt": 5,
+  "Boots": 6,
+  "Chest": 2,
+  "Gloves": 3,
+  "Helmet": 1,
+  "Main Hand": 10,
+  "Off Hand": 9,
+  "Ring 1": 8,
+  "Ring 2": 7
+ },
+ "follower": {
+  "ailments": [],
+  "custom_lines": [],
+  "innate": {
+   "name": "Tartarus: Fearless Warcry III",
+   "supports": [
+    "Concentration Warcry",
+    "Increased Area"
+   ]
+  },
+  "letter": {
+   "rarity": "Legendary",
+   "slots": 2,
+   "title": "Mammoth Follower"
+  },
+  "name": "Mammoth Follower",
+  "player_lines": [
+   "+160% Attack Critical Strike Rating for allies",
+   "+30% additional Physical Damage taken by the target for 4s when this skill hits an enemy with Trauma",
+   "Momentum Sweep : Grants 1 stack of buff to this unit and allies when this skill hits, +10% Skill Area per stack. Stacks up to 5 time(s). Lasts 4s",
+   "-15% Armor to the target for 4s when this skill hits an enemy with Paralysis",
+   "+80% Attack Skill Area for allies"
+  ],
+  "skills": [
+   {
+    "name": "Origin Tartarus: Berserking Blade III",
+    "supports": [
+     "Amplification",
+     "Tendonslicer"
+    ]
+   },
+   {
+    "name": "Tartarus: Raging Warcry II",
+    "supports": [
+     "Concentration Warcry"
+    ]
+   }
+  ]
+ },
+ "hero": "Berserker|Rehan",
+ "hero_memories": [
+  {
+   "lines": [
+    "+110 Strength",
+    "+11% Max Life",
+    "+6% Max Energy Shield",
+    "+18% Attack and Cast Speed",
+    "+18% Minion Attack and Cast Speed",
+    "+104% Attack Critical Strike Rating"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Max Life",
+      "tier": "1",
+      "values": [
+       11.0
+      ]
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "2",
+      "values": [
+       6.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Attack and Cast Speed | +#% Minion Attack and Cast Speed",
+      "tier": "0",
+      "values": []
+     },
+     {
+      "family": "+#% Attack Critical Strike Rating",
+      "tier": "0",
+      "values": []
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Origin",
+   "slot": "Origin",
+   "trait_level_bonus": 3
+  },
+  {
+   "lines": [
+    "+403 Max Life",
+    "+11% Max Life",
+    "+5% Max Energy Shield",
+    "+37% attack Critical Strike Damage",
+    "+53% Physical Skill Critical Strike Damage",
+    "Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65%",
+    "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
+    "Seething Spirit consumes 30% of current Life when using skills"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Max Life",
+      "tier": "1",
+      "values": [
+       11.0
+      ]
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "3",
+      "values": [
+       5.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       37.0
+      ]
+     },
+     {
+      "family": "+#% Physical Skill Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       53.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "revival": {
+    "text": "[Ancestral Hate] Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65% | For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30% | Seething Spirit consumes 30% of current Life when using skills | Hero Trait Exclusive: Berserker Rehan | Seething Silhouette",
+    "values": []
+   },
+   "slot": "Discipline",
+   "trait_level_bonus": 3
+  },
+  {
+   "lines": [
+    "+36% Attack Speed",
+    "+15% Minion Critical Strike Damage",
+    "+2 to Hero Trait Level",
+    "+40% attack Critical Strike Damage",
+    "+14% Attack and Cast Speed",
+    "+14% Minion Attack and Cast Speed"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Minion Critical Strike Damage",
+      "tier": "3",
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": "+# to Hero Trait Level",
+      "tier": "1",
+      "values": []
+     }
+    ],
+    "level": 40,
+    "random": [
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       40.0
+      ]
+     },
+     {
+      "family": "+#% Attack and Cast Speed | +#% Minion Attack and Cast Speed",
+      "tier": "1",
+      "values": []
+     }
+    ],
+    "rarity": 3
+   },
+   "name": "Memory of Progress",
+   "slot": "Progress",
+   "trait_level_bonus": 4
+  }
+ ],
+ "inventory": [
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        466.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        3016.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        18.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Ralph's Dreadcrest"
+    }
+   },
+   "energy": 60,
+   "id": 1,
+   "lines": [
+    "+1777 Gear Armor",
+    "+466 Max Life",
+    "+3016 Gear Armor",
+    "-98% additional Elemental and Erosion Damage",
+    "+18% additional Physical Damage",
+    "Gains 1 stack of Laceration when inflicting Trauma",
+    "+33% Laceration Effect for each stack of Trauma"
+   ],
+   "name": "Ralph's Dreadcrest",
+   "slot": "Helmet"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        717.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        74.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        -45.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Crimson King"
+    }
+   },
+   "energy": 122,
+   "id": 2,
+   "lines": [
+    "+2240 Gear Armor",
+    "+717 Max Life",
+    "+74% chance for Attack Skills to deal Double Damage if you have consumed more than +100% of Max Life recently",
+    "-45% additional damage taken if more than 15000 Life has been consumed recently",
+    "+50% Critical Strike Rating and Critical Strike Damage if you have consumed more than 100% Life recently"
+   ],
+   "name": "Crimson King",
+   "slot": "Chest"
+  },
+  {
+   "craft": {
+    "corrosion": "none",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        220.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        18.0,
+        25.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        10.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Blade-dancer's Fingers"
+    }
+   },
+   "energy": 57,
+   "id": 3,
+   "lines": [
+    "+1920 Gear Armor",
+    "+220 Max Life",
+    "Adds 18 - 25 Physical Damage to Attacks for every 3300 Life consumed recently. Stacks up to 170 time(s)",
+    "Consumes 10% of current Life on skill use",
+    "-16% Life Regeneration Speed"
+   ],
+   "name": "Blade-dancer's Fingers",
+   "slot": "Gloves"
+  },
+  {
+   "craft": {
+    "base": "",
+    "base_affixes": [
+     {
+      "text": "+2 to Attack Skill Level",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "vorax",
+    "organ": {
+     "legendary": "Tide of the Styx",
+     "lines": [
+      {
+       "at": 1,
+       "corroded": false,
+       "resolved": [
+        "+1% Attack Speed for every 5000 Life consumed recently"
+       ],
+       "side": "prefix",
+       "text": "+1% Attack Speed for every 5000 Life consumed recently",
+       "values": []
+      },
+      {
+       "at": 1,
+       "corroded": false,
+       "resolved": [
+        "+5% damage for every 4000 Life consumed recently"
+       ],
+       "side": "suffix",
+       "text": "+(3–5)% damage for every 4000 Life consumed recently",
+       "values": [
+        5.0
+       ]
+      }
+     ]
+    },
+    "prefixes": [
+     {
+      "family": 2511601,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       231.0
+      ]
+     },
+     {
+      "family": 2511608,
+      "tier": "2",
+      "upgrade": 0,
+      "values": []
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 2521613,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       49.0
+      ]
+     },
+     {
+      "family": 2523511,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       17.0
+      ]
+     }
+    ],
+    "type": "Vorax Limb: Neck"
+   },
+   "id": 4,
+   "lines": [
+    "+2 to Attack Skill Level",
+    "+231 Max Energy Shield",
+    "+1 Active Skill Level",
+    "+49% Projectile Speed",
+    "+17% additional damage taken by Nearby enemies",
+    "+1% Attack Speed for every 5000 Life consumed recently",
+    "+5% damage for every 4000 Life consumed recently"
+   ],
+   "name": "Vorax Limb: Neck",
+   "slot": "Amulet"
+  },
+  {
+   "craft": {
+    "blending": {
+     "text": "[Divine Grace] Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies) | Max stacks of each Blessing: 4",
+     "values": []
+    },
+    "corrosion": "arrogance",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        832.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        26.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": [
+        -30.0
+       ]
+      }
+     ],
+     "name": "Eternal Sun"
+    }
+   },
+   "id": 5,
+   "lines": [
+    "+35 Max Life",
+    "+832 Max Life",
+    "+26% Fire Resistance",
+    "Regenerates 8% Life per second when Life is not full",
+    "-30% additional Damage taken while Life is not full",
+    "[Divine Grace] Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies)",
+    "Max stacks of each Blessing: 4"
+   ],
+   "name": "Eternal Sun",
+   "slot": "Belt"
+  },
+  {
+   "craft": {
+    "base": "Ranger's Dirty Boots",
+    "base_affixes": [
+     {
+      "text": "+(5–7)% Armor DMG Mitigation Penetration | +(5–7)% Armor DMG Mitigation Penetration for Minions",
+      "values": [
+       7.0,
+       7.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1405000,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       54.0
+      ]
+     },
+     {
+      "family": 1045000,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       281.0
+      ]
+     },
+     {
+      "family": 1405014,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       15.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1405012,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       50.0
+      ]
+     },
+     {
+      "family": 1405028,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       7.0
+      ]
+     },
+     {
+      "family": 1405005,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       78.0
+      ]
+     }
+    ],
+    "type": "STR Boots"
+   },
+   "energy": 56,
+   "id": 6,
+   "lines": [
+    "+1920 Gear Armor",
+    "+7% Armor DMG Mitigation Penetration",
+    "+7% Armor DMG Mitigation Penetration for Minions",
+    "+54% damage",
+    "+281 Max Life",
+    "+15% additional Max Life",
+    "+50% Critical Strike Damage",
+    "Has Hasten",
+    "+7% Attack Speed, Cast Speed, and Movement Speed when having Hasten",
+    "+78% Critical Strike Rating"
+   ],
+   "name": "Ranger's Dirty Boots",
+   "slot": "Boots"
+  },
+  {
+   "craft": {
+    "corrosion": "none",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        24.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        4.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        52.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        25.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Frozen Flame"
+    }
+   },
+   "id": 7,
+   "lines": [
+    "+11% Fire Resistance",
+    "+24% Max Life and Max Energy Shield",
+    "+4 Empower Skill Level",
+    "+52% chance to trigger Lv. 30 Bull's Rage and Burst of Anger on hit. Cooldown: 4s",
+    "+25% Fire and Lightning Resistance",
+    "Cannot inflict Ignite"
+   ],
+   "name": "Frozen Flame",
+   "slot": "Ring"
+  },
+  {
+   "craft": {
+    "base": "Depicted Ward Ring",
+    "base_affixes": [
+     {
+      "text": "+(54–74) Max Life",
+      "values": [
+       70.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402109,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       13.0
+      ]
+     },
+     {
+      "family": 1092100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       59.0
+      ]
+     },
+     {
+      "family": 1042100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       273.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1102100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       97.0
+      ]
+     },
+     {
+      "family": 1402106,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1302103,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       57.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 8,
+   "lines": [
+    "+3% Elemental Resistance",
+    "+70 Max Life",
+    "+13% Armor DMG Mitigation Penetration",
+    "+59 Strength",
+    "+273 Max Life",
+    "+97% Critical Strike Rating",
+    "+25% chance to deal Double Damage",
+    "+57% Critical Strike Damage"
+   ],
+   "name": "Depicted Ward Ring",
+   "slot": "Ring"
+  },
+  {
+   "craft": {
+    "base": "Future Warrior's Kite Shield",
+    "base_affixes": [
+     {
+      "text": "+(6–8)% additional damage",
+      "values": [
+       7.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1308001,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       4.0
+      ]
+     },
+     {
+      "family": 1048203,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1048000,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       410.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1108003,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       89.0
+      ]
+     },
+     {
+      "family": 1088001,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       44.0
+      ]
+     },
+     {
+      "family": 1088002,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       30.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+15% Max Life and Max Mana",
+     "values": []
+    },
+    "type": "STR Shield"
+   },
+   "energy": 60,
+   "id": 9,
+   "lines": [
+    "+1920 Gear Armor",
+    "+7% additional damage",
+    "+4 Active Skill Level",
+    "+25% Max Life",
+    "+410 Max Life",
+    "+89% Critical Strike Damage",
+    "+44% Cold Resistance",
+    "+30% Lightning Resistance",
+    "+15% Max Life and Max Mana"
+   ],
+   "name": "Future Warrior's Kite Shield",
+   "slot": "Off Hand"
+  },
+  {
+   "craft": {
+    "base": "Shadowless Swordsman's Blade",
+    "base_affixes": [
+     {
+      "text": "+8% Life Regain and Energy Shield Regain",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1090600,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       77.0
+      ]
+     },
+     {
+      "family": 1190601,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       3.0
+      ]
+     },
+     {
+      "family": 1400604,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       61.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1100602,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       50.0
+      ]
+     },
+     {
+      "family": 1400612,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       28.0
+      ]
+     },
+     {
+      "family": 1100600,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       40.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% gear Attack Speed",
+     "values": []
+    },
+    "type": "One-Handed Sword"
+   },
+   "energy": 55,
+   "id": 10,
+   "lines": [
+    "178 - 178 Physical Damage",
+    "500 Critical Strike Rating",
+    "1.5 Attack Speed",
+    "+8% Life Regain and Energy Shield Regain",
+    "+77 Strength",
+    "+3 to Attack Skill Level",
+    "+61% Melee Damage",
+    "+50% Attack Critical Strike Rating for this gear",
+    "+30% Steep Strike chance.",
+    "+28% additional Steep Strike Damage",
+    "+40% gear Attack Speed",
+    "+8% gear Attack Speed"
+   ],
+   "name": "Shadowless Swordsman's Blade",
+   "slot": "Main Hand"
+  }
+ ],
+ "items": [
+  {
+   "craft": {
+    "base": "",
+    "base_affixes": [
+     {
+      "text": "+2 to Attack Skill Level",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 86,
+    "kind": "vorax",
+    "organ": {
+     "legendary": "Tide of the Styx",
+     "lines": [
+      {
+       "at": 1,
+       "corroded": false,
+       "resolved": [
+        "+1% Attack Speed for every 5000 Life consumed recently"
+       ],
+       "side": "prefix",
+       "text": "+1% Attack Speed for every 5000 Life consumed recently",
+       "values": []
+      },
+      {
+       "at": 1,
+       "corroded": false,
+       "resolved": [
+        "+5% damage for every 4000 Life consumed recently"
+       ],
+       "side": "suffix",
+       "text": "+(3–5)% damage for every 4000 Life consumed recently",
+       "values": [
+        5.0
+       ]
+      }
+     ]
+    },
+    "prefixes": [
+     {
+      "family": 2511601,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       231.0
+      ]
+     },
+     {
+      "family": 2511608,
+      "tier": "2",
+      "upgrade": 0,
+      "values": []
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 2521613,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       49.0
+      ]
+     },
+     {
+      "family": 2523511,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       17.0
+      ]
+     }
+    ],
+    "type": "Vorax Limb: Neck"
+   },
+   "id": 4,
+   "lines": [
+    "+2 to Attack Skill Level",
+    "+231 Max Energy Shield",
+    "+1 Active Skill Level",
+    "+49% Projectile Speed",
+    "+17% additional damage taken by Nearby enemies",
+    "+1% Attack Speed for every 5000 Life consumed recently",
+    "+5% damage for every 4000 Life consumed recently"
+   ],
+   "name": "Vorax Limb: Neck",
+   "slot": "Amulet"
+  },
+  {
+   "craft": {
+    "blending": {
+     "text": "[Divine Grace] Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies) | Max stacks of each Blessing: 4",
+     "values": []
+    },
+    "corrosion": "arrogance",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        832.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        26.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": [
+        -30.0
+       ]
+      }
+     ],
+     "name": "Eternal Sun"
+    }
+   },
+   "id": 5,
+   "lines": [
+    "+35 Max Life",
+    "+832 Max Life",
+    "+26% Fire Resistance",
+    "Regenerates 8% Life per second when Life is not full",
+    "-30% additional Damage taken while Life is not full",
+    "[Divine Grace] Changes the base effect of all Blessings to: +4% additional damage and -4% additional damage taken (multiplies)",
+    "Max stacks of each Blessing: 4"
+   ],
+   "name": "Eternal Sun",
+   "slot": "Belt"
+  },
+  {
+   "craft": {
+    "base": "Ranger's Dirty Boots",
+    "base_affixes": [
+     {
+      "text": "+(5–7)% Armor DMG Mitigation Penetration | +(5–7)% Armor DMG Mitigation Penetration for Minions",
+      "values": [
+       7.0,
+       7.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1405000,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       54.0
+      ]
+     },
+     {
+      "family": 1045000,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       281.0
+      ]
+     },
+     {
+      "family": 1405014,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       15.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1405012,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       50.0
+      ]
+     },
+     {
+      "family": 1405028,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       7.0
+      ]
+     },
+     {
+      "family": 1405005,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       78.0
+      ]
+     }
+    ],
+    "type": "STR Boots"
+   },
+   "energy": 56,
+   "id": 6,
+   "lines": [
+    "+1920 Gear Armor",
+    "+7% Armor DMG Mitigation Penetration",
+    "+7% Armor DMG Mitigation Penetration for Minions",
+    "+54% damage",
+    "+281 Max Life",
+    "+15% additional Max Life",
+    "+50% Critical Strike Damage",
+    "Has Hasten",
+    "+7% Attack Speed, Cast Speed, and Movement Speed when having Hasten",
+    "+78% Critical Strike Rating"
+   ],
+   "name": "Ranger's Dirty Boots",
+   "slot": "Boots"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        717.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        74.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        -45.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Crimson King"
+    }
+   },
+   "energy": 122,
+   "id": 2,
+   "lines": [
+    "+2240 Gear Armor",
+    "+717 Max Life",
+    "+74% chance for Attack Skills to deal Double Damage if you have consumed more than +100% of Max Life recently",
+    "-45% additional damage taken if more than 15000 Life has been consumed recently",
+    "+50% Critical Strike Rating and Critical Strike Damage if you have consumed more than 100% Life recently"
+   ],
+   "name": "Crimson King",
+   "slot": "Chest"
+  },
+  {
+   "craft": {
+    "corrosion": "none",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        220.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        18.0,
+        25.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        10.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Blade-dancer's Fingers"
+    }
+   },
+   "energy": 57,
+   "id": 3,
+   "lines": [
+    "+1920 Gear Armor",
+    "+220 Max Life",
+    "Adds 18 - 25 Physical Damage to Attacks for every 3300 Life consumed recently. Stacks up to 170 time(s)",
+    "Consumes 10% of current Life on skill use",
+    "-16% Life Regeneration Speed"
+   ],
+   "name": "Blade-dancer's Fingers",
+   "slot": "Gloves"
+  },
+  {
+   "craft": {
+    "corrosion": "desecration",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": true,
+       "values": [
+        466.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        3016.0
+       ]
+      },
+      {
+       "corroded": true,
+       "values": [
+        18.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Ralph's Dreadcrest"
+    }
+   },
+   "energy": 60,
+   "id": 1,
+   "lines": [
+    "+1777 Gear Armor",
+    "+466 Max Life",
+    "+3016 Gear Armor",
+    "-98% additional Elemental and Erosion Damage",
+    "+18% additional Physical Damage",
+    "Gains 1 stack of Laceration when inflicting Trauma",
+    "+33% Laceration Effect for each stack of Trauma"
+   ],
+   "name": "Ralph's Dreadcrest",
+   "slot": "Helmet"
+  },
+  {
+   "craft": {
+    "base": "Shadowless Swordsman's Blade",
+    "base_affixes": [
+     {
+      "text": "+8% Life Regain and Energy Shield Regain",
+      "values": []
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1090600,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       77.0
+      ]
+     },
+     {
+      "family": 1190601,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       3.0
+      ]
+     },
+     {
+      "family": 1400604,
+      "tier": "2",
+      "upgrade": 0,
+      "values": [
+       61.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1100602,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       50.0
+      ]
+     },
+     {
+      "family": 1400612,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       28.0
+      ]
+     },
+     {
+      "family": 1100600,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       40.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+8% gear Attack Speed",
+     "values": []
+    },
+    "type": "One-Handed Sword"
+   },
+   "energy": 55,
+   "id": 10,
+   "lines": [
+    "178 - 178 Physical Damage",
+    "500 Critical Strike Rating",
+    "1.5 Attack Speed",
+    "+8% Life Regain and Energy Shield Regain",
+    "+77 Strength",
+    "+3 to Attack Skill Level",
+    "+61% Melee Damage",
+    "+50% Attack Critical Strike Rating for this gear",
+    "+30% Steep Strike chance.",
+    "+28% additional Steep Strike Damage",
+    "+40% gear Attack Speed",
+    "+8% gear Attack Speed"
+   ],
+   "name": "Shadowless Swordsman's Blade",
+   "slot": "Main Hand"
+  },
+  {
+   "craft": {
+    "base": "Future Warrior's Kite Shield",
+    "base_affixes": [
+     {
+      "text": "+(6–8)% additional damage",
+      "values": [
+       7.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1308001,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       4.0
+      ]
+     },
+     {
+      "family": 1048203,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1048000,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       410.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1108003,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       89.0
+      ]
+     },
+     {
+      "family": 1088001,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       44.0
+      ]
+     },
+     {
+      "family": 1088002,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       30.0
+      ]
+     }
+    ],
+    "tower": {
+     "text": "+15% Max Life and Max Mana",
+     "values": []
+    },
+    "type": "STR Shield"
+   },
+   "energy": 60,
+   "id": 9,
+   "lines": [
+    "+1920 Gear Armor",
+    "+7% additional damage",
+    "+4 Active Skill Level",
+    "+25% Max Life",
+    "+410 Max Life",
+    "+89% Critical Strike Damage",
+    "+44% Cold Resistance",
+    "+30% Lightning Resistance",
+    "+15% Max Life and Max Mana"
+   ],
+   "name": "Future Warrior's Kite Shield",
+   "slot": "Off Hand"
+  },
+  {
+   "craft": {
+    "base": "Depicted Ward Ring",
+    "base_affixes": [
+     {
+      "text": "+(54–74) Max Life",
+      "values": [
+       70.0
+      ]
+     }
+    ],
+    "corrosion": "none",
+    "ilvl": 100,
+    "kind": "crafted",
+    "prefixes": [
+     {
+      "family": 1402109,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       13.0
+      ]
+     },
+     {
+      "family": 1092100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       59.0
+      ]
+     },
+     {
+      "family": 1042100,
+      "tier": "0",
+      "upgrade": 0,
+      "values": [
+       273.0
+      ]
+     }
+    ],
+    "suffixes": [
+     {
+      "family": 1102100,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       97.0
+      ]
+     },
+     {
+      "family": 1402106,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       25.0
+      ]
+     },
+     {
+      "family": 1302103,
+      "tier": "1",
+      "upgrade": 0,
+      "values": [
+       57.0
+      ]
+     }
+    ],
+    "type": "Ring"
+   },
+   "id": 8,
+   "lines": [
+    "+3% Elemental Resistance",
+    "+70 Max Life",
+    "+13% Armor DMG Mitigation Penetration",
+    "+59 Strength",
+    "+273 Max Life",
+    "+97% Critical Strike Rating",
+    "+25% chance to deal Double Damage",
+    "+57% Critical Strike Damage"
+   ],
+   "name": "Depicted Ward Ring",
+   "slot": "Ring 1"
+  },
+  {
+   "craft": {
+    "corrosion": "none",
+    "kind": "legendary",
+    "legendary": {
+     "lines": [
+      {
+       "corroded": false,
+       "values": [
+        24.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        4.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        52.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": [
+        25.0
+       ]
+      },
+      {
+       "corroded": false,
+       "values": []
+      }
+     ],
+     "name": "Frozen Flame"
+    }
+   },
+   "id": 7,
+   "lines": [
+    "+11% Fire Resistance",
+    "+24% Max Life and Max Energy Shield",
+    "+4 Empower Skill Level",
+    "+52% chance to trigger Lv. 30 Bull's Rage and Burst of Anger on hit. Cooldown: 4s",
+    "+25% Fire and Lightning Resistance",
+    "Cannot inflict Ignite"
+   ],
+   "name": "Frozen Flame",
+   "slot": "Ring 2"
+  }
+ ],
+ "memory_equipped": {
+  "Discipline": 2,
+  "Origin": 1,
+  "Progress": 3
+ },
+ "memory_inventory": [
+  {
+   "id": 1,
+   "lines": [
+    "+110 Strength",
+    "+11% Max Life",
+    "+6% Max Energy Shield",
+    "+18% Attack and Cast Speed",
+    "+18% Minion Attack and Cast Speed",
+    "+104% Attack Critical Strike Rating"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Max Life",
+      "tier": "1",
+      "values": [
+       11.0
+      ]
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "2",
+      "values": [
+       6.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% Attack and Cast Speed | +#% Minion Attack and Cast Speed",
+      "tier": "0",
+      "values": []
+     },
+     {
+      "family": "+#% Attack Critical Strike Rating",
+      "tier": "0",
+      "values": []
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Origin",
+   "trait_level_bonus": 3
+  },
+  {
+   "id": 2,
+   "lines": [
+    "+403 Max Life",
+    "+11% Max Life",
+    "+5% Max Energy Shield",
+    "+37% attack Critical Strike Damage",
+    "+53% Physical Skill Critical Strike Damage",
+    "Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65%",
+    "For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30%",
+    "Seething Spirit consumes 30% of current Life when using skills"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Max Life",
+      "tier": "1",
+      "values": [
+       11.0
+      ]
+     },
+     {
+      "family": "+#% Max Energy Shield",
+      "tier": "3",
+      "values": [
+       5.0
+      ]
+     }
+    ],
+    "level": 50,
+    "random": [
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       37.0
+      ]
+     },
+     {
+      "family": "+#% Physical Skill Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       53.0
+      ]
+     }
+    ],
+    "rarity": 4
+   },
+   "name": "Memory of Discipline",
+   "revival": {
+    "text": "[Ancestral Hate] Additional bonuses to Energy Shield Regain Interval also apply to Life Regain Interval, up to -65% | For every Attack Skill used by Seething Spirit within 2s, +3% additional Hit Damage taken by you, up to 30% | Seething Spirit consumes 30% of current Life when using skills | Hero Trait Exclusive: Berserker Rehan | Seething Silhouette",
+    "values": []
+   },
+   "trait_level_bonus": 3
+  },
+  {
+   "id": 3,
+   "lines": [
+    "+36% Attack Speed",
+    "+15% Minion Critical Strike Damage",
+    "+2 to Hero Trait Level",
+    "+40% attack Critical Strike Damage",
+    "+14% Attack and Cast Speed",
+    "+14% Minion Attack and Cast Speed"
+   ],
+   "memory": {
+    "base": 0,
+    "fixed": [
+     {
+      "family": "+#% Minion Critical Strike Damage",
+      "tier": "3",
+      "values": [
+       15.0
+      ]
+     },
+     {
+      "family": "+# to Hero Trait Level",
+      "tier": "1",
+      "values": []
+     }
+    ],
+    "level": 40,
+    "random": [
+     {
+      "family": "+#% attack Critical Strike Damage",
+      "tier": "1",
+      "values": [
+       40.0
+      ]
+     },
+     {
+      "family": "+#% Attack and Cast Speed | +#% Minion Attack and Cast Speed",
+      "tier": "1",
+      "values": []
+     }
+    ],
+    "rarity": 3
+   },
+   "name": "Memory of Progress",
+   "trait_level_bonus": 4
+  }
+ ],
+ "pactspirits": [
+  {
+   "fates": {
+    "1": {
+     "name": "Micro Fate: Strength",
+     "values": [
+      14.0
+     ]
+    },
+    "4": {
+     "name": "Micro Fate: Strength",
+     "values": [
+      13.0
+     ]
+    },
+    "5": {
+     "name": "Micro Fate: Strength",
+     "values": [
+      12.0
+     ]
+    },
+    "6": {
+     "name": "Dual Kismet: Sun Slash",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 1,
+   "lines": [
+    "+5% additional damage",
+    "+5% additional Minion Damage",
+    "+12% Attack Damage",
+    "+14 Strength",
+    "+22% Attack Critical Strike Rating",
+    "+22% Attack Critical Strike Rating",
+    "+13 Strength",
+    "+12 Strength",
+    "+24% damage",
+    "+24% Minion Damage",
+    "+24% damage",
+    "+24% Minion Damage",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Sprouting Grass - Black Porcelain"
+  },
+  {
+   "fates": {
+    "0": {
+     "name": "Micro Fate: Strength",
+     "values": []
+    },
+    "1": {
+     "name": "Micro Fate: Strength",
+     "values": [
+      13.0
+     ]
+    },
+    "6": {
+     "name": "Dual Kismet: Sun Slash",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 1,
+   "lines": [
+    "+5% additional damage",
+    "+5% additional Minion Damage",
+    "+15 Strength",
+    "+13 Strength",
+    "+22% Attack Critical Strike Rating",
+    "+22% Attack Critical Strike Rating",
+    "+4% Attack Speed",
+    "+4% Attack Speed",
+    "Gains Blazing Sun",
+    "+24% damage",
+    "+24% Minion Damage",
+    "+24% damage",
+    "+24% Minion Damage",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Lumidrake - Fluorescence"
+  },
+  {
+   "fates": {
+    "2": {
+     "name": "Micro Fate: Strength",
+     "values": []
+    },
+    "3": {
+     "name": "Micro Fate: Strength",
+     "values": []
+    },
+    "4": {
+     "name": "Micro Fate: Strength",
+     "values": []
+    },
+    "5": {
+     "name": "Micro Fate: Strength",
+     "values": [
+      13.0
+     ]
+    },
+    "7": {
+     "name": "Kismet: Pale Fox",
+     "values": []
+    },
+    "8": {
+     "name": "Kismet: Stone Bear",
+     "values": []
+    }
+   },
+   "kind": "pact",
+   "level": 1,
+   "lines": [
+    "+10% additional Life",
+    "Regenerates 0.6% Life per second",
+    "+4% Max Life",
+    "+4% Max Life",
+    "+15 Strength",
+    "+15 Strength",
+    "+15 Strength",
+    "+13 Strength",
+    "+8% Max Life",
+    "Gains 1 stack(s) of Focus Blessing when using a Non-Main Skill",
+    "Gains 1 stack(s) of Tenacity Blessing when Regaining",
+    "+6% damage",
+    "+6% Minion Damage"
+   ],
+   "name": "Anthem"
+  }
+ ],
+ "prism_inventory": [],
+ "schema": 1,
+ "skills": {
+  "active": [
+   {
+    "name": "Berserking Blade",
+    "supports": [
+     {
+      "name": "Activation Medium: Motionless"
+     },
+     {
+      "name": "Quick Decision"
+     },
+     {
+      "lines": [
+       "Doubles the skills buff stack upper limit. Each buff grants 0.58% additional Skill Area for the skill"
+      ],
+      "name": "Berserking Blade: Sweep (Magnificent)",
+      "stars": 5,
+      "tier": "0",
+      "values": [
+       0.58
+      ]
+     },
+     {
+      "name": "Raging Slash"
+     },
+     {
+      "lines": [
+       "24% of the bonuses and additional bonuses to Skill Area is also applied to the skill's additional Steep Strike Damage"
+      ],
+      "name": "Berserking Blade: Rampage (Noble)",
+      "stars": 1,
+      "tier": "2",
+      "values": [
+       24.0
+      ]
+     }
+    ]
+   },
+   {
+    "hand_cast": false,
+    "name": "Leap Attack",
+    "supports": [
+     {
+      "name": "Quick Mobility"
+     },
+     {
+      "name": "Periodic Burst"
+     },
+     {
+      "name": "Precision Strike"
+     },
+     null,
+     null
+    ]
+   },
+   {
+    "name": "Delayed Pain",
+    "supports": [
+     {
+      "name": "Activation Medium: Elite"
+     },
+     {
+      "name": "Cooldown Reduction"
+     },
+     {
+      "name": "Extended Duration"
+     },
+     null,
+     null
+    ]
+   },
+   {
+    "module_affixes": [
+     "Area Protocol",
+     "Life Protocol",
+     "Spell Program"
+    ],
+    "module_ultimate": true,
+    "name": "Module: Trog Mage",
+    "supports": [
+     {
+      "name": "Activation Medium: Elite"
+     },
+     {
+      "name": "Exhaustion"
+     },
+     {
+      "lines": [
+       "When there is 1 or more Minions summoned by the supported skill, 6.0% of damage taken is transferred to a Minion summoned by the supported skill"
+      ],
+      "name": "Modularization: Shared Burden (Magnificent)",
+      "stars": 1,
+      "tier": "0",
+      "values": [
+       6.0
+      ]
+     },
+     {
+      "name": "Blind"
+     },
+     {
+      "lines": [
+       "Minions summoned by the supported skill are immune to damage",
+       "-99% additional damage for Minions summoned by the supported skill",
+       "+1.0% additional damage for the summoner when there is at least 1 Minion summoned by the supported skill",
+       "-2.3% additional damage for the summoner when there is at least 1 Minion summoned by the supported skill"
+      ],
+      "name": "Modularization: Sever (Noble)",
+      "stars": 1,
+      "tier": "2",
+      "values": [
+       1.0,
+       -2.3
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Timid",
+    "supports": [
+     {
+      "name": "Activation Medium: Elite"
+     },
+     {
+      "name": "Deepened Curse"
+     },
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "main": "Berserking Blade",
+  "passive": [
+   {
+    "enabled": true,
+    "name": "Fearless",
+    "supports": [
+     {
+      "level": 19,
+      "name": "Precise: Concentrated"
+     },
+     {
+      "name": "Aura Amplification"
+     },
+     {
+      "name": "Restrain"
+     },
+     null,
+     null
+    ]
+   },
+   {
+    "enabled": true,
+    "name": "Summon Thunder Magus",
+    "supports": [
+     {
+      "name": "Restrain"
+     },
+     {
+      "name": "Precise: Superpower"
+     },
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "enabled": true,
+    "name": "Precise: Acuteness Focus",
+    "supports": [
+     {
+      "name": "Restrain"
+     },
+     {
+      "name": "Focus Buff"
+     },
+     null,
+     null,
+     null
+    ]
+   },
+   null
+  ]
+ },
+ "slates": [
+  {
+   "branded": [
+    "-15% additional Life Regain Interval | Consumes 2% of current Life when you use Attack Skills",
+    "+5% Block Ratio when holding a Shield(Max Active Divinity: 1)",
+    "Immune to Ignite | Minions are immune to Fire Damage(Max Active Divinity: 1)"
+   ],
+   "cell": [
+    0,
+    3
+   ],
+   "divinity": "Banishment",
+   "effect": "Steep Strike",
+   "fixed": [
+    "+8% Armor DMG Mitigation Penetration | +8% Armor DMG Mitigation Penetration for Minions",
+    "+1 Physical Skill Level"
+   ],
+   "inactive_lines": [],
+   "kind": "netherking",
+   "lines": [
+    "+8% Armor DMG Mitigation Penetration",
+    "+8% Armor DMG Mitigation Penetration for Minions",
+    "+1 Physical Skill Level",
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills",
+    "+5% Block Ratio when holding a Shield(Max Active Divinity: 1)",
+    "Immune to Ignite",
+    "Minions are immune to Fire Damage(Max Active Divinity: 1)",
+    "+1% chance to trigger a Main Steep Strike Skill for every 1% Steep Strike Chance exceeding 100% when casting a Main Steep Strike Skill. +40% additional damage and +40% additional Skill Area for the triggered skill"
+   ],
+   "name": "Nether King's Divinity",
+   "rotation": 1,
+   "shape": "Nether King",
+   "slate": "Nether King's Divinity",
+   "status": "Banishment active. Touching slates: 3, not touching: 5. Effect applies."
+  },
+  {
+   "cell": [
+    0,
+    2
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills"
+   ],
+   "name": "Sparks of Moth Fire",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "Down",
+   "slate": "Sparks of Moth Fire"
+  },
+  {
+   "cell": [
+    3,
+    4
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "Gains Ferocity when dealing Physical Damage",
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills"
+   ],
+   "mods": [
+    {
+     "god": "God of War",
+     "kind": "legendary",
+     "name": "",
+     "text": "Gains Ferocity when dealing Physical Damage"
+    },
+    {
+     "god": "Warrior",
+     "kind": "legendary",
+     "name": "",
+     "text": "-15% additional Life Regain Interval | Consumes 2% of current Life when you use Attack Skills"
+    }
+   ],
+   "name": "A Corner of Divinity",
+   "rotation": 1,
+   "shape": "A Corner of Divinity",
+   "side": "",
+   "slate": "A Corner of Divinity"
+  },
+  {
+   "cell": [
+    1,
+    3
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+12% Steep Strike chance.",
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills"
+   ],
+   "mods": [
+    {
+     "god": "Ronin",
+     "kind": "legendary",
+     "name": "",
+     "text": "+12% Steep Strike chance."
+    },
+    {
+     "god": "Warrior",
+     "kind": "legendary",
+     "name": "",
+     "text": "-15% additional Life Regain Interval | Consumes 2% of current Life when you use Attack Skills"
+    }
+   ],
+   "name": "A Corner of Divinity",
+   "rotation": 2,
+   "shape": "A Corner of Divinity",
+   "side": "",
+   "slate": "A Corner of Divinity"
+  },
+  {
+   "cell": [
+    4,
+    3
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "1.25% Life Regain",
+    "1.25% Energy Shield Regain",
+    "+15% Attack Critical Strike Rating",
+    "+9% Melee Damage",
+    "+12% Steep Strike chance."
+   ],
+   "mods": [
+    {
+     "god": "Warlord",
+     "kind": "micro",
+     "name": "",
+     "text": "1.25% Life Regain | 1.25% Energy Shield Regain"
+    },
+    {
+     "god": "The Brave",
+     "kind": "micro",
+     "name": "",
+     "text": "+15% Attack Critical Strike Rating"
+    },
+    {
+     "god": "Ronin",
+     "kind": "micro",
+     "name": "",
+     "text": "+9% Melee Damage"
+    },
+    {
+     "god": "Ronin",
+     "kind": "legendary",
+     "name": "",
+     "text": "+12% Steep Strike chance."
+    }
+   ],
+   "name": "Fallen Starlight",
+   "rotation": 1,
+   "shape": "Fallen Starlight",
+   "side": "",
+   "slate": "Fallen Starlight"
+  },
+  {
+   "cell": [
+    3,
+    3
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills",
+    "-15% additional Life Regain Interval",
+    "Consumes 2% of current Life when you use Attack Skills",
+    "+12% Steep Strike chance.",
+    "+1 Persistent Skill Level"
+   ],
+   "name": "When Sparks Set the Prairie Ablaze",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "All",
+   "slate": "When Sparks Set the Prairie Ablaze"
+  },
+  {
+   "cell": [
+    5,
+    2
+   ],
+   "flip": false,
+   "kind": "sparks",
+   "lines": [
+    "+12% Steep Strike chance."
+   ],
+   "name": "Sparks of Moth Fire",
+   "rotation": 0,
+   "shape": "1x1",
+   "side": "Down",
+   "slate": "Sparks of Moth Fire"
+  },
+  {
+   "cell": [
+    3,
+    1
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+30% chance to inflict Damaging Ailments",
+    "Ailments inflicted are reflected back onto you(Max Active Divinity: 1)",
+    "+1 Persistent Skill Level"
+   ],
+   "mods": [
+    {
+     "god": "Warlock",
+     "kind": "legendary",
+     "name": "",
+     "text": "+30% chance to inflict Damaging Ailments | Ailments inflicted are reflected back onto you(Max Active Divinity: 1)"
+    },
+    {
+     "god": "Goddess of Deception",
+     "kind": "legendary",
+     "name": "",
+     "text": "+1 Persistent Skill Level"
+    }
+   ],
+   "name": "A Corner of Divinity",
+   "rotation": 3,
+   "shape": "A Corner of Divinity",
+   "side": "",
+   "slate": "A Corner of Divinity"
+  },
+  {
+   "cell": [
+    1,
+    0
+   ],
+   "core_count": 2,
+   "core_talents": [
+    "Heat Up",
+    "Open Wounds"
+   ],
+   "flip": false,
+   "kind": "legendary",
+   "lines": [
+    "+3% Minion Life Regeneration Speed",
+    "+3% Max Life"
+   ],
+   "mods": [
+    {
+     "god": "Machinist",
+     "kind": "micro",
+     "name": "",
+     "text": "+3% Minion Life Regeneration Speed"
+    },
+    {
+     "god": "The Brave",
+     "kind": "micro",
+     "name": "",
+     "text": "+3% Max Life"
+    }
+   ],
+   "name": "Pedigree of Gods",
+   "rotation": 1,
+   "shape": "Pedigree of Gods",
+   "side": "",
+   "slate": "Pedigree of Gods"
+  }
+ ],
+ "talents": [
+  {
+   "board": "Goddess_of_Hunting",
+   "core": [
+    "Impermanence",
+    "Steady Accumulation"
+   ],
+   "nodes": [
+    [
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     1,
+     3
+    ],
+    [
+     2,
+     1,
+     2
+    ],
+    [
+     1,
+     3,
+     3
+    ],
+    [
+     2,
+     3,
+     2
+    ],
+    [
+     4,
+     0,
+     3
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ],
+    [
+     5,
+     2,
+     2
+    ],
+    [
+     2,
+     2,
+     3
+    ],
+    [
+     3,
+     2,
+     3
+    ]
+   ],
+   "slot": "main"
+  },
+  {
+   "board": "Druid",
+   "core": [
+    "Rebirth"
+   ],
+   "nodes": [
+    [
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     2,
+     2,
+     3
+    ],
+    [
+     3,
+     2,
+     3
+    ],
+    [
+     4,
+     1,
+     1
+    ],
+    [
+     3,
+     3,
+     3
+    ],
+    [
+     4,
+     3,
+     1
+    ],
+    [
+     5,
+     2,
+     3
+    ],
+    [
+     6,
+     2,
+     1
+    ],
+    [
+     4,
+     0,
+     3
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ]
+   ],
+   "slot": "sub"
+  },
+  {
+   "board": "Ranger",
+   "core": [
+    "Juggernaut"
+   ],
+   "nodes": [
+    [
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     1,
+     3
+    ],
+    [
+     2,
+     1,
+     3
+    ],
+    [
+     3,
+     1,
+     1
+    ],
+    [
+     4,
+     0,
+     3
+    ],
+    [
+     5,
+     0,
+     1
+    ],
+    [
+     4,
+     2,
+     3
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     5,
+     1,
+     3
+    ],
+    [
+     6,
+     0,
+     1
+    ],
+    [
+     6,
+     1,
+     1
+    ]
+   ],
+   "prism": {
+    "area": "4x3",
+    "base_text": "Replaces the Core Talent on the God of Might/Goddess of Hunting/Goddess of Knowledge/God of War/Goddess of Deception/God of Machines Advanced Talent Panel with Juggernaut",
+    "base_values": [],
+    "core": "Juggernaut",
+    "core_replace": [
+     "-10% additional Armor and -2% Elemental and Erosion Resistance for enemies on Critical Strike for 8 s. Stacks up to 10 times"
+    ],
+    "lines": [],
+    "name": "Ethereal Prism: Juggernaut",
+    "rarity": "legendary",
+    "slot": [
+     4,
+     1
+    ],
+    "slot2": "All Legendary Medium Talent within the area also gain: +9% Steep Strike chance.",
+    "slot2_text": "All Legendary Medium Talent within the area also gain: +9% Steep Strike chance.",
+    "slot2_values": [],
+    "slot3": "When activating 2 Legendary Medium Talent within the area, Inflicts Cold Infiltration on hit | +40% Cold Infiltration Effect",
+    "slot3_text": "When activating 2 Legendary Medium Talent within the area, Inflicts Cold Infiltration on hit | +40% Cold Infiltration Effect",
+    "slot3_values": []
+   },
+   "slot": "advanced"
+  },
+  {
+   "board": "Warrior",
+   "core": [
+    "Arcane"
+   ],
+   "nodes": [
+    [
+     0,
+     4,
+     3
+    ],
+    [
+     1,
+     4,
+     3
+    ],
+    [
+     1,
+     3,
+     3
+    ],
+    [
+     2,
+     3,
+     3
+    ],
+    [
+     3,
+     3,
+     3
+    ],
+    [
+     4,
+     4,
+     1
+    ],
+    [
+     3,
+     2,
+     3
+    ],
+    [
+     4,
+     2,
+     1
+    ],
+    [
+     5,
+     2,
+     3
+    ],
+    [
+     6,
+     2,
+     1
+    ],
+    [
+     5,
+     4,
+     3
+    ],
+    [
+     6,
+     4,
+     3
+    ]
+   ],
+   "slot": "advanced"
+  }
+ ],
+ "traits": {
+  "nodes": [
+   {
+    "level": 1,
+    "name": "Seething Silhouette"
+   },
+   {
+    "level": 3,
+    "name": "Fury's Onslaught"
+   },
+   {
+    "level": 3,
+    "name": "Hysteria"
+   },
+   {
+    "level": 4,
+    "name": "Split Form"
+   }
+  ],
+  "picks": [
+   "Fury's Onslaught",
+   "Hysteria",
+   "Split Form"
+  ],
+  "picks_b": [
+   "",
+   "",
+   ""
+  ],
+  "tree": "Seething_Silhouette"
+ }
+}
