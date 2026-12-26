@@ -467,7 +467,7 @@
     </message>
     <message>
         <source>Enemy is Locked On (Track)</source>
-        <translation type="unfinished">Враг захвачен целью (Отслеживание)</translation>
+        <translation type="unfinished">Враг захвачен в цель (Отслеживание)</translation>
     </message>
     <message>
         <source>Distance to the enemy (m)</source>
@@ -687,7 +687,7 @@
     </message>
     <message>
         <source>Ill Will stacks</source>
-        <translation type="unfinished">Слои злой воли</translation>
+        <translation type="unfinished">Слои Злобы</translation>
     </message>
     <message>
         <source>Crowd Control types on the enemy</source>
@@ -695,7 +695,7 @@
     </message>
     <message>
         <source>Always in Berserk</source>
-        <translation type="unfinished">Неистовство всегда</translation>
+        <translation type="unfinished">Всегда в статусе берсерка</translation>
     </message>
     <message>
         <source>Standing in the Divine Realm</source>
@@ -799,7 +799,7 @@
     </message>
     <message>
         <source>Murderous Intent stacks</source>
-        <translation type="unfinished">Отвага</translation>
+        <translation type="unfinished">Убийственный умысел</translation>
     </message>
     <message>
         <source>Improvisation stacks</source>
@@ -1235,7 +1235,7 @@
     </message>
     <message>
         <source>Unsupported</source>
-        <translation type="unfinished">Неизвестно</translation>
+        <translation type="unfinished">Не поддерж.</translation>
     </message>
     <message>
         <source>All of it</source>
@@ -1339,7 +1339,7 @@
     </message>
     <message>
         <source>Barrage wave</source>
-        <translation type="unfinished">Волна залпа</translation>
+        <translation type="unfinished">Волна Заграждения</translation>
     </message>
     <message>
         <source>Base damage on the weapon</source>
@@ -2406,11 +2406,11 @@
     </message>
     <message>
         <source>Intermediate Sequence</source>
-        <translation type="unfinished">Средний порядок</translation>
+        <translation type="unfinished">Порядок среднего ранга</translation>
     </message>
     <message>
         <source>Advanced Sequence</source>
-        <translation type="unfinished">Высший порядок</translation>
+        <translation type="unfinished">Порядок высшего ранга</translation>
     </message>
     <message>
         <source>Craft item: %1</source>
@@ -2450,7 +2450,7 @@
     </message>
     <message>
         <source>100, Priceless (T0, Ultimate affixes)</source>
-        <translation type="unfinished">100, бесценный (T0, величайшие аффиксы)</translation>
+        <translation type="unfinished">100, раритет (T0, величайшие аффиксы)</translation>
     </message>
     <message>
         <source>Item level</source>
@@ -2642,7 +2642,7 @@
     </message>
     <message>
         <source>Aromatic Talent</source>
-        <translation type="unfinished">Ароматический талант</translation>
+        <translation type="unfinished">Талант ароматизации</translation>
     </message>
     <message>
         <source>Corrosion Base Affix</source>
@@ -2686,7 +2686,7 @@
     </message>
     <message>
         <source>Unable to add Ultimate Affixes to non-Priceless gear.</source>
-        <translation type="unfinished">Величайшие аффиксы можно добавить только на бесценное снаряжение.</translation>
+        <translation type="unfinished">Величайшие аффиксы можно добавить только на раритетное снаряжение.</translation>
     </message>
     <message>
         <source>Corroded</source>
@@ -2826,7 +2826,7 @@
     </message>
     <message>
         <source>Uptime</source>
-        <translation type="unfinished">Время</translation>
+        <translation type="unfinished">Доля времени</translation>
     </message>
     <message>
         <source>Pre-buffed</source>
@@ -3127,7 +3127,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Troops</source>
-        <translation type="unfinished">Миньоны</translation>
+        <translation type="unfinished">Отряды</translation>
     </message>
     <message>
         <source>Damage over time</source>
@@ -3751,7 +3751,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>The whole of Berserk</source>
-        <translation type="unfinished">Весь берсерк</translation>
+        <translation type="unfinished">Все время действия берсерка</translation>
     </message>
     <message>
         <source>From %1 s into Berserk (%2 s after each use of your skill)</source>
@@ -3919,7 +3919,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Custom modifiers</source>
-        <translation type="unfinished">Свои модификаторы</translation>
+        <translation type="unfinished">Свои аффиксы</translation>
     </message>
     <message>
         <source>Gem level</source>
@@ -5811,11 +5811,11 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Basic Scent Bottle)</source>
-        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (основной бутыль аромата)</translation>
+        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (Бутыль базового аромата)</translation>
     </message>
     <message>
         <source>%1: %2 casts/s, lasts %3 s, up %4 of the time, Elixir Skill Effect %5 %6 additional = %7 (Special Scent Bottle)</source>
-        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (особый бутыль аромата)</translation>
+        <translation type="unfinished">%1: применений в секунду %2, длится %3 с, действует %4 времени, эффект навыка «Зелье» %5, доп. %6 = %7 (Бутыль особого аромата)</translation>
     </message>
     <message>
         <source>%1: %2 stacks of %3 additional damage taken, %4 Elixir Skill Effect</source>
@@ -5835,7 +5835,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Ill Will: %1 stacks on the enemy</source>
-        <translation type="unfinished">Злая воля: слоев на враге %1</translation>
+        <translation type="unfinished">Злоба: слоев на враге %1</translation>
     </message>
     <message>
         <source>%1: lasts until Mana drops to 0 (Mana taken as sustained), cooldown %2 s, up %3 of the time</source>
@@ -5883,7 +5883,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Holy Domain %1; Murderous Intent %2</source>
-        <translation type="unfinished">Область Святого Света: %1; Отвага %2</translation>
+        <translation type="unfinished">Область Святого Света: %1; Убийственный умысел %2</translation>
     </message>
     <message>
         <source>No Guard (%1): %2 channeled stacks lost, Block Ratio %3</source>
@@ -5959,7 +5959,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Incarnation: the enemy at Low Life %1 s of every %2 s, %3 of the time</source>
-        <translation type="unfinished">Воплощение: у врага низкая жизнь %1 с из каждых %2 с, %3 времени</translation>
+        <translation type="unfinished">Понижение: у врага низкая жизнь %1 с из каждых %2 с, %3 времени</translation>
     </message>
     <message>
         <source>Frostfire Rampage: lasts %1 s, cooldown %2 s, %3 casts to build up, a cycle of %4 s, up %5 of the time</source>
@@ -6143,7 +6143,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Gash</source>
-        <translation type="unfinished">Рассечение</translation>
+        <translation type="unfinished">След от пореза</translation>
     </message>
     <message>
         <source>The Terra is up %1 of the time</source>
@@ -6427,7 +6427,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Disarmed while Berserk (%1): you attack %2 of Berserk</source>
-        <translation type="unfinished">В статусе берсерка без оружия (%1): вы атакуете %2 берсерка</translation>
+        <translation type="unfinished">В статусе берсерка без оружия (%1): вы атакуете %2 времени берсерка</translation>
     </message>
     <message>
         <source>Burst is triggered by %1 (%2 hits a second while Berserk)</source>
@@ -6451,7 +6451,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Config &quot;always berserk&quot;</source>
-        <translation type="unfinished">конфигурация «Неистовство всегда»</translation>
+        <translation type="unfinished">конфигурация «Всегда в статусе берсерка»</translation>
     </message>
     <message>
         <source>Numbed coming and going: %1 DPS, against %2 with %3 stacks all the time</source>
@@ -6559,7 +6559,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Base Trait memory</source>
-        <translation type="unfinished">Флешбэк основной характеристики</translation>
+        <translation type="unfinished">Флешбэк базовой черты</translation>
     </message>
     <message>
         <source>%1 base stat</source>
@@ -6615,11 +6615,11 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Talent page %1</source>
-        <translation type="unfinished">Страница талантов %1</translation>
+        <translation type="unfinished">Панель талантов %1</translation>
     </message>
     <message>
         <source>Talent page %1: %2</source>
-        <translation type="unfinished">Страница талантов %1: %2</translation>
+        <translation type="unfinished">Панель талантов %1: %2</translation>
     </message>
     <message>
         <source>Rearranged %1</source>
@@ -6647,7 +6647,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Talent page</source>
-        <translation type="unfinished">Страница талантов</translation>
+        <translation type="unfinished">Панель талантов</translation>
     </message>
     <message>
         <source>Kismet</source>
@@ -6743,7 +6743,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Ill Will</source>
-        <translation type="unfinished">Злая воля</translation>
+        <translation type="unfinished">Злоба</translation>
     </message>
     <message>
         <source>Mountain of Sins</source>
@@ -6771,7 +6771,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Frosted</source>
-        <translation type="unfinished">Обморожение</translation>
+        <translation type="unfinished">Онемение</translation>
     </message>
     <message>
         <source>Cursed</source>
@@ -6895,7 +6895,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Always Frosted: 20% less Attack, Cast and Movement Speed. Being Frozen is not counted</source>
-        <translation type="unfinished">Постоянное обморожение: скорость атаки, применения и движения ниже на 20%. Заморозка не учтена</translation>
+        <translation type="unfinished">Постоянное онемение: скорость атаки, применения и движения ниже на 20%. Заморозка не учтена</translation>
     </message>
     <message>
         <source>Always Numbed at 10 stacks: %1 additional Lightning Damage taken</source>
@@ -7171,7 +7171,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Cooldown %1 s (%2 s after Cooldown Recovery Speed): %3 casts a second, %4 more at the start of a Cold Start</source>
-        <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости восстановления): %3 применений в секунду, еще %4 в начале боя «с нуля»</translation>
+        <translation type="unfinished">Перезарядка %1 с (%2 с с учетом скорости перезарядки): %3 применений в секунду, еще %4 в начале боя «с нуля»</translation>
     </message>
     <message>
         <source>Cascade: %1 of rings make another where they hit: %2 rings a second</source>
@@ -7385,7 +7385,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Gains %1 stack(s) of Deflection every %2 s</source>
-        <translation type="unfinished">Каждые %2 сек. дает отклонение: %1</translation>
+        <translation type="unfinished">Каждые %2 сек. дает слоев Отклонения: %1</translation>
     </message>
     <message>
         <source>Enemies take +%1% additional damage</source>
@@ -7759,7 +7759,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>This item has no crafter record (an older build file): type its affixes, one per row, as shown in game. Affixes that are not gear go in the Config tab&apos;s Custom modifiers.</source>
-        <translation type="unfinished">У этого предмета нет данных для создания (старый файл сборки): введите его аффиксы по одному в строке, как в английской версии игры. Аффиксы, не относящиеся к снаряжению, вводятся в Custom modifiers на вкладке «Конфигурация».</translation>
+        <translation type="unfinished">У этого предмета нет данных для создания (старый файл сборки): введите его аффиксы по одному в строке, как в английской версии игры. Аффиксы, не относящиеся к снаряжению, вводятся в поле «Свои аффиксы» на вкладке «Конфигурация».</translation>
     </message>
     <message>
         <source>Wear</source>
@@ -7982,7 +7982,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Built from its pools</source>
-        <translation type="unfinished">Собран из своих аффиксов</translation>
+        <translation type="unfinished">Собран из возможных аффиксов</translation>
     </message>
     <message>
         <source>Custom affixes</source>
@@ -8018,7 +8018,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Memory Reconstruction</source>
-        <translation type="unfinished">Восстановление памяти</translation>
+        <translation type="unfinished">Реконструкция памяти</translation>
     </message>
     <message>
         <source>&lt;b&gt;Rarity&lt;/b&gt;</source>
@@ -8038,11 +8038,11 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>This memory was kept as typed affixes (an older build file). Craft it from its pools to pick its rarity, level and affixes.</source>
-        <translation type="unfinished">Этот флешбэк сохранён с введёнными вручную аффиксами (старый файл билда). Соберите его из своих аффиксов, чтобы выбрать редкость, уровень и аффиксы.</translation>
+        <translation type="unfinished">Этот флешбэк сохранён с введёнными вручную аффиксами (старый файл сборки). Соберите его из возможных аффиксов, чтобы выбрать редкость, уровень и аффиксы.</translation>
     </message>
     <message>
         <source>Craft it from its pools</source>
-        <translation type="unfinished">Собрать из своих аффиксов</translation>
+        <translation type="unfinished">Собрать из возможных аффиксов</translation>
     </message>
     <message>
         <source>Replace the selected affix with another (click one on the card to select it)</source>
@@ -8082,7 +8082,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Other revival affixes</source>
-        <translation type="unfinished">Другие аффиксы восстановления</translation>
+        <translation type="unfinished">Другие аффиксы возвращения</translation>
     </message>
     <message>
         <source>(None)</source>
@@ -8342,7 +8342,7 @@ The App Prediction line stays the app&apos;s DPS.</source>
     </message>
     <message>
         <source>Kept as typed. Switch Memory Upgrade to &quot;Built from its pools&quot; to craft it.</source>
-        <translation type="unfinished">Сохранено как введено. Чтобы собрать его, выберите в «Усилении памяти» «Собран из своих аффиксов».</translation>
+        <translation type="unfinished">Сохранено как введено. Чтобы собрать его, выберите в «Усилении памяти» «Собран из возможных аффиксов».</translation>
     </message>
     <message>
         <source>(Empty)  -  pick an affix on the right</source>
@@ -8422,7 +8422,7 @@ Ingredients</source>
         <source>Pick several to delete at once: a click ticks or unticks.
 Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source>
         <translation type="unfinished">Выберите несколько, чтобы удалить их сразу: щелчок ставит или снимает отметку.
-Можно и без этого режима: Ctrl и щелчок добавляет или убирает один предмет, Shift и щелчок добавляет ряд.</translation>
+Можно и без этого режима: Ctrl и щелчок добавляет или убирает один предмет, Shift и щелчок добавляет все предметы подряд до этого.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -9000,7 +9000,7 @@ Also without it: Ctrl-click adds or removes one, Shift-click adds a run.</source
     </message>
     <message>
         <source>slates and their places on the board</source>
-        <translation type="unfinished">скрижали и их места на поле</translation>
+        <translation type="unfinished">скрижали и их места на доске</translation>
     </message>
     <message>
         <source>battle Pactspirits and their Fates</source>
@@ -9200,7 +9200,7 @@ The file is as it was, and your changes are still open here.</source>
     </message>
     <message>
         <source>an unsaved build</source>
-        <translation type="unfinished">несохраненной сборки</translation>
+        <translation type="unfinished">несохраненная сборка</translation>
     </message>
     <message>
         <source>Recover unsaved changes</source>
@@ -9460,7 +9460,7 @@ Recover them?</source>
     </message>
     <message>
         <source>%1 of %2 stacks &lt;span style=&apos;color:%3&apos;&gt;when a hit lands&lt;/span&gt;</source>
-        <translation type="unfinished">%1 из %2 стаков &lt;span style=&apos;color:%3&apos;&gt;в момент удара&lt;/span&gt;</translation>
+        <translation type="unfinished">%1 из %2 слоев &lt;span style=&apos;color:%3&apos;&gt;в момент удара&lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1 &lt;span style=&apos;color:%2&apos;&gt;less damage on the hit after an evade&lt;/span&gt;</source>
@@ -9708,7 +9708,7 @@ Recover them?</source>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Enemy hits: %2 Critical Strikes, each x%3 damage after your mitigation&lt;/span&gt;</source>
-        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Удары врага: %2 критических, каждый с x%3 урона после вашего ослабления&lt;/span&gt;</translation>
+        <translation type="unfinished">&lt;span style=&apos;color:%1&apos;&gt;Удары врага: %2 критических, каждый с x%3 урона после снижения вашей защитой&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:%1&apos;&gt;Max hit (crit): the biggest hit, before its Critical Strike&apos;s x%2, you survive&lt;/span&gt;</source>
@@ -9808,7 +9808,7 @@ Recover them?</source>
     </message>
     <message>
         <source> (%1 stacks)</source>
-        <translation type="unfinished"> (стаков: %1)</translation>
+        <translation type="unfinished"> (слоев: %1)</translation>
     </message>
     <message>
         <source>Reaping DPS</source>
@@ -9824,7 +9824,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Mercury Baptism DPS</source>
-        <translation type="unfinished">DPS крещения мифрила</translation>
+        <translation type="unfinished">DPS крещения мифрилом</translation>
     </message>
     <message>
         <source>Hyper Blast DPS</source>
@@ -10136,7 +10136,7 @@ Recover them?</source>
     </message>
     <message>
         <source>Follow my game</source>
-        <translation type="unfinished">Следовать за игрой</translation>
+        <translation type="unfinished">Брать карту из игры</translation>
     </message>
     <message>
         <source>Take the map from the game&apos;s log each time you enter one.
@@ -10262,7 +10262,7 @@ Changing the map here by hand turns it off.</source>
     </message>
     <message>
         <source>Life %1</source>
-        <translation type="unfinished">ОЗ %1</translation>
+        <translation type="unfinished">Жизнь %1</translation>
     </message>
     <message>
         <source>Calculation failed: %1</source>
@@ -10605,7 +10605,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>%1 (%2) — hover for the card, double-click or Next to craft</source>
-        <translation type="unfinished">%1 (%2): наведите для карточки, дважды щелкните для создания</translation>
+        <translation type="unfinished">%1 (%2): наведите курсор, чтобы увидеть карточку; дважды щелкните или нажмите «Далее», чтобы создать</translation>
     </message>
     <message>
         <source>Pick a rarity</source>
@@ -10811,7 +10811,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>Major node</source>
-        <translation type="unfinished">Главный узел</translation>
+        <translation type="unfinished">Большой узел</translation>
     </message>
     <message>
         <source>Medium nodes</source>
@@ -10835,7 +10835,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>%1 is equipped %2 times</source>
-        <translation type="unfinished">%1: надето %2 раза</translation>
+        <translation type="unfinished">%1: надето копий: %2</translation>
     </message>
     <message>
         <source>%1 needs a second copy on the pact page to work</source>
@@ -10875,7 +10875,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>Major node  |  Level %1</source>
-        <translation type="unfinished">Главный узел  |  Уровень %1</translation>
+        <translation type="unfinished">Большой узел  |  Уровень %1</translation>
     </message>
     <message>
         <source>Right-click: </source>
@@ -10987,7 +10987,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>%1 %2  |  Major node at level 6</source>
-        <translation type="unfinished">%1 · %2  |  Главный узел на 6 уровне</translation>
+        <translation type="unfinished">%1 · %2  |  Большой узел на 6 уровне</translation>
     </message>
     <message>
         <source>Click to put it on this portrait</source>
@@ -10995,7 +10995,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>Affixes, one per row, as shown in game</source>
-        <translation type="unfinished">Аффиксы, по одному в строке, как в игре</translation>
+        <translation type="unfinished">Аффиксы, по одному в строке, как в английской версии игры</translation>
     </message>
     <message>
         <source>(None: %1)</source>
@@ -11155,7 +11155,7 @@ Their Life itself is not known, so there are no seconds.</source>
     </message>
     <message>
         <source>Major node (deactivated)</source>
-        <translation type="unfinished">Главный узел (отключен)</translation>
+        <translation type="unfinished">Большой узел (отключен)</translation>
     </message>
 </context>
 <context>
@@ -11688,7 +11688,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Where the roll of a newly picked affix starts: 100% is the top of its range, 0% the bottom. It covers gear, Hero Memories, supports, Fates and prisms. What is already in a build keeps its rolls.</source>
-        <translation type="unfinished">Начальное значение только что выбранного аффикса: 100% это верх диапазона, 0% это низ. Действует для снаряжения, воспоминаний героя, навыков поддержки, судеб и призм. То, что уже есть в сборке, сохраняет свои значения.</translation>
+        <translation type="unfinished">Начальное значение только что выбранного аффикса: 100% это верх диапазона, 0% это низ. Действует для снаряжения, флешбэков героя, навыков поддержки, карм и призм. То, что уже есть в сборке, сохраняет свои значения.</translation>
     </message>
     <message>
         <source>Theme</source>
@@ -11728,7 +11728,7 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
     </message>
     <message>
         <source>Talent page effects</source>
-        <translation type="unfinished">Эффекты страницы талантов</translation>
+        <translation type="unfinished">Эффекты панели талантов</translation>
     </message>
     <message>
         <source>Sparks drifting over the Talents tab, as in game.</source>
@@ -12098,7 +12098,7 @@ gives the shot that consumes it its support.</source>
     </message>
     <message>
         <source>Magnificent / Noble</source>
-        <translation type="unfinished">Роскошный / Величие</translation>
+        <translation type="unfinished">Роскошный / Благородный</translation>
     </message>
     <message>
         <source>Change skill...</source>
@@ -12249,11 +12249,11 @@ gives the shot that consumes it its support.</source>
     </message>
     <message>
         <source>Nether King&apos;s Authority: inactive until all three Brands are inscribed (%1 of 3).</source>
-        <translation type="unfinished">Власть Короля подземного мира: не действует, пока не начертаны все три клейма (%1 из 3).</translation>
+        <translation type="unfinished">Сила Короля подземного мира: не действует, пока не начертаны все три клейма (%1 из 3).</translation>
     </message>
     <message>
         <source>Nether King&apos;s Authority: inactive until every cell is on the board.</source>
-        <translation type="unfinished">Власть Короля подземного мира: не действует, пока все клетки не окажутся на доске.</translation>
+        <translation type="unfinished">Сила Короля подземного мира: не действует, пока все клетки не окажутся на доске.</translation>
     </message>
     <message>
         <source>On Judgment&apos;s line: +%1% effect</source>
@@ -12459,11 +12459,11 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Up to two Fixed nodes and three Brands; its Authority acts once all three Brands are inscribed.</source>
-        <translation type="unfinished">До двух фиксированных талантов и трёх клейм; Власть действует, когда начертаны все три клейма.</translation>
+        <translation type="unfinished">До двух фиксированных талантов и трёх клейм; Сила действует, когда начертаны все три клейма.</translation>
     </message>
     <message>
         <source>Any affixes, typed as the game shows them.</source>
-        <translation type="unfinished">Любые аффиксы, введённые так, как их показывает игра.</translation>
+        <translation type="unfinished">Любые аффиксы, введённые так, как их показывает английская версия игры.</translation>
     </message>
     <message>
         <source>Slate inventory (%1)</source>
@@ -12511,7 +12511,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Affixes, one per row, as shown in game</source>
-        <translation type="unfinished">Аффиксы, по одному в строке, как в игре</translation>
+        <translation type="unfinished">Аффиксы, по одному в строке, как в английской версии игры</translation>
     </message>
     <message>
         <source>Rotate 90°</source>
@@ -12683,7 +12683,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>%1&apos;s Offspring</source>
-        <translation type="unfinished">%1: потомок</translation>
+        <translation type="unfinished">%1: потомство</translation>
     </message>
     <message>
         <source>Divinity Slate (custom lines)</source>
@@ -12703,7 +12703,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Both Ends</source>
-        <translation type="unfinished">С обоих концов</translation>
+        <translation type="unfinished">С обеих сторон</translation>
     </message>
     <message>
         <source>Diagonal</source>
@@ -12715,11 +12715,11 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Proliferation Direction: </source>
-        <translation type="unfinished">Направление роста: </translation>
+        <translation type="unfinished">Направление размножения: </translation>
     </message>
     <message>
         <source>Nether King&apos;s Authority</source>
-        <translation type="unfinished">Власть Короля подземного мира</translation>
+        <translation type="unfinished">Сила Короля подземного мира</translation>
     </message>
     <message>
         <source>Activated</source>
@@ -12875,7 +12875,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Nether King&apos;s Authority: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
-        <translation type="unfinished">Власть Короля подземного мира: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
+        <translation type="unfinished">Сила Короля подземного мира: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Not activated</source>
@@ -12899,7 +12899,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Offspring  |  </source>
-        <translation type="unfinished">Потомок  |  </translation>
+        <translation type="unfinished">Потомство  |  </translation>
     </message>
     <message>
         <source>Brands are inscribed in order: fill the one before this first.</source>
@@ -13125,7 +13125,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>No slates on the board</source>
-        <translation type="unfinished">На поле нет скрижалей</translation>
+        <translation type="unfinished">На доске нет скрижалей</translation>
     </message>
     <message>
         <source>No Pactspirits</source>
@@ -13677,11 +13677,11 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Cold Pulse DPS</source>
-        <translation type="unfinished">DPS Ледяного импульса</translation>
+        <translation type="unfinished">DPS Ледяного пульса</translation>
     </message>
     <message>
         <source>Cold Pulses a second</source>
-        <translation type="unfinished">Ледяных импульсов в секунду</translation>
+        <translation type="unfinished">Ледяных пульсов в секунду</translation>
     </message>
     <message>
         <source>Contingency Machines uptime</source>
@@ -13753,7 +13753,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Incarnation uptime</source>
-        <translation type="unfinished">Воплощение: доля времени</translation>
+        <translation type="unfinished">Понижение: доля времени</translation>
     </message>
     <message>
         <source>Incisive uptime</source>
@@ -13793,7 +13793,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Murderous Intent</source>
-        <translation type="unfinished">Отвага</translation>
+        <translation type="unfinished">Убийственный умысел</translation>
     </message>
     <message>
         <source>Nourished uses</source>
@@ -14235,7 +14235,7 @@ At the cap: it is at its max, also when it is not yet.</source>
     </message>
     <message>
         <source>Moves talent points, swaps core talents and tries other professions, with as many points on each page. The search takes longer.</source>
-        <translation type="unfinished">Переставляет очки талантов, меняет основные таланты и пробует другие профессии с тем же числом очков на каждой странице. Поиск длится дольше.</translation>
+        <translation type="unfinished">Переставляет очки талантов, меняет основные таланты и пробует другие профессии с тем же числом очков на каждой панели. Поиск длится дольше.</translation>
     </message>
     <message>
         <source>Don&apos;t craft over resistance affixes</source>
@@ -14550,7 +14550,7 @@ At the cap: it is at its max, also when it is not yet.</source>
     </message>
     <message>
         <source> Talent pages first.</source>
-        <translation type="unfinished"> Сначала страницы талантов.</translation>
+        <translation type="unfinished"> Сначала панели талантов.</translation>
     </message>
     <message>
         <source>The build has no DPS to improve.</source>
@@ -14676,7 +14676,7 @@ The set without it: %2</source>
     </message>
     <message>
         <source>Talent page %1</source>
-        <translation type="unfinished">Страница талантов %1</translation>
+        <translation type="unfinished">Панель талантов %1</translation>
     </message>
     <message>
         <source>Green: more points</source>
@@ -14688,7 +14688,7 @@ The set without it: %2</source>
     </message>
     <message>
         <source>Base Trait slot</source>
-        <translation type="unfinished">Ячейка основной характеристики</translation>
+        <translation type="unfinished">Слот базовой черты</translation>
     </message>
 </context>
 </TS>
