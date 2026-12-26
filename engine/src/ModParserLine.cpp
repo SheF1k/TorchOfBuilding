@@ -235,7 +235,7 @@ const std::vector<Re>& inertPatterns() {
         re(R"(^((?:while mystic mercury is active, )?using non-channeled attack skills grants mercury pts|)"
            R"([+-]?[\d.]+% area for realm of mercury.*|gains \d+ mercury pts upon defeating an enemy within realm of mercury)$)"),
         // Swiftstep Spell's loss on stopping: 3 s once, not in a fight spent moving or standing.
-        re(R"(^loses this bonus if you stand still for more than [\d.]+ ?s, and -[\d.]+% additional damage(?: for the supported skill)? for [\d.]+ ?s$)"),
+        re(R"(^loses this bonus if you stand still for more than [\d.]+ ?s, and -[\d.]+% additional damage(?: for the supported skill)?(?: for [\d.]+ ?s)?$)"),
         // The Rat Guard's timing: its Spell Damage line counts half the time (ModParserWholeMinions.cpp).
         re(R"(^every [\d.]+ ?s, if there are enemies within [\d.]+ ?m of you, places a rat guard at a random location nearby for [\d.]+ ?s$)"),
         // Thornfield: Sacrifice's other way to gain its stacks, which are held at max.
@@ -732,7 +732,18 @@ TOB_NOINLINE bool readWholeLine(const std::string& s, ParseResult& result, const
         // Moto's Mechanical Parts are picked up by themselves (Charge Calling).
         R"(player will automatically pick up nearby mechanical parts|)"
         // The dummy is an Elite: effects that only pick Elites as targets.
-        R"(massive fangs only target elites)$)");
+        R"(massive fangs only target elites|)"
+        // Card facts read by name: Whirlwind Blade's recall and Lightning Shot's arrow (load/Skills.cpp), Speed Phantom's Remnants
+        // (Config "remnant stacks"), Inexhaustible Barrage's waves (Channelling.cpp). Mind Control has one link on the dummy.
+        R"(projectiles will be automatically (?:recalled|recovered) after [\d.]+ ?s|the enemy deals [\d.]+% weapon damage|)"
+        R"(initially has \d+ maximum links|\+\d+ maximum link(?: for every channeled stack)?|)"
+        R"(remnant lasts [\d.]+ ?s|you can have up to \d+ remnant(?:\(s\)|s)?|gains 1 stack of euphoria(?: for each enemy hit by a remnant explosion)?|)"
+        R"(the skill drops \d+ waves? of barrage in its base state|each wave of barrage fires \d+ projectiles? by default|)"
+        R"(each channeled stack will grant a wave of barrage at the end of the channeling process|)"
+        R"(remnant explosions deal [\d.]+-[\d.]+ spell physical damage on hit|)"
+        // Black Hole's own Affliction (load/Skills.cpp readEmpower). Split Shot: Volley: how its Projectiles leave; its Shotgun Effect is read.
+        R"(when the skill deals damage over time, it inflicts \d+ affliction on the enemy(?:\. effect cooldown: ?[\d.]+ ?s)?|)"
+        R"((?:the supported skill's )?projectiles will be fired as a volley)$)");
     if (rxMatch(s, kInertWhole) || rxMatch(s, kDummyRules) || rxMatch(s, kRulings)) {
         result.ok = true;
         result.inert = true;

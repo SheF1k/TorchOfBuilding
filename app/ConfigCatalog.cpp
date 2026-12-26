@@ -152,6 +152,7 @@ const Row kRows[] = {
     {"numbed", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Numbed"), G::Debuffs, K::Flag},
     {"numbed stacks", QT_TRANSLATE_NOOP("ConfigPage", "Numbed stacks"), G::Debuffs, K::Count},
     {"ignited", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Ignited"), G::Debuffs, K::Flag},
+    {"wilted", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Wilted"), G::Debuffs, K::Flag},
     {"ignite stacks", QT_TRANSLATE_NOOP("ConfigPage", "Ignite stacks"), G::Debuffs, K::Count},
     {"paralyzed", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Paralyzed"), G::Debuffs, K::Flag},
     {"blinded", QT_TRANSLATE_NOOP("ConfigPage", "Enemy is Blinded"), G::Debuffs, K::Flag},
@@ -176,6 +177,7 @@ const Row kRows[] = {
     {"crowd control types", QT_TRANSLATE_NOOP("ConfigPage", "Crowd Control types on the enemy"), G::Debuffs, K::Count, true},
 
     // Skills and heroes
+    {"long leaps", QT_TRANSLATE_NOOP("ConfigPage", "Leap Attack leaps far, not on the spot"), G::Skills, K::Flag},
     {"always berserk", QT_TRANSLATE_NOOP("ConfigPage", "Always in Berserk"), G::Skills, K::Flag},
     {"inside divine realm", QT_TRANSLATE_NOOP("ConfigPage", "Standing in the Divine Realm"), G::Skills, K::Flag},
     {"eternal sleep", QT_TRANSLATE_NOOP("ConfigPage", "Eternal Sleep"), G::Skills, K::Flag},

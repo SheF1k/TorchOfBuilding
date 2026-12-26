@@ -281,14 +281,15 @@ void LoadContext::rehansAnger() {
         const EvalContext character{0, 0, &b.config, "", nullptr};
         if (!b.mods.flag("BerserkSource", character) || skills.contains("real_main")) return;
         b.berserkCycle = true;
-        if (b.mods.sum(ModType::Base, {"BurstCooldown"}, character) > 0.0 && data.skill("Burst")) {
+        const std::string burstName = b.mods.flag("BurstBlast", character) && data.skill("Burst Blast") ? "Burst Blast" : "Burst";
+        if (b.mods.sum(ModType::Base, {"BurstCooldown"}, character) > 0.0 && data.skill(burstName)) {
             nlohmann::json burst = build;
             burst["skills"] = skills;
-            burst["skills"]["main"] = "Burst";
+            burst["skills"]["main"] = burstName;
             burst["skills"]["real_main"] = realMain;
             burst["skills"]["full_dps"] = nlohmann::json::array();
             if (!burst["skills"]["active"].is_array()) burst["skills"]["active"] = nlohmann::json::array();
-            burst["skills"]["active"].push_back({{"name", "Burst"}, {"level", kBaseSkillLevel}, {"supports", nlohmann::json::array()}});
+            burst["skills"]["active"].push_back({{"name", burstName}, {"level", kBaseSkillLevel}, {"supports", nlohmann::json::array()}});
             auto state = std::make_shared<BuildState>(loadBuild(data, burst));
             state->main.autoCast = true;
             state->config.flags["skill triggered"] = true;
@@ -298,12 +299,13 @@ void LoadContext::rehansAnger() {
         }
         {
             std::vector<std::string> others;
+            const TagMask triggers = bit(SkillTag::Attack) | (b.mods.flag("BurstOnAnyHit", character) ? bit(SkillTag::Spell) : TagMask{0});
             if (!realMain.empty() && realMain != b.main.name) others.push_back(realMain);
             for (const auto& slot : arr(skills, "active")) {
                 if (!slot.is_object() || !slot.value("full_dps", false)) continue;
                 const std::string name = slot.value("name", "");
                 const nlohmann::json* card = data.skill(name);
-                if (!name.empty() && name != b.main.name && card && (cardTags(*card) & bit(SkillTag::Attack)) &&
+                if (!name.empty() && name != b.main.name && card && (cardTags(*card) & triggers) &&
                     std::ranges::find(others, name) == others.end())
                     others.push_back(name);
             }

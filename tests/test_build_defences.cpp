@@ -640,6 +640,17 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     const Defences plain = calculateMainSkillDps(loadBuild(gameData(), shield)).defences;
     CHECK(withShield.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up) * (1.0 - 0.05 * up)));
     CHECK(withShield.coldEhp.taken == Approx(plain.coldEhp.taken * (1.0 - 0.05 * up)));
+
+    // Dual Kismet: Twin Cities (owner, 2026-12-26: it counts): Lv. 12 Frost Shield (22.6%) 5 s of every 8, Delayed Pain the same;
+    // a slotted Frost Shield counts instead of it.
+    const char* cities = "Every 4s, alternate between gaining Lv. 12 Delayed Pain and Frost Shield for 5s";
+    shield["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {cities}}});
+    const BuildState twin = loadBuild(gameData(), shield);
+    for (const LineReport& l : twin.lines) CHECK(l.ok);
+    CHECK(calculateMainSkillDps(twin).defences.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.226 * 5.0 / 8.0)));
+    CHECK(std::ranges::any_of(twin.mods.mods(), [](const Mod& m) { return m.source == "Defensive: Delayed Pain" && m.value == Approx(18.6 * 5.0 / 8.0); }));
+    shield["skills"]["active"].push_back({{"name", "Frost Shield"}});
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), shield)).defences.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up)));
 }
 
 TEST_CASE("Resurgence grants Life and Shield Regain while Frost Shield lasts") {

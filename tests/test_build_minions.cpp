@@ -297,6 +297,13 @@ TEST_CASE("Synthetic Troops, set 3: Dark Gate's Command, halving after the cap, 
     REQUIRE(lean.ailments.size() == 1);
     CHECK(lean.ailments[0].name == "wilt");
     CHECK(lean.ailments[0].dps == Approx(0.6 * 5 * 0.7));
+    // Flickering Shadow: +75% additional damage on an enemy something else keeps Wilted.
+    nlohmann::json wilted = troopBuild("Module: Lean Phantom");
+    wilted["config"]["flags"] = {"wilted"};
+    CHECK(parseModLine("Removes 1 stack of Wilt and +75% additional damage for this skill when hitting a Wilted enemy").mods.at(0).value == 75.0);
+    const double more = dps(wilted) / lean.dps;
+    CHECK(more > 1.3);   // the module's other skill takes none of it
+    CHECK(more < 1.75);
 }
 
 TEST_CASE("Synthetic Troops, set 4: recasts and resummons, Pyromania, Destructive Light Cannon's beams (owner, 2026-11-03)") {

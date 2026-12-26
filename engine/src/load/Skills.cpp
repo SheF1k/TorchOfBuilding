@@ -209,7 +209,7 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
         return true;
     };
     // Some cards glue the tag to the type ("Deals 560-839 SpellCold Damage.": Frost Core, Fire Burst, Sparkle, ...).
-    static const Re kDeals(R"(deals (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");
+    static const Re kDeals(R"(deals? (\d+(?:\.\d+)?)-(\d+(?:\.\d+)?) (?:spell ?|attack ?|hit )?(\w+) damage)");   // "Remnant explosions deal ..."
     std::vector<std::string> partLines;   // each spell part's line
     {
         std::string part;
@@ -232,6 +232,16 @@ void loadMainSkillCard(BuildState& b, const nlohmann::json& card, ReadLines& rea
             for (DamageType t : kAllDamageTypeList)
                 if (*mask == bit(t)) s.damageType = t;
         }
+    }
+    // Black Hole: "Deals 249-249 Persistent Erosion Damage", its summary's "every second ... for 4s", and "Lasts 4s".
+    static const Re kHole(R"(deals (\d+(?:\.\d+)?)-\d+(?:\.\d+)? persistent (\w+) damage)");
+    static const Re kHoleLasts(R"((?:^|\n)lasts (\d+(?:\.\d+)?) ?s)");
+    static const Re kHoleAffliction(R"(when the skill deals damage over time, it inflicts \d+ affliction on the enemy)");   // readEmpower
+    if (s.is("Black Hole") && search(m, kHole)) {
+        s.dotPerSecond = std::stod(m[1].str());
+        s.damageType = DamageType::Erosion;
+        if (search(m, kHoleLasts)) s.dotDuration = std::stod(m[1].str());
+        search(m, kHoleAffliction);
     }
     static const Re kSwampMoves(R"(shadow shot moves the existing swamp terra)");
     s.swampMoves = search(m, kSwampMoves);
@@ -1057,7 +1067,34 @@ void LoadContext::auraAllies() {
     }
 }
 
+// Dual Kismet: Twin Cities: "Every 4s, alternate between gaining Lv. 12 Delayed Pain and Frost Shield for 5s" (owner, 2026-12-26:
+// it counts), so each is up 5 s of every 8. ASSUMED: with the skill in a slot too the slotted one counts alone, and your Skill
+// Effect Duration and Cooldown Recovery Speed change neither time.
+void LoadContext::gainedDefensive() {
+    for (const Mod& m : std::vector<Mod>(b.mods.mods())) {
+        if (m.stat != "GainsDefensive") continue;
+        const auto first = m.group.find('|'), last = m.group.rfind('|');
+        const nlohmann::json* card = data.skill(m.group.substr(0, first));
+        if (!card) continue;
+        const std::string name = card->value("name", "");
+        const bool slotted = std::ranges::any_of(arr(skills, "active"), [&](const nlohmann::json& s) {
+            return s.is_object() && s.value("enabled", true) && baseSkillName(s.value("name", "")) == name;
+        });
+        if (slotted) {
+            b.lines.push_back({m.source, name, true, true, "inactive: the slotted " + name + " counts"});
+            continue;
+        }
+        EmpowerBuff buff = readDefensive(*card, static_cast<int>(m.value), name, cardTags(*card), nlohmann::json::array());
+        buff.duration = std::stod(m.group.substr(first + 1));
+        buff.cooldown = 0.0;
+        buff.minInterval = std::stod(m.group.substr(last + 1));
+        buff.fixedTimes = true;
+        if (!buff.lines.empty()) empowerBuffs.push_back(std::move(buff));
+    }
+}
+
 void LoadContext::triggeredSkills() {
+    gainedDefensive();
     std::vector<std::tuple<std::string, int, std::string>> triggered;
     std::map<std::string, double> triggerInterval;
     std::vector<std::pair<std::string, std::pair<const nlohmann::json*, int>>> curseTriggers;   // in the order first met
@@ -1157,6 +1194,23 @@ static void shadowTrackingShare(BuildState& b, const nlohmann::json& card, const
                 addLine(b, l.get<std::string>(), "Skill: " + name, {.scope = name});
                 return;
             }
+}
+
+// Empower skills whose own damage is worked out. Black Hole's only lands inside it, so with its Euphoria and with the Affliction
+// it inflicts (its share of the time is the damage's, Ailments.cpp). Speed Phantom's Euphoria (1.2 s, from a Remnant's explosion)
+// is over before the next cast's Remnants explode. ASSUMED: also for the second of its two Remnants.
+static void ownEuphoria(BuildState& b, nlohmann::json& text, const std::string& name) {
+    if (b.main.is("Black Hole")) {
+        static const Re kInflicts(R"(it inflicts ([\d.]+) affliction on the enemy)", Re::NoCase);
+        for (const auto& l : text)
+            if (std::smatch m; rxSearch(l.get_ref<const std::string&>(), m, kInflicts))
+                addLine(b, m[1].str() + " Affliction inflicted per second", "Skill: " + name);
+    } else if (b.main.is("Speed Phantom")) {
+        nlohmann::json rest = nlohmann::json::array();
+        for (const auto& l : text)
+            if (l.get_ref<const std::string&>().find("stack(s) of Euphoria,") == std::string::npos) rest.push_back(l);
+        text = std::move(rest);
+    }
 }
 
 void LoadContext::activeSkillCards() {
@@ -1333,6 +1387,7 @@ void LoadContext::activeSkillCards() {
                     text.back() = text.back().get<std::string>() + " " + line;
                 else text.push_back(line);
             }
+            ownEuphoria(b, text, name);
             const std::set<std::string> debuffs = inflictedDebuffs(b, *card, text, name, source);
             if (!debuffs.empty()) {
                 nlohmann::json rest = nlohmann::json::array();
@@ -1557,6 +1612,33 @@ static void fixedIngredient(BuildState& b, BuildState::ElixirSkill& e, const std
     }
 }
 
+// The Ingredients in a Scent Bottle: those picked, or with Sage's revival affix Omni-Elixir Side Effect ("Adds the unselected
+// Ingredient effects to Scent Bottles, and the selected Ingredients and their effects will no longer take effect") every other
+// one its traits offer that bottle: Damage and Defense ones for the Basic, Special ones for the Special. ASSUMED: Functional
+// ones (Pungent Stimulant Salt's, for any bottle) follow the same rule.
+static nlohmann::json bottleIngredients(const BuildState& b, const nlohmann::json* tree, const nlohmann::json& traits,
+                                        const nlohmann::json& picked, bool special) {
+    if (!tree || std::ranges::none_of(b.mods.mods(), [](const Mod& m) { return m.stat == "UnselectedIngredients"; })) return picked;
+    std::set<std::string> taken;
+    for (const auto& ing : picked)
+        if (ing.is_string()) taken.insert(looseKey(ing.get<std::string>()));
+    nlohmann::json out = nlohmann::json::array();
+    for (const auto& node : arr(*tree, "nodes")) {
+        const auto& have = arr(traits, "nodes");
+        const auto want = std::ranges::find_if(have, [&](const auto& w) { return w.value("name", "") == node.value("name", ""); });
+        if (want == have.end()) continue;
+        for (const auto& lv : arr(node, "levels")) {
+            if (lv.value("level", 0) != want->value("level", 1)) continue;
+            for (const auto& ing : arr(lv, "ingredients")) {
+                const std::string kind = ing.value("kind", ""), name = ing.value("name", "");
+                const bool fits = kind == "Functional Ingredient" || (kind == "Special Ingredient") == special;
+                if (fits && !taken.contains(looseKey(name))) out.push_back(name);
+            }
+        }
+    }
+    return out;
+}
+
 void LoadContext::elixirSkills() {
     // Elixir skills (Sage, owner 2026-10-28): the Elixir Effect's lines and, for the Basic Scent Bottle's skill, its
     // Ingredients (kept in the build: the game log does not record them), read at the trait levels the build has.
@@ -1642,7 +1724,7 @@ void LoadContext::elixirSkills() {
                 } else if (inEffect) addEffect(l.get<std::string>());
             }
             if (e.scentBottle || e.specialBottle)
-                for (const auto& ing : arr(entry, "ingredients")) {
+                for (const auto& ing : bottleIngredients(b, tree, traits, arr(entry, "ingredients"), e.specialBottle)) {
                     const std::string ingName = ing.is_string() ? ing.get<std::string>() : std::string();
                     if (ingName.empty()) continue;   // an empty Ingredient slot
                     std::string text = ingredientText(ingName);
@@ -1959,6 +2041,7 @@ void LoadContext::empowerUptime() {
             (1.0 + b.mods.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0 +
              (buff.warcry ? b.mods.sum(ModType::Increased, {"WarcryCooldownRecoverySpeed"}, ctx) / 100.0 : 0.0)) *
             b.mods.more({"CooldownRecoverySpeed"}, ctx);
+        if (buff.fixedTimes) duration = buff.duration;
         double uptime = 1.0;
         const double cycle = std::max(
             recovery > 0.0 ? limitCooldown(buff.cooldown / recovery, buff.cooldownFloor, buff.cooldownCeiling) : 0.0, buff.minInterval);

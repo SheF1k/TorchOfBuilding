@@ -49,6 +49,17 @@ std::vector<std::pair<Re, std::string>> followerGearAndSentryRewrites() {
         {re(R"(^\+?([\d.]+)% crowd control effects taken by the target for [\d.]+ ?s when this skill hits an enemy$)"), "+$1% crowd control effects"},
         {re(R"(^casts this skill to unleash a warcry: \+?([\d.]+)% additional attack damage(?: and ailment damage dealt by attacks)?(?: for allies)? for each warcry skill cast\. stacks up to (\d+) times?(?:\(s\))?$)"),
          "follower fearless warcry $1 at most $2"},
+        // Thunderlight Bond's Euphoria: the buff's own time is the loader's (empowerUptime).
+        {re(R"(^damage triggers lucky when buffs are persistent$)"), "damage triggers lucky"},
+        // Flickering Shadow (the Lean Phantom Module's; "wilted" is set in Ailments.cpp ailmentTypeCounts).
+        {re(R"(^removes \d+ stacks?(?:\(s\))? of wilt and \+?([\d.]+)% additional damage(?: for this skill)? when hitting a wilted enemy$)"),
+         "+$1% additional damage against wilted enemies"},
+        // Dual Kismet: Twin Cities (load/Skills.cpp triggeredSkills).
+        {re(R"(^every ([\d.]+) ?s, alternate between gaining lv\. (\d+) (.+) and (.+) for ([\d.]+) ?s$)"), "gains in turn lv $2 $3 & $4 every $1 lasting $5"},
+        // The Nether King slate (Ailments.cpp reapPulse).
+        {re(R"(^\+?([\d.]+)% chance to trigger lv\. \d+ scorching pulse when reaping\. (?:interval|cooldown): ?([\d.]+) ?s\.?(?: ?\(max active divinity: \d+\))?$)"),
+         "scorching pulse on reaping $1 every $2"},
+        {re(R"(^\+?([\d.]+)% chance to trigger lv\. \d+ scorching pulse when reaping$)"), "scorching pulse on reaping $1 every 2"},
         // Star Stalker follows the Elite you fight, so you stand to gain its Euphoria for as long as it lasts (the editor's uptime).
         {re(R"(^casts this skill to fire 1 projectile forward\. .*allies gain euphoria: (.+)$)"), "$1"},
         // Bond of Archery's own card line.

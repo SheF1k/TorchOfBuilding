@@ -1767,6 +1767,27 @@ static void addCoverageRules10(std::vector<Rule>& r) {
                          out.push_back(make("SkillDotFromCrit", ModType::Base, std::stod(m[1].str())));
                          return true;
                      }});
+    // Dual Kismet: Twin Cities: two Defensive skills' effects in turn. Value = level; group = "skill|seconds|cycle".
+    r.push_back(Rule{re(R"(^gains in turn lv (\d+) (.+) & (.+) every ([\d.]+) lasting ([\d.]+)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         for (int i : {2, 3}) {
+                             Mod mod = make("GainsDefensive", ModType::Base, std::stod(m[1].str()));
+                             mod.group = m[i].str() + "|" + m[5].str() + "|" + std::to_string(2.0 * std::stod(m[4].str()));
+                             out.push_back(std::move(mod));
+                         }
+                         return true;
+                     }});
+    // The Nether King's Scorching Pulse on Reaping (Ailments.cpp reapPulse). Value = chance; group = interval.
+    r.push_back(Rule{re(R"(^scorching pulse on reaping ([\d.]+) every ([\d.]+)$)"),
+                     [](const std::smatch& m, std::vector<Mod>& out, std::string&) {
+                         Mod mod = make("PulseOnReap", ModType::Base, std::stod(m[1].str()));
+                         mod.group = m[2].str();
+                         out.push_back(std::move(mod));
+                         return true;
+                     }});
+    // Sage's revival affix Omni-Elixir Side Effect (load/Skills.cpp bottleIngredients).
+    flag(R"(^(?:\[omni-elixir side effect\] )?adds the unselected ingredient effects to scent bottles, and the selected ingredients and their effects will no longer take effect$)",
+         "UnselectedIngredients");
     // Dual Kismet: Plague Source. ASSUMED: its Cooldown is not a Recovery Time, so Reaping Recovery Speed leaves it ("=").
     r.push_back(Rule{re(R"(^[\d.]+ ?s after dealing damage over time, reaps ([\d.]+) ?s of damage over time\. cooldown: ?([\d.]+) ?s$)"),
                      [](const std::smatch& m, std::vector<Mod>& out, std::string&) {

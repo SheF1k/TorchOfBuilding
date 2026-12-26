@@ -340,6 +340,7 @@ struct CalcContext {
     double recoveredCooldown(double seconds);
     bool waitsForCooldown = false;   // Lightning Storm: its cooldown, not its cast time, sets its casts
     void stormCooldown();
+    void leapInPlace();
     double bardSongTicks();
     void bardSong(double speed);
     void triggeredCasts();
@@ -433,6 +434,7 @@ struct CalcContext {
     void fervorDistance(bool fervorOn);
     void blur();
     void blurDefences();
+    double reapPulse(const std::vector<std::pair<const Mod*, double>>& sources);
     void followerReaps(double dotDps);
     void nightFeather();
     void playerBuffs();

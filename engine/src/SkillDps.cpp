@@ -12,6 +12,7 @@
 #include <cmath>
 #include <deque>
 #include <format>
+#include <tuple>
 #include <functional>
 #include <limits>
 #include <map>
@@ -78,7 +79,7 @@ bool isModelledStat(std::string_view stat) {
         "AilmentBaseMin", "AilmentBaseMax", "AilmentFromFlatMin", "AilmentFromFlatMax", "AilmentChance", "AilmentDuration",
         "AfflictionPerSecond", "AfflictionEffect", "DotDamage", "AilmentDamage", "IgniteDamage", "WiltDamage", "TraumaDamage",
         "ReapSource", "ReapingDuration", "ReapingRecoverySpeed", "ReapingRecoveryFixed", "ReapingDurationPerAilmentType",
-        "CannotReap", "ReapTwiceChance",
+        "CannotReap", "ReapTwiceChance", "PulseOnReap", "UnselectedIngredients", "GainsDefensive", "BurstBlast", "BurstOnAnyHit", "RageOnAnyUse",
         "DeteriorationChance", "DeteriorationExtraStacks", "DeteriorationDamage", "DeteriorationDuration", "FissureLasts", "FissureTick", "CollapseDamage", "CollapseInterval", "ProfaneSource", "HasProfane", "ProfaneEffect", "IllWillSource", "RepentanceSource", "MaxRepentanceStacks", "EmberExplosionDamage",
         "MaxSpellBurst", "SpellBurstChargeSpeed",
         "MultistrikeChance", "MultistrikeIncrement", "MultistrikeAttackSpeed",
@@ -295,10 +296,12 @@ SkillDpsResult calc::CalcContext::runSteps() {
     spellSentries();   // Sentries.cpp
     if (isMain && flagSet("SpacetimeIllusion") && (s.tags & bit(SkillTag::Spell)) && !(s.tags & bit(SkillTag::Channeled)) && !sentry) spacetimeIllusion();   // SpacetimeIllusion.cpp
     triggeredCasts();   // Speed.cpp
-    if (s.is("Lightning Storm")) stormCooldown();   // Speed.cpp
+    if (s.is("Lightning Storm") || s.is("Speed Phantom") || s.is("Black Hole")) stormCooldown();   // Speed.cpp
     skillCosts();   // Context.cpp
     projectileCount();   // Projectiles.cpp
     projectileHits();   // Projectiles.cpp
+    // Speed Phantom leaves a Remnant before and after its move; 1 reaches the dummy (owner, 2026-11-02), 2 at Config "remnant stacks" 2.
+    if (s.is("Speed Phantom")) r.hitsPerCast *= std::clamp(cfg.varOr("remnant stacks", 1.0), 1.0, 2.0);
     if (flagSet("CritRetrigger")) convergeExplosions();   // Projectiles.cpp
     if (base("HailMaryBatter") > 0.0) {   // each Batter is a hit of its own
         r.hitsPerCast *= batters();
@@ -1658,6 +1661,33 @@ static double critBursts(double hits, double critChance, double cooldown) {
     return 1.0 / (std::max(cooldown, 1.0 / hits) + 1.0 / crits - 1.0 / hits);
 }
 
+// The skill whose hits trigger Burst while Berserk: the Attack you use with the most hits a second, the main skill or one ticked
+// for Full DPS (owner, 2026-11-09); with Hero's Resourcefulness a Spell that hits too. Its hits a second, crit chance and name.
+static std::tuple<double, double, std::string> burstTrigger(const BuildState& build, const SkillDpsResult& inBerserk,
+                                                            const std::vector<SkillDpsResult>& others) {
+    const bool anyHit = build.mods.flag("BurstOnAnyHit", EvalContext{0, 0, &build.config, "", nullptr});
+    std::tuple<double, double, std::string> best{0.0, 0.0, ""};
+    auto consider = [&](const BuildState& s, const SkillDpsResult& r) {
+        if (!(s.main.tags & bit(SkillTag::Attack)) && !(anyHit && (s.main.tags & bit(SkillTag::Spell)) && r.averageHit > 0.0)) return;
+        if (const double h = r.castsPerSecond * std::max(1.0, r.hitsPerCast); h > std::get<0>(best)) best = {h, r.critChance, s.main.name};
+    };
+    consider(build, inBerserk);
+    for (std::size_t i = 0; i < build.burstTriggers.size(); ++i) consider(*build.burstTriggers[i], others[i]);
+    return best;
+}
+
+// Burst Blast "can activate Spell Burst". ASSUMED: a main skill that bursts spends the charges first, so then it never does (the
+// caller asks only when the main skill does not).
+static void blastBursts(BuildState& burst) {
+    if (!burst.main.is("Burst Blast")) return;
+    Mod can;
+    can.stat = "CanActivateSpellBurst";
+    can.type = ModType::Flag;
+    can.value = 1.0;
+    can.source = "Burst Blast";
+    burst.mods.add(std::move(can));
+}
+
 static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     constexpr double kMaxRage = 100.0;
     const ModDB& db = build.mods;
@@ -1706,10 +1736,14 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     const SkillDpsResult building = mainSkillDpsOnce(withRage(build, maxRage / 2.0, false));
     const double rangedRage = db.sum(ModType::Base, {"RagePerRangedUse"}, character);
     bool ranged = rangedRage > 0.0 && (build.main.tags & bit(SkillTag::Ranged));   // the skill the Rage comes from
+    const bool anyUse = db.flag("RageOnAnyUse", character);
     auto rageFrom = [&](const BuildState& s, const SkillDpsResult& res) {
         // Starfall Wasteland: "Generates 15 Rage when using a Ranged Skill".
         if (rangedRage > 0.0 && (s.main.tags & bit(SkillTag::Ranged))) return rangedRage * res.castsPerSecond * res.usedShare;
-        if (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack))) return 0.0;
+        // Hero's Resourcefulness: any skill's use. ASSUMED: the ones you cast, not those a Medium triggers.
+        if (anyUse && !(s.main.tags & bit(SkillTag::Attack)) && !(s.main.tags & bit(SkillTag::Channeled)))
+            return db.sum(ModType::Base, {"RagePerMeleeUse"}, character) * res.castsPerSecond * res.usedShare;
+        if (!anyUse && (!(s.main.tags & bit(SkillTag::Melee)) || !(s.main.tags & bit(SkillTag::Attack)))) return 0.0;
         double perUse = db.sum(ModType::Base, {"RagePerMeleeUse"}, character);
         if (s.main.tags & bit(SkillTag::Channeled))
             if (const double stack = db.sum(ModType::Base, {"RagePerChannelStack"}, character); stack > 0.0) perUse = stack;
@@ -1754,24 +1788,13 @@ static SkillDpsResult berserkCycle(const BuildState& build, CycleLife& life) {
     std::string trigger;
     std::optional<SkillDpsResult> burst;
     if (build.burst) {
-        if (build.main.tags & bit(SkillTag::Attack)) {
-            hits = inBerserk.castsPerSecond * std::max(1.0, inBerserk.hitsPerCast);
-            trigger = build.main.name;
-            triggerCrit = inBerserk.critChance;
-        }
-        for (std::size_t i = 0; i < build.burstTriggers.size(); ++i) {
-            const SkillDpsResult& o = othersBerserk[i];
-            if (const double h = o.castsPerSecond * std::max(1.0, o.hitsPerCast); h > hits) {
-                hits = h;
-                trigger = build.burstTriggers[i]->main.name;
-                triggerCrit = o.critChance;
-            }
-        }
+        std::tie(hits, triggerCrit, trigger) = burstTrigger(build, inBerserk, othersBerserk);
         bursts = inBerserk.burstCooldown > 0.0 ? std::min(hits, 1.0 / inBerserk.burstCooldown) : hits;
         onCrit = critBursts(hits, triggerCrit, inBerserk.burstCritCooldown);
         bursts += onCrit;
         BuildState burstState = withRage(*build.burst, 2.0 * maxRage, true);
         burstState.config.vars["triggered casts per second"] = bursts;
+        if (inBerserk.spellBurstsPerSecond <= 0.0) blastBursts(burstState);
         burst = calculateMainOnly(burstState);
     }
 

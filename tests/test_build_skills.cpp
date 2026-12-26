@@ -4308,7 +4308,54 @@ TEST_CASE("Moon Strike: Lunar Ring repeats a Steep Strike at its chance, more wi
 TEST_CASE("The Rat Guard's Spell Damage counts half the time (owner, 2026-12-23)") {
     const char* guard = "+25% additional Spell Damage for allies within a certain area of the Rat Guard";
     CHECK(quickSupport("Fire Burst", nullptr, 0, {}, {guard}).dps / quickSupport("Fire Burst", nullptr, 0, {}).dps == Approx(1.125));
-    CHECK(quickSupport("Moon Strike", nullptr, 0, {}, {guard}).dps == Approx(quickSupport("Moon Strike", nullptr, 0, {}).dps));
+    CHECK(quickSupport("Berserking Blade", nullptr, 0, {}, {guard}).dps == Approx(quickSupport("Berserking Blade", nullptr, 0, {}).dps));
+}
+
+TEST_CASE("Moon Strike takes Spell Damage bonuses, itself alone and once with Unsullied Blade's line (tlidb)") {
+    auto dps = [](const char* skill, std::initializer_list<const char*> gear) { return quickSupport(skill, nullptr, 0, {}, gear).dps; };
+    const char* blade = "Bonus and additional bonus to Spell Damage and also apply to Attack Damage";
+    const double plain = dps("Moon Strike", {});
+    REQUIRE(plain > 0.0);
+    CHECK(dps("Moon Strike", {"+50% additional Spell Damage"}) / plain == Approx(1.5));
+    CHECK(dps("Moon Strike", {"+50% additional Spell Damage", blade}) / plain == Approx(1.5));
+    CHECK(dps("Moon Strike", {"+100% Spell Damage"}) == Approx(dps("Moon Strike", {"+100% Attack Damage"})));
+    CHECK(dps("Berserking Blade", {"+50% additional Spell Damage"}) == Approx(dps("Berserking Blade", {})));
+}
+
+TEST_CASE("Speed Phantom's Remnant and Black Hole deal their own damage, once a cooldown") {
+    const SkillDpsResult phantom = quickSupport("Speed Phantom", nullptr, 0, {});
+    REQUIRE(phantom.dps > 0.0);
+    CHECK(phantom.castsPerSecond == Approx(1.0 / 3.0));   // 3 s
+    CHECK(quickSupport("Speed Phantom", nullptr, 0, {}, {"+100% Cooldown Recovery Speed"}).dps / phantom.dps == Approx(2.0));
+    CHECK(quickSupport("Speed Phantom", nullptr, 0, {}, {}, {{"vars", {{"remnant stacks", 2.0}}}}).dps / phantom.dps == Approx(2.0));
+
+    // Black Hole: 249 a second for 4 s of every 10, its Euphoria (+35%) and its 100 Affliction up while it is.
+    const SkillDpsResult hole = quickSupport("Black Hole", nullptr, 0, {});
+    REQUIRE(hole.dps > 0.0);
+    CHECK(quickSupport("Black Hole", nullptr, 0, {}, {"+50% Skill Effect Duration"}).dps / hole.dps == Approx(1.5));
+    CHECK(quickSupport("Black Hole", nullptr, 0, {}, {"+400% Cooldown Recovery Speed"}).dps / hole.dps == Approx(2.5));   // never more than one
+    CHECK(quickSupport("Black Hole", nullptr, 0, {}, {"100 Affliction inflicted per second"}).dps == Approx(hole.dps));
+}
+
+TEST_CASE("Leap Attack on the spot is 2.67 times as fast as far leaps (owner's clip, 2026-12-26)") {
+    const SkillDpsResult near = quickSupport("Leap Attack", nullptr, 0, {}), far = quickSupport("Leap Attack", nullptr, 0, {}, {}, {{"flags", {"long leaps"}}});
+    REQUIRE(far.castsPerSecond > 0.0);
+    CHECK(near.castsPerSecond / far.castsPerSecond == Approx(2.67));
+}
+
+TEST_CASE("Thunderlight Bond's Euphoria makes damage Lucky") {
+    CHECK(parseModLine("Damage triggers Lucky when buffs are persistent").mods.at(0).stat == "LuckyDamage");
+}
+
+TEST_CASE("The Nether King's Scorching Pulse Reaps when a Reap rolls it, no sooner than its cooldown") {
+    const char* reap = "Reaps 0.2 s of Damage Over Time when dealing Damage Over Time. The effect has a 1 s Recovery Time against the same target";
+    const char* pulse = "20% chance to trigger Lv. 1 Scorching Pulse when Reaping. Interval: 2 s";
+    const double one = quickSupport("Wilting Beam", nullptr, 0, {}, {reap}).reapingDps;
+    REQUIRE(one > 0.0);
+    CHECK(quickSupport("Path of Flames", nullptr, 0, {}, {pulse}).reapingDps == 0.0);   // no Reap of yours to roll it
+    const SkillDpsResult plain = quickSupport("Path of Flames", nullptr, 0, {}, {reap}), with = quickSupport("Path of Flames", nullptr, 0, {}, {reap, pulse});
+    // One Reap a second of 0.2 s; the pulse's 1.25 s once every 5 s (cooldown) + 5 s (1 / 20% of one a second).
+    CHECK(with.reapingDps / plain.reapingDps == Approx(1.0 + 1.25 / 10.0 / 0.2));
 }
 
 TEST_CASE("Shockwave Warcry: Combo Finishers gain its bonus for each enemy the Warcry affects") {

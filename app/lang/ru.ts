@@ -2321,6 +2321,14 @@
         <source>Lost: this build &quot;%1&quot;</source>
         <translation type="unfinished">Потеряно: у сборки есть «%1»</translation>
     </message>
+    <message>
+        <source>Enemy is Wilted</source>
+        <translation type="unfinished">На враге есть увядание</translation>
+    </message>
+    <message>
+        <source>Leap Attack leaps far, not on the spot</source>
+        <translation type="unfinished">Атака в прыжке: дальние прыжки, а не на месте</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7196,6 +7204,18 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>Follower&apos;s Raging Warcry</source>
         <translation type="unfinished">«Клич свирепости» последователя</translation>
+    </message>
+    <message>
+        <source>Scorching Pulse on Reaping: once every %1 s</source>
+        <translation type="unfinished">Обжигающий пульс при жатве: раз в %1 с</translation>
+    </message>
+    <message>
+        <source>Scorching Pulse on Reaping: once every %1 s, twice with a Flame Core in reach</source>
+        <translation type="unfinished">Обжигающий пульс при жатве: раз в %1 с, дважды, если рядом ядро пламени</translation>
+    </message>
+    <message>
+        <source>Leaping on the spot: x%1 Attack Speed</source>
+        <translation type="unfinished">Прыжки на месте: скорость атаки x%1</translation>
     </message>
 </context>
 <context>

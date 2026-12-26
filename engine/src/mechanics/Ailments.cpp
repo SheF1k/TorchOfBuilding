@@ -628,6 +628,9 @@ void CalcContext::ailmentTypeCounts() {
         for (const std::string& a : ailments) list += (list.empty() ? "" : ", ") + a;
         r.breakdown.add("Ailments", std::format("{} ailment types on the enemy: {}", ailments.size(), list));
     }
+    // Flickering Shadow's bonus on Wilted enemies, which takes a stack a hit. ASSUMED: a Wilt from you, another skill or your
+    // Minions' chance to inflict it comes back as fast; Sin of the Fallen's own (a stack for about one hit in ten) is left out.
+    if (ailments.contains("Wilt")) cfg.flags.try_emplace("wilted", true);
     cfg.vars["ailment types"] = static_cast<double>(ailments.size());
     r.enemyAilments.assign(ailments.begin(), ailments.end());
     // Ailment Termination leaves Freeze out (owner's dummy runs, 2026-11-08; see ModParser canonicalVar).
@@ -916,7 +919,12 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
             v *= lo + (hi - lo) * rollShare(ctx);
         }
         // Damage over time that lasts a while after each cast (Melting Strike's 1 s): up that share of the time.
-        if (s.dotDuration > 0.0) v *= std::min(1.0, r.castsPerSecond * s.dotDuration * db.more({"EnemyDotDuration"}, ctx));
+        // A Black Hole lasts by Skill Effect Duration. ASSUMED: two at once deal no more than one.
+        if (s.dotDuration > 0.0) {
+            const double longer = s.is("Black Hole") ? (1.0 + db.sum(ModType::Increased, {"SkillEffectDuration"}, ctx) / 100.0) * db.more({"SkillEffectDuration"}, ctx)
+                                                     : db.more({"EnemyDotDuration"}, ctx);
+            v *= std::min(1.0, r.castsPerSecond * s.dotDuration * longer);
+        }
         // Flame Focus: Blast: a Critical Strike's damage over time is additionally increased by 40% of Critical Strike Damage.
         // ASSUMED: all of it (150% base gives +60%), each strike's crit for its own second.
         if (const double share = base("SkillDotFromCrit") / 100.0; share > 0.0) {
@@ -1047,6 +1055,12 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
         sources.emplace_back(&m, rate * reapsEach);
         streams.push_back(rate == burstRate ? burst : ReapStream{rate});
     }
+    constexpr double kScorchingPulseReap = 1.25;   // seconds, its card
+    Mod pulse;
+    if (const double rate = reapPulse(sources); rate > 0.0) {
+        pulse = builtin("ReapSource", ModType::Base, kScorchingPulseReap, "Scorching Pulse");
+        sources.emplace_back(&pulse, rate * reapsEach);
+    }
     // Reaps of the last 4 s, from every source (issue #11: Fire Swordsman's "+4% Reaping Duration for each recent
     // Reaping" and "+7% Reaping Duration for each Reap dealt" read none before). ASSUMED: "each Reap dealt" counts the
     // same 4 s; the lines' caps (4 stacks) are reached at any rate past one reap a second either way.
@@ -1082,6 +1096,29 @@ TOB_NOINLINE void CalcContext::addAilments(double hitsPerSec, double flatAddedAv
                                                m.source.empty() ? trigger : m.source, m.value, reaped, rate, v));
     }
     followerReaps(dotDps);
+}
+
+// The Nether King's "20% chance to trigger Lv. 1 Scorching Pulse when Reaping. Interval: 2 s": the pulse Reaps 1.25 s of Damage
+// Over Time (its card, at every level). Its Reaps a second: it waits its own 5 s cooldown (shortened by Cooldown Recovery Speed)
+// or the interval, whichever is longer, then for a Reap of yours that rolls it. A Flame Core in reach pulses it again 1 s later
+// (Speed.cpp). ASSUMED: its own Reaps do not roll it; a Lv. 1 pulse's hit (15-27) is not counted.
+double CalcContext::reapPulse(const std::vector<std::pair<const Mod*, double>>& sources) {
+    constexpr double kPulseCooldown = 5.0;
+    double reaps = 0.0, best = 0.0;
+    for (const auto& source : sources) reaps += source.second;
+    if (reaps <= 0.0) return 0.0;
+    for (const Mod& m : db.mods()) {
+        if (m.stat != "PulseOnReap" || !db.applies(m, ctx)) continue;
+        const double recovery = (1.0 + db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, ctx) / 100.0) * db.more({"CooldownRecoverySpeed"}, ctx);
+        const double wait = std::max(recovery > 0.0 ? kPulseCooldown / recovery : kPulseCooldown, std::stod(m.group));
+        const double chance = std::min(1.0, m.value / 100.0);
+        if (chance > 0.0) best = std::max(best, 1.0 / (wait + 1.0 / (reaps * chance)));
+    }
+    if (best <= 0.0) return 0.0;
+    const bool core = cfg.flags.try_emplace("flame core nearby", std::ranges::find(build.slotNames, "Flame Core") != build.slotNames.end()).first->second;
+    r.breakdown.add("Reaping", core ? std::format("Scorching Pulse on Reaping: once every {:.2f} s, twice with a Flame Core in reach", 1.0 / best)
+                                    : std::format("Scorching Pulse on Reaping: once every {:.2f} s", 1.0 / best));
+    return core ? best * 2.0 : best;
 }
 
 // A follower's Reaping Agony (owner, 2026-12-05, issue #11): "Reaps 0.1s of Damage Over Time when dealing Damage Over Time.

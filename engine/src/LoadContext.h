@@ -88,6 +88,7 @@ struct LoadContext {
         double duration, cooldown;
         std::string condition;   // a gear trigger's ("while standing still")
         bool warcry = false;     // a Warcry's buff ("Casts the skill and lets out a Warcry:")
+        bool fixedTimes = false;    // its duration is a line's own ("for 5s"), not the skill's (Twin Cities)
         double minInterval = 0.0;   // a gear trigger's cooldown or interval: the buff comes back no sooner
         double cooldownFloor = 0.0, cooldownCeiling = 0.0;   // the card's limits (cooldownLimits)
         // Harmonious Field: "+33% additional Empower Effect for this skill for every 1 channeled stack" and "+3s
@@ -158,6 +159,7 @@ struct LoadContext {
     void gearCurses();
     void auraAllies();
     void triggeredSkills();
+    void gainedDefensive();
     void triggeredCurseTiming(const std::string& name, const nlohmann::json& card, int level, double cooldown);
     void activeSkillCards();
     // Another copy of the active skill `name` gives its effects (its buff, curse, Origin, the debuff on its card): they

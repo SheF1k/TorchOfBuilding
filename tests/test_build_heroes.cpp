@@ -521,6 +521,23 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
     CHECK(rehan({"Anger"}, {"+12 Melee Skill Level"}, true).burstDps == Approx(plain * std::pow(1.1, 12)));
     CHECK(rehan({"Anger", "Levels"}, {}, true).burstDps == Approx(plain * 4.7));
     CHECK(rehan({"Anger", "Uncontrolled Anger"}, {"+75% Skill Area"}, true).burstDps == Approx(plain * 1.37));
+    // Hero's Resourcefulness (Memory Revival): Burst Blast, a Spell of 1166-1944 Physical, in Burst's place.
+    data.skills["Burst Blast"] = gameData().skills.at("Burst Blast");
+    {
+        const char* blast = "[Hero's Resourcefulness] Burst becomes Burst Blast and can activate Spell Burst";
+        const SkillDpsResult r = rehan({"Anger"}, {blast}, true);
+        REQUIRE(r.burst);
+        CHECK(r.burstsPerSecond == Approx(1.8));   // Attacks still trigger it
+        CHECK(r.burst->averageHit > 1000.0);
+        CHECK(rehan({"Anger"}, {blast, "+50% additional Spell Damage"}, true).burstDps == Approx(r.burstDps * 1.5));
+        CHECK(rehan({"Anger"}, {blast, "+50% additional Attack Damage"}, true).burstDps == Approx(r.burstDps));
+        CHECK(rehan({"Anger"}, {blast, "+2 Spell Skill Level"}, true).burstDps == Approx(r.burstDps * 1.21));
+        CHECK(rehan({"Anger", "Levels"}, {blast}, true).burstDps == Approx(r.burstDps * 4.7));
+        // It activates Spell Burst: 2 charges are 2 more casts a burst, about one a recharge (2 s).
+        const SkillDpsResult bursting = rehan({"Anger"}, {blast, "+2 Max Spell Burst"}, true);
+        CHECK(bursting.burst->spellBurstsPerSecond > 0.0);
+        CHECK(bursting.burstDps > r.burstDps * 1.2);
+    }
     // The trigger (owner, 2026-11-09): the Attack you use with the most hits a second, the main skill or one ticked for Full
     // DPS. A Spell main skill triggers nothing, so a ticked Test Strike (1.8 hits a second) does.
     data.skills["Test Bolt"] = {{"name", "Test Bolt"}, {"tags", {"Spell", "Fire"}}, {"stats", {{"Cast Speed", "1"}}},
@@ -542,6 +559,20 @@ TEST_CASE("Anger: Rage, Berserk and Burst (owner, 2026-11-09)") {
         build["skills"]["active"] = {{{"name", "Test Bolt"}}, {{"name", "Test Strike"}, {"full_dps", true}}};
         build["traits"] = {{"tree", "Anger"}, {"nodes", {{{"name", "Anger"}, {"level", 1}}}}};
         CHECK(calculateMainSkillDps(loadBuild(data, build)).rageBuildUp == Approx(100.0 / 18.0));
+        // Hero's Resourcefulness: the Spell's own casts (1 a second) fill Rage and trigger Burst Blast.
+        build["skills"]["active"] = {{{"name", "Test Bolt"}}};
+        CHECK(calculateMainSkillDps(loadBuild(data, build)).rageBuildUp == Approx(0.0));
+        build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {
+            "[Hero's Resourcefulness] Burst becomes Burst Blast and can activate Spell Burst",
+            "All conditions of this trait that trigger on attack are changed to trigger on hit",
+            "The Base Trait effect that generates Rage from using Melee Skills is changed to generating Rage upon skill use. The effect that triggers Burst on attack hit is changed to triggering Burst Blaston hit"}}});
+        const BuildState spell = loadBuild(data, build);
+        for (const LineReport& l : spell.lines)
+            if (l.source.find("Ring 1") != std::string::npos) CHECK(l.ok);
+        const SkillDpsResult r = calculateMainSkillDps(spell);
+        CHECK(r.rageBuildUp == Approx(100.0 / 10.0));
+        CHECK(r.burstsPerSecond == Approx(1.0));
+        CHECK(r.burstDps > 0.0);
     }
 }
 

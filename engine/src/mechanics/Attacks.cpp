@@ -858,6 +858,7 @@ void CalcContext::attackRate() {
             r.breakdown.add("Speed", std::format("Spare Bombs: {:.3f} per bomb ({:.1f}% crit), at x{:.2f} damage: {:.3f} uses' worth a second",
                                                  spare, bombCritChance * 100.0, spareDamage, attacksPerSecond));
     }
+    leapInPlace();
     // Triggered casts of the main skill (owner, 2026-12-04: they reach attacks too): each a full attack beside your own.
     // ASSUMED: Multistrike repeats them as it does yours.
     // Not cast by hand (its slot's box): the triggered attacks alone.

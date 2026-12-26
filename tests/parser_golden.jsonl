@@ -2985,7 +2985,7 @@
 {"in":"Gains 1 Combo Point(s) on Critical Strike from Combo Finishers. Each skill cast can only trigger this effect once. During Spell Burst, this effect only takes effect on the first skill cast when Spell Burst is activated","mods":[{"stat":"ComboPointOnFinisherCrit","type":"Base","value":1.0}],"ok":true}
 {"in":"Gains 1 Throne at max channeled stacks, up to 10 stacks","mods":[{"requiredTags":256,"stat":"Damage","type":"Additional","value":10.0}],"ok":true}
 {"in":"Gains 1 stack of Aquarius for each Corrosion affix on equipped Legendary Gear. Gains Aquarius Flash when having at least 8 stack(s) of Aquarius","mods":[{"group":"aquarius","stat":"Constellation","type":"Base","value":8.0}],"ok":true}
-{"error":"no matching pattern for 'gains 1 stack of euphoria'","in":"Gains 1 stack of Euphoria for each enemy hit by a Remnant explosion.","ok":false}
+{"in":"Gains 1 stack of Euphoria for each enemy hit by a Remnant explosion.","inert":true,"ok":true}
 {"in":"Gains 1 stack of Feline Stimulant when triggering a Main Skill","mods":[{"stat":"FelineStimulantSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing every 0.5 s. Loses Focus Blessing instead if you have not dealt any Critical Strikes recently","mods":[{"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
 {"in":"Gains 1 stack of Focus Blessing every 1 s when Night Feather Entanglement reaches max stacks","mods":[{"conditions":[{"atLeast":0.0,"flag":"night feather at max","negate":false,"var":""}],"stat":"FocusBlessingSource","type":"Flag","value":1.0}],"ok":true}
@@ -3391,8 +3391,8 @@
 {"in":"Regenerates 8% Life per second","mods":[{"stat":"LifeRegenPct","type":"Base","value":8.0}],"ok":true}
 {"in":"Reload Special Ammo slots in order","mods":[{"stat":"SpecialAmmoInOrder","type":"Flag","value":1.0}],"ok":true}
 {"in":"Reload immediately when Burning Red ends","inert":true,"ok":true}
-{"error":"no matching pattern for 'remnant explosions deal 542-904 spell physical damage on hit'","in":"Remnant explosions deal 542-904 Spell Physical Damage on hit.","ok":false}
-{"error":"no matching pattern for 'remnant lasts 0.65s'","in":"Remnant lasts 0.65s.","ok":false}
+{"in":"Remnant explosions deal 542-904 Spell Physical Damage on hit.","inert":true,"ok":true}
+{"in":"Remnant lasts 0.65s.","inert":true,"ok":true}
 {"in":"Remnant:","inert":true,"ok":true}
 {"in":"Removes Mark from enemies after this skill ends","inert":true,"ok":true}
 {"in":"Removes the effect when no longer standing still","inert":true,"ok":true}
@@ -3917,7 +3917,7 @@
 {"in":"You are cursed with a Lv. 15 Scorch","inert":true,"ok":true}
 {"in":"You can apply 1 additional Tangle(s) to enemies","mods":[{"stat":"TangleAttach","type":"Base","value":1.0}],"ok":true}
 {"in":"You can cast 1 additional Curses","mods":[{"stat":"MaxCurses","type":"Base","value":1.0}],"ok":true}
-{"error":"no matching pattern for 'you can have up to 2 remnant'","in":"You can have up to 2 Remnant(s).","ok":false}
+{"in":"You can have up to 2 Remnant(s).","inert":true,"ok":true}
 {"in":"You can only cast 1 Curses","mods":[{"stat":"CurseCap","type":"Base","value":1.0}],"ok":true}
 {"in":"You can only deal Cold Damage","mods":[{"group":"cold","stat":"OnlyDealDamage","type":"Flag","value":1.0}],"ok":true}
 {"in":"You can pass through enemies while channeling this skill","inert":true,"ok":true}
@@ -4005,7 +4005,7 @@
 {"error":"no matching pattern for 'projectile quantity bonuses increase the number of enemies targeted by chain of lightning'","in":"projectile quantity bonuses increase the number of enemies targeted by chain of lightning.","ok":false}
 {"error":"no matching pattern for 'projectile quantity does not increase'","in":"projectile quantity does not increase.","ok":false}
 {"in":"projectiles from this skill always penetrate","inert":true,"ok":true}
-{"error":"no matching pattern for 'removes 1 stack of wilt'","in":"removes 1 stack of wilt and +75% additional damage for this skill when hitting a wilted enemy","ok":false,"selfScoped":true}
+{"in":"removes 1 stack of wilt and +75% additional damage for this skill when hitting a wilted enemy","mods":[{"conditions":[{"atLeast":0.0,"flag":"wilted","negate":false,"var":""}],"stat":"Damage","type":"Additional","value":75.0}],"ok":true,"selfScoped":true}
 {"in":"rising molten:","inert":true,"ok":true}
 {"error":"no matching pattern for 'rock blast: every use of the skill launches 3 strike'","in":"rock blast: every use of the skill launches 3 strike(s)","ok":false}
 {"in":"shattered stone:","inert":true,"ok":true}

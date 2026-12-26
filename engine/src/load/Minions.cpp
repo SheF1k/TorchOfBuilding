@@ -171,7 +171,9 @@ void loadTroops(BuildState& b, const GameData& data, const nlohmann::json& card)
                             if (mod.stat == "ConvertDamage" || mod.stat == "AilmentChance" || mod.stat == "AilmentBaseMin" ||
                                 mod.stat == "AilmentBaseMax" || mod.stat == "CannotInflictWilt" ||
                                 // Destructive Light Cannon: "For every 1 Beam(s), this skill +21.5% additional damage".
-                                (mod.stat == "Damage" && mod.per && mod.per->var == "additional beams"))
+                                (mod.stat == "Damage" && mod.per && mod.per->var == "additional beams") ||
+                                // Flickering Shadow: "+75% additional damage ... when hitting a Wilted enemy".
+                                (mod.stat == "Damage" && normalized.find("when hitting a wilted enemy") != std::string::npos))
                                 m.own.push_back(mod);
                 }
                 if (rxSearch(normalized, kPersistent)) m.persistent = true;
