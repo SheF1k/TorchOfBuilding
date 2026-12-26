@@ -323,7 +323,7 @@ const std::set<std::string, std::less<>> kInternalVars = {
     "energy", "energy spent", "remaining energy", "own projectile quantity",
     "heat up stacks", "special ammo consumed", "rage", "night feather", "purgatory seconds", "ill omen stacks", "holy domain up",
     "frostfire rampage up", "frostfire radiance", "affliction on the enemy", "incisive uptime", "mechanical part recently uptime",
-    "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map",
+    "dark gate recently uptime", "ultimates used recently", "own ultimates in the last 6 s", "synthetic troops in map", "movement speed of base",
 };
 
 const std::map<std::string, const Row*, std::less<>>& table() {
