@@ -1,6 +1,6 @@
 # The app in other languages
 
-So far (2026-12-26): the menus and the windows they open, the names of all tabs, the Settings window, the Main panel, the Build Loadouts bar, the Hero, Talents, Slates, Gear and Skills tabs, the Crafter and the New item window in Simplified
+So far (2026-12-26): the menus and the windows they open, the names of all tabs, the Settings window, the Main panel, the Build Loadouts bar, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window in Simplified
 Chinese (`zh_CN`) and Russian (`ru`), chosen under Settings > General and applied when the app starts. Everything else is in English, but for a few shared pieces
 other tabs use too (the inventory picker, the skill picker, Undo and Redo, the DPS strip, "Tier:", a roll's range, the search boxes' hint).
 

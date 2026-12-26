@@ -3312,6 +3312,465 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>PactEditor</name>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">魔法</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">稀有</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">传奇</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="unfinished">攻击</translation>
+    </message>
+    <message>
+        <source>Spell</source>
+        <translation type="unfinished">法术</translation>
+    </message>
+    <message>
+        <source>Summon</source>
+        <translation type="unfinished">召唤</translation>
+    </message>
+    <message>
+        <source>Survival</source>
+        <translation type="unfinished">生存</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation type="unfinished">持续</translation>
+    </message>
+    <message>
+        <source>Drop</source>
+        <translation type="unfinished">掉落</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">火焰</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">冰冷</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">闪电</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">腐蚀</translation>
+    </message>
+    <message>
+        <source>Elixir</source>
+        <translation type="unfinished">灵药</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">其他</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">全部</translation>
+    </message>
+    <message>
+        <source>Kismet</source>
+        <translation type="unfinished">天命</translation>
+    </message>
+    <message>
+        <source>Dual</source>
+        <translation type="unfinished">双生</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished">中型</translation>
+    </message>
+    <message>
+        <source>1 Micro</source>
+        <translation type="unfinished">1 小型</translation>
+    </message>
+    <message>
+        <source>2 Micro</source>
+        <translation type="unfinished">2 小型</translation>
+    </message>
+    <message>
+        <source>3 Micro</source>
+        <translation type="unfinished">3 小型</translation>
+    </message>
+    <message>
+        <source>4 Micro</source>
+        <translation type="unfinished">4 小型</translation>
+    </message>
+    <message>
+        <source>5 Micro</source>
+        <translation type="unfinished">5 小型</translation>
+    </message>
+    <message>
+        <source>1 Medium</source>
+        <translation type="unfinished">1 中型</translation>
+    </message>
+    <message>
+        <source>2 Medium</source>
+        <translation type="unfinished">2 中型</translation>
+    </message>
+    <message>
+        <source>3 Medium</source>
+        <translation type="unfinished">3 中型</translation>
+    </message>
+    <message>
+        <source>1 Medium + 1 Micro</source>
+        <translation type="unfinished">1 中型 + 1 小型</translation>
+    </message>
+    <message>
+        <source>1 Medium + 2 Micro</source>
+        <translation type="unfinished">1 中型 + 2 小型</translation>
+    </message>
+    <message>
+        <source>Major node</source>
+        <translation type="unfinished">主节点</translation>
+    </message>
+    <message>
+        <source>Medium nodes</source>
+        <translation type="unfinished">中型节点</translation>
+    </message>
+    <message>
+        <source>Micro nodes</source>
+        <translation type="unfinished">小型节点</translation>
+    </message>
+    <message>
+        <source>Undetermined slot</source>
+        <translation type="unfinished">未定宿命槽位</translation>
+    </message>
+    <message>
+        <source>%1 Micro Destinies installed (%2 allowed)</source>
+        <translation type="unfinished">已安装 %1 个小型宿命（上限 %2）</translation>
+    </message>
+    <message>
+        <source>%1 Medium Destinies installed (%2 allowed)</source>
+        <translation type="unfinished">已安装 %1 个中型宿命（上限 %2）</translation>
+    </message>
+    <message>
+        <source>%1 is equipped %2 times</source>
+        <translation type="unfinished">%1 装备了 %2 次</translation>
+    </message>
+    <message>
+        <source>%1 needs a second copy on the pact page to work</source>
+        <translation type="unfinished">%1 需要契灵页上有第二个才能生效</translation>
+    </message>
+    <message>
+        <source>Needs a second copy on the pact page</source>
+        <translation type="unfinished">需要契灵页上有第二个</translation>
+    </message>
+    <message>
+        <source>Deactivated: gives nothing</source>
+        <translation type="unfinished">未激活：不提供任何效果</translation>
+    </message>
+    <message>
+        <source>Custom affixes</source>
+        <translation type="unfinished">自定义词缀</translation>
+    </message>
+    <message>
+        <source> (custom)</source>
+        <translation type="unfinished">（自定义）</translation>
+    </message>
+    <message>
+        <source>Choose a Pactspirit</source>
+        <translation type="unfinished">选择契灵</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Level %3</source>
+        <translation type="unfinished">%1 %2  |  等级 %3</translation>
+    </message>
+    <message>
+        <source>Pactspirit %1</source>
+        <translation type="unfinished">契灵 %1</translation>
+    </message>
+    <message>
+        <source>Click to pick a Pactspirit and its level</source>
+        <translation type="unfinished">点击选择契灵及其等级</translation>
+    </message>
+    <message>
+        <source>Major node  |  Level %1</source>
+        <translation type="unfinished">主节点  |  等级 %1</translation>
+    </message>
+    <message>
+        <source>Right-click: </source>
+        <translation type="unfinished">右键：</translation>
+    </message>
+    <message>
+        <source>deactivate it</source>
+        <translation type="unfinished">停用</translation>
+    </message>
+    <message>
+        <source>activate the whole chain</source>
+        <translation type="unfinished">激活整条链</translation>
+    </message>
+    <message>
+        <source>Medium %1</source>
+        <translation type="unfinished">中型 %1</translation>
+    </message>
+    <message>
+        <source>Micro %1</source>
+        <translation type="unfinished">小型 %1</translation>
+    </message>
+    <message>
+        <source>deactivate it and the nodes after it</source>
+        <translation type="unfinished">停用此节点及其后的节点</translation>
+    </message>
+    <message>
+        <source>activate the chain up to it</source>
+        <translation type="unfinished">激活到此节点为止的链</translation>
+    </message>
+    <message>
+        <source>Adds %1 Medium Destiny Slot(s)</source>
+        <translation type="unfinished">增加 %1 个中型宿命槽位</translation>
+    </message>
+    <message>
+        <source>Adds %1 Micro Destiny Slot(s)</source>
+        <translation type="unfinished">增加 %1 个小型宿命槽位</translation>
+    </message>
+    <message>
+        <source>Empty: its own effect</source>
+        <translation type="unfinished">空：自身效果</translation>
+    </message>
+    <message>
+        <source>activate it</source>
+        <translation type="unfinished">激活</translation>
+    </message>
+    <message>
+        <source>Extra %1 Fate slot</source>
+        <translation type="unfinished">额外的%1宿命槽位</translation>
+    </message>
+    <message>
+        <source>Micro</source>
+        <translation type="unfinished">小型</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">空</translation>
+    </message>
+    <message>
+        <source>Click it, then pick a Fate</source>
+        <translation type="unfinished">点击后选择一个宿命</translation>
+    </message>
+    <message>
+        <source>Micro Destiny</source>
+        <translation type="unfinished">小型宿命</translation>
+    </message>
+    <message>
+        <source>Medium Destiny</source>
+        <translation type="unfinished">中型宿命</translation>
+    </message>
+    <message>
+        <source>Installation Limit</source>
+        <translation type="unfinished">安装上限</translation>
+    </message>
+    <message>
+        <source>Original node</source>
+        <translation type="unfinished">原节点</translation>
+    </message>
+    <message>
+        <source>Micro Fate</source>
+        <translation type="unfinished">小型宿命</translation>
+    </message>
+    <message>
+        <source>Medium Fate</source>
+        <translation type="unfinished">中型宿命</translation>
+    </message>
+    <message>
+        <source>Dual Kismet</source>
+        <translation type="unfinished">双生天命</translation>
+    </message>
+    <message>
+        <source>Undetermined Fate</source>
+        <translation type="unfinished">未定宿命</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">等级</translation>
+    </message>
+    <message>
+        <source>Pactspirit inventory</source>
+        <translation type="unfinished">契灵库存</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">移除</translation>
+    </message>
+    <message>
+        <source>Search Pactspirits by name or affix</source>
+        <translation type="unfinished">按名称或词缀搜索契灵</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Major node at level 6</source>
+        <translation type="unfinished">%1 %2  |  6 级时的主节点</translation>
+    </message>
+    <message>
+        <source>Click to put it on this portrait</source>
+        <translation type="unfinished">点击放到此头像上</translation>
+    </message>
+    <message>
+        <source>Affixes, one per row, as shown in game</source>
+        <translation type="unfinished">词缀，每行一条，与游戏中显示的一致</translation>
+    </message>
+    <message>
+        <source>(None: %1)</source>
+        <translation type="unfinished">（无：%1）</translation>
+    </message>
+    <message>
+        <source>Undetermined Fate: %1</source>
+        <translation type="unfinished">未定宿命：%1</translation>
+    </message>
+    <message>
+        <source>An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
+        <translation type="unfinished">未定宿命会开启额外的宿命槽位，显示在它旁边。它们不计入 9 个小型和 4 个中型宿命的上限。</translation>
+    </message>
+    <message>
+        <source>Fate inventory</source>
+        <translation type="unfinished">宿命库存</translation>
+    </message>
+    <message>
+        <source>Search Fates by name or affix</source>
+        <translation type="unfinished">按名称或词缀搜索宿命</translation>
+    </message>
+    <message>
+        <source>Click to put it in this slot</source>
+        <translation type="unfinished">点击放入此槽位</translation>
+    </message>
+    <message>
+        <source>No Pactspirit</source>
+        <translation type="unfinished">没有契灵</translation>
+    </message>
+    <message>
+        <source>Custom affixes from an older build file, typed below</source>
+        <translation type="unfinished">来自旧构筑文件的自定义词缀，在下方输入</translation>
+    </message>
+    <message>
+        <source>Pick one from the inventory below</source>
+        <translation type="unfinished">从下方库存中选择</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Major node&lt;/b&gt;&lt;br&gt;</source>
+        <translation type="unfinished">&lt;b&gt;主节点&lt;/b&gt;&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;b&gt;此槽位的宿命：&lt;/b&gt;&lt;span style="color: %1"&gt;%2&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> - major node</source>
+        <translation type="unfinished"> - 主节点</translation>
+    </message>
+    <message>
+        <source> - Medium node %1</source>
+        <translation type="unfinished"> - 中型节点 %1</translation>
+    </message>
+    <message>
+        <source> - Micro node %1</source>
+        <translation type="unfinished"> - 小型节点 %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Original node:&lt;/b&gt; </source>
+        <translation type="unfinished">&lt;b&gt;原节点：&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;i&gt;Pick a %1 below to replace it.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;br&gt;&lt;i&gt;从下方选择%1来替换它。&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Medium Fate, Kismet or Dual Kismet</source>
+        <translation type="unfinished">中型宿命、天命或双生天命</translation>
+    </message>
+    <message>
+        <source>Restore original node</source>
+        <translation type="unfinished">恢复原节点</translation>
+    </message>
+    <message>
+        <source> - Undetermined slot</source>
+        <translation type="unfinished"> - 未定宿命槽位</translation>
+    </message>
+    <message>
+        <source> - extra %1 Fate slot</source>
+        <translation type="unfinished"> - 额外的%1宿命槽位</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Empty. Pick a %1 below to put it here.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;空。从下方选择%1放入此处。&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Empty the slot</source>
+        <translation type="unfinished">清空槽位</translation>
+    </message>
+    <message>
+        <source> (deactivated)</source>
+        <translation type="unfinished">（已停用）</translation>
+    </message>
+    <message>
+        <source>Affixes from this Pactspirit</source>
+        <translation type="unfinished">来自此契灵的词缀</translation>
+    </message>
+    <message>
+        <source>Removing this Pactspirit: %1 DPS</source>
+        <translation type="unfinished">移除此契灵：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing these affixes: %1 DPS</source>
+        <translation type="unfinished">移除这些词缀：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Deactivating this node alone: %1 DPS</source>
+        <translation type="unfinished">仅停用此节点：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Activating this node alone: %1 DPS</source>
+        <translation type="unfinished">仅激活此节点：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Restoring the original node: %1 DPS</source>
+        <translation type="unfinished">恢复原节点：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing the Undetermined Fate: %1 DPS</source>
+        <translation type="unfinished">移除未定宿命：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Emptying the slot: %1 DPS</source>
+        <translation type="unfinished">清空槽位：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Putting it on this portrait: %1 DPS</source>
+        <translation type="unfinished">放到此头像上：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Putting it in this slot: %1 DPS</source>
+        <translation type="unfinished">放入此槽位：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Setting it to level %1: </source>
+        <translation type="unfinished">设为等级 %1：</translation>
+    </message>
+    <message>
+        <source>Choosing it: %1 DPS</source>
+        <translation type="unfinished">选择它：%1 DPS</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">等级 %1</translation>
+    </message>
+    <message>
+        <source>Its level now</source>
+        <translation type="unfinished">当前等级</translation>
+    </message>
+    <message>
+        <source>Click to set it</source>
+        <translation type="unfinished">点击设置</translation>
+    </message>
+</context>
+<context>
     <name>PrismDialog</name>
     <message>
         <source>Craft an Ethereal Prism</source>
@@ -3886,8 +4345,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">建议更好的翻译...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“石板”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">初步尝试：目前只翻译了菜单、设置、概览面板、“英雄”、“天赋”、“石板”、“契灵”、“装备”和“技能”标签页、打造器和新建装备窗口，其余部分仍为英文。译文为草稿，欢迎玩家纠正。构筑在各语言中完全相同。程序启动时生效。</translation>
     </message>
 </context>
 <context>
@@ -4966,7 +5425,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Nether King&apos;s Authority: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
-        <translation type="unfinished">冥王的权柄：%1  ·  &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+        <translation type="unfinished">冥王的权柄：%1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Not activated</source>

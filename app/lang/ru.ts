@@ -3312,6 +3312,465 @@ Recover them?</source>
     </message>
 </context>
 <context>
+    <name>PactEditor</name>
+    <message>
+        <source>Magic</source>
+        <translation type="unfinished">Магический</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation type="unfinished">Редкий</translation>
+    </message>
+    <message>
+        <source>Legendary</source>
+        <translation type="unfinished">Легендарный</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation type="unfinished">Атака</translation>
+    </message>
+    <message>
+        <source>Spell</source>
+        <translation type="unfinished">Заклинание</translation>
+    </message>
+    <message>
+        <source>Summon</source>
+        <translation type="unfinished">Призыв</translation>
+    </message>
+    <message>
+        <source>Survival</source>
+        <translation type="unfinished">Выживание</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation type="unfinished">Продолжение</translation>
+    </message>
+    <message>
+        <source>Drop</source>
+        <translation type="unfinished">Трофеи</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation type="unfinished">Огонь</translation>
+    </message>
+    <message>
+        <source>Cold</source>
+        <translation type="unfinished">Холод</translation>
+    </message>
+    <message>
+        <source>Lightning</source>
+        <translation type="unfinished">Молния</translation>
+    </message>
+    <message>
+        <source>Erosion</source>
+        <translation type="unfinished">Эрозия</translation>
+    </message>
+    <message>
+        <source>Elixir</source>
+        <translation type="unfinished">Зелье</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation type="unfinished">Другие</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">Все</translation>
+    </message>
+    <message>
+        <source>Kismet</source>
+        <translation type="unfinished">Судьба</translation>
+    </message>
+    <message>
+        <source>Dual</source>
+        <translation type="unfinished">Близнецы</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished">Средняя</translation>
+    </message>
+    <message>
+        <source>1 Micro</source>
+        <translation type="unfinished">1 малая</translation>
+    </message>
+    <message>
+        <source>2 Micro</source>
+        <translation type="unfinished">2 малые</translation>
+    </message>
+    <message>
+        <source>3 Micro</source>
+        <translation type="unfinished">3 малые</translation>
+    </message>
+    <message>
+        <source>4 Micro</source>
+        <translation type="unfinished">4 малые</translation>
+    </message>
+    <message>
+        <source>5 Micro</source>
+        <translation type="unfinished">5 малых</translation>
+    </message>
+    <message>
+        <source>1 Medium</source>
+        <translation type="unfinished">1 средняя</translation>
+    </message>
+    <message>
+        <source>2 Medium</source>
+        <translation type="unfinished">2 средние</translation>
+    </message>
+    <message>
+        <source>3 Medium</source>
+        <translation type="unfinished">3 средние</translation>
+    </message>
+    <message>
+        <source>1 Medium + 1 Micro</source>
+        <translation type="unfinished">1 средняя + 1 малая</translation>
+    </message>
+    <message>
+        <source>1 Medium + 2 Micro</source>
+        <translation type="unfinished">1 средняя + 2 малые</translation>
+    </message>
+    <message>
+        <source>Major node</source>
+        <translation type="unfinished">Главный узел</translation>
+    </message>
+    <message>
+        <source>Medium nodes</source>
+        <translation type="unfinished">Средние узлы</translation>
+    </message>
+    <message>
+        <source>Micro nodes</source>
+        <translation type="unfinished">Малые узлы</translation>
+    </message>
+    <message>
+        <source>Undetermined slot</source>
+        <translation type="unfinished">Слот не фиксированной кармы</translation>
+    </message>
+    <message>
+        <source>%1 Micro Destinies installed (%2 allowed)</source>
+        <translation type="unfinished">Установлено малых карм: %1 (допускается %2)</translation>
+    </message>
+    <message>
+        <source>%1 Medium Destinies installed (%2 allowed)</source>
+        <translation type="unfinished">Установлено средних карм: %1 (допускается %2)</translation>
+    </message>
+    <message>
+        <source>%1 is equipped %2 times</source>
+        <translation type="unfinished">%1: надето %2 раза</translation>
+    </message>
+    <message>
+        <source>%1 needs a second copy on the pact page to work</source>
+        <translation type="unfinished">%1: для действия нужна вторая такая же на странице контракта</translation>
+    </message>
+    <message>
+        <source>Needs a second copy on the pact page</source>
+        <translation type="unfinished">Нужна вторая такая же на странице контракта</translation>
+    </message>
+    <message>
+        <source>Deactivated: gives nothing</source>
+        <translation type="unfinished">Отключён: ничего не даёт</translation>
+    </message>
+    <message>
+        <source>Custom affixes</source>
+        <translation type="unfinished">Свои аффиксы</translation>
+    </message>
+    <message>
+        <source> (custom)</source>
+        <translation type="unfinished"> (свой)</translation>
+    </message>
+    <message>
+        <source>Choose a Pactspirit</source>
+        <translation type="unfinished">Выберите духа контракта</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Level %3</source>
+        <translation type="unfinished">%1 · %2  |  Уровень %3</translation>
+    </message>
+    <message>
+        <source>Pactspirit %1</source>
+        <translation type="unfinished">Дух контракта %1</translation>
+    </message>
+    <message>
+        <source>Click to pick a Pactspirit and its level</source>
+        <translation type="unfinished">Щёлкните, чтобы выбрать духа контракта и его уровень</translation>
+    </message>
+    <message>
+        <source>Major node  |  Level %1</source>
+        <translation type="unfinished">Главный узел  |  Уровень %1</translation>
+    </message>
+    <message>
+        <source>Right-click: </source>
+        <translation type="unfinished">Правый щелчок: </translation>
+    </message>
+    <message>
+        <source>deactivate it</source>
+        <translation type="unfinished">отключить</translation>
+    </message>
+    <message>
+        <source>activate the whole chain</source>
+        <translation type="unfinished">включить всю цепочку</translation>
+    </message>
+    <message>
+        <source>Medium %1</source>
+        <translation type="unfinished">Средний %1</translation>
+    </message>
+    <message>
+        <source>Micro %1</source>
+        <translation type="unfinished">Малый %1</translation>
+    </message>
+    <message>
+        <source>deactivate it and the nodes after it</source>
+        <translation type="unfinished">отключить его и узлы после него</translation>
+    </message>
+    <message>
+        <source>activate the chain up to it</source>
+        <translation type="unfinished">включить цепочку до него</translation>
+    </message>
+    <message>
+        <source>Adds %1 Medium Destiny Slot(s)</source>
+        <translation type="unfinished">Добавляет слотов средней кармы: %1</translation>
+    </message>
+    <message>
+        <source>Adds %1 Micro Destiny Slot(s)</source>
+        <translation type="unfinished">Добавляет слотов малой кармы: %1</translation>
+    </message>
+    <message>
+        <source>Empty: its own effect</source>
+        <translation type="unfinished">Пусто: собственный эффект</translation>
+    </message>
+    <message>
+        <source>activate it</source>
+        <translation type="unfinished">включить</translation>
+    </message>
+    <message>
+        <source>Extra %1 Fate slot</source>
+        <translation type="unfinished">Дополнительный слот (%1)</translation>
+    </message>
+    <message>
+        <source>Micro</source>
+        <translation type="unfinished">Малая</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation type="unfinished">Пусто</translation>
+    </message>
+    <message>
+        <source>Click it, then pick a Fate</source>
+        <translation type="unfinished">Щёлкните и выберите карму</translation>
+    </message>
+    <message>
+        <source>Micro Destiny</source>
+        <translation type="unfinished">Малая карма</translation>
+    </message>
+    <message>
+        <source>Medium Destiny</source>
+        <translation type="unfinished">Средняя карма</translation>
+    </message>
+    <message>
+        <source>Installation Limit</source>
+        <translation type="unfinished">Лимит установки</translation>
+    </message>
+    <message>
+        <source>Original node</source>
+        <translation type="unfinished">Исходный узел</translation>
+    </message>
+    <message>
+        <source>Micro Fate</source>
+        <translation type="unfinished">Малая карма</translation>
+    </message>
+    <message>
+        <source>Medium Fate</source>
+        <translation type="unfinished">Средняя карма</translation>
+    </message>
+    <message>
+        <source>Dual Kismet</source>
+        <translation type="unfinished">Судьба близнецов</translation>
+    </message>
+    <message>
+        <source>Undetermined Fate</source>
+        <translation type="unfinished">Не фиксированная карма</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation type="unfinished">Уровень</translation>
+    </message>
+    <message>
+        <source>Pactspirit inventory</source>
+        <translation type="unfinished">Инвентарь духов контракта</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Убрать</translation>
+    </message>
+    <message>
+        <source>Search Pactspirits by name or affix</source>
+        <translation type="unfinished">Поиск духов контракта по имени или аффиксу</translation>
+    </message>
+    <message>
+        <source>%1 %2  |  Major node at level 6</source>
+        <translation type="unfinished">%1 · %2  |  Главный узел на 6 уровне</translation>
+    </message>
+    <message>
+        <source>Click to put it on this portrait</source>
+        <translation type="unfinished">Щёлкните, чтобы поместить на этот портрет</translation>
+    </message>
+    <message>
+        <source>Affixes, one per row, as shown in game</source>
+        <translation type="unfinished">Аффиксы, по одному в строке, как в игре</translation>
+    </message>
+    <message>
+        <source>(None: %1)</source>
+        <translation type="unfinished">(Нет: %1)</translation>
+    </message>
+    <message>
+        <source>Undetermined Fate: %1</source>
+        <translation type="unfinished">Не фиксированная карма: %1</translation>
+    </message>
+    <message>
+        <source>An Undetermined Fate opens extra Fate slots, drawn next to it on the board. They do not count toward the 9 Micro and 4 Medium Fates.</source>
+        <translation type="unfinished">Не фиксированная карма открывает дополнительные слоты, показанные рядом с ней. Они не входят в лимит 9 малых и 4 средних карм.</translation>
+    </message>
+    <message>
+        <source>Fate inventory</source>
+        <translation type="unfinished">Инвентарь карм</translation>
+    </message>
+    <message>
+        <source>Search Fates by name or affix</source>
+        <translation type="unfinished">Поиск карм по названию или аффиксу</translation>
+    </message>
+    <message>
+        <source>Click to put it in this slot</source>
+        <translation type="unfinished">Щёлкните, чтобы поместить в этот слот</translation>
+    </message>
+    <message>
+        <source>No Pactspirit</source>
+        <translation type="unfinished">Нет духа контракта</translation>
+    </message>
+    <message>
+        <source>Custom affixes from an older build file, typed below</source>
+        <translation type="unfinished">Свои аффиксы из старого файла сборки, введены ниже</translation>
+    </message>
+    <message>
+        <source>Pick one from the inventory below</source>
+        <translation type="unfinished">Выберите из инвентаря ниже</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Major node&lt;/b&gt;&lt;br&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Главный узел&lt;/b&gt;&lt;br&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Fate in this slot:&lt;/b&gt; &lt;span style=&quot;color: %1&quot;&gt;%2&lt;/span&gt;</source>
+        <translation type="unfinished">&lt;b&gt;Карма в этом слоте:&lt;/b&gt; &lt;span style="color: %1"&gt;%2&lt;/span&gt;</translation>
+    </message>
+    <message>
+        <source> - major node</source>
+        <translation type="unfinished"> – главный узел</translation>
+    </message>
+    <message>
+        <source> - Medium node %1</source>
+        <translation type="unfinished"> – средний узел %1</translation>
+    </message>
+    <message>
+        <source> - Micro node %1</source>
+        <translation type="unfinished"> – малый узел %1</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Original node:&lt;/b&gt; </source>
+        <translation type="unfinished">&lt;b&gt;Исходный узел:&lt;/b&gt; </translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;&lt;i&gt;Pick a %1 below to replace it.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;br&gt;&lt;i&gt;Выберите ниже замену: %1.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Medium Fate, Kismet or Dual Kismet</source>
+        <translation type="unfinished">средняя карма, судьба или судьба близнецов</translation>
+    </message>
+    <message>
+        <source>Restore original node</source>
+        <translation type="unfinished">Вернуть исходный узел</translation>
+    </message>
+    <message>
+        <source> - Undetermined slot</source>
+        <translation type="unfinished"> – слот не фиксированной кармы</translation>
+    </message>
+    <message>
+        <source> - extra %1 Fate slot</source>
+        <translation type="unfinished"> – дополнительный слот (%1)</translation>
+    </message>
+    <message>
+        <source>&lt;i&gt;Empty. Pick a %1 below to put it here.&lt;/i&gt;</source>
+        <translation type="unfinished">&lt;i&gt;Пусто. Выберите ниже: %1.&lt;/i&gt;</translation>
+    </message>
+    <message>
+        <source>Empty the slot</source>
+        <translation type="unfinished">Освободить слот</translation>
+    </message>
+    <message>
+        <source> (deactivated)</source>
+        <translation type="unfinished"> (отключён)</translation>
+    </message>
+    <message>
+        <source>Affixes from this Pactspirit</source>
+        <translation type="unfinished">Аффиксы этого духа контракта</translation>
+    </message>
+    <message>
+        <source>Removing this Pactspirit: %1 DPS</source>
+        <translation type="unfinished">Убрать этого духа контракта: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing these affixes: %1 DPS</source>
+        <translation type="unfinished">Убрать эти аффиксы: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Deactivating this node alone: %1 DPS</source>
+        <translation type="unfinished">Отключить только этот узел: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Activating this node alone: %1 DPS</source>
+        <translation type="unfinished">Включить только этот узел: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Restoring the original node: %1 DPS</source>
+        <translation type="unfinished">Вернуть исходный узел: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Removing the Undetermined Fate: %1 DPS</source>
+        <translation type="unfinished">Убрать не фиксированную карму: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Emptying the slot: %1 DPS</source>
+        <translation type="unfinished">Освободить слот: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Putting it on this portrait: %1 DPS</source>
+        <translation type="unfinished">Поместить на этот портрет: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Putting it in this slot: %1 DPS</source>
+        <translation type="unfinished">Поместить в этот слот: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Setting it to level %1: </source>
+        <translation type="unfinished">Уровень %1: </translation>
+    </message>
+    <message>
+        <source>Choosing it: %1 DPS</source>
+        <translation type="unfinished">Выбрать: %1 DPS</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation type="unfinished">Уровень %1</translation>
+    </message>
+    <message>
+        <source>Its level now</source>
+        <translation type="unfinished">Текущий уровень</translation>
+    </message>
+    <message>
+        <source>Click to set it</source>
+        <translation type="unfinished">Щёлкните, чтобы установить</translation>
+    </message>
+</context>
+<context>
     <name>PrismDialog</name>
     <message>
         <source>Craft an Ethereal Prism</source>
@@ -3886,8 +4345,8 @@ This also shows the Summary&apos;s sections as at first and offers a skipped upd
         <translation type="unfinished">Предложить лучший перевод...</translation>
     </message>
     <message>
-        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
-        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
+        <source>A first try: only the menus, Settings, the Main panel, the Hero, Talents, Slates, Pactspirits, Gear and Skills tabs, the Crafter and the New item window are translated so far, the rest stays in English. The wording is a draft players can correct. Builds are the same in every language. Applied when the app starts.</source>
+        <translation type="unfinished">Первая попытка: пока переведены только меню, настройки, панель «Главное», вкладки «Герой», «Таланты», «Скрижали», «Духи контракта», «Снаряжение» и «Навыки», окно создания и окно нового предмета, остальное на английском. Перевод черновой, игроки могут его исправить. Сборки одинаковы на всех языках. Применяется при запуске программы.</translation>
     </message>
 </context>
 <context>
@@ -4878,11 +5337,11 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Micro</source>
-        <translation type="unfinished">Малый</translation>
+        <translation type="unfinished">Малая</translation>
     </message>
     <message>
         <source>Medium</source>
-        <translation type="unfinished">Средний</translation>
+        <translation type="unfinished">Средняя</translation>
     </message>
     <message>
         <source>Legendary</source>
@@ -4966,7 +5425,7 @@ Hold Alt over a Nether King&apos;s Source cell to see only its Source talent.</s
     </message>
     <message>
         <source>Nether King&apos;s Authority: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</source>
-        <translation type="unfinished">Власть Короля подземного мира: %1  ·  &lt;span style='color:%2'&gt;%3&lt;/span&gt;</translation>
+        <translation type="unfinished">Власть Короля подземного мира: %1  ·  &lt;span style=&apos;color:%2&apos;&gt;%3&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Not activated</source>

@@ -124,6 +124,9 @@ public:
     void hideSummaryCard();
     // Where a place is drawn on the board, in the board's coordinates (for checks).
     QPoint boardPoint(const Pick& pick) const;
+    QStringList boardTexts() const;   // what the board and its hover cards say, in the running language
+    const nlohmann::json& pactData() const { return pacts_; }
+    const nlohmann::json& fateData() const { return fates_; }
     ~PactEditor() override;
 
 signals:

@@ -1,10 +1,11 @@
 // The window check's language run (Lang.h), a start of its own with TOB_LANG=zh_CN or ru: Settings, the Gear tab, the New item
-// window, the Crafter, the Skills, Hero, Talents and Slates tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
+// window, the Crafter, the Skills, Hero, Talents, Slates and Pactspirits tabs, the menus and their windows and the Main panel have no English left but what is known to be (kEnglish and the game lines tlidb's pages do not have, listed in the report), and the build is
 // the same as in English.
 #include "window_check.h"
 
 #include "CraftBoard.h"
 #include "CraftDialog.h"
+#include "DpsStrip.h"
 #include "Editors.h"
 #include "FeedbackCheck.h"
 #include "GearView.h"
@@ -13,6 +14,7 @@
 #include "LoadoutBar.h"
 #include "MainWindow.h"
 #include "NewItemWizard.h"
+#include "PactEditor.h"
 #include "PrismDialog.h"
 #include "SettingsDialog.h"
 #include "SkillCard.h"
@@ -40,6 +42,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QThread>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -883,6 +886,12 @@ void checkSlates(MainWindow& w, const nlohmann::json& build, const Check& check,
     if (!slates) return;
     const auto save = [&](QWidget& widget, const QString& name) {
         QApplication::processEvents();
+        for (int i = 0; i < 250; ++i) {   // until the DPS strip has its figures
+            const auto strips = widget.findChildren<DpsStrip*>();
+            if (std::none_of(strips.begin(), strips.end(), [](const DpsStrip* s) { return s->shown().visible && s->shown().pending; })) break;
+            QThread::msleep(20);
+            QApplication::processEvents();
+        }
         QApplication::processEvents();   // labels a finished DPS run changed are laid out again
         if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
     };
@@ -1077,6 +1086,170 @@ void checkSlates(MainWindow& w, const nlohmann::json& build, const Check& check,
     page.hide();
 }
 
+// Every Pactspirit's name, nodes and major node at each level, and every Fate.
+void checkPactText(const nlohmann::json& pacts, const nlohmann::json& fates, const Check& check, QStringList& lines) {
+    std::set<QString> left;
+    int texts = 0;
+    const auto name = [&](const std::string& source) {
+        ++texts;
+        if (english(lang::name(QString::fromStdString(source)))) left.insert(QString::fromStdString(source));
+    };
+    const auto line = [&](const std::string& source) {
+        ++texts;
+        if (english(lang::text(QString::fromStdString(source)))) left.insert(QString::fromStdString(source));
+    };
+    for (const auto& [key, pact] : pacts.items()) {
+        if (pact["type"] == "Drop") continue;   // not offered; the game leaves a node's text out on some
+        name(key);
+        for (const auto& [level, texts_] : pact["levels"].items())
+            for (const auto& l : texts_) line(l);
+        for (const auto& node : pact["nodes"]) {
+            if (node["ring"] == "Destiny") continue;   // the empty Fate slots
+            name(node["name"]);
+            for (const auto& l : node["lines"]) line(l);
+        }
+    }
+    for (const auto& fate : fates) {
+        name(fate["name"]);
+        for (const auto& l : fate["lines"]) line(l);
+    }
+    for (const QString& l : left) lines << "     in English: " + l;
+    check(texts > 2000 && left.empty(), QString("Pactspirits and Fates: %1 of %2 texts are translated").arg(texts - static_cast<int>(left.size())).arg(texts));
+}
+
+// The Pactspirits tab: the build's own page, then on a copy every Pactspirit on a portrait, every Fate in a slot, every
+// Undetermined Fate, each place's panel and hover card, the inventories' searches and the warnings.
+void checkPacts(MainWindow& w, const nlohmann::json& build, const Check& check, QStringList& lines, const QString& shots) {
+    showTab(w, "pactspirits");
+    auto* pacts = w.findChild<PactEditor*>();
+    check(pacts != nullptr, "the Pactspirits tab is there");
+    if (!pacts) return;
+    const auto save = [&](QWidget& widget, const QString& name) {
+        QApplication::processEvents();
+        QApplication::processEvents();   // labels a finished DPS run changed are laid out again
+        if (!shots.isEmpty()) widget.grab().save(QDir(shots).filePath(name + ".png"));
+    };
+    checkPage(*pacts, "the Pactspirits tab", check, true);
+    save(w, "pacts");
+    const auto* undo = w.findChild<QAction*>("undo");
+    check(undo && !undo->isEnabled() && !w.windowTitle().contains('*'), "showing the Pactspirits tab changes nothing in the build");
+    const nlohmann::json& data = pacts->pactData();
+    const nlohmann::json& fates = pacts->fateData();
+    checkPactText(data, fates, check, lines);
+
+    QElapsedTimer time;
+    time.start();
+    std::set<QString> wrong;
+    const auto look = [&](const QStringList& texts, const QString& what) {
+        for (const QString& t : texts)
+            if (english(t)) wrong.insert(what + ": " + t);
+    };
+    const auto report = [&](bool good, const QString& what) {
+        check(good && wrong.empty(), what + " " + QStringList(wrong.begin(), wrong.end()).join(", "));
+        wrong.clear();
+    };
+    nlohmann::json copy = build;
+    copy["pactspirits"] = nlohmann::json::array();
+    PactEditor page(data, fates);
+    page.setDpsFunction([](const nlohmann::json& b) { return 1000.0 + static_cast<double>(b["pactspirits"].dump().size()); });
+    page.resize(1500, 950);
+    page.setBuild(&copy);
+    page.show();
+    QApplication::processEvents();
+    look(textsIn(page, true), "no Pactspirit");
+    look(page.boardTexts(), "empty board");
+    save(page, "pacts_empty");
+    using Part = PactEditor::Part;
+    const std::vector<std::pair<Part, int>> places = {{Part::Portrait, 0}, {Part::Major, 0}, {Part::Node, 0}, {Part::Node, 5}, {Part::Node, 6}, {Part::Node, 8},
+                                                      {Part::Undetermined, 0}, {Part::Extra, 0}, {Part::Extra, 1}, {Part::Extra, 2}};
+    const auto everyPlace = [&](const QString& what) {
+        for (const auto& [part, index] : places) {
+            page.select({0, part, index});
+            look(textsIn(page, true), what);
+            look({page.placeDpsText({0, part, index}), page.fateDpsText("Micro Fate: Armor"), page.fateDpsText({}), page.pactDpsText("Red Umbrella"),
+                  page.levelDpsText(2), page.variantDpsText("2 Medium"), page.variantDpsText({})}, what);
+        }
+        look(page.boardTexts(), what);
+    };
+    // Every battle Pactspirit, three to a page, by a click in the inventory; then every place on some.
+    auto* list = page.findChild<QListWidget*>("pactInventory");
+    int put = 0;
+    for (int i = 0; list && i < list->count(); ++i) {
+        page.select({i % 3, Part::Portrait, 0});
+        emit list->itemClicked(list->item(i));
+        look(page.boardTexts(), "board");
+        if (i % 12 == 0) everyPlace("place");
+        ++put;
+    }
+    save(page, "pacts_board");
+    report(put > 100, QString("%1 Pactspirits on the page, none in English").arg(put));
+    lines << QString("     the Pactspirits took %1 ms").arg(time.restart());
+
+    // An Undetermined Fate of each kind with its slots, and every Fate through a slot that takes it.
+    auto* variants = page.findChild<QComboBox*>("undetermined");
+    auto* fateList = page.findChild<QListWidget*>("fateInventory");
+    int kinds = 0, filled = 0;
+    for (int v = 1; variants && v < variants->count(); ++v, ++kinds) {
+        page.select({0, Part::Undetermined, 0});
+        variants->setCurrentIndex(v);
+        look(textsIn(page, true), "Undetermined Fate");
+        look(page.boardTexts(), "Undetermined Fate");
+        if (v + 1 == variants->count()) save(page, "pacts_undetermined");
+    }
+    for (const int node : {0, 6})
+        for (int i = 0; fateList; ++i) {
+            page.select({0, Part::Node, node});
+            if (i >= fateList->count()) break;
+            emit fateList->itemClicked(fateList->item(i));
+            look(textsIn(page, true), "Fate");
+            look(page.boardTexts(), "Fate");
+            ++filled;
+            if (i == 3) save(page, node == 0 ? "pacts_micro" : "pacts_medium");
+        }
+    page.select({0, Part::Extra, 0});
+    if (fateList && fateList->count() > 0) emit fateList->itemClicked(fateList->item(0));
+    everyPlace("filled");
+    report(kinds == 10 && filled > 150, QString("%1 Undetermined Fates and %2 Fates, none in English").arg(kinds).arg(filled));
+
+    // Nodes switched off, too many Fates, one Pactspirit twice and a lone Dual Kismet.
+    page.toggleActive({0, Part::Node, 4});
+    everyPlace("switched off");
+    save(page, "pacts_off");
+    for (int n = 0; n < 6; ++n)
+        for (int p = 0; p < 3; ++p) copy["pactspirits"][p]["fates"][std::to_string(n)] = {{"name", "Micro Fate: Armor"}};
+    for (int n = 6; n < 9; ++n)
+        for (int p = 0; p < 3; ++p) copy["pactspirits"][p]["fates"][std::to_string(n)] = {{"name", p + n == 6 ? "Dual Kismet: Banshee" : "Medium Fate: Armor"}};
+    copy["pactspirits"][1]["name"] = copy["pactspirits"][2]["name"];
+    copy["pactspirits"][0].erase("active");
+    page.setBuild(&copy);
+    const QStringList warnings = PactEditor::problems(copy, fates);
+    look(warnings, "warning");
+    look(page.boardTexts(), "warnings");
+    report(warnings.size() >= 4, QString("%1 warnings, none in English").arg(warnings.size()));
+
+    // Both inventories are searched in either language.
+    const auto shown = [](const QListWidget& l) {
+        int n = 0;
+        for (int i = 0; i < l.count(); ++i) n += !l.item(i)->isHidden();
+        return n;
+    };
+    const QString word = QString::fromUtf8(lang::running() == "ru" ? "крит" : "暴击");
+    for (const auto& [box, tiles, pick] : {std::tuple{"pactSearch", list, Part::Portrait}, std::tuple{"fateSearch", fateList, Part::Node}}) {
+        page.select({0, pick, 0});
+        auto* search = page.findChild<QLineEdit*>(box);
+        search->setText(word);
+        const int other = shown(*tiles);
+        search->setText("critical");
+        const int en = shown(*tiles);
+        search->clear();
+        check(other > 0 && en > 0 && en < tiles->count(), QString("%1 finds %2 by the translated word, %3 by the English one").arg(box).arg(other).arg(en));
+    }
+    page.waitForDps();
+    check(!translatedText(copy), "the build the Pactspirits tab edited is in English");
+    lines << QString("     the Fates took %1 ms").arg(time.elapsed());
+    page.hide();
+}
+
 } // namespace
 
 void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines) {
@@ -1163,6 +1336,7 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
         checkHero(w, build, check, lines, {});
         checkTalents(w, build, check, lines, {});
         checkSlates(w, build, check, lines, {});
+        checkPacts(w, build, check, lines, {});
         checkMain(w, check, {});
         return;
     }
@@ -1207,5 +1381,6 @@ void windowcheck::language(MainWindow& w, const Check& check, QStringList& lines
     checkHero(w, build, check, lines, dir);
     checkTalents(w, build, check, lines, dir);
     checkSlates(w, build, check, lines, dir);
+    checkPacts(w, build, check, lines, dir);
     checkMain(w, check, dir);
 }
