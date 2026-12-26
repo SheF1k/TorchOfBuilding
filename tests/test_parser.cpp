@@ -775,11 +775,15 @@ TEST_CASE("Penetration lines are never passed over as defence") {
     ParseResult frostbitten = parseModLine("Damage penetrates 35% Elemental Resistance of Frostbitten enemies");
     REQUIRE(frostbitten.ok);
     CHECK(frostbitten.mods.at(0).conditions.at(0).flag == "frostbitten");
-    // Wordings not modelled yet are reported, not dropped; a minion's own penetration has no effect on the player.
+    // A minion's own penetration counts for the minions alone.
     // Trinity's (owner, 2026-10-31): the lowest of the player's Fire, Cold and Lightning Resistance, worked out in SkillDps.
     CHECK(parseModLine("Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance").mods.at(0).stat ==
           "PenFromMinElementalResistance");
-    CHECK(parseModLine("Minion Damage penetrates 15% Elemental Resistance").inert);
+    const ParseResult minions = parseModLine("Minion Damage penetrates 15% Elemental Resistance");
+    REQUIRE(minions.ok);
+    REQUIRE_FALSE(minions.inert);
+    CHECK(minions.mods.at(0).stat == "Penetration");
+    CHECK((minions.mods.at(0).requiredTags & bit(SkillTag::Minion)) != 0);
 }
 
 TEST_CASE("Lewis's Youga lines: Double Damage, Focus Blessing over time, elite cast speed") {
@@ -827,7 +831,7 @@ TEST_CASE("Skill-card and legendary wordings of Frostbite, Numbed and Paralysis"
 TEST_CASE("Defence and utility lines have no DPS effect, unless they mention damage") {
     for (const char* line : {"Taunts Nearby enemies.",
                              "+15 Defensive Skill Level",
-                             "You lose 1 stack(s) of Fortify when a skill is cast",
+                             "Fortify affects Followers as well",
                              "Reverse Knocks Back enemies every 0.3s",
                              "+10% Bond gaining speed",
                              "+10% Projectile Size", "+20% Projectile Range",

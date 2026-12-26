@@ -640,6 +640,17 @@ TEST_CASE("Defences: Pure Heart, Attack Aggression, Charging Armor and Defensive
     const Defences plain = calculateMainSkillDps(loadBuild(gameData(), shield)).defences;
     CHECK(withShield.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up) * (1.0 - 0.05 * up)));
     CHECK(withShield.coldEhp.taken == Approx(plain.coldEhp.taken * (1.0 - 0.05 * up)));
+
+    // Dual Kismet: Twin Cities (owner, 2026-12-26: it counts): Lv. 12 Frost Shield (22.6%) 5 s of every 8, Delayed Pain the same;
+    // a slotted Frost Shield counts instead of it.
+    const char* cities = "Every 4s, alternate between gaining Lv. 12 Delayed Pain and Frost Shield for 5s";
+    shield["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {cities}}});
+    const BuildState twin = loadBuild(gameData(), shield);
+    for (const LineReport& l : twin.lines) CHECK(l.ok);
+    CHECK(calculateMainSkillDps(twin).defences.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.226 * 5.0 / 8.0)));
+    CHECK(std::ranges::any_of(twin.mods.mods(), [](const Mod& m) { return m.source == "Defensive: Delayed Pain" && m.value == Approx(18.6 * 5.0 / 8.0); }));
+    shield["skills"]["active"].push_back({{"name", "Frost Shield"}});
+    CHECK(calculateMainSkillDps(loadBuild(gameData(), shield)).defences.physicalEhp.taken == Approx(plain.physicalEhp.taken * (1.0 - 0.29 * up)));
 }
 
 TEST_CASE("Resurgence grants Life and Shield Regain while Frost Shield lasts") {
@@ -862,6 +873,37 @@ TEST_CASE("Fortitude: each stack 5% less Hit Damage taken, the stacks adding up 
     // "+4% additional damage per 1 stack(s) of Fortitude".
     const char* damage = "+4% additional damage per 1 stack(s) of Fortitude";
     CHECK(with({damage}, {{"fortitude stacks", 3.0}}).dps == Approx(none.dps * 1.12));
+}
+
+TEST_CASE("Fortify: +1% Max Elemental Resistance a stack, and United Front's +2% Attack and Cast Speed (owner, 2026-12-26)") {
+    const auto with = [](std::vector<const char*> lines, nlohmann::json vars = nlohmann::json::object()) {
+        GameData data = attackData();
+        nlohmann::json build = attackBuild(false, false);
+        build["items"].push_back({{"slot", "Belt"}, {"name", "Test Belt"}, {"lines", lines}});
+        build["config"] = {{"vars", vars}};
+        return calculateMainSkillDps(loadBuild(data, build));
+    };
+    const char* front = "United Front : Fortify gains an additional effect: +2% Attack and Cast Speed";
+    const char* gain = "Gains 8 stack(s) of Fortify every 5 s";
+    const auto none = with({}), alone = with({front});
+    CHECK(alone.castsPerSecond == Approx(none.castsPerSecond));   // no Fortify, no speed
+    const auto speed = [&](const SkillDpsResult& r) { return r.castsPerSecond / none.castsPerSecond; };
+    CHECK(speed(with({gain})) == Approx(1.0));
+    // Ten stacks add 20% to the same increased speed as a line of 20%, eight 16%.
+    CHECK(with({front}, {{"fortify stacks", 10.0}}).castsPerSecond == Approx(with({"+20% Attack and Cast Speed"}).castsPerSecond));
+    CHECK(with({front, gain}).castsPerSecond == Approx(with({"+16% Attack and Cast Speed"}).castsPerSecond));
+    CHECK(with({front, "Gains 8 stack(s) of Fortify every 16 s"}).castsPerSecond == Approx(with({"+8% Attack and Cast Speed"}).castsPerSecond));   // up 8 s of 16
+    // "Cannot lose": at the most.
+    const char* lose = "You lose 3 stack(s) of Fortify when a skill is cast";
+    CHECK(with({front, gain, lose, "Atavistic Colossus : Cannot lose Fortify"}).castsPerSecond ==
+          Approx(with({"+20% Attack and Cast Speed"}).castsPerSecond));
+    // Lost with each skill the follower casts, not yours: 8, 5 and 2 stacks for a second each, out of 5 s: 3 on average.
+    CHECK(with({front, gain, "Loses 3 stack(s) of Fortify every 1 s"}).castsPerSecond == Approx(with({"+6% Attack and Cast Speed"}).castsPerSecond));
+    // Focused Slash alone, a Steep Strike every use: 8 more and 3 less every 3 s settle at 10.
+    CHECK(with({front, "Gains 8 stack(s) of Fortify every 3 s", lose}).castsPerSecond == Approx(with({"+20% Attack and Cast Speed"}).castsPerSecond));
+    // The resistance.
+    const auto capped = with({"+200% Elemental Resistance"});
+    CHECK(with({"+200% Elemental Resistance"}, {{"fortify stacks", 10.0}}).defences.fire.effective == Approx(capped.defences.fire.effective + 10.0));
 }
 
 TEST_CASE("Energy Shield Charge in the hits survived: speed, interval, what starts it and what stops it") {

@@ -2594,6 +2594,27 @@ TEST_CASE("Razor Leaf: additional damage on your own and your Minions' Critical 
     CHECK(dps > plain);
 }
 
+TEST_CASE("Omni-Elixir Side Effect swaps the picked Ingredients for the others (Sage's revival affix)") {
+    std::ifstream in(std::string(TOB_DATA_DIR) + "/builds/Mia_Sage_2.json");
+    nlohmann::json mia = nlohmann::json::parse(in);
+    const char* swap = "[Omni-Elixir Side Effect] Adds the unselected Ingredient effects to Scent Bottles, and the selected Ingredients and their effects will no longer take effect";
+    auto effects = [&](std::vector<std::string> picked, bool swapped) {
+        nlohmann::json build = mia;
+        build["skills"]["active"][1]["ingredients"] = picked;
+        if (swapped) build["items"].push_back({{"slot", "Ring 1"}, {"name", "Test Ring"}, {"lines", {swap}}});
+        std::set<std::string> read;   // which Ingredients were read, by their source
+        for (const LineReport& l : loadBuild(gameData(), build).lines) {
+            if (l.line.find("Adds the unselected") != std::string::npos) CHECK(l.ok);
+            for (const char* name : {"Scattered Spore", "Husk", "Tumbleweed Seed"})
+                if (l.source.find(name) != std::string::npos) read.insert(name);
+        }
+        return read;
+    };
+    CHECK(effects({"Scattered Spore", "Husk"}, false) == std::set<std::string>{"Scattered Spore", "Husk"});
+    CHECK(effects({"Scattered Spore", "Husk"}, true) == std::set<std::string>{"Tumbleweed Seed"});
+    CHECK(effects({"Tumbleweed Seed"}, true) == std::set<std::string>{"Scattered Spore", "Husk"});
+}
+
 TEST_CASE("Tumbleweed Seed: Charging Progress for every 6 m moved, none standing still") {
     // Owner, 2026-12-07: off unless Config "Are You Constantly Moving?" (the whole fight at the Movement Speed) or a
     // "metres moved per second" pace.

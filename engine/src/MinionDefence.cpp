@@ -7,6 +7,7 @@
 //   exactly the 80% cap against a level 90 enemy, and Lv. 20's exactly 60%.
 // - Command: -2% additional damage taken a point, Bond: -50% a stack (tlidb /cn/). Each point and stack multiplies (owner,
 //   2026-12-25), unlike Command's damage, which is one multiplier: 50 Command takes 36%, 3 Bond 12.5%. Command at its average.
+// - Tenacity Blessing (Commander's Gambit): 4% less a stack, multiplying, as yours; the stacks are the DPS calculation's.
 // - A Merged Magus' own Life regeneration, 4% (owner, 2026-11-07), is every Magus'. ASSUMED.
 //
 // - Damage transferred from you (Defences::transfers): what your mitigation leaves of a hit, its share off the Minion's Life and
@@ -16,7 +17,7 @@
 // - Block and Regain work as yours, from the same base: 30% Block Ratio, no Regain, 0.5 s between two. ASSUMED. A Block counts in the
 //   biggest hits only at 100% Block Chance.
 //
-// Not counted: that a Minion which died is missing for the next hit, Overload's own rules, Blessings a line gives Minions, and
+// Not counted: that a Minion which died is missing for the next hit, Overload's own rules, and
 // enemy penetration or map lines.
 #include "tob/MinionDefence.h"
 
@@ -33,7 +34,7 @@ namespace tob {
 namespace {
 
 constexpr double kMaxResistance = 60.0, kResistanceCap = 90.0, kNonPhysicalRate = 60.0, kArmorCap = 0.8, kEnemyLevel = 90.0;   // as yours (Defence.cpp)
-constexpr double kCommandTakenLess = 2.0, kBondTakenLess = 50.0;   // % a point, % a stack
+constexpr double kCommandTakenLess = 2.0, kBondTakenLess = 50.0, kTenacityTakenLess = 4.0;   // % a point, % a stack
 constexpr double kEnemyCrit = 150.0;                               // %, tlidb "All units"
 
 bool aboutDefence(std::string_view stat) {
@@ -151,7 +152,7 @@ MinionDefences ofSummon(const BuildState& build, const BuildState::Summon& s, co
     d.lightning = resistance("Lightning");
     d.erosion = resistance("Erosion");
 
-    double states = 1.0;
+    double states = std::pow(1.0 - kTenacityTakenLess / 100.0, yours.minionTenacity);
     if (!s.magus) states *= std::pow(1.0 - kCommandTakenLess / 100.0, std::clamp(build.config.varOr("command", 0.0), 0.0, 100.0));
     if (build.config.flag("having bond")) states *= std::pow(1.0 - kBondTakenLess / 100.0, std::max(0.0, build.config.varOr("stack of bond", 0.0)));
     auto lines = [&](const char* specific, DamageType type) {

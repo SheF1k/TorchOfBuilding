@@ -27,6 +27,8 @@ void CalcContext::situationDefaults() {
             }
             cfg.flags[c.flag] = holds;
         }
+    // Path of Flames: Spontaneous Combustion: any Reaping of yours, with the dummy on its Fire Terra.
+    cfg.flags.try_emplace("reaped on a fire terra", std::ranges::any_of(db.mods(), [](const Mod& m) { return m.stat == "ReapSource"; }));
     if (!cfg.var("enemy count")) cfg.vars["enemy count"] = cfg.flag("not fighting an elite") ? 1.0 : kEliteEnemyCount;
     // Enemies counted "nearby" or "in proximity" are the enemy count while in range, none otherwise.
     setReach(cfg, db);
@@ -113,6 +115,7 @@ void CalcContext::laterDefences() {
         if (const auto max = cfg.var("max focus blessing")) later.config.vars["max focus blessing"] = *max;
     }
     r.defences = calculateDefences(later);
+    r.defences.minionTenacity = minionTenacity;
     if (regenFromStacks) r.defences.lifeRegenPerSecond = lifeRegeneration(db, character, r.defences.maxLife);
     if (chargeKnown) shieldCharge();   // DefenceStates.cpp
 }

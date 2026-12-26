@@ -276,6 +276,12 @@ TOB_NOINLINE void addMercuryAndElixirRules(std::vector<Rule>& r) {
                          out.push_back(make("SpellDamageAlsoAttack", ModType::Flag, 1.0));
                          return true;
                      }});
+    // Moon Strike's card, for that skill alone: "Spell Damage bonus and additional bonus also apply to the skill's Attack Damage".
+    r.push_back(Rule{re(R"(^spell damage bonus and additional bonus also apply to the skill's attack damage$)"),
+                     [](const std::smatch&, std::vector<Mod>& out, std::string&) {
+                         out.push_back(make("SpellDamageAlsoAttack", ModType::Flag, 1.0));
+                         return true;
+                     }});
     // Trinity: "Gains Elemental Resistance Penetration equal to your minimum effective Elemental Resistance" (SkillDps).
     r.push_back(Rule{re(R"(^gains elemental resistance penetration equal to your minimum effective elemental resistance$)"),
                      [](const std::smatch&, std::vector<Mod>& out, std::string&) {

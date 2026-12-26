@@ -522,8 +522,13 @@ static std::optional<std::string> minionLine(const std::string& s) {
     static const Re kLife = re(R"(^([+-]?[\d.]+% (?:additional )?)minion max life(?: \(not affected by aura effects\))?$)");
     static const Re kDouble = re(R"(^(\+?[\d.]+%) chance for (?:synthetic troop )?minions to deal double damage(.*)$)");
     static const Re kWhenDeal = re(R"(^when minions (?:summoned by this skill )?deal damage, ([+-]?[\d.]+% .+)$)");
-    // Lines for every minion: their Penetration, added and converted damage, "+30% additional damage for Minions when ...".
-    static const Re kForMinions = re(R"(^(.+ (?:penetration|additional damage|as \w+ damage)) for minions((?: when .+)?)$)");
+    // Lines for every minion: their Penetration, any damage, "+30% additional Spell Damage for Minions when wielding ...".
+    static const Re kForMinions = re(R"(^(.+ (?:penetration|damage(?: over time)?)) for minions((?: when .+)?)$)");
+    // Gear's own wordings (affix lists, Spirit Rings).
+    static const Re kAddsTo = re(R"(^(adds [\d.]+ ?- ?[\d.]+ \w+ damage) to minions$)");
+    static const Re kPenetrates = re(R"(^minion damage penetrates ([\d.]+%) (.+ resistance)$)");
+    static const Re kAllSpeeds = re(R"(^(\+?[\d.]+%) minion movement speed, attack speed, and cast speed$)");
+    static const Re kProjectileSpeed = re(R"(^([+-]?[\d.]+% )minion (projectile speed)$)");
     static const Re kMinionConvert = re(R"(^(converts [\d.]+% of )minion (\w+ damage to \w+ damage)((?: and adds .+ as \w+ damage)?)(?: for minions)?$)");
     std::smatch m;
     if (rxMatch(s, m, kMinionConvert)) return m[1].str() + m[2].str() + m[3].str();
@@ -532,6 +537,10 @@ static std::optional<std::string> minionLine(const std::string& s) {
     static const Re kMinionArea = re(R"(^minions' (area skills deal up to .+)$)");
     if (rxMatch(s, m, kElixirMinions)) return m[1].str() + " while an elixir skill is active";
     if (rxMatch(s, m, kMinionArea)) return m[1].str();
+    if (rxMatch(s, m, kAddsTo)) return m[1].str() + " to attacks and spells";
+    if (rxMatch(s, m, kPenetrates)) return "+" + m[1].str() + " " + m[2].str() + " penetration";
+    if (rxMatch(s, m, kAllSpeeds)) return m[1].str() + " attack and cast speed";
+    if (rxMatch(s, m, kProjectileSpeed)) return m[1].str() + m[2].str();
     if (rxMatch(s, m, kForMinions)) return m[1].str() + m[2].str();
     if (rxMatch(s, m, kConvert)) return "converts " + m[1].str() + "% of " + m[2].str() + " damage to " + m[3].str() + " damage";
     if (rxMatch(s, m, kSummoned)) {

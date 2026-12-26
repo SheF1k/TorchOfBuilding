@@ -46,9 +46,15 @@ void addLine(BuildState& b, const std::string& text, const std::string& source, 
         // Damage taken "from the supported skill" (Tendonslicer's debuff, owner 2026-11-22) stays the supported skill's.
         const bool enemyDebuff = ((m.stat == "DamageTaken" || m.stat == "HitDamageTaken" || m.stat == "DotDamageTaken") &&
                                   normalizeText(text).find("from the supported skill") == std::string::npos) ||
-                                 m.stat == "InflictEnhancedMark" ||
+                                 m.stat == "InflictEnhancedMark" || m.stat == "EnemyResistanceFixed" ||
+                                 (m.stat == "Penetration" && m.group == kEnemyDebuffGroup) ||
                                  (m.stat.ends_with("InfiltrationEffect") && text.find("taken by enemies") != std::string::npos);
-        if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff) m.skillScope = o.scope;
+        const bool summoners = m.stat == "MinionDamagePerSummoned";   // Modularization: Cluster: every Minion of yours
+        if (summoners) {
+            m.stat = "Damage";
+            m.value *= std::max(1, o.minions);
+        }
+        if (!o.scope.empty() && !enemyDebuff && !pr.playerBuff && !summoners) m.skillScope = o.scope;
         if (pr.fixedEffect || fixedCount) {
             m.effectStat.clear();
         } else if (!pr.effectStat.empty()) {

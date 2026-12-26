@@ -406,6 +406,14 @@ TOB_NOINLINE void addVendettaAndRehanRules(std::vector<Rule>& r) {
     // Furious Roar (Memory Revival): a Burst on Critical Strike too (critBursts, SkillDps.cpp).
     escapist(R"(^attacks trigger burst once on critical strike while berserk is active\. cooldown: ?([\d.]+) ?s$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BurstCritCooldown", ModType::Base, std::stod(m[1].str()))); });
+    // Hero's Resourcefulness (Memory Revival; tlidb's hover, owner 2026-12-26): Burst as the Spell Burst Blast, any hit triggering it
+    // and any skill use giving the Rage (Hero.cpp rehansAnger, SkillDps.cpp berserkCycle).
+    escapist(R"(^(?:\[hero's resourcefulness\] )?burst becomes burst blast and can activate spell burst$)",
+             [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("BurstBlast", ModType::Flag, 1.0)); });
+    escapist(R"(^all conditions of this trait that trigger on attack are changed to trigger on hit$)",
+             [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("BurstOnAnyHit", ModType::Flag, 1.0)); });
+    escapist(R"(^the base trait effect that generates rage from using melee skills is changed to generating rage upon skill use(?:\. the effect that triggers burst .*)?$)",
+             [](const std::smatch&, std::vector<Mod>& out) { out.push_back(make("RageOnAnyUse", ModType::Flag, 1.0)); });
     // Righteous Fury: Berserk gains Rage instead of draining it, and each Burst costs some.
     escapist(R"(^generates ([\d.]+) rage per second instead of consuming rage while berserk is active$)",
              [](const std::smatch& m, std::vector<Mod>& out) { out.push_back(make("BerserkRageGain", ModType::Base, std::stod(m[1].str()))); });

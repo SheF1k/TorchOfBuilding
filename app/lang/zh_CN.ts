@@ -2321,6 +2321,26 @@
         <source>Lost: this build &quot;%1&quot;</source>
         <translation type="unfinished">已失去：此构筑带有“%1”</translation>
     </message>
+    <message>
+        <source>Enemy is Wilted</source>
+        <translation type="unfinished">敌人被施加枯萎</translation>
+    </message>
+    <message>
+        <source>Leap Attack leaps far, not on the spot</source>
+        <translation type="unfinished">跃击为远距离跳跃，而非原地跳跃</translation>
+    </message>
+    <message>
+        <source>Cast a Synthetic Troop Skill recently</source>
+        <translation>最近施放过智械技能</translation>
+    </message>
+    <message>
+        <source>Enemy Reaped on a Fire Terra</source>
+        <translation>敌人在火焰地面上被收割</translation>
+    </message>
+    <message>
+        <source>Fortify stacks</source>
+        <translation type="unfinished">御敌层数</translation>
+    </message>
 </context>
 <context>
     <name>CraftDialog</name>
@@ -7197,6 +7217,30 @@ The App Prediction line stays the app&apos;s DPS.</source>
         <source>Follower&apos;s Raging Warcry</source>
         <translation type="unfinished">追随者的暴怒战吼</translation>
     </message>
+    <message>
+        <source>Scorching Pulse on Reaping: once every %1 s</source>
+        <translation type="unfinished">收割时触发灼热波纹：每 %1 秒一次</translation>
+    </message>
+    <message>
+        <source>Scorching Pulse on Reaping: once every %1 s, twice with a Flame Core in reach</source>
+        <translation type="unfinished">收割时触发灼热波纹：每 %1 秒一次，范围内有聚焰之核时两次</translation>
+    </message>
+    <message>
+        <source>Leaping on the spot: x%1 Attack Speed</source>
+        <translation type="unfinished">原地跳跃：攻击速度 x%1</translation>
+    </message>
+    <message>
+        <source>Fortify: %1 stacks, %2 Attack and Cast Speed</source>
+        <translation type="unfinished">御敌：%1 层，%2 攻击和施法速度</translation>
+    </message>
+    <message>
+        <source>Fortify</source>
+        <translation type="unfinished">御敌</translation>
+    </message>
+    <message>
+        <source>Minions&apos; Blessings: %1 Focus, %2 Agility, %3 Tenacity</source>
+        <translation type="unfinished">召唤物的祝福：聚能 %1，灵动 %2，坚韧 %3</translation>
+    </message>
 </context>
 <context>
     <name>Feedback</name>
@@ -7562,6 +7606,14 @@ The App Prediction line stays the app&apos;s DPS.</source>
     <message>
         <source>%1 (every %2 s)</source>
         <translation type="unfinished">%1（每 %2 秒）</translation>
+    </message>
+    <message>
+        <source>Gains %1 stack(s) of Fortify every %2 s</source>
+        <translation type="unfinished">每 %2 秒获得 %1 层御敌</translation>
+    </message>
+    <message>
+        <source>Loses %1 stack(s) of Fortify every %2 s</source>
+        <translation type="unfinished">每 %2 秒失去 %1 层御敌</translation>
     </message>
 </context>
 <context>

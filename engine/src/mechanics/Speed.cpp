@@ -6,6 +6,8 @@
 
 namespace tob::calc {
 
+static constexpr double kLeapInPlace = 2.67;   // leapInPlace
+
 // Mobility Skills (owner, 2026-10-28). With Config "used mobility skill recently" the player casts the equipped
 // Mobility Skill just often enough to keep its effects up: once per 4 s ("recently"; the "for 4-5 s after using a
 // Mobility Skill" buffs stay up too). Each cast takes its cast time from the main skill; its own damage is not
@@ -174,6 +176,7 @@ void CalcContext::mobilitySkills() {
             speed = (fallsOff ? fallenOffSpeed(speed, factor, falloff.unhastened) : speed * factor) *
                     db.more({attack ? "AttackSpeed" : "CastSpeed", "Speed"}, mctx) * (1.0 + std::max(0.0, shared) / 100.0);
             if (fallsOff) speed = withFixedTime(speed, falloff.fixed);
+            if (baseSkillName(m.name) == "Leap Attack" && !cfg.flag("long leaps")) speed *= kLeapInPlace;
             castTime = speed > 0.0 ? 1.0 / speed : 0.0;
             if (fallsOff && speed > 0.0 && db.flag("WrathfulVaultJump", mctx)) castTime = vaultJumpFrames(speed) / kFramesPerSecond;
         }
@@ -203,6 +206,16 @@ void CalcContext::mobilitySkills() {
         if ((s.tags & bit(SkillTag::Mobility)) && castsPerSecond) recent = std::max(recent, *castsPerSecond * kRecentlySeconds);
         cfg.vars["mobility skills cast recently"] = recent;
     }
+}
+
+// Leap Attack: "The closer the jump distance, the faster the Base Attack Speed of this skill". The owner's clip (2026-12-26_1042):
+// leaping on the spot landed every 15.0 frames of 1/60 s at the sheet's 1.55 a second and every 12.1 at 1.80, 2.6 and 2.75 times
+// the sheet; far leaps every 40 at 1.55, the sheet's own speed. ASSUMED: 2.67 at both speeds, and leaps on the spot on the dummy
+// (Config "long leaps": the sheet's speed); the distances between are not measured.
+void CalcContext::leapInPlace() {
+    if (!s.is("Leap Attack") || cfg.flag("long leaps")) return;
+    attacksPerSecond *= kLeapInPlace;
+    r.breakdown.add("Speed", std::format("Leaping on the spot: x{:g} Attack Speed", kLeapInPlace));
 }
 
 // You cast or attack with the main skill yourself: not Tangled, not cast by Clockwork Core or an Activation Medium (other
@@ -258,7 +271,8 @@ double CalcContext::recoveredCooldown(double seconds) {
 
 // Lightning Storm (owner's test, 2026-12-26): a storm a cooldown, which Cooldown Recovery Speed shortens. "+1 Max Charges"
 // holds one more cast: a Cold Start opens with it (Dummy.cpp addPass) and then casts as each comes off cooldown, so the
-// average rate stays the cooldown's. It cannot be Tangled. ASSUMED: Activation Media wait for the cooldown too.
+// average rate stays the cooldown's. It cannot be Tangled. ASSUMED: Activation Media wait for the cooldown too. Speed Phantom
+// and Black Hole as main skills wait for theirs the same way.
 void CalcContext::stormCooldown() {
     const double cooldown = recoveredCooldown(s.cardCooldown);
     if (cooldown <= 0.0 || r.castsPerSecond * cooldown <= 1.0) return;

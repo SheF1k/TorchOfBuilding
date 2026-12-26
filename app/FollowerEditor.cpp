@@ -107,6 +107,8 @@ bool reachesPlayer(const QString& line) {
     if (l.contains("applied by the follower")) return true;
     // The follower's own reaps (Reaping Agony) deal damage to the dummy (owner, 2026-12-05, issue #11).
     if (l.startsWith("reaps ") && l.contains("damage over time")) return true;
+    // Focused Slash's Fortify is yours (tlidb /cn/: "the player gains"); "affects Followers as well" is the follower's.
+    if (l.contains("fortify")) return !l.contains("affects followers");
     // Armor cuts on "the target", and what a buff you have gains: Glacial Trajectory, Spell Overflow, more Stealth.
     if (l.contains("synergy shift") || l.contains("armor to the target") || l.contains("projectile amplification gains") || l.contains("max mystic spread") ||
         l.contains("max stealth stacks"))
@@ -184,7 +186,7 @@ bool hasTag(const nlohmann::json& card, const char* tag) {
 // A Slash-Strike follower skill's Steep Strike chance: its lines' "+50% Steep Strike Chance for this skill".
 double steepChance(const nlohmann::json& card, const QStringList& lines) {
     if (!hasTag(card, "Slash-Strike")) return 0.0;
-    static const QRegularExpression chance(R"(^\+?(\d+(?:\.\d+)?)% Steep Strike Chance(?: for this skill)?$)",
+    static const QRegularExpression chance(R"(^(?:[^:%]+ : )?(?:This skill )?\+?(\d+(?:\.\d+)?)% Steep Strike Chance(?: for this skill)?\.?$)",
                                            QRegularExpression::CaseInsensitiveOption);
     double pct = 0.0;
     for (const QString& l : lines)
@@ -366,9 +368,25 @@ std::vector<FollowerEditor::Candidate> FollowerEditor::candidates(const nlohmann
     const auto rates = useRates(bySkill, skills);
     static const QRegularExpression onSteep(R"(for (\d+(?:\.\d+)?) ?s when (?:this skill launches a Steep Strike|a Steep Strike from this skill hits an enemy)$)",
                                             QRegularExpression::CaseInsensitiveOption);
+    // Fortify comes with each of the skill's Steep Strikes, and goes with every skill the follower casts (owner, 2026-12-26):
+    // the engine needs the time between them.
+    static const QRegularExpression fortifyLost(R"(^You lose (\d+) stack\(s\) of Fortify when a skill is cast$)", QRegularExpression::CaseInsensitiveOption);
+    double followerCasts = 0.0;
+    for (const auto& [skill, rate] : rates) followerCasts += rate;
+    static const QRegularExpression fortify(R"(^(?:You gain|Gains) (\d+) stack\(s\) of Fortify .*Steep Strike)", QRegularExpression::CaseInsensitiveOption);
     for (Candidate& cand : out) {
         const auto m = onSteep.match(cand.text);
         const QString skill = cand.source.section(" / ", 0, 0);
+        if (const auto lost = fortifyLost.match(cand.text); lost.hasMatch() && followerCasts > 0.0) {
+            cand.text = QString("Loses %1 stack(s) of Fortify every %2 s").arg(lost.captured(1), QString::number(1.0 / followerCasts, 'g', 4));
+            continue;
+        }
+        if (const auto gain = fortify.match(cand.text); gain.hasMatch() && rates.contains(skill)) {
+            const auto own = std::find_if(bySkill.begin(), bySkill.end(), [&](const auto& s) { return s.first == skill; });
+            const double steeps = rates.at(skill) * steepChance(*card(skills, skill.toStdString()), own->second);
+            if (steeps > 0.0) cand.text = QString("Gains %1 stack(s) of Fortify every %2 s").arg(gain.captured(1), QString::number(1.0 / steeps, 'g', 4));
+            continue;
+        }
         const nlohmann::json* c = m.hasMatch() && rates.contains(skill) ? card(skills, skill.toStdString()) : nullptr;
         if (!c) continue;
         const auto lines = std::find_if(bySkill.begin(), bySkill.end(), [&](const auto& s) { return s.first == skill; })->second;
@@ -562,10 +580,14 @@ QStringList linesShown(QStringList lines) {
     return lines;
 }
 
-// A candidate's line; three of them are the app's own words (stackedDebuff).
+// A candidate's line; five of them are the app's own words (stackedDebuff).
 QString candidateShown(const QString& line) {
     static const QRegularExpression deflection(R"(^Gains (\d+) stack\(s\) of Deflection every (\S+) s$)"), taken(R"(^Enemies take \+(\S+)% additional damage$)");
     if (const auto m = deflection.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Deflection every %2 s").arg(m.captured(1), m.captured(2));
+    static const QRegularExpression fortify(R"(^Gains (\d+) stack\(s\) of Fortify every (\S+) s$)");
+    if (const auto m = fortify.match(line); m.hasMatch()) return FollowerEditor::tr("Gains %1 stack(s) of Fortify every %2 s").arg(m.captured(1), m.captured(2));
+    static const QRegularExpression fortifyLost(R"(^Loses (\d+) stack\(s\) of Fortify every (\S+) s$)");
+    if (const auto m = fortifyLost.match(line); m.hasMatch()) return FollowerEditor::tr("Loses %1 stack(s) of Fortify every %2 s").arg(m.captured(1), m.captured(2));
     if (const auto m = taken.match(line); m.hasMatch()) return FollowerEditor::tr("Enemies take +%1% additional damage").arg(m.captured(1));
     static const QRegularExpression timed(R"(^(.*Loses 1 stack of debuff when hit by an attack) every (\S+) s$)", QRegularExpression::DotMatchesEverythingOption);
     if (const auto m = timed.match(line); m.hasMatch()) return FollowerEditor::tr("%1 (every %2 s)").arg(lang::text(m.captured(1)), m.captured(2));

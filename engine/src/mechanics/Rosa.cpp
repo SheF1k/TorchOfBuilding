@@ -8,16 +8,19 @@
 namespace tob::calc {
 
 // Unsullied Blade: "Bonus and additional bonus to Spell Damage also apply to Attack Damage": every Spell Damage line,
-// increased and additional, counts for attacks too (owner, 2026-10-31).
+// increased and additional, counts for attacks too (owner, 2026-10-31). Moon Strike's card says the same of that skill alone
+// (tlidb): its flag is scoped to it, so nothing changes for the build's other attacks. Both together count once.
 void CalcContext::unsulliedBlade() {
-    if (std::any_of(db.mods().begin(), db.mods().end(), [](const Mod& m) { return m.stat == "SpellDamageAlsoAttack"; })) {
+    const auto grants = [&](const Mod& m) { return m.stat == "SpellDamageAlsoAttack" && (m.skillScope.empty() || m.skillScope == s.name); };
+    if (const auto by = std::find_if(db.mods().begin(), db.mods().end(), grants); by != db.mods().end()) {
+        const std::string name = by->skillScope.empty() ? "Unsullied Blade" : by->skillScope;
         std::vector<Mod> copies;
         for (const Mod& m : db.mods())
             if ((m.stat == "Damage" || m.stat == "HitDamage") && (m.requiredTags & bit(SkillTag::Spell)) &&
                 !(m.requiredTags & bit(SkillTag::Attack))) {
                 Mod c = m;
                 c.requiredTags = (m.requiredTags & ~bit(SkillTag::Spell)) | bit(SkillTag::Attack);
-                c.source += " (Unsullied Blade: also Attack Damage)";
+                c.source += " (" + name + ": also Attack Damage)";
                 copies.push_back(std::move(c));
             }
         for (Mod& c : copies) db.add(std::move(c));

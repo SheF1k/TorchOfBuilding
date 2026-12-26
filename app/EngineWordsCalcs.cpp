@@ -55,6 +55,9 @@ const char* const kAilments[] = {   // ailments
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2/s, %3 inc, %4 additional, affliction %5 -> %6 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 of %2 Ignite DPS, %3 additional, %4 explosions/s -> %5 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 chance to Reap 2 times"),
+    QT_TRANSLATE_NOOP("EngineWords", "Leaping on the spot: x%1 Attack Speed"),
+    QT_TRANSLATE_NOOP("EngineWords", "Scorching Pulse on Reaping: once every %1 s"),
+    QT_TRANSLATE_NOOP("EngineWords", "Scorching Pulse on Reaping: once every %1 s, twice with a Flame Core in reach"),
     QT_TRANSLATE_NOOP("EngineWords", "%1: %2 s of %3 DoT/s (after Reaping Duration), %4 reaps/s -> %5 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 (follower): %2 s of %3 DoT/s, %4 reaps/s -> %5 DPS"),
     QT_TRANSLATE_NOOP("EngineWords", "%1 erosion hit DPS %2 stacks/hit x 60% %3 = %4 DPS (%5 active stacks)"),
@@ -461,6 +464,9 @@ const char* const kFromMainFollowersTanglesStorms[] = {   // from main: follower
     QT_TRANSLATE_NOOP("EngineWords", "Elemental Infiltration"),
     QT_TRANSLATE_NOOP("EngineWords", "Barbarian Intimidation"),
     QT_TRANSLATE_NOOP("EngineWords", "Stealth (%1 stacks)"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fortify: %1 stacks, %2 Attack and Cast Speed"),
+    QT_TRANSLATE_NOOP("EngineWords", "Fortify"),
+    QT_TRANSLATE_NOOP("EngineWords", "Minions' Blessings: %1 Focus, %2 Agility, %3 Tenacity"),
     QT_TRANSLATE_NOOP("EngineWords", "Follower's Raging Warcry"),
 };
 

@@ -14,8 +14,9 @@ void CalcContext::angerBurst() {
     if (build.burst && base("BurstCooldown") > 0.0) {
         Config burstCfg = cfg;
         burstCfg.flags["burst skill"] = true;
-        const EvalContext burst{bit(SkillTag::Attack) | bit(SkillTag::Melee) | bit(SkillTag::Physical) | bit(SkillTag::Area), 0, &burstCfg,
-                                "Burst", &resolver};
+        const bool blast = build.burst->main.is("Burst Blast");   // Hero's Resourcefulness: a Spell
+        const EvalContext burst{(blast ? bit(SkillTag::Spell) : bit(SkillTag::Attack) | bit(SkillTag::Melee)) | bit(SkillTag::Physical) | bit(SkillTag::Area),
+                                0, &burstCfg, build.burst->main.name, &resolver};
         double increased = db.sum(ModType::Increased, {"CooldownRecoverySpeed"}, burst);
         double more = db.more({"CooldownRecoverySpeed"}, burst);
         if (const double share = db.sum(ModType::Base, {"BurstCdrFromAttackSpeed"}, burst) / 100.0; share > 0.0) {
